@@ -1,9 +1,60 @@
 # OGame – Live Monitor Zdarzeń PRO (100% Passive)
 
 Skrypt Tampermonkey: monitor zdarzeń, kalkulator celów, formy życia i handel 3:2:1. W 100% pasywny.
+Greasy Fork: https://greasyfork.org/pl/scripts/581640 · licencja MIT.
 
-- Greasy Fork: https://greasyfork.org/pl/scripts/581640
-- Plik skryptu: `OGame_Live_Monitor_PRO.user.js`
-- Licencja: MIT (jak w nagłówku skryptu)
+## Układ repozytorium
 
-Punkt wyjścia: wersja 54.858 pobrana z Greasy Fork. Testy, podział na części i proces wydania zostaną dodane w kolejnych krokach.
+| Ścieżka | Co tam jest |
+|---|---|
+| `src/czesci/` | **Kod źródłowy** podzielony na 18 części wg sekcji skryptu — edytuj tutaj |
+| `OGame_Live_Monitor_PRO.user.js` | Gotowy skrypt złożony z części (`npm run zbuduj`) — ten plik instalujesz / wgrywasz na Greasy Fork. Nie edytuj go ręcznie |
+| `tools/zbuduj.js` | Składa części w jeden plik (zwykłe sklejenie, bez minifikacji); `--sprawdz` tylko porównuje |
+| `tools/podziel.js` | Narzędzie użyte raz do podziału pliku na części |
+| `tools/wydanie.sh` | Wydanie: budowanie, kontrola numerów wersji, testy, paczki w `dist/` (ZIP + 2 części .txt) |
+| `tests/run.js` | Wszystkie testy jednym poleceniem |
+| `tests/browser/smoke.js` | Start skryptu na 5 udawanych stronach gry: panel się buduje, brak błędów JS i błędów loggera, brak zapytań POST do gry (pasywność) |
+| `tests/eslint.json` | Reguły analizy statycznej (ESLint 8) — test wymaga 0 błędów |
+
+## Testy
+
+Wymagania: Node.js 18+, raz `npm install` i `npx playwright install chromium`.
+
+```bash
+npm test                 # wszystko
+npm run test:szybko      # bez przeglądarki (budowanie, składnia, ESLint)
+```
+
+## Jak wydać nową wersję
+
+1. Zmień odpowiednią część w `src/czesci/` (mapa niżej).
+2. Podbij numer w dwóch miejscach w `0010-naglowek.js`: `// @version` i wersję zapasową w `const SCRIPT_VERSION = … : '…';`. Opis „Co nowego” jest w `0030-changelog.js`.
+3. `npm run wydanie` — zbuduje skrypt, sprawdzi numery, puści testy i zrobi paczki w `dist/`.
+
+## Mapa części (`src/czesci/`)
+
+Części to fragmenty jednego skryptu (wspólny zasięg zmiennych), a nie osobne moduły JavaScript — dlatego złożenie daje dokładnie ten sam kod.
+Kolejność wyznacza numer w nazwie; odstęp co 10 pozwala wstawić nową część między istniejące.
+
+| Plik | Linii |
+|---|---|
+| `0010-naglowek.js` | 52 |
+| `0020-spis-modulow.js` | 161 |
+| `0030-changelog.js` | 28 |
+| `0040-i18n.js` | 26 |
+| `0050-config.js` | 346 |
+| `0060-state.js` | 19 |
+| `0070-storage.js` | 157 |
+| `0080-utils.js` | 322 |
+| `0090-network.js` | 416 |
+| `0100-features.js` | 2364 |
+| `0110-shop.js` | 33 |
+| `0120-launcher.js` | 107 |
+| `0130-dm-tooltip.js` | 61 |
+| `0140-diagnostyka.js` | 78 |
+| `0150-amortyzacja.js` | 1559 |
+| `0160-ui.js` | 5769 |
+| `0170-core.js` | 720 |
+| `0180-init.js` | 230 |
+
+Test „zbudowany plik = części” pilnuje, żeby nie wydać pliku, który nie odpowiada częściom.

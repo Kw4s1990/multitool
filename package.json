@@ -1,0 +1,15 @@
+{
+  "name": "ogame-live-monitor-pro",
+  "private": true,
+  "description": "Skrypt Tampermonkey OGame – Live Monitor Zdarzeń PRO — źródło w częściach, testy i narzędzia wydania",
+  "scripts": {
+    "zbuduj": "node tools/zbuduj.js",
+    "test": "node tests/run.js",
+    "test:szybko": "node tests/run.js --szybko",
+    "wydanie": "bash tools/wydanie.sh"
+  },
+  "devDependencies": {
+    "playwright": "^1.48.0",
+    "eslint": "8.57.0"
+  }
+}
