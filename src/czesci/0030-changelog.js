@@ -1,0 +1,33 @@
+    // ============================================================
+    // CHANGELOG
+    // ============================================================
+    App.Changelog = `
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
+    <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
+        Co nowego — v54.859
+    </h3>
+
+    <strong style="color: #fff;">v54.859:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🟥 Kwadracik stanu na belce zamiast migania:</b> gorące wydarzenia, niebezpieczne wiersze, „dziś koniec”, checklista, handel i najlepsza paczka nie migają już bez końca (mniej pracy przeglądarki, zwłaszcza na tablecie). Mały kwadracik przy przyciskach mówi: czerwony — coś pilnego, pomarańczowy — brakuje konfiguracji, zielony — handel gotowy, szary — spokój. Po najechaniu widać, co dokładnie.</li>
+    </ul>
+
+    <strong style="color: #fff;">Najważniejsze zmiany od v54.824:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🎯 Czytelniejsze Cele:</b> karta „Plan celu” — kliknij Czekać / Handel / Paczki, żeby zobaczyć plan: ile czego zbierzesz, transakcje u kupca krok po kroku albo ile dostaniesz z paczek (np. metalu) i jak go wymienić. Poprawione też „Wymagane DT” dla celów z mnożnikiem.</li>
+        <li style="margin-bottom: 5px;"><b>🔔 Naprawione przypomnienie Import/Eksport:</b> skrypt rozpoznaje nowy adres Kupca, a po odebraniu oferty („Wróć jutro”) przypomnienie nie wraca po godzinie. Linki „Przejdź do kupca” wskazują nowy adres.</li>
+        <li style="margin-bottom: 5px;"><b>💾 Pamięć przeglądarki:</b> historia ekspedycji jest teraz bezstratnie kompresowana (ok. 10× mniej miejsca, pełna historia zostaje). Wcześniej zajmowała ~70% limitu, który dzielisz z grą i dodatkami; w Ustawieniach widać zajętość pamięci.</li>
+        <li style="margin-bottom: 5px;"><b>🧪 Dopalacze z odliczaniem:</b> kafelek pod „W budowie” pokazuje aktywne dopalacze i sloty — najbliżej wygasające na górze, kolor rośnie z pilnością (dane z ostatniego ⟳).</li>
+        <li style="margin-bottom: 5px;"><b>🛠️ „W budowie” odświeża się przyciskiem ⟳:</b> kolejki statków i obrony ze WSZYSTKICH planet i księżyców (czas do końca każdej partii, ukończone znikają, nieznana ilość = ×?) oraz czasy do końca budynków, FŻ i badań.</li>
+        <li style="margin-bottom: 5px;"><b>🚀 Przycisk ⟳ czyta oficjalny eksport konta:</b> statki ze wszystkich planet i księżyców oraz produkcja z Crawlerami — tylko na Twoje kliknięcie.</li>
+        <li style="margin-bottom: 5px;"><b>📅 Eventy z wątku tygodniowego forum:</b> stan „trwa / wkrótce / koniec” liczony na bieżąco, nadchodzące do 3 dni naprzód; teksty z forum są escapowane.</li>
+        <li style="margin-bottom: 5px;"><b>🧬 Redukcja kosztów z Form Życia</b> w celach i „W budowie”, bonusy ekspedycyjne w Surowcach, a w dymku Antymaterii przelicznik paczek.</li>
+        <li style="margin-bottom: 5px;"><b>🩺 Diagnostyka z nagrywaniem:</b> w Ustawieniach włącz ⏺ Nagrywaj, pograj po zakładkach, potem Zapisz diagnostykę — plik ma strukturę stron, zdarzenia, błędy i (po kliknięciu 🔬) próbki endpointów gry. Wszystko lokalnie.</li>
+    </ul>
+
+    <div style="margin-top: 12px; font-size: 11px; color: #8298af; text-align: right;">
+        <i>Dobrego lotu! ~ Wujek Kwas</i>
+    </div>
+</div>
+`;
+

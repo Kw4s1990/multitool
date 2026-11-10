@@ -1,0 +1,49 @@
+#!/usr/bin/env node
+// Uruchamia testy skryptu. Użycie:
+//   node tests/run.js              — budowanie, składnia, ESLint, test dymny w przeglądarce (Playwright/Chromium)
+//   node tests/run.js --szybko     — bez przeglądarki
+//   OGC_SRC=inny.user.js node tests/run.js — testuje wskazany plik zamiast zbudowanego
+//   OGC_ESLINT=ścieżka/do/eslint   — gdy ESLint nie jest zainstalowany w repo (npm install)
+const { spawn } = require('child_process'), path = require('path'), fs = require('fs');
+const ROOT = path.join(__dirname, '..'), SRC = path.resolve(process.env.OGC_SRC || path.join(ROOT, 'OGame_Live_Monitor_PRO.user.js'));
+const quick = process.argv.includes('--szybko'), only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+// [nazwa, plik | 'build' | 'lint' | null, argumenty, kryteria (wszystkie muszą pasować), limit czasu w s]
+const TESTS = [
+    ['zbudowany plik = części src/czesci', 'build', [], [], 30],
+    ['składnia', null, ['--check', SRC], [], 30],
+    ['analiza statyczna (ESLint: 0 błędów)', 'lint', [], [/^0 błędów/m], 120],
+    ['start na 5 stronach gry: panel, bez błędów, pasywny (bez POST do gry)', 'browser/smoke.js', [SRC], [/OK: wszystkie strony bez błędów/], 200],
+    ['kwadracik stanu na belce, bez animacji bez końca', 'browser/kwadracik.js', [SRC], [/^OK$/m], 90],
+];
+if (process.env.OGC_SRC) TESTS.splice(0, 1);
+function run([name, file, args, checks, limit]) {
+    return new Promise((resolve) => {
+        const t0 = Date.now();
+        if (file === 'lint') {
+            const bin = process.env.OGC_ESLINT || path.join(ROOT, 'node_modules', '.bin', 'eslint');
+            if (!fs.existsSync(bin)) return resolve({ name, ok: true, skipped: 'brak ESLint (npm install albo OGC_ESLINT=ścieżka)', failed: [], out: '' });
+            const q = spawn(bin, ['--no-eslintrc', '-c', path.join(__dirname, 'eslint.json'), '-f', 'json', SRC], { cwd: ROOT }); let js = '';
+            q.stdout.on('data', (d) => { js += d; });
+            q.on('close', () => { let out; try { const r = JSON.parse(js)[0]; out = `${r.errorCount} błędów, ${r.warningCount} ostrzeżeń\n` + r.messages.map((m) => `${m.line}:${m.column} ${m.message} [${m.ruleId}]`).join('\n'); } catch (e) { out = 'błąd ESLint: ' + js.slice(0, 300); }
+                const failed = checks.filter((re) => !re.test(out)); resolve({ name, ok: !failed.length, code: 0, failed, out, s: ((Date.now() - t0) / 1000).toFixed(1) }); });
+            return;
+        }
+        const cmd = file === 'build' ? [path.join(ROOT, 'tools', 'zbuduj.js'), '--sprawdz'] : file ? [path.join(__dirname, file), ...args] : args;
+        const p = spawn(process.execPath, cmd, { cwd: ROOT });
+        let out = ''; p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { out += d; });
+        const timer = setTimeout(() => { out += `\n⏱ przekroczony limit ${limit} s`; p.kill('SIGKILL'); }, limit * 1000);
+        p.on('close', (code) => { clearTimeout(timer); const failed = checks.filter((re) => !re.test(out)); resolve({ name, ok: code === 0 && !failed.length, code, failed, out, s: ((Date.now() - t0) / 1000).toFixed(1) }); });
+    });
+}
+(async () => {
+    const list = TESTS.filter(([n, f]) => (!quick || !f || f === 'build' || f === 'lint' || f.startsWith('unit/')) && (!only.length || only.some((o) => n.includes(o) || String(f).includes(o))));
+    console.log(`Testy: ${list.length} · plik: ${path.relative(ROOT, SRC) || SRC} · wersja ${(/@version\s+(\S+)/.exec(fs.readFileSync(SRC, 'utf8')) || [])[1]}`);
+    let bad = 0;
+    for (const t of list) {
+        const r = await run(t);
+        console.log(`${r.skipped ? '–' : r.ok ? '✔' : '✖'} ${r.name} (${r.skipped ? 'pominięto: ' + r.skipped : r.s + ' s'})`);
+        if (!r.ok) { bad++; console.log(`   kod wyjścia ${r.code}${r.failed.length ? ' · nie spełnione: ' + r.failed.map(String).join(', ') : ''}`); console.log(r.out.split('\n').slice(-15).map((l) => '   │ ' + l.slice(0, 220)).join('\n')); }
+    }
+    console.log(bad ? `\n✖ Nie przeszło: ${bad} z ${list.length}` : `\n✔ Wszystko przeszło (${list.length})`);
+    process.exit(bad ? 1 : 0);
+})();
