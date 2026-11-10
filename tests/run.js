@@ -13,6 +13,7 @@ const TESTS = [
     ['składnia', null, ['--check', SRC], [], 30],
     ['analiza statyczna (ESLint: 0 błędów)', 'lint', [], [/^0 błędów/m], 120],
     ['start na 5 stronach gry: panel, bez błędów, pasywny (bez POST do gry)', 'browser/smoke.js', [SRC], [/OK: wszystkie strony bez błędów/], 200],
+    ['kwadracik stanu na belce, bez animacji bez końca', 'browser/kwadracik.js', [SRC], [/^OK$/m], 90],
 ];
 if (process.env.OGC_SRC) TESTS.splice(0, 1);
 function run([name, file, args, checks, limit]) {

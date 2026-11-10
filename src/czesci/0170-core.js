@@ -15,6 +15,7 @@
         engine: function(forceRender = false) {
             if (App.State.isGroupDragging) return;
             if (!forceRender && document.hidden) return;
+            if (!App.State._sqAt || Date.now() - App.State._sqAt > 2000) { App.State._sqAt = Date.now(); try { App.UI.syncStateSquare(); } catch (e) { /* kwadracik to dodatek */ } }
             let absoluteNowUnix = Math.floor(Date.now() / 1000) + App.State.serverUnixOffset;
             if (App.State.ui.serverTimeSpan) App.State.ui.serverTimeSpan.innerText = App.Utils.formatClock(absoluteNowUnix);
             document.title = App.State._origTitle || document.title; // [v54.55]

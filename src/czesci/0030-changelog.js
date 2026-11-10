@@ -4,8 +4,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.852
+        Co nowego — v54.859
     </h3>
+
+    <strong style="color: #fff;">v54.859:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🟥 Kwadracik stanu na belce zamiast migania:</b> gorące wydarzenia, niebezpieczne wiersze, „dziś koniec”, checklista, handel i najlepsza paczka nie migają już bez końca (mniej pracy przeglądarki, zwłaszcza na tablecie). Mały kwadracik przy przyciskach mówi: czerwony — coś pilnego, pomarańczowy — brakuje konfiguracji, zielony — handel gotowy, szary — spokój. Po najechaniu widać, co dokładnie.</li>
+    </ul>
 
     <strong style="color: #fff;">Najważniejsze zmiany od v54.824:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">

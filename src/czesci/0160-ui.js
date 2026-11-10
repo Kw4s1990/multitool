@@ -51,6 +51,19 @@
             if (c) c.style.display = hide ? 'none' : (collapsed ? 'none' : '');
         },
         // [v54.647] Podświetlenie przycisków toolbara wg stanu ich paneli: aktywny=jasny, nieaktywny=szary.
+        // [v54.859] Kwadracik stanu na belce (zamiast migających elementów): jedno spojrzenie mówi, czy coś wymaga uwagi.
+        syncStateSquare: function() {
+            const sq = document.getElementById('ogc-state-sq'); if (!sq) return;
+            const why = [], has = (sel) => !!document.querySelector(sel);
+            if (has('.ogc-danger-row')) why.push('niebezpieczeństwo na liście flot');
+            if (has('.ogc-hot')) why.push('gorące wydarzenie');
+            if (has('.ogc-evt-end')) why.push('wydarzenie kończy się dziś');
+            const cl = document.getElementById('ogc-checklist-btn'), warn = !!(cl && cl.classList.contains('ogc-checklist-alert'));
+            const ok = has('.ogc-trade-ready');
+            const cls = why.length ? 'alert' : warn ? 'warn' : ok ? 'ok' : '';
+            const t = why.length ? 'Uwaga: ' + why.join(', ') : warn ? 'Brakuje konfiguracji (📋)' : ok ? 'Handel gotowy' : 'Spokój — nic pilnego';
+            if (sq.className !== cls) sq.className = cls; if (sq.title !== t) sq.title = t;
+        },
         syncToolbar: function() {
             const isOpen = el => !!(el && el.style.display && el.style.display !== 'none');
             const cfgOpen = id => { let e = document.getElementById(id); return !!(e && e.style.display === 'block'); };
@@ -242,7 +255,7 @@
                 .ogc-evt-hot  { background:rgba(255,107,122,0.11); border:1px solid rgba(255,107,122,0.22); }
                 .ogc-evt-news { background:rgba(91,157,255,0.08); border:1px solid rgba(91,157,255,0.18); }
                 .ogc-evt-warn { background:rgba(255,159,90,0.11); border:1px solid rgba(255,159,90,0.28); }
-                .ogc-evt-end  { background:rgba(255,107,122,0.13); border:1px solid rgba(255,107,122,0.35); animation:ogc-evt-end-blink 1.2s ease-in-out infinite; }
+                .ogc-evt-end  { background:rgba(255,107,122,0.22); border:1px solid rgba(255,107,122,0.6); }      /* [v54.859] bez migania (stałe podświetlenie) */
                 .ogc-evt-chip { font-size:8px; font-weight:700; flex-shrink:0; padding:1px 5px; border-radius:3px; letter-spacing:0.04em; }
                 .ogc-evt-hot  .ogc-evt-chip { background:rgba(255,107,122,0.3);  color:#ff6b7a; }
                 .ogc-evt-warn .ogc-evt-chip { background:rgba(255,159,90,0.3); color:#ff9f5a; }
@@ -338,11 +351,14 @@
                 @keyframes ogc-trade-pulse { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
                 @keyframes ogc-marquee { 0%{transform:translateX(0);} 100%{transform:translateX(var(--ogc-shift,-50%));} }
                 @keyframes ogc-dt-hint-blink { 0%,100%{opacity:1;} 50%{opacity:0.2;} }
-                .ogc-dt-hint { animation:ogc-dt-hint-blink 1s steps(1,end) infinite; color:#ff9f5a; font-weight:bold; font-size:9px; margin-right:6px; white-space:nowrap; cursor:pointer; }
+                .ogc-dt-hint { text-decoration:underline dotted; color:#ff9f5a; font-weight:bold; font-size:9px; margin-right:6px; white-space:nowrap; cursor:pointer; }
                 @keyframes ogc-cl-pulse { 0%,100%{ background:rgba(255,159,90,0.22); box-shadow:0 0 0 rgba(255,159,90,0); } 50%{ background:rgba(255,159,90,0.6); box-shadow:0 0 8px rgba(255,159,90,0.85); } }
-                .ogc-checklist-alert { animation:ogc-cl-pulse 1s infinite; border-color:#ff9f5a !important; color:#fff !important; }
-                .ogc-danger-row  { animation:ogc-row-blink 1s infinite; }
-                .ogc-trade-ready { animation:ogc-trade-pulse 5s ease-in-out infinite; }
+                .ogc-checklist-alert { background:rgba(255,159,90,0.35) !important; box-shadow:inset 0 0 0 1px #ff9f5a; border-color:#ff9f5a !important; color:#fff !important; }
+                .ogc-danger-row  { background:rgba(255,107,122,0.3); }
+                .ogc-trade-ready { text-shadow:0 0 6px rgba(99,224,161,0.45); }
+                /* [v54.859] kwadracik stanu na belce zamiast migania: czerwony = pilne, pomarańczowy = brak konfiguracji, zielony = handel gotowy, szary = spokój */
+                #ogc-state-sq { display:inline-block; width:8px; height:8px; border-radius:2px; background:#3a4350; margin:0 6px 0 2px; flex-shrink:0; vertical-align:middle; box-shadow:0 0 0 1px rgba(0,0,0,0.5); }
+                #ogc-state-sq.alert { background:#ff6b7a; } #ogc-state-sq.warn { background:#ff9f5a; } #ogc-state-sq.ok { background:#63e0a1; }
                 .ogc-strat-tab.active { filter:brightness(1.2); box-shadow:0 0 5px rgba(255,255,255,0.1); }
 
                 /* ── Roll-up ── */
@@ -383,12 +399,12 @@
                     bellHtml = `<span class="ogc-event-bell" data-title="${esc(title)}" style="cursor:pointer;font-size:11px;flex-shrink:0;transition:0.2s;filter:${isReminderOn?'drop-shadow(0 0 4px #f2c14e)':'grayscale(100%) opacity(0.4)'};" title="${isReminderOn?'WŁĄCZONE':'WYŁĄCZONE'}">${isReminderOn?'🔔':'🔕'}</span>`;
                 }
                 // Fix: single style attr (no duplicate), cursor always set
-                let animStyle = isHot ? 'animation:ogc-row-blink 1.5s infinite;' : '';
+                let animStyle = isHot ? 'background:rgba(255,107,122,0.28);' : '';      // [v54.859] bez migania
                 let dismissHtml = dismissTitle
                     ? `<span class="ogc-hot-dismiss ogc-evt-x" data-title="${esc(dismissTitle)}" onclick="event.stopPropagation();" title="Ukryj">✕</span>`
                     : '';
                 // scroll: wrapper span has overflow, inner span is the scrollable title
-                return `<div class="ogc-evt-item ${chipClass}" style="cursor:pointer;${animStyle}" ${okLink ? `onclick="window.open('${okLink}','_blank', 'noopener')"` : ''} title="${esc(title)}">
+                return `<div class="ogc-evt-item ${chipClass}${isHot ? ' ogc-hot' : ''}" style="cursor:pointer;${animStyle}" ${okLink ? `onclick="window.open('${okLink}','_blank', 'noopener')"` : ''} title="${esc(title)}">
                     ${bellHtml}
                     <span class="ogc-evt-chip">${chipLabel}</span>
                     <span class="ogc-evt-text" style="overflow:hidden;position:relative;"
@@ -3357,6 +3373,7 @@ Object.assign(App.UI, {
             }
 
             const toolbar = document.createElement('div');
+            { const sq = document.createElement('i'); sq.id = 'ogc-state-sq'; sq.title = 'Spokój — nic pilnego'; toolbar.appendChild(sq); }      // [v54.859] kwadracik stanu
             // Przycisk Wydarzeń — toggle sekcji + link do forum
             const newsBtn = createBtn('🗞️', '#f2c14e', 'rgba(242,193,78,0.12)', 'Ukryj/pokaż: Wydarzenia i Newsy');
             newsBtn.id = 'ogc-news-toolbar-btn';
@@ -5298,7 +5315,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                                 let costP = Math.round(costN * 0.7);
                                 let tip = `${n}x Pakiet ${type==='metal'?'Metalu':type==='crystal'?'Kryształu':'Deuterium'}\nNormalnie: ${App.Utils.formatPretty(costN)} AM\nPromocja -30%: ${App.Utils.formatPretty(costP)} AM\n\nKliknij → sklep`;
                                 let bestStyle = isBest
-                                    ? `--ogc-best-c:${color}; border-color:${color}bb; box-shadow:0 0 5px ${color}88, 0 0 10px ${color}44; animation:ogc-shop-best-pulse 2s ease-in-out infinite;`
+                                    ? `--ogc-best-c:${color}; border-color:${color}bb; box-shadow:0 0 5px ${color}88, 0 0 10px ${color}44;`
                                     : '';
                                 return `<span style="cursor:pointer; color:${color}; background:rgba(0,0,0,0.35); border:1px solid ${color}44; padding:1px 6px; border-radius:3px; font-weight:700; font-size:9px; white-space:nowrap; flex-shrink:0; margin-left:4px; transition:border-color 0.15s, box-shadow 0.15s; ${bestStyle}"
                                     title="${tip}${isBest ? '\n\n★ Najlepsza wartość za AM' : ''}"
