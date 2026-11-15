@@ -1529,7 +1529,6 @@
                         let waveGaps = [];
                         for (let i = 1; i < waves.length; i++) { let g = waves[i].start - waves[i - 1].start; if (g > 1200 && g < 18 * 3600) waveGaps.push(g); }
                         let cycleMed = _anMedian(waveGaps);
-                        let cycleMin = waveGaps.length ? Math.min(...waveGaps) : 0, cycleMax = waveGaps.length ? Math.max(...waveGaps) : 0;
                         let cAvg = waveGaps.length ? Math.round(waveGaps.reduce((s, v) => s + v, 0) / waveGaps.length) : 0;
                         let cStd = waveGaps.length ? Math.round(Math.sqrt(waveGaps.reduce((s, v) => s + (v - cAvg) * (v - cAvg), 0) / waveGaps.length)) : 0;
                         let lastWave = waves.length ? waves[waves.length - 1] : null;
@@ -3819,9 +3818,10 @@ Object.assign(App.UI, {
                 const collapseBtn = e.target.closest('.ogc-collapse-goal-btn');
                 if (collapseBtn) {
                     e.stopPropagation();
-                    let idx = collapseBtn.getAttribute('data-idx');
-                    let collapsed = App.Storage.get('ogc_goals_collapsed', {});
-                    collapsed[idx] = !collapsed[idx];
+                    let idx = parseInt(collapseBtn.getAttribute('data-idx'), 10), g = (App.Storage.get('ogc_goals', []) || [])[idx];
+                    let collapsed = App.Storage.get('ogc_goals_collapsed', {}) || {}, ck = App.UI.goalKey(g);   // [v54.865] klucz = sam cel, nie numer pozycji
+                    if (!ck) return;
+                    collapsed[ck] = !collapsed[ck];
                     App.Storage.set('ogc_goals_collapsed', collapsed);
                     App.UI.renderStats();
                     return;
@@ -4653,6 +4653,8 @@ Object.assign(App.UI, {
                 }
             };
         },
+                // [v54.865] Stały klucz celu (do pamięci „zwinięty”) — wcześniej numer pozycji, który przesuwał się po usunięciu / przeciągnięciu.
+                goalKey: function(g) { return g ? 'g:' + [g.preset || '', g.name || '', g.lF, g.lT, g.multiplier || 1].join('|') : ''; },
                 _statsRafPending: false,
                 // [v54.793] THROTTLE panelu statystyk: renderStats koalescuje wiele wywołań w jednej klatce
                 //   do JEDNEGO renderu (starty i handlery potrafiły przebudować cały panel 2–3× z rzędu).
@@ -4987,8 +4989,8 @@ Object.assign(App.UI, {
                     localEtaHtml = `<div style="padding-top:5px; border-top:1px solid rgba(99,224,161,0.15); margin-top:6px; font-size:9px; display:flex; justify-content:space-between; align-items:center;"><span class="ogc-inc-btn" style="cursor:pointer; font-size:10px; opacity:0.5; transition:0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.5'">+⚙️</span><span style="color:var(--ok,#63e0a1); font-weight:600;">${App.I18N.t('pEtaDone')}</span></div>`;
                 }
 
-                let collapsed = App.Storage.get('ogc_goals_collapsed', {});
-                let isCollapsed = !!collapsed[target._origIdx];
+                let collapsed = App.Storage.get('ogc_goals_collapsed', {}) || {};
+                let isCollapsed = !!collapsed[App.UI.goalKey(target)];   // [v54.865] po usunięciu / przeciągnięciu celu zwinięty zostaje TEN SAM cel
 
                 // Mini pasek postępu dla widoku zwiniętego
                 let hasMet = target.m > 0, hasKry = target.c > 0, hasDeu = target.d > 0;

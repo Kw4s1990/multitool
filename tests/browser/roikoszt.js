@@ -41,6 +41,8 @@ const rs = { '[1:100:5]': { lvl: { 1: 30, 2: 25, 3: 22 }, mine: { m: 60000, c: 3
     const A = window.__App.Features.Amort, st = A.model(); return { data: A.renderData(st), warn: A._warnHtml(st) }; });
   const ampOk = /Nie masz żadnego budynku wzmacniającego/.test(D.data) && !/class="am-amp"/.test(D.data);
   const warnOk = /Brak rozkładu produkcji dla 1 planet/.test(D.warn) && /component=resourcesettings&amp;cp=333|component=resourcesettings&cp=333/.test(D.warn) && !/334/.test(D.warn);
+  const gone = await p.evaluate(() => { localStorage.setItem('ogc_planet_ids', JSON.stringify({ '[1:100:5]': '111' })); return Object.keys(window.__App.Features.Amort.model().planets); });
+  const goneOk = JSON.stringify(gone) === JSON.stringify(['[1:100:5]']); console.log(`${goneOk ? '✔' : '✖'} planeta spoza listy planet poza rankingiem: ${JSON.stringify(gone)}`); if (!goneOk) bad++;
   console.log(`${ampOk ? '✔' : '✖'} wzmacniacze: tylko posiadane · ${warnOk ? '✔' : '✖'} ostrzeżenie z linkiem do Ustawień surowców planety [3:300:9]`); if (!ampOk) bad++; if (!warnOk) bad++;
   console.log('błędy:', JSON.stringify(errs.slice(0, 3))); if (errs.length) bad++;
   console.log(bad ? `✖ niezgodnych: ${bad}` : 'OK'); await b.close(); process.exit(bad ? 1 : 0);

@@ -607,7 +607,10 @@
         model: function() {
             const cfg = App.Storage.get(this.CFG_KEY, {}) || {};
             this.lfLv = App.Storage.get('ogc_lf_levels', {}) || {};
-            return this.calc.build(App.Storage.get(this.RS_KEY, {}), App.Storage.get(this.LFT_KEY, null), cfg.amp || {}, this, this.expeInput(cfg), this.acctInput(), App.Storage.get(this.FRESH_KEY, {}) || {});
+            // [v54.865] Odczyty planet, których nie ma już na liście planet (porzucone / przeniesione), nie wchodzą do rankingu.
+            let rs = App.Storage.get(this.RS_KEY, {}) || {}; const ids = App.Storage.get('ogc_planet_ids', {}) || {};
+            if (Object.keys(ids).some(k => !/m$/.test(k))) rs = Object.keys(rs).reduce((o, c) => { if (ids[c]) o[c] = rs[c]; return o; }, {});
+            return this.calc.build(rs, App.Storage.get(this.LFT_KEY, null), cfg.amp || {}, this, this.expeInput(cfg), this.acctInput(), App.Storage.get(this.FRESH_KEY, {}) || {});
         },
         // [v54.858] Astrofizyka (z zapisanych badań) + liczba planet / limit z listy planet gry (#countColonies „17/18”, zapamiętywane).
         acctInput: function() {
