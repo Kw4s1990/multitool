@@ -14,6 +14,7 @@ ${row(12106, 'Magma (Poziom 12)', '155.971', '0', '0', '-1.490')}${row(122, 'Tec
   await ctx.route('**/*', r => { const u = new URL(r.request().url()); return r.request().resourceType() === 'document' ? r.fulfill({ contentType: 'text/html', body: page(u.searchParams.get('cp') || '111') }) : r.fulfill({ status: 404, body: '' }); });
   await ctx.addInitScript(([script, version]) => {
     window.GM_info = { script: { version, name: 'test' } }; window.GM_xmlhttpRequest = (o) => { setTimeout(() => o.onerror && o.onerror({ status: 0 }), 10); return { abort() {} }; };
+    if (!sessionStorage.getItem('seeded')) { localStorage.setItem('ogc_planet_ids', JSON.stringify({ '[9:9:9]': '999', '[9:9:9]m': '998', '[1:100:5]m': '112' })); sessionStorage.setItem('seeded', '1'); }   // stare współrzędne (porzucona planeta) + księżyc istniejącej
     if (sessionStorage.getItem('fill')) { const orig = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'ogc_amort_rs') { const e = new Error('quota'); e.name = 'QuotaExceededError'; throw e; } return orig.call(this, k, v); }; }
     document.addEventListener('DOMContentLoaded', () => new Function(script)()); }, [script, version]);
   const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
@@ -22,12 +23,14 @@ ${row(12106, 'Magma (Poziom 12)', '155.971', '0', '0', '-1.490')}${row(122, 'Tec
   await p.goto('https://s1-pl.ogame.gameforge.com/game/index.php?page=resourceSettings&cp=111'); await p.waitForTimeout(6800);
   const t1 = await toast(), rs1 = await p.evaluate(() => JSON.parse(localStorage.getItem('ogc_amort_rs') || '{}'));
   const a = rs1['[1:100:5]']; console.log('komunikat 1:', t1); console.log('zapis Alfa:', a ? JSON.stringify({ lvl: a.lvl, mine: a.mine }) : 'BRAK');
-  const ok1 = a && a.mine.m === 649881 && a.mine.c === 119004 && a.mine.d === 94730 && a.lvl['1'] === 39 && /✔ Zwrot: zapisano rozkład produkcji \[1:100:5\] — masz 1 z 2 planet \(brakuje: \[2:200:8\]\)/.test(t1);
+  const ids = await p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('ogc_planet_ids') || '{}')).sort()); console.log('lista planet po wejściu:', JSON.stringify(ids));
+  const idsOk = JSON.stringify(ids) === JSON.stringify(['[1:100:5]', '[1:100:5]m', '[2:200:8]']);
+  const ok1 = idsOk && a && a.mine.m === 649881 && a.mine.c === 119004 && a.mine.d === 94730 && a.lvl['1'] === 39 && /✔ Zwrot: zapisano rozkład produkcji \[1:100:5\] — masz 1 z 2 planet \(brakuje: \[2:200:8\]\)/.test(t1);
   // 2) Beta przy pełnej pamięci → komunikat z powodem
   await p.evaluate(() => sessionStorage.setItem('fill', '1'));
   await p.goto('https://s1-pl.ogame.gameforge.com/game/index.php?page=ingame&component=resourcesettings&cp=222'); await p.waitForTimeout(6800);
   const t2 = await toast(); console.log('komunikat 2:', t2);
   const ok2 = /✖ Zwrot: nie zapisano rozkładu produkcji tej planety — brak miejsca w pamięci przeglądarki/.test(t2);
   console.log('błędy:', JSON.stringify(errs.slice(0, 3)));
-  const ok = ok1 && ok2 && !errs.length; console.log(ok ? 'OK' : `✖ (zapis ${ok1}, brak miejsca ${ok2})`); await b.close(); process.exit(ok ? 0 : 1);
+  const ok = ok1 && ok2 && !errs.length; console.log(ok ? 'OK' : `✖ (lista planet ${idsOk}, zapis ${ok1}, brak miejsca ${ok2})`); await b.close(); process.exit(ok ? 0 : 1);
 })().catch(e => { console.error('✖', e.message); process.exit(1); });

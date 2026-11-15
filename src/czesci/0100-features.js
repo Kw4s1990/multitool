@@ -375,8 +375,8 @@
                 try {
                     let nodes = document.querySelectorAll('.smallplanet[id^="planet-"], .smallplanet[id^="moon-"]');
                     if (!nodes.length) return false;
-                    let map = App.Storage.get('ogc_planet_ids', {});
-                    let changed = false;
+                    let map = App.Storage.get('ogc_planet_ids', {}) || {};
+                    let changed = false, seen = {};
                     nodes.forEach(el => {
                         let idAttr = el.id || '';
                         let isMoon = idAttr.startsWith('moon-');
@@ -387,7 +387,12 @@
                         if (!/^\[\d+:\d+:\d+\]$/.test(coords)) return;
                         if (isMoon) coords += 'm'; // spójne z konwencją coords+'m' używaną gdzie indziej w skrypcie
                         if (map[coords] !== planetId) { map[coords] = planetId; changed = true; }
+                        seen[coords] = 1;
                     });
+                    // [v54.864] Pasek planet to PEŁNA lista Twoich planet — usuń stare współrzędne (porzucone / przeniesione planety),
+                    //   inaczej np. Zwrot liczył „brak rozkładu dla 10 planet”, których już nie masz. Księżyc znika razem ze swoją planetą
+                    //   (pasek nie zawsze ma osobne węzły księżyców, więc księżyc istniejącej planety zostaje).
+                    if (Object.keys(seen).some(k => !/m$/.test(k))) Object.keys(map).forEach(k => { const base = k.replace(/m$/, ''); if (!seen[base]) { delete map[k]; changed = true; } });
                     if (changed) App.Storage.set('ogc_planet_ids', map);
                     return changed;
                 } catch (e) { App.Logger.error('readPlanetIdMap', e); return false; }
@@ -1274,6 +1279,8 @@
                 };
                 Object.keys(acc.planets).forEach(k => eat(acc.planets[k], false));
                 Object.keys(acc.moons || {}).forEach(k => eat(acc.moons[k], true));
+                // [v54.864] Eksport konta = pełna lista planet i księżyców → usuń współrzędne, których już nie ma
+                if (Object.keys(acc.planets).length) Object.keys(ids).forEach(k => { if (!byPlanet.hasOwnProperty(k)) { delete ids[k]; idsCh = true; } });
                 App.Storage.set('ogc_fleet_by_planet', byPlanet);
                 if (idsCh) App.Storage.set('ogc_planet_ids', ids);
                 try { App.Storage.set('ogc_buffs', Object.assign({ ts: Date.now() }, P._extractBuffs(acc))); } catch (eB) { App.Logger.error('ingestAccountInfo.buffs', eB); }   // [v54.845]

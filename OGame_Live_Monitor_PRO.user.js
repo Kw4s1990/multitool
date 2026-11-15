@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.863
+// @version      54.864
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.863';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.864';
 
     const App = {};
 
@@ -217,8 +217,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.863
+        Co nowego — v54.864
     </h3>
+
+    <strong style="color: #fff;">v54.864:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🪐 Lista planet bez starych współrzędnych:</b> skrypt pamiętał planety porzucone / przeniesione (np. „masz 12 z 22 planet” przy 12 planetach). Teraz pasek planet gry i eksport konta zastępują listę — znikają współrzędne, których już nie masz (razem z ich księżycami). Ostrzeżenie w Zwrocie i linki „W budowie” liczą tylko obecne planety.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.863:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -1933,8 +1938,8 @@
                 try {
                     let nodes = document.querySelectorAll('.smallplanet[id^="planet-"], .smallplanet[id^="moon-"]');
                     if (!nodes.length) return false;
-                    let map = App.Storage.get('ogc_planet_ids', {});
-                    let changed = false;
+                    let map = App.Storage.get('ogc_planet_ids', {}) || {};
+                    let changed = false, seen = {};
                     nodes.forEach(el => {
                         let idAttr = el.id || '';
                         let isMoon = idAttr.startsWith('moon-');
@@ -1945,7 +1950,12 @@
                         if (!/^\[\d+:\d+:\d+\]$/.test(coords)) return;
                         if (isMoon) coords += 'm'; // spójne z konwencją coords+'m' używaną gdzie indziej w skrypcie
                         if (map[coords] !== planetId) { map[coords] = planetId; changed = true; }
+                        seen[coords] = 1;
                     });
+                    // [v54.864] Pasek planet to PEŁNA lista Twoich planet — usuń stare współrzędne (porzucone / przeniesione planety),
+                    //   inaczej np. Zwrot liczył „brak rozkładu dla 10 planet”, których już nie masz. Księżyc znika razem ze swoją planetą
+                    //   (pasek nie zawsze ma osobne węzły księżyców, więc księżyc istniejącej planety zostaje).
+                    if (Object.keys(seen).some(k => !/m$/.test(k))) Object.keys(map).forEach(k => { const base = k.replace(/m$/, ''); if (!seen[base]) { delete map[k]; changed = true; } });
                     if (changed) App.Storage.set('ogc_planet_ids', map);
                     return changed;
                 } catch (e) { App.Logger.error('readPlanetIdMap', e); return false; }
@@ -2832,6 +2842,8 @@
                 };
                 Object.keys(acc.planets).forEach(k => eat(acc.planets[k], false));
                 Object.keys(acc.moons || {}).forEach(k => eat(acc.moons[k], true));
+                // [v54.864] Eksport konta = pełna lista planet i księżyców → usuń współrzędne, których już nie ma
+                if (Object.keys(acc.planets).length) Object.keys(ids).forEach(k => { if (!byPlanet.hasOwnProperty(k)) { delete ids[k]; idsCh = true; } });
                 App.Storage.set('ogc_fleet_by_planet', byPlanet);
                 if (idsCh) App.Storage.set('ogc_planet_ids', ids);
                 try { App.Storage.set('ogc_buffs', Object.assign({ ts: Date.now() }, P._extractBuffs(acc))); } catch (eB) { App.Logger.error('ingestAccountInfo.buffs', eB); }   // [v54.845]
