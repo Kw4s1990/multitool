@@ -914,7 +914,8 @@
             const lftErr = lftR && lftR.totals ? this._lftCheck(lftR) : ''; if (lftErr) w.push('Odczyt Bonusów FŻ jest niepełny (' + lftErr + ') — <a href="index.php?page=ingame&component=lfbonuses">otwórz Bonusy FŻ</a> jeszcze raz i poczekaj, aż strona się doczyta.');
             if (!st.tech.length) w.push('Brak listy badań FŻ — <a href="index.php?page=ingame&component=lfbonuses">otwórz Formy życia → Bonusy</a> (badania FŻ nie trafią do rankingu).');
             const ids = App.Storage.get('ogc_planet_ids', {}) || {}, miss = Object.keys(ids).filter(c => !/m$/.test(c) && !st.planets[c]);   // księżyce (klucz z „m”) nie mają kopalń
-            if (miss.length) w.push('Brak rozkładu produkcji dla ' + miss.length + ' planet(y) — zwrot plazmy i badań FŻ jest przez to ZANIŻONY. Uzupełnij w zakładce <a href="#" data-go="data">Dane</a>.');
+            if (miss.length) w.push('Brak rozkładu produkcji dla ' + miss.length + ' planet(y) — zwrot plazmy i badań FŻ jest przez to ZANIŻONY. Otwórz raz Surowce → Ustawienia surowców na każdej z nich (odczyt zapamiętuje się sam): '
+                + miss.sort().map(c => '<a href="' + this._planetLink(c, 'resourcesettings') + '">' + c + '</a>').join(', ') + '.');
             return w.map(x => '<div class="am-warn">' + x + '</div>').join('');
         },
         renderRank: function(st, o, list) {
@@ -1155,9 +1156,11 @@
                 }
                 h += '</div>';
             }
-            h += '<div class="am-sec"><div class="am-sec-t">Wzmacniacze badań FŻ (% na poziom)</div><table><tr><th>Budynek</th><th class="num">%/poziom</th><th></th></tr>'
-               + Object.keys(this.LF_AMP).map(id => { const d = this.LF_AMP[id], v = amp[id] != null ? amp[id] : d.pct; return '<tr><td style="color:#dce9f6">' + this._esc(this.name({ type: 'amp', id: id })) + '</td><td class="num"><input type="text" inputmode="decimal" class="am-amp" data-id="' + id + '" value="' + (v != null ? String(v).replace('.', ',') : '') + '" placeholder="?" style="width:70px; text-align:right"></td><td class="am-hint">' + (d.pct != null ? 'domyślnie ' + String(d.pct).replace('.', ',') + '%' : 'wpisz wartość z opisu budynku w grze — bez niej budynek nie trafi do rankingu') + '</td></tr>'; }).join('')
-               + '</table></div>';
+            // [v54.862] Tylko wzmacniacze, które masz (poziom > 0 na którejś planecie) — pozostałych nie da się zbudować bez tej rasy, więc nie ma czego wpisywać.
+            const ampHave = Object.keys(this.LF_AMP).filter(id => Object.keys(st.planets).some(p => { const a = st.planets[p].amp && st.planets[p].amp[id]; return a && a.lvl > 0; }));
+            h += '<div class="am-sec"><div class="am-sec-t">Wzmacniacze badań FŻ (% na poziom)</div>' + (ampHave.length ? '<table><tr><th>Budynek</th><th class="num">%/poziom</th><th></th></tr>'
+               + ampHave.map(id => { const d = this.LF_AMP[id], v = amp[id] != null ? amp[id] : d.pct; return '<tr><td style="color:#dce9f6">' + this._esc(this.name({ type: 'amp', id: id })) + '</td><td class="num"><input type="text" inputmode="decimal" class="am-amp" data-id="' + id + '" value="' + (v != null ? String(v).replace('.', ',') : '') + '" placeholder="?" style="width:70px; text-align:right"></td><td class="am-hint">' + (d.pct != null ? 'domyślnie ' + String(d.pct).replace('.', ',') + '%' : 'wpisz wartość z opisu budynku w grze — bez niej budynek nie trafi do rankingu') + '</td></tr>'; }).join('')
+               + '</table>' : '<div class="am-hint">Nie masz żadnego budynku wzmacniającego badania FŻ (Metropolis, Wysokowydajnościowy Transformator, Masowa Produkcja Chipów, Klonoratorium) — nic tu nie trzeba wpisywać.</div>') + '</div>';
             return h;
         },
         setup: function() {

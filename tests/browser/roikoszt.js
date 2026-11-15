@@ -36,6 +36,12 @@ const rs = { '[1:100:5]': { lvl: { 1: 30, 2: 25, 3: 22 }, mine: { m: 60000, c: 3
   await p.evaluate((A1) => { localStorage.setItem('ogc_amort_fresh', JSON.stringify({ [A1]: { lfb: { 12111: 20 }, lfbTs: Date.now() } })); }, A1);
   const R2 = await run(), m2 = R2['mine|' + A1 + '|1'], e2 = fl(fl(60 * 1.5 ** 30) * 0.9);
   console.log(`${m2 && m2.c.m === e2 ? '✔' : '✖'} CBM 20 ze strony Budynków FŻ: metal ${m2 && m2.c.m} (ręcznie ${e2})`); if (!(m2 && m2.c.m === e2)) bad++;
+  // v54.862: Dane → wzmacniacze tylko posiadane (tu: brak), ostrzeżenie o brakującym rozkładzie z linkami do Ustawień surowców
+  const D = await p.evaluate(() => { localStorage.setItem('ogc_planet_ids', JSON.stringify({ '[1:100:5]': '111', '[2:200:8]': '222', '[3:300:9]': '333', '[3:300:9]m': '334' }));
+    const A = window.__App.Features.Amort, st = A.model(); return { data: A.renderData(st), warn: A._warnHtml(st) }; });
+  const ampOk = /Nie masz żadnego budynku wzmacniającego/.test(D.data) && !/class="am-amp"/.test(D.data);
+  const warnOk = /Brak rozkładu produkcji dla 1 planet/.test(D.warn) && /component=resourcesettings&amp;cp=333|component=resourcesettings&cp=333/.test(D.warn) && !/334/.test(D.warn);
+  console.log(`${ampOk ? '✔' : '✖'} wzmacniacze: tylko posiadane · ${warnOk ? '✔' : '✖'} ostrzeżenie z linkiem do Ustawień surowców planety [3:300:9]`); if (!ampOk) bad++; if (!warnOk) bad++;
   console.log('błędy:', JSON.stringify(errs.slice(0, 3))); if (errs.length) bad++;
   console.log(bad ? `✖ niezgodnych: ${bad}` : 'OK'); await b.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error('✖', e.message); process.exit(1); });
