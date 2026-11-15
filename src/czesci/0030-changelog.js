@@ -4,8 +4,16 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.859
+        Co nowego — v54.860
     </h3>
+
+    <strong style="color: #fff;">v54.860:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🎯 „cel” w Zwrocie:</b> przy kopalniach, budynkach i badaniach FŻ, wzmacniaczach i plazmie (Ranking i Kolejne kroki) — jeden klik dodaje następny poziom do Celów, z kosztem po redukcjach, jak w rankingu. Drugi raz się nie doda (✔ cel).</li>
+        <li style="margin-bottom: 5px;"><b>✅ Cel sam się odhacza:</b> gdy Imperium albo strona budynków/badań pokaże, że poziom już jest — cel dostaje ✅ „osiągnięty”, nie liczy się do sum i ETA; usuwasz go jednym kliknięciem. Działa dla celów z Zwrotu i dla badań dodanych ręcznie.</li>
+        <li style="margin-bottom: 5px;"><b>🏆 Znaczki zwrotu na stronach gry:</b> na Surowcach, Badaniach, Budynkach FŻ i Badaniach FŻ kafelki z czołowej 10 rankingu Zwrotu dostają „🏆 1” / „#3” (dymek: ile dni zwrotu). Sam napis, nic nie klika; wyłączysz w Zwrot → Dane.</li>
+        <li style="margin-bottom: 5px;"><b>🛠️ „W budowie” usuwa ukończone:</b> ⟳ (kolejka produkcji gry) usuwa teraz także ukończone budynki i badania, gdy kolejka tej planety jest pusta, a pusta skrzynka budowy na Podglądzie czyści bieżącą planetę. Wcześniej pozycje bez czasu zakończenia (np. czekające w kolejce) wisiały do kolejnej wizyty na stronie albo do 7 dni.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.859:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.859
+// @version      54.860
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.859';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.860';
 
     const App = {};
 
@@ -217,8 +217,16 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.859
+        Co nowego — v54.860
     </h3>
+
+    <strong style="color: #fff;">v54.860:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🎯 „cel” w Zwrocie:</b> przy kopalniach, budynkach i badaniach FŻ, wzmacniaczach i plazmie (Ranking i Kolejne kroki) — jeden klik dodaje następny poziom do Celów, z kosztem po redukcjach, jak w rankingu. Drugi raz się nie doda (✔ cel).</li>
+        <li style="margin-bottom: 5px;"><b>✅ Cel sam się odhacza:</b> gdy Imperium albo strona budynków/badań pokaże, że poziom już jest — cel dostaje ✅ „osiągnięty”, nie liczy się do sum i ETA; usuwasz go jednym kliknięciem. Działa dla celów z Zwrotu i dla badań dodanych ręcznie.</li>
+        <li style="margin-bottom: 5px;"><b>🏆 Znaczki zwrotu na stronach gry:</b> na Surowcach, Badaniach, Budynkach FŻ i Badaniach FŻ kafelki z czołowej 10 rankingu Zwrotu dostają „🏆 1” / „#3” (dymek: ile dni zwrotu). Sam napis, nic nie klika; wyłączysz w Zwrot → Dane.</li>
+        <li style="margin-bottom: 5px;"><b>🛠️ „W budowie” usuwa ukończone:</b> ⟳ (kolejka produkcji gry) usuwa teraz także ukończone budynki i badania, gdy kolejka tej planety jest pusta, a pusta skrzynka budowy na Podglądzie czyści bieżącą planetę. Wcześniej pozycje bez czasu zakończenia (np. czekające w kolejce) wisiały do kolejnej wizyty na stronie albo do 7 dni.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.859:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -2223,6 +2231,14 @@
                         applyFinish(isAccountWideResearch ? '[konto]' : currentCoords(), rawId, endSec * 1000);
                     });
 
+                    // [v54.860] Pusta skrzynka budowy na stronie (np. Podgląd: „nie budujesz obecnie żadnych budynków”, komórka .idle) =
+                    //   kolejka tego rodzaju na BIEŻĄCEJ planecie (badania: na koncie) jest pusta → pozycje z niej są ukończone. Tylko odczyt strony.
+                    const IDLE = { productionboxbuildingcomponent: ['supplies', 'facilities'], productionboxresearchcomponent: ['research'], productionboxlfbuildingcomponent: ['lfbuildings'], productionboxlfresearchcomponent: ['lfresearch'] };
+                    Object.keys(IDLE).forEach(id => {
+                        const box = document.getElementById(id); if (!box || !box.querySelector('.idle') || box.querySelector('time.countdown, [data-end]')) return;
+                        const co = id === 'productionboxresearchcomponent' ? '[konto]' : currentCoords(); if (!co) return;
+                        Object.keys(ipStore.items).forEach(k => { const it = ipStore.items[k]; if (it && it.toLevel && it.coords === co && IDLE[id].indexOf(it.component) >= 0) { delete ipStore.items[k]; changed = true; } });
+                    });
                     if (changed) { ipStore.updatedAt = Date.now(); App.Storage.set(this.IN_PROD_KEY, ipStore); }
                     return changed;
                 } catch (e) { App.Logger.error('readSidebarBuildQueue', e); return false; }
@@ -2866,7 +2882,7 @@
                     scan(doc.querySelector('.planetProduction'), false); scan(doc.querySelector('.moonProduction'), true);
                     if (blocks.length < 3) return null;     // nie ta struktura — nie ufamy
                     const rs = doc.querySelector('.planetQueues.research');
-                    return { planets: blocks, research: rs ? entriesOf(rs) : [], nPlanets: blocks.filter(b => !b.moon).length, nMoons: blocks.filter(b => b.moon).length };
+                    return { planets: blocks, research: rs ? entriesOf(rs) : [], hasResearch: !!rs, nPlanets: blocks.filter(b => !b.moon).length, nMoons: blocks.filter(b => b.moon).length };
                 } catch (e) { App.Logger.error('parseProductionQueue', e); return null; }
             },
             refreshProductionQueue: async function() {
@@ -2915,6 +2931,16 @@
                     if (!entries || !entries.length) return;
                     const nm = P._pqNorm(it.name), m = entries.find(e => P._pqNorm(e.name) === nm);
                     if (m && m.end && it.finishAt !== m.end * 1000) { it.finishAt = m.end * 1000; timed++; changed = true; }
+                });
+                // [v54.860] Ukończone budynki / badania: gdy kolejka tego rodzaju na tej planecie (badania: na koncie) jest w odpowiedzi gry PUSTA,
+                //   pozycja na pewno się skończyła (albo ją anulowano) — usuwamy. Wcześniej zostawały do kolejnej wizyty na stronie albo do 7 dni,
+                //   bo tu tylko dopisywaliśmy czasy, a pozycje czekające w kolejce nie miały czasu zakończenia. Niepusta kolejka → nic nie ruszamy.
+                Object.keys(store.items).forEach(k => {
+                    const it = store.items[k]; if (!it || !it.toLevel) return;
+                    let entries = null;
+                    if (it.component === 'research') entries = pq.hasResearch ? pq.research : null;
+                    else if (TIMED[it.component]) { const blk = byKey[it.coords]; entries = blk ? blk.queues[TIMED[it.component]] : null; }
+                    if (entries && !entries.length) { delete store.items[k]; removed++; changed = true; }
                 });
                 pq.planets.forEach(b => {
                     const ck = P._pqKey(b);
@@ -4892,6 +4918,8 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
 #ogc-amort .am-up { color:var(--ok); } #ogc-amort .am-down { color:var(--warn); }
 #ogc-amort #am-plan { position:absolute; inset:0; z-index:5; background:rgba(3,8,15,.72); display:flex; align-items:flex-start; justify-content:center; padding:44px 10px 10px; overflow:auto; }
 #ogc-amort .am-plan-in { background:var(--bg0); border:1px solid var(--sep2); border-radius:9px; width:min(680px, 100%); box-shadow:0 12px 40px rgba(0,0,0,.8); overflow:hidden; }
+#ogc-amort .am-goalbtn { cursor:pointer; margin-left:6px; padding:1px 6px; border-radius:9px; border:1px solid var(--warn); color:var(--warn); background:rgba(255,159,90,.08); font-size:9px; font-weight:700; }
+#ogc-amort .am-goalbtn.on { border-color:var(--ok); color:var(--ok); background:rgba(99,224,161,.08); cursor:default; }
 #ogc-amort .am-planbtn { cursor:pointer; margin-left:6px; padding:1px 7px; border-radius:9px; border:1px solid var(--acc); color:var(--acc); background:rgba(63,216,234,.08); font-size:9px; font-weight:700; }
 `;
             document.head.appendChild(st);
@@ -4993,6 +5021,8 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
         },
         onClick: function(e) {
             if (e.target.closest('[data-deep]')) { e.stopPropagation(); this._deepSearch(); return; }
+            const gb = e.target.closest('[data-goal]');
+            if (gb) { e.stopPropagation(); const x = (this._goalItems || [])[+gb.getAttribute('data-goal')]; if (x) this.addGoal(x); return; }
             const pb = e.target.closest('[data-plan]');
             if (pb) { e.stopPropagation(); const p = (this._plans || [])[+pb.getAttribute('data-plan')]; if (p) this.showPlan(p.c, p.st); return; }
             const sn = e.target.closest('.am-chip[data-stepsn]');
@@ -5017,6 +5047,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 App.Storage.set(this.CFG_KEY, cfg); this.render(); return;
             }
             if (t.id === 'am-mobile') { const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; cfg.mobile = t.value || ''; App.Storage.set(this.CFG_KEY, cfg); this._stepsCache = null; this.render(); return; }
+            if (t.id === 'am-page-badge') { const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; cfg.pageBadge = !!t.checked; App.Storage.set(this.CFG_KEY, cfg); this.pageBadges(); this.render(); return; }
             if (t.id === 'am-auto-rf') { const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; cfg.autoRefresh = !!t.checked; App.Storage.set(this.CFG_KEY, cfg); this.render(); return; }
             if (t.id === 'am-steps-astro') { const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; cfg.stepsToAstro = !!t.checked; App.Storage.set(this.CFG_KEY, cfg); this.render(); return; }
             if (t.id === 'am-slots' || t.id === 'am-expe-off') {
@@ -5036,7 +5067,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             const e = this._esc, fl = x.flags.indexOf('energy') >= 0 ? ' <span title="Za mało wolnej energii na ten poziom — doliczy się koszt elektrowni/satelitów" style="color:#f2c14e">⚡</span>' : '';
             const tz = (x.type === 'tech' || x.type === 'etech') && this._st ? (this._st[x.type === 'tech' ? 'tech' : 'etech'] || []).find(t => t.p === x.p && t.id === x.id && t.zero) : null;
             const ap = ((x.type === 'lfb' && this._st && this._st.planets[x.p] && this._st.planets[x.p].lfb[x.id] && this._st.planets[x.p].lfb[x.id].approx) || (tz && tz.approx)) ? ' <span title="Wartość bonusu domyślna (poziom 0 — gra jeszcze go nie pokazuje)" style="color:#5d7188">≈</span>' : '';
-            return '<tr class="am-row' + (sel ? ' sel' : '') + '" data-key="' + e(x.key) + '"><td class="num">' + (i + 1) + '</td><td>' + this._kindChip(x) + '</td><td style="color:#dce9f6">' + e(this.name(x)) + ap + fl + '</td>'
+            return '<tr class="am-row' + (sel ? ' sel' : '') + '" data-key="' + e(x.key) + '"><td class="num">' + (i + 1) + '</td><td>' + this._kindChip(x) + '</td><td style="color:#dce9f6">' + e(this.name(x)) + ap + fl + this._goalBtn(x) + '</td>'
                 + '<td>' + e(x.p || 'konto') + '</td><td class="num">' + x.from + '→' + (x.to || x.from + 1) + '</td><td class="num">' + this.fmt(x.costV) + '</td><td class="num">+' + this.fmt(x.gainH * 24) + '</td>'
                 + '<td class="num" style="color:' + this.dayColor(x.days) + '; font-weight:700">' + this.fmtDays(x.days) + '</td></tr>';
         },
@@ -5045,6 +5076,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             if (!this.el) return;
             try {
                 const st = this._st = this.model(), o = this.opts(), body = this.el.querySelector('#am-body'), nP = Object.keys(st.planets).length;
+                this._goalItems = [];
                 const shownTab = nP ? this.tab : 'data';   // bez danych zawsze zakładka Dane (i ona podświetlona)
                 this.el.querySelectorAll('.am-tab').forEach(t => t.classList.toggle('active', t.getAttribute('data-t') === shownTab));
                 const unit = { m: 'jedn. metalu', c: 'jedn. kryształu', d: 'jedn. deuteru' }[o.val.base];
@@ -5233,7 +5265,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             h += '<div class="am-sec"><div class="am-sec-t">' + steps.length + ' kolejnych kroków' + (steps.length > N ? ' — aż do Astrofizyki' : '') + chips + '</div>';
             if (!steps.length) return h + '<div class="am-hint">Brak kroków do policzenia.</div></div>';
             h += '<div style="max-height:' + (steps.length > 12 ? '52vh' : 'none') + '; overflow:auto"><table><tr><th class="num">#</th><th>Typ</th><th>Element</th><th>Planeta</th><th class="num">Poziom</th><th class="num">Koszt</th><th class="num">Zwrot</th><th class="num">Suma kosztów</th><th class="num">Czas (dni)</th><th class="num">Produkcja / dobę</th></tr>'
-               + steps.map((x, i) => '<tr class="am-row' + (x.type === 'astro' ? ' sel' : '') + '" data-key="' + this._esc(x.key) + '"><td class="num">' + (i + 1) + '</td><td>' + this._kindChip(x) + '</td><td style="color:#dce9f6">' + this._esc(this.name(x)) + (x.flags.indexOf('energy') >= 0 ? ' ⚡' : '') + planBtn(x) + '</td><td>' + this._esc(x.p || 'konto') + '</td><td class="num">' + x.from + '→' + (x.to || x.from + 1) + '</td><td class="num">' + this.fmt(x.costV) + '</td><td class="num" style="color:' + this.dayColor(x.days) + '">' + this.fmtDays(x.days) + '</td><td class="num">' + this.fmt(x.cumCostV) + '</td><td class="num">' + this.fmtDays(x.tDays) + '</td><td class="num">' + this.fmt(x.prodAfter * 24) + ' <span class="am-up">(+' + ((x.prodAfter / p0 - 1) * 100).toFixed(2).replace('.', ',') + '%)</span></td></tr>').join('')
+               + steps.map((x, i) => '<tr class="am-row' + (x.type === 'astro' ? ' sel' : '') + '" data-key="' + this._esc(x.key) + '"><td class="num">' + (i + 1) + '</td><td>' + this._kindChip(x) + '</td><td style="color:#dce9f6">' + this._esc(this.name(x)) + (x.flags.indexOf('energy') >= 0 ? ' ⚡' : '') + planBtn(x) + this._goalBtn(x) + '</td><td>' + this._esc(x.p || 'konto') + '</td><td class="num">' + x.from + '→' + (x.to || x.from + 1) + '</td><td class="num">' + this.fmt(x.costV) + '</td><td class="num" style="color:' + this.dayColor(x.days) + '">' + this.fmtDays(x.days) + '</td><td class="num">' + this.fmt(x.cumCostV) + '</td><td class="num">' + this.fmtDays(x.tDays) + '</td><td class="num">' + this.fmt(x.prodAfter * 24) + ' <span class="am-up">(+' + ((x.prodAfter / p0 - 1) * 100).toFixed(2).replace('.', ',') + '%)</span></td></tr>').join('')
                + '</table></div><div class="am-hint" style="margin-top:6px">' + this._prodSplitHtml(st, o.val, p0) + ' „Czas” = ile dni całej produkcji konta trzeba odłożyć na kroki 1…n. Ten sam element może pojawić się kilka razy (kolejne poziomy). Po Astrofizyce kolejne kroki mogą dotyczyć „[nowa 1]” — to nowa planeta. Filtry typów z zakładki Ranking obowiązują też tutaj.</div></div>';
             return h;
         },
@@ -5289,6 +5321,8 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             }
             h += '<div class="am-sec"><div class="am-sec-t">Odświeżanie poziomów</div><label style="display:flex; gap:6px; align-items:center; cursor:pointer"><input type="checkbox" id="am-auto-rf"' + (cfg0.autoRefresh !== false ? ' checked' : '') + '> przy otwarciu Amortyzacji pobieraj poziomy wszystkich planet z Imperium (najwyżej co ' + this.AUTO_MIN + ' min)</label>'
                + '<div class="am-hint" style="margin-top:4px">To samo co ⟳ w panelu (eksport konta + strona Imperium) — kopalnie, budynki i badania FŻ każdej planety, bez wchodzenia na nie po kolei. Przycisk ⟳ w nagłówku okna wymusza pobranie od razu. Dokładny rozkład produkcji (oficerowie, przedmioty) nadal z Ustawień surowców.</div></div>';
+            h += '<div class="am-sec"><div class="am-sec-t">Znaczki zwrotu na stronach gry</div><label style="display:flex; gap:6px; align-items:center; cursor:pointer"><input type="checkbox" id="am-page-badge"' + (cfg0.pageBadge !== false ? ' checked' : '') + '> pokazuj 🏆 / #miejsce przy budynkach i badaniach z czołowej 10 rankingu</label>'
+               + '<div class="am-hint" style="margin-top:4px">Na stronach Surowce, Badania, Budynki FŻ i Badania FŻ — tylko dla otwartej planety (plazma: na koncie). Sam napis na kafelku, nic nie klika.</div></div>';
             {   // [v54.858] poziomy dociągnięte z innych stron
                 const adj = Object.keys(st.planets).filter(p => st.planets[p].adj && st.planets[p].adj.length);
                 if (adj.length) h += '<div class="am-sec"><div class="am-sec-t">Poziomy zaktualizowane bez Ustawień surowców</div><div class="am-hint">Nowsze poziomy z Imperium / stron budynków i badań (rozbudowa po ostatnim odczycie): '
@@ -5328,7 +5362,76 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                     mo.observe(document.body, { childList: true, subtree: true });
                     setTimeout(() => mo.disconnect(), 20000);
                 }
+                setTimeout(() => this.pageBadges(), 2500); setTimeout(() => { if (!document.querySelector('.ogc-roi-badge')) this.pageBadges(); }, 7000);
             } catch (e) { App.Logger.error('Amort.setup', e); }
+        },
+        // ── [v54.860] 🎯 do celu: krok z rankingu → cel w module Cele (koszt następnego poziomu, z redukcjami jak w rankingu) ──────────
+        GOAL_TYPES: { mine: 1, lfb: 1, amp: 1, tech: 1, etech: 1, plasma: 1 },
+        _goalKey: function(c) { return c.type + '|' + (c.p || '') + '|' + c.id + '|' + (c.from + 1); },
+        _goalHas: function(c) { const k = this._goalKey(c); return (App.Storage.get('ogc_goals', []) || []).some(g => g && g.roi && g.roi.key === k); },
+        _goalBtn: function(x) {
+            if (!this.GOAL_TYPES[x.type] || (x.to && x.to !== x.from + 1)) return '';
+            if (this._goalHas(x)) return '<span class="am-goalbtn on" title="Ten poziom jest już w Celach">✔ cel</span>';
+            this._goalItems = this._goalItems || []; this._goalItems.push(x);
+            return '<span class="am-goalbtn" data-goal="' + (this._goalItems.length - 1) + '" title="Dodaj ten poziom do Celów (koszt z redukcjami, jak w rankingu)">🎯 cel</span>';
+        },
+        addGoal: function(x) {
+            try {
+                if (!this.GOAL_TYPES[x.type] || this._goalHas(x)) return false;
+                const cost = x.cost || this.cost(x, this._st || this.model()), to = x.from + 1;
+                const preset = x.type === 'mine' ? this.MINES[x.id].key : x.type === 'plasma' ? 'plasma_tech' : String(x.id);
+                const goals = App.Storage.get('ogc_goals', []) || [];
+                goals.push({ m: Math.round(cost.m || 0), c: Math.round(cost.c || 0), d: Math.round(cost.d || 0), preset: App.Config.costs[preset] ? preset : 'custom', lF: x.from, lT: to, multiplier: 1,
+                    name: this.name(x) + ' (Poz. ' + x.from + '→' + to + ')' + (x.p ? ' ' + x.p : ''), roi: { key: this._goalKey(x), type: x.type, p: x.p || '', id: String(x.id), to: to } });
+                App.Storage.set('ogc_goals', goals);
+                try { App.UI.renderStats(); } catch (_) {}
+                if (this.isOpen()) this.render();
+                return true;
+            } catch (e) { App.Logger.error('Amort.addGoal', e); return false; }
+        },
+        // ── [v54.860] Cel sam się odhacza: obecny poziom (model Zwrotu: Imperium, strony budynków/badań, Ustawienia surowców) ≥ docelowy ──
+        RESEARCH_PRESETS: { energy_tech: 1, laser_tech: 1, ion_tech: 1, hyper_tech: 1, plasma_tech: 1, comb_drive: 1, imp_drive: 1, hyper_drive: 1, espionage: 1, computer: 1, armor: 1, weapons: 1, shields: 1, irn: 1, astro: 1, expedition: 1, gravity: 1 },
+        _levelOf: function(st, r, rl) {
+            const P = st.planets && st.planets[r.p], num = v => (v != null && isFinite(v) ? +v : null);
+            if (r.type === 'plasma') { const a = num(st.plasma && st.plasma.lvl), b = num(parseInt(rl.plasma_tech, 10)); return a == null ? b : (b == null ? a : Math.max(a, b)); }
+            if (r.type === 'mine') return P && P.lvl ? num(P.lvl[r.id]) : null;
+            if (r.type === 'lfb' || r.type === 'amp') { const o = P && ((P.lfb && P.lfb[r.id]) || (P.amp && P.amp[r.id])); return o ? num(o.lvl) : null; }
+            if (r.type === 'tech' || r.type === 'etech') { const t = (st[r.type === 'tech' ? 'tech' : 'etech'] || []).find(t => t.p === r.p && String(t.id) === r.id); return t ? num(t.lvl) : null; }
+            return null;
+        },
+        goalLevel: function(g) {      // → obecny poziom albo null (nie wiadomo)
+            try {
+                if (!g) return null;
+                const now = Date.now(); if (!this._gdc || now - this._gdc.t > 20000) this._gdc = { t: now, st: null, rl: App.Storage.get('ogc_research_levels', {}) || {} };
+                const C = this._gdc;
+                if (g.roi && g.roi.to) { if (!C.st) { try { C.st = this.model(); } catch (_) { C.st = { planets: {} }; } } return this._levelOf(C.st, g.roi, C.rl); }
+                if (this.RESEARCH_PRESETS[g.preset] && g.lT > (g.lF || 0)) { const L = parseInt(C.rl[g.preset], 10); return isFinite(L) ? L : null; }
+            } catch (e) { App.Logger.error('Amort.goalLevel', e); }
+            return null;
+        },
+        goalDone: function(g) { const L = this.goalLevel(g); return L != null && L >= ((g.roi && g.roi.to) || g.lT); },
+        // ── [v54.860] Znaczki zwrotu na stronach gry: czołowa 10 rankingu przy kafelkach otwartej planety (sam napis, bez akcji) ──
+        pageBadges: function() {
+            try {
+                document.querySelectorAll('.ogc-roi-badge').forEach(el => el.remove());
+                const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; if (cfg.pageBadge === false) return 0;
+                if (!/component=(supplies|research|lfbuildings|lfresearch)\b/i.test(location.href)) return 0;
+                const cp = this._curPlanet(document); if (!cp || cp.moon) return 0;
+                const st = this.model(); if (!Object.keys(st.planets).length) return 0;
+                const top = this.calc.rank(st, this.opts()).filter(x => isFinite(x.days) && this.GOAL_TYPES[x.type]).slice(0, 10);
+                let n = 0;
+                top.forEach((x, i) => {
+                    if (x.type !== 'plasma' && x.p !== cp.coords) return;
+                    const li = document.querySelector('li[data-technology="' + x.id + '"]'); if (!li) return;
+                    if (getComputedStyle(li).position === 'static') li.style.position = 'relative';
+                    const b = document.createElement('span'); b.className = 'ogc-roi-badge';
+                    b.textContent = i === 0 ? '🏆 1' : '#' + (i + 1);
+                    b.title = 'Zwrot ' + this.fmtDays(x.days) + ' — miejsce ' + (i + 1) + ' w rankingu Zwrotu (Multitool, poz. ' + x.from + '→' + (x.from + 1) + ')';
+                    b.style.cssText = 'position:absolute; top:1px; left:1px; z-index:5; padding:0 4px; border-radius:6px; font:700 10px/14px Arial,sans-serif; background:rgba(6,12,22,.85); border:1px solid ' + (i === 0 ? '#f2c14e' : '#63e0a1') + '; color:' + (i === 0 ? '#f2c14e' : '#63e0a1') + ';';
+                    li.appendChild(b); n++;
+                });
+                return n;
+            } catch (e) { App.Logger.error('Amort.pageBadges', e); return 0; }
         }
     };
 
@@ -7971,6 +8074,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                     let goalGap = (cur && goalPts > 0 && goalPts > cur.total) ? (goalPts - cur.total) : 0;
                     // cel(e) z kolejki CELE → punkty: 1 pkt / 1000 surowca (m+c+d), pełny koszt lF→lT
                     let _goals = App.Storage.get('ogc_goals', []); if (!Array.isArray(_goals)) _goals = [];
+                    if (App.Features.Amort) _goals = _goals.filter(g => !App.Features.Amort.goalDone(g));   // [v54.860] osiągnięte cele nie liczą się do „kolejnego”
                     const _goalPtsOf = (g) => g ? Math.floor(((g.m || 0) + (g.c || 0) + (g.d || 0)) / 1000) : 0;
                     let nextGoal = _goals.length ? _goals[0] : null;
                     let nextGoalPts = _goalPtsOf(nextGoal);
@@ -10573,6 +10677,16 @@ Object.assign(App.UI, {
 
             goalsWithOrigIdx.forEach((target, idx) => {
                 // idx = pozycja wizualna (#1,#2...), target._origIdx = prawdziwy indeks w localStorage
+                // [v54.860] Cel osiągnięty (poziom z Imperium / stron budynków i badań ≥ docelowy) — ✅, bez liczenia do sum i ETA.
+                if (App.Features.Amort && App.Features.Amort.goalDone(target)) {
+                    const _lv = App.Features.Amort.goalLevel(target), _nm = String(target.name || 'cel').replace(/\s*\(Poz\.\s*\d+\s*→\s*\d+\)/, '');
+                    goalsHtmlCombined += `<div class="ogc-goal-item ogc-goal-done" data-goal-idx="${target._origIdx}" style="border-bottom:1px solid rgba(255,255,255,0.06); background:rgba(99,224,161,0.06); padding:7px 12px 7px 14px; position:relative; display:flex; align-items:center; gap:6px;">
+                        <span style="color:#63e0a1; font-size:12px;">✅</span>
+                        <span style="color:var(--t0,#dce9f6); font-weight:600; font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; min-width:0;" title="Gra pokazuje już poziom ${_lv}">${_nm.replace(/</g, '&lt;')} <span style="color:#63e0a1; font-weight:400; font-size:9px;">osiągnięty (poz. ${_lv})</span></span>
+                        <button class="ogc-del-goal-btn ogc-goal-act-btn" data-idx="${target._origIdx}" style="font-size:9px; color:#63e0a1; border:1px solid rgba(99,224,161,0.5); border-radius:4px; padding:1px 6px;" title="Usuń osiągnięty cel">usuń</button>
+                    </div>`;
+                    return;
+                }
                 // Sumowanie całkowitych kosztów do połączonego ETA
                 sumTargetM += target.m || 0;
                 sumTargetC += target.c || 0;
