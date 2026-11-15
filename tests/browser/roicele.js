@@ -21,6 +21,7 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   const seed = {
     ogc_amort_rs: { '[1:100:5]': { lvl: { 1: 30, 2: 25, 3: 22 }, mine: { m: 60000, c: 30000, d: 15000 }, rows: { 122: { lvl: 15, m: 9000, c: 3000, d: 1000 } }, efree: 500, ts: now - 86400000, name: 'Alfa' },
                     '[2:200:8]': { lvl: { 1: 34, 2: 28, 3: 24 }, mine: { m: 80000, c: 40000, d: 20000 }, rows: { 122: { lvl: 15, m: 12000, c: 4000, d: 1300 } }, efree: 500, ts: now - 86400000, name: 'Beta' } },
+    ogc_buffs: { items: [{ name: 'Brązowy Metal Booster', rarity: 'common', end: Math.floor(now / 1000) + 86400 * 5 }] },
     ogc_planet_ids: { '[1:100:5]': '111', '[2:200:8]': '222' }, ogc_research_levels: { plasma_tech: 15, astro: 9 },
     ogc_goals: [{ m: 1, c: 1, d: 1, preset: 'plasma_tech', lF: 14, lT: 15, multiplier: 1, name: 'Technologia Plazmowa (Poz. 14→15)' }, { m: 5, c: 5, d: 5, preset: 'astro', lF: 9, lT: 10, multiplier: 1, name: 'Astrofizyka (Poz. 9→10)' }],
     ogc_in_production_v1: { updatedAt: now, items: {
@@ -40,6 +41,29 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   const ip = Object.keys(((await LS('ogc_in_production_v1')) || {}).items || {}).sort();
   console.log('W budowie po Podglądzie:', JSON.stringify(ip));
   const ipOk = JSON.stringify(ip) === JSON.stringify(['[2:200:8]|supplies|2', '[konto]|research|122']);
+  // 1b) Imperium Surowce: bloki przeciągane myszą (jak grupy lotów) — kolejność zapamiętana
+  await p.evaluate(() => { const b = document.getElementById('ogc-stats-btn-tb'); if (b) b.click(); }); await p.waitForTimeout(1200);
+  const blk0 = await p.evaluate(() => Array.from(document.querySelectorAll('.ogc-imp-block')).map(e => e.dataset.impKey));
+  if (blk0.length >= 2) await p.dragAndDrop(`.ogc-imp-block[data-imp-key="${blk0[blk0.length - 1]}"]`, `.ogc-imp-block[data-imp-key="${blk0[0]}"]`, { targetPosition: { x: 40, y: 3 } });
+  await p.waitForTimeout(900);
+  const blk1 = await p.evaluate(() => Array.from(document.querySelectorAll('.ogc-imp-block')).map(e => e.dataset.impKey)), ord = await LS('ogc_imp_order');
+  console.log('bloki Imperium Surowce:', JSON.stringify(blk0), '→ po przeciągnięciu:', JSON.stringify(blk1), '· zapis:', JSON.stringify(ord));
+  const dndOk = blk0.length >= 2 && blk1[0] === blk0[blk0.length - 1] && blk1.length === blk0.length && Array.isArray(ord) && ord.indexOf(blk1[0]) < ord.indexOf(blk1[1]);
+  // 1c) dotyk: przytrzymanie uchwytu ⠿ i przesunięcie w dół (jak na telefonie) — wraca poprzednia kolejność
+  const tch = await p.evaluate(async () => {
+    const bl = Array.from(document.querySelectorAll('.ogc-imp-block')); if (bl.length < 2) return 'mało bloków';
+    const a = bl[0], z = bl[bl.length - 1], h = a.querySelector('.ogc-imp-handle'), ra = h.getBoundingClientRect(), rz = z.getBoundingClientRect();
+    const T = (el, x, y) => new Touch({ identifier: 1, target: el, clientX: x, clientY: y });
+    const fire = (el, type, x, y) => el.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === 'touchend' ? [] : [T(el, x, y)], changedTouches: [T(el, x, y)] }));
+    const sl = (ms) => new Promise(r => setTimeout(r, ms));
+    fire(h, 'touchstart', ra.left + 3, ra.top + 3); await sl(50);
+    fire(h, 'touchmove', ra.left + 3, ra.top + 20); await sl(30);
+    fire(h, 'touchmove', rz.left + 40, rz.bottom - 2); await sl(30);
+    fire(h, 'touchend', rz.left + 40, rz.bottom - 2); await sl(400);
+    return Array.from(document.querySelectorAll('.ogc-imp-block')).map(e => e.dataset.impKey);
+  });
+  console.log('po przeciągnięciu dotykiem:', JSON.stringify(tch));
+  const touchOk = Array.isArray(tch) && tch[tch.length - 1] === blk1[0];
   // 2) Cele: plazma 14→15 przy plazmie 15 = osiągnięty (✅), Astrofizyka 9→10 przy 9 — nie
   await p.evaluate(() => { const g = document.getElementById('ogc-goal-btn-tb'); if (g) g.click(); }); await p.waitForTimeout(1500);
   const done1 = await p.evaluate(() => Array.from(document.querySelectorAll('.ogc-goal-done')).map(e => e.textContent.replace(/\s+/g, ' ').trim()));
@@ -71,6 +95,6 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   console.log('cele osiągnięte po wzroście poziomu:', done2, `(${g && g.roi && g.roi.type})`);
   const done2Ok = done2 === 2;
   const posts = net.filter(x => /^POST/.test(x)); console.log('zapytania do gry:', JSON.stringify([...new Set(net)].slice(0, 6)), '· błędy:', JSON.stringify(errs.slice(0, 3)));
-  const ok = ipOk && doneOk && goalOk && badgeOk && done2Ok && !posts.length && !errs.length;
-  console.log(ok ? 'OK' : `✖ (W budowie ${ipOk}, odhaczanie ${doneOk}, 🎯 ${goalOk}, znaczki ${badgeOk}, odhaczanie po wzroście ${done2Ok})`); await b.close(); process.exit(ok ? 0 : 1);
+  const ok = ipOk && dndOk && touchOk && doneOk && goalOk && badgeOk && done2Ok && !posts.length && !errs.length;
+  console.log(ok ? 'OK' : `✖ (W budowie ${ipOk}, przeciąganie ${dndOk}, dotyk ${touchOk}, odhaczanie ${doneOk}, 🎯 ${goalOk}, znaczki ${badgeOk}, odhaczanie po wzroście ${done2Ok})`); await b.close(); process.exit(ok ? 0 : 1);
 })().catch(e => { console.error('✖', e.message); process.exit(1); });

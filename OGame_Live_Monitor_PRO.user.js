@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.860
+// @version      54.861
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.860';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.861';
 
     const App = {};
 
@@ -217,8 +217,15 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.860
+        Co nowego — v54.861
     </h3>
+
+    <strong style="color: #fff;">v54.861:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>📈 Zwrot: zniżka Centrum Badań Minerałów liczona raz:</b> koszt kopalń dostawał −0,5%/poziom CBM planety ORAZ ten sam % z Bonusów FŻ (podwójnie — kopalnie wychodziły za tanio). Teraz liczy się poziom CBM tej planety (także ze strony Budynków FŻ / Imperium), a % z Bonusów FŻ tylko zapasowo, gdy poziomu nie znamy.</li>
+        <li style="margin-bottom: 5px;"><b>⠿ Imperium Surowce — przeciąganie bloków:</b> podsumowanie surowców, „W budowie” i „Dopalacze” ustawisz w dowolnej kolejności, jak grupy lotów we Flotach (myszą za blok albo uchwyt ⠿; na telefonie przytrzymaj i przesuń). Kolejność jest zapamiętana.</li>
+        <li style="margin-bottom: 5px;"><b>⚡ Dymek energii</b> mówi wprost, że koszt elektrowni/satelitów nie jest wliczony w zwrot.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.860:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -4396,6 +4403,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                         if (P.crawl && P.crawl.g > 0) P.crawl.max = Math.floor(8 * ((P.lvl['1'] || 0) + (P.lvl['2'] || 0) + (P.lvl['3'] || 0)) * P.crawl.g);
                     });
                     if (F.lfb && (F.lfbTs || 0) > (P.ts || 0)) {
+                        if (F.lfb['12111'] != null && F.lfb['12111'] >= 0) P.mrc = +F.lfb['12111'];   // [v54.861] poziom CBM ze strony Budynków FŻ / Imperium
                         Object.keys(P.lfb).forEach(id => {
                             const b = P.lfb[id], L1 = F.lfb[id]; if (L1 == null || L1 === b.lvl) return; const d = L1 - b.lvl;
                             A.RES.forEach(r => { if (b.per[r]) P.local[r] = Math.max(0, (P.local[r] || 0) + b.per[r] * d); });
@@ -4737,8 +4745,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             const push = (kind, id, nm, from, to, cost) => items.push({ kind: kind, id: id, name: nm, from: from, to: to, cost: { m: Math.floor(cost.m || 0), c: Math.floor(cost.c || 0), d: Math.floor(cost.d || 0) } });
             if (c.to > c.from) push('astro', '124', 'Astrofizyka', c.from, c.to, U.calcRangeCost(C.astro, c.from, c.to));
             if (P) {
-                const red = 1 - Math.min(0.5, 0.005 * (P.mrc || 0));
-                Object.keys(this.MINES).forEach(id => { const L = P.lvl[id] || 0; if (L > 0) { const x = U.calcRangeCost(C[this.MINES[id].key], 0, L); push('mine', id, this.name({ type: 'mine', id: id }), 0, L, { m: x.m * red, c: x.c * red, d: x.d * red }); } });
+                Object.keys(this.MINES).forEach(id => { const L = P.lvl[id] || 0, red = this._mineRed(C[this.MINES[id].key], P); if (L > 0) { const x = U.calcRangeCost(this._noCr(C[this.MINES[id].key]), 0, L); push('mine', id, this.name({ type: 'mine', id: id }), 0, L, { m: x.m * red, c: x.c * red, d: x.d * red }); } });
                 Object.keys(P.lfb || {}).forEach(id => { const L = P.lfb[id].lvl; if (L > 0 && C[id]) push('lfb', id, this.name({ type: 'lfb', id: id }), 0, L, U.calcRangeCost(C[id], 0, L)); });
                 Object.keys(P.amp || {}).forEach(id => { const L = P.amp[id].lvl; if (L > 0 && C[id]) push('amp', id, this.name({ type: 'amp', id: id }), 0, L, U.calcRangeCost(C[id], 0, L)); });
                 st.tech.concat(st.etech || []).filter(t => t.p === tp && t.lvl > 0).sort((a, b) => a.id.localeCompare(b.id)).forEach(t => {
@@ -4769,10 +4776,18 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             box.addEventListener('click', ev => { if (ev.target === box || ev.target.closest('.am-plan-x')) box.remove(); });
         },
         // ── koszty (z istniejących funkcji LM: redukcje FŻ, mnożnik poziomu FŻ) ─────────────────
+        // [v54.861] Zniżka kosztu kopalń: Centrum Badań Minerałów (Rock'tal 12111) TEJ planety, −0,5% / poziom (max 50%).
+        //   Bonusy FŻ (ogc_cost_reduction) pokazują tę samą zniżkę — dla jednej planety — więc liczone razem dawały ją podwójnie.
+        //   Poziom CBM znany → tylko on; nieznany → zapasowo % z Bonusów FŻ.
+        _noCr: function(cfg) { const o = Object.assign({}, cfg); delete o._key; return o; },
+        _mineRed: function(cfg, P) {
+            if (P && P.mrc > 0) return 1 - Math.min(0.5, 0.005 * P.mrc);
+            const cr = App.Utils.getCostReductionPct(cfg) || 0; return 1 - Math.min(50, Math.max(0, cr)) / 100;
+        },
         cost: function(c, st) {
             const U = App.Utils, C = App.Config.costs, P = st.planets[c.p] || {};
             if (c.type === 'mine') {
-                const x = U.calcLevelCost(C[this.MINES[c.id].key], c.from + 1), red = 1 - Math.min(0.5, 0.005 * (P.mrc || 0));
+                const x = U.calcLevelCost(this._noCr(C[this.MINES[c.id].key]), c.from + 1), red = this._mineRed(C[this.MINES[c.id].key], P);
                 return { m: Math.floor(x.m * red), c: Math.floor(x.c * red), d: Math.floor(x.d * red) };
             }
             if (c.type === 'lfb' || c.type === 'amp') return U.calcLevelCost(C[c.id], c.from + 1);
@@ -5064,7 +5079,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
         },
         _kindChip: function(c) { const k = this.kind(c.type); return '<span class="am-kind" style="color:' + k[1] + '">' + k[0] + '</span>'; },
         _row: function(x, i, sel) {
-            const e = this._esc, fl = x.flags.indexOf('energy') >= 0 ? ' <span title="Za mało wolnej energii na ten poziom — doliczy się koszt elektrowni/satelitów" style="color:#f2c14e">⚡</span>' : '';
+            const e = this._esc, fl = x.flags.indexOf('energy') >= 0 ? ' <span title="Za mało wolnej energii na ten poziom — koszt elektrowni/satelitów NIE jest wliczony w koszt i zwrot" style="color:#f2c14e">⚡</span>' : '';
             const tz = (x.type === 'tech' || x.type === 'etech') && this._st ? (this._st[x.type === 'tech' ? 'tech' : 'etech'] || []).find(t => t.p === x.p && t.id === x.id && t.zero) : null;
             const ap = ((x.type === 'lfb' && this._st && this._st.planets[x.p] && this._st.planets[x.p].lfb[x.id] && this._st.planets[x.p].lfb[x.id].approx) || (tz && tz.approx)) ? ' <span title="Wartość bonusu domyślna (poziom 0 — gra jeszcze go nie pokazuje)" style="color:#5d7188">≈</span>' : '';
             return '<tr class="am-row' + (sel ? ' sel' : '') + '" data-key="' + e(x.key) + '"><td class="num">' + (i + 1) + '</td><td>' + this._kindChip(x) + '</td><td style="color:#dce9f6">' + e(this.name(x)) + ap + fl + this._goalBtn(x) + '</td>'
@@ -6137,6 +6152,13 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 .ogc-goal-item.drag-over-top    { box-shadow:0 -2px 0 0 var(--warn) !important; z-index:10; position:relative; }
                 .ogc-goal-item.drag-over-bottom { box-shadow:0  2px 0 0 var(--warn) !important; z-index:10; position:relative; }
                 .ogc-goal-item:active { cursor:grabbing !important; }
+                /* [v54.861] bloki Imperium Surowce — przeciąganie */
+                .ogc-imp-block { position:relative; transition:opacity 0.2s; }
+                .ogc-imp-block + .ogc-imp-block { border-top:1px solid rgba(255,255,255,0.05); }
+                .ogc-imp-handle { position:absolute; top:6px; left:2px; z-index:3; font-size:11px; line-height:1; color:rgba(255,255,255,0.18); cursor:grab; user-select:none; padding:2px; touch-action:none; }
+                .ogc-imp-block:hover .ogc-imp-handle { color:rgba(63,216,234,0.7); }
+                .ogc-imp-block.drag-over-top    { box-shadow:0 -2px 0 0 #3fd8ea; z-index:10; }
+                .ogc-imp-block.drag-over-bottom { box-shadow:0  2px 0 0 #3fd8ea; z-index:10; }
                 /* [v54.574] Przyciski akcji celu — wspólny styl + hover (zastępuje inline onmouseover/out) */
                 .ogc-goal-act-btn { cursor:pointer; background:transparent; border:none; opacity:0.35; transition:0.2s; padding:2px 3px; }
                 .ogc-goal-act-btn:hover { opacity:1; }
@@ -9711,6 +9733,45 @@ Object.assign(App.UI, {
                 document.querySelectorAll('.ogc-goal-item').forEach(el => el.classList.remove('drag-over-top', 'drag-over-bottom'));
             });
 
+            // [v54.861] Przeciąganie bloków Imperium Surowce (mysz + długie przytrzymanie na dotyku), jak grupy lotów w zakładce Floty.
+            {
+                const marks = () => statsContent.querySelectorAll('.ogc-imp-block').forEach(el => el.classList.remove('drag-over-top', 'drag-over-bottom'));
+                const mark = (el, y) => { marks(); const b = el.getBoundingClientRect(), after = y - b.top > b.height / 2; el.classList.add(after ? 'drag-over-bottom' : 'drag-over-top'); return after; };
+                const move = (key, targetKey, after) => {
+                    if (!key || !targetKey || key === targetKey) return;
+                    const cur = Array.from(statsContent.querySelectorAll('.ogc-imp-block')).map(el => el.dataset.impKey);
+                    let order = App.Storage.get('ogc_imp_order', []); if (!Array.isArray(order)) order = [];
+                    cur.forEach(k => { if (order.indexOf(k) < 0) order.push(k); }); ['sum', 'ip', 'buffs'].forEach(k => { if (order.indexOf(k) < 0) order.push(k); });
+                    order.splice(order.indexOf(key), 1); order.splice(order.indexOf(targetKey) + (after ? 1 : 0), 0, key);
+                    App.Storage.set('ogc_imp_order', order);
+                };
+                const done = () => { const d = App.State._impDrag; App.State._impDrag = null; marks(); if (d && d.el) d.el.style.opacity = '1'; App.UI.renderStats(); };
+                statsContent.addEventListener('dragstart', (e) => {
+                    const el = e.target.closest && e.target.closest('.ogc-imp-block'); if (!el) return;
+                    if (e.target.closest('button, a, input, select, [data-action]')) { e.preventDefault(); return; }
+                    App.State._impDrag = { el: el, key: el.dataset.impKey }; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'imp:' + el.dataset.impKey);
+                    setTimeout(() => { el.style.opacity = '0.4'; }, 0);
+                });
+                statsContent.addEventListener('dragover', (e) => { const d = App.State._impDrag; if (!d) return; const t = e.target.closest && e.target.closest('.ogc-imp-block'); if (t && t !== d.el) { e.preventDefault(); d.after = mark(t, e.clientY); d.over = t; } });
+                statsContent.addEventListener('drop', (e) => { const d = App.State._impDrag; if (!d) return; e.preventDefault(); const t = e.target.closest && e.target.closest('.ogc-imp-block'); if (t && t !== d.el) move(d.key, t.dataset.impKey, mark(t, e.clientY)); });
+                statsContent.addEventListener('dragend', () => { if (App.State._impDrag) done(); });
+                statsContent.addEventListener('touchstart', (e) => {
+                    if (e.touches.length !== 1) return; const h = e.target.closest && e.target.closest('.ogc-imp-block'); if (!h || e.target.closest('button, a, input, select, [data-action]')) return;
+                    const t = e.touches[0]; App.State._impTouch = { el: h, key: h.dataset.impKey, x: t.clientX, y: t.clientY, readyAt: Date.now() + (e.target.closest('.ogc-imp-handle') ? 0 : 180), dragging: false, over: null };
+                }, { passive: true });
+                statsContent.addEventListener('touchmove', (e) => {
+                    const d = App.State._impTouch; if (!d || e.touches.length !== 1) return; const t = e.touches[0], dx = t.clientX - d.x, dy = t.clientY - d.y;
+                    if (!d.dragging) {
+                        if (Date.now() < d.readyAt) { if (Math.abs(dx) > 8 || Math.abs(dy) > 8) App.State._impTouch = null; return; }
+                        if (Math.abs(dy) > 6 && Math.abs(dy) >= Math.abs(dx)) { d.dragging = true; App.State._impDrag = { el: d.el, key: d.key }; d.el.style.opacity = '0.4'; } else return;
+                    }
+                    e.preventDefault(); const o = document.elementFromPoint(t.clientX, t.clientY), ob = o && o.closest ? o.closest('.ogc-imp-block') : null;
+                    if (ob && ob !== d.el) { d.after = mark(ob, t.clientY); d.over = ob; } else { marks(); d.over = null; }
+                }, { passive: false });
+                const tEnd = () => { const d = App.State._impTouch; App.State._impTouch = null; if (!d || !d.dragging) return; if (d.over) move(d.key, d.over.dataset.impKey, d.after); done(); };
+                statsContent.addEventListener('touchend', tEnd); statsContent.addEventListener('touchcancel', () => { const d = App.State._impTouch; App.State._impTouch = null; if (d && d.dragging) done(); });
+            }
+
             statsContainer.appendChild(goalConfig); statsContainer.appendChild(statsContent);
             panel.appendChild(content); panel.appendChild(statsContainer);
 
@@ -10450,6 +10511,7 @@ Object.assign(App.UI, {
                 //   syncPanelHeight/syncToolbar zależą tylko od flag (nie od świeżego DOM), więc odroczenie
                 //   renderu do requestAnimationFrame jest bezpieczne. Właściwa praca: _renderStatsImpl.
                 renderStats: function() {
+                    if (App.State._impDrag) return;   // [v54.861] nie przebudowuj panelu w trakcie przeciągania bloku (wyrenderuje się po upuszczeniu)
                     if (App.UI._statsRafPending) return;
                     App.UI._statsRafPending = true;
                     let raf = (typeof requestAnimationFrame === 'function') ? requestAnimationFrame : function(fn) { return setTimeout(fn, 16); };
@@ -11579,17 +11641,20 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             // [v54.796] Kafel „W budowie" — punkty z aktualnych kolejek budowy (dołączany do sekcji Surowce).
             let inProdHtml = '';
             try { inProdHtml = App.Features.Passive.ipRenderBox({ showEmpty: !!prodSumHtml }); } catch (e) { inProdHtml = ''; }
-            if (inProdHtml) {
-                if (prodSumHtml) prodSumHtml += inProdHtml;
-                else prodSumHtml = `<div style="padding:8px 12px; font-size:10px; background:rgba(0,0,0,0.15);">${inProdHtml}</div>`;
-            }
 
             // [v54.845] Kafelek „Dopalacze" (z eksportu konta) — pod „W budowie".
             let buffsHtml = '';
             try { buffsHtml = App.Features.Passive.buffsRenderBox(); } catch (e) { buffsHtml = ''; App.Logger.error('buffsRenderBox', e); }
-            if (buffsHtml) {
-                if (prodSumHtml) prodSumHtml += buffsHtml;
-                else prodSumHtml = `<div style="padding:8px 12px; font-size:10px; background:rgba(0,0,0,0.15);">${buffsHtml}</div>`;
+
+            // [v54.861] Bloki Imperium Surowce (podsumowanie, W budowie, Dopalacze) przeciągane jak grupy lotów — kolejność w ogc_imp_order.
+            {
+                const pad = (h) => `<div style="padding:8px 12px; font-size:10px; background:rgba(0,0,0,0.15);">${h}</div>`;
+                const blocks = { sum: prodSumHtml, ip: inProdHtml ? pad(inProdHtml) : '', buffs: buffsHtml ? pad(buffsHtml) : '' };
+                const TIT = { sum: 'Surowce i wydobycie', ip: 'W budowie', buffs: 'Dopalacze' };
+                let order = App.Storage.get('ogc_imp_order', []); if (!Array.isArray(order)) order = [];
+                order = order.filter(k => blocks[k] !== undefined); ['sum', 'ip', 'buffs'].forEach(k => { if (order.indexOf(k) < 0) order.push(k); });
+                const shown = order.filter(k => blocks[k]);
+                prodSumHtml = shown.map(k => `<div class="ogc-imp-block" draggable="true" data-imp-key="${k}"><span class="ogc-imp-handle" title="Przeciągnij „${TIT[k]}”, żeby zmienić kolejność (na telefonie: przytrzymaj i przesuń)">⠿</span>${blocks[k]}</div>`).join('');
             }
 
             let isCollapsedSur = App.Storage.getBool('ogc_sec_imperium_surowce_collapsed', false);
