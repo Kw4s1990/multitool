@@ -45,6 +45,7 @@
             if (!Object.keys(part.mines).length && !Object.keys(part.lfb).length && !Object.keys(part.lft).length) return false;
             const m = {}; m[cp.coords] = part; this.noteFresh(m); return true;
         },
+        RS_URL: /component=resourcesettings|page=resourcesettings/i,   // [v54.863] oba warianty adresu Ustawień surowców
         RES: ['m', 'c', 'd'],
         MINES: { '1': { key: 'm_mine', r: 'm', e: 10 }, '2': { key: 'c_mine', r: 'c', e: 10 }, '3': { key: 'd_synth', r: 'd', e: 20 } },
         // Budynki FŻ zwiększające produkcję NA SWOJEJ planecie: % na poziom (domyślne — gdy poziom > 0, liczymy dokładnie z rozkładu gry).
@@ -484,11 +485,14 @@
         capture: function() {
             try {
                 const href = location.href;
-                if (/component=resourcesettings/i.test(href)) {
-                    const cp = this._curPlanet(document); if (!cp || cp.moon) return false;
-                    const r = this.parseResourceSettings(document); if (!r) return false;
-                    const all = App.Storage.get(this.RS_KEY, {}); r.ts = Date.now(); r.name = cp.name; all[cp.coords] = r;
-                    App.Storage.set(this.RS_KEY, all); this._dirty = true; return true;
+                if (this.RS_URL.test(href)) {
+                    const cp = this._curPlanet(document); if (!cp) { this._rsWhy = 'strona nie podała współrzędnych planety'; return false; } if (cp.moon) { this._rsWhy = 'moon'; return false; }
+                    const r = this.parseResourceSettings(document);
+                    if (!r) { const t = document.querySelector('table.listOfResourceSettingsPerPlanet'); this._rsWhy = !t ? 'nie znalazłem tabeli Ustawień surowców' : 'w tabeli nie ma produkcji kopalń (metal/kryształ/deuter = 0)'; return false; }
+                    const all = App.Storage.get(this.RS_KEY, {}) || {}; r.ts = Date.now(); r.name = cp.name; all[cp.coords] = r;
+                    try { App.Storage.set(this.RS_KEY, all); }
+                    catch (eS) { this._rsWhy = (eS && eS.name === 'QuotaExceededError') ? 'brak miejsca w pamięci przeglądarki (localStorage) — zapis się nie udał' : 'zapis się nie udał: ' + ((eS && eS.message) || eS); throw eS; }
+                    this._dirty = true; this._rsDone = cp.coords; return true;
                 }
                 if (/component=(supplies|lfbuildings|lfresearch)\b/i.test(href)) return this._captureLevels(document);
                 if (/component=lfbonuses/i.test(href)) {
@@ -1167,13 +1171,29 @@
             try {
                 this.injectCss(); this.decorateToolbar();
                 // Strony Bonusów FŻ i Ustawień surowców bywają dorysowywane po załadowaniu — patrzymy na DOM do skutku (max 20 s).
-                if (/component=(resourcesettings|lfbonuses|supplies|lfbuildings|lfresearch)\b/i.test(location.href) && !this.capture()) {   // lfbonuses: capture() = true dopiero przy odczycie kompletnym
+                const isRs = this.RS_URL.test(location.href);
+                if (isRs) setTimeout(() => this._rsToast(), 6000);   // [v54.863] widoczny wynik odczytu Ustawień surowców (zapisano / dlaczego nie)
+                if ((isRs || /component=(lfbonuses|supplies|lfbuildings|lfresearch)\b/i.test(location.href)) && !this.capture()) {   // lfbonuses: capture() = true dopiero przy odczycie kompletnym
                     const mo = new MutationObserver(App.Utils.debounce(() => { if (this.capture()) { mo.disconnect(); if (this.isOpen()) this.render(); } }, 400));
                     mo.observe(document.body, { childList: true, subtree: true });
                     setTimeout(() => mo.disconnect(), 20000);
                 }
                 setTimeout(() => this.pageBadges(), 2500); setTimeout(() => { if (!document.querySelector('.ogc-roi-badge')) this.pageBadges(); }, 7000);
             } catch (e) { App.Logger.error('Amort.setup', e); }
+        },
+        // [v54.863] Krótki komunikat po wejściu na Ustawienia surowców: czy rozkład produkcji tej planety się zapisał, a jeśli nie — dlaczego.
+        _rsToast: function() {
+            try {
+                if (this._rsWhy === 'moon' && !this._rsDone) return;
+                const ids = App.Storage.get('ogc_planet_ids', {}) || {}, rs = App.Storage.get(this.RS_KEY, {}) || {};
+                const pl = Object.keys(ids).filter(c => !/m$/.test(c)), have = pl.filter(c => rs[c] && rs[c].mine && (rs[c].mine.m > 0 || rs[c].mine.c > 0 || rs[c].mine.d > 0)).length;
+                const ok = !!this._rsDone, el = document.createElement('div');
+                el.className = 'ogc-rs-toast';
+                el.textContent = ok ? '✔ Zwrot: zapisano rozkład produkcji ' + this._rsDone + (!pl.length ? '' : ' — masz ' + have + ' z ' + pl.length + ' planet') + (!pl.length ? '' : have < pl.length ? ' (brakuje: ' + pl.filter(c => !(rs[c] && rs[c].mine)).sort().join(', ') + ')' : ' ✓')
+                                    : '✖ Zwrot: nie zapisano rozkładu produkcji tej planety — ' + (this._rsWhy || 'tabela nie doczytała się w 6 s') + '.';
+                el.style.cssText = 'position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:1000002; max-width:min(720px, calc(100vw - 24px)); padding:8px 14px; border-radius:8px; font:600 12px/1.4 Arial,sans-serif; box-shadow:0 6px 24px rgba(0,0,0,.7); background:#0b1524; border:1px solid ' + (ok ? '#63e0a1' : '#ff6b7a') + '; color:' + (ok ? '#63e0a1' : '#ff9fa8') + ';';
+                document.body.appendChild(el); setTimeout(() => el.remove(), ok ? 6000 : 15000);
+            } catch (e) { App.Logger.error('Amort._rsToast', e); }
         },
         // ── [v54.860] 🎯 do celu: krok z rankingu → cel w module Cele (koszt następnego poziomu, z redukcjami jak w rankingu) ──────────
         GOAL_TYPES: { mine: 1, lfb: 1, amp: 1, tech: 1, etech: 1, plasma: 1 },
