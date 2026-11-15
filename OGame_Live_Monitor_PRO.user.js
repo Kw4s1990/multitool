@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.860
+// @version      54.861
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.860';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.861';
 
     const App = {};
 
@@ -217,8 +217,14 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.860
+        Co nowego — v54.861
     </h3>
+
+    <strong style="color: #fff;">v54.861:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>📈 Zwrot: zniżka Centrum Badań Minerałów liczona raz:</b> koszt kopalń dostawał −0,5%/poziom CBM planety ORAZ ten sam % z Bonusów FŻ (podwójnie — kopalnie wychodziły za tanio). Teraz liczy się poziom CBM tej planety (także ze strony Budynków FŻ / Imperium), a % z Bonusów FŻ tylko zapasowo, gdy poziomu nie znamy.</li>
+        <li style="margin-bottom: 5px;"><b>⚡ Dymek energii</b> mówi wprost, że koszt elektrowni/satelitów nie jest wliczony w zwrot.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.860:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -4396,6 +4402,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                         if (P.crawl && P.crawl.g > 0) P.crawl.max = Math.floor(8 * ((P.lvl['1'] || 0) + (P.lvl['2'] || 0) + (P.lvl['3'] || 0)) * P.crawl.g);
                     });
                     if (F.lfb && (F.lfbTs || 0) > (P.ts || 0)) {
+                        if (F.lfb['12111'] != null && F.lfb['12111'] >= 0) P.mrc = +F.lfb['12111'];   // [v54.861] poziom CBM ze strony Budynków FŻ / Imperium
                         Object.keys(P.lfb).forEach(id => {
                             const b = P.lfb[id], L1 = F.lfb[id]; if (L1 == null || L1 === b.lvl) return; const d = L1 - b.lvl;
                             A.RES.forEach(r => { if (b.per[r]) P.local[r] = Math.max(0, (P.local[r] || 0) + b.per[r] * d); });
@@ -4737,8 +4744,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             const push = (kind, id, nm, from, to, cost) => items.push({ kind: kind, id: id, name: nm, from: from, to: to, cost: { m: Math.floor(cost.m || 0), c: Math.floor(cost.c || 0), d: Math.floor(cost.d || 0) } });
             if (c.to > c.from) push('astro', '124', 'Astrofizyka', c.from, c.to, U.calcRangeCost(C.astro, c.from, c.to));
             if (P) {
-                const red = 1 - Math.min(0.5, 0.005 * (P.mrc || 0));
-                Object.keys(this.MINES).forEach(id => { const L = P.lvl[id] || 0; if (L > 0) { const x = U.calcRangeCost(C[this.MINES[id].key], 0, L); push('mine', id, this.name({ type: 'mine', id: id }), 0, L, { m: x.m * red, c: x.c * red, d: x.d * red }); } });
+                Object.keys(this.MINES).forEach(id => { const L = P.lvl[id] || 0, red = this._mineRed(C[this.MINES[id].key], P); if (L > 0) { const x = U.calcRangeCost(this._noCr(C[this.MINES[id].key]), 0, L); push('mine', id, this.name({ type: 'mine', id: id }), 0, L, { m: x.m * red, c: x.c * red, d: x.d * red }); } });
                 Object.keys(P.lfb || {}).forEach(id => { const L = P.lfb[id].lvl; if (L > 0 && C[id]) push('lfb', id, this.name({ type: 'lfb', id: id }), 0, L, U.calcRangeCost(C[id], 0, L)); });
                 Object.keys(P.amp || {}).forEach(id => { const L = P.amp[id].lvl; if (L > 0 && C[id]) push('amp', id, this.name({ type: 'amp', id: id }), 0, L, U.calcRangeCost(C[id], 0, L)); });
                 st.tech.concat(st.etech || []).filter(t => t.p === tp && t.lvl > 0).sort((a, b) => a.id.localeCompare(b.id)).forEach(t => {
@@ -4769,10 +4775,18 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             box.addEventListener('click', ev => { if (ev.target === box || ev.target.closest('.am-plan-x')) box.remove(); });
         },
         // ── koszty (z istniejących funkcji LM: redukcje FŻ, mnożnik poziomu FŻ) ─────────────────
+        // [v54.861] Zniżka kosztu kopalń: Centrum Badań Minerałów (Rock'tal 12111) TEJ planety, −0,5% / poziom (max 50%).
+        //   Bonusy FŻ (ogc_cost_reduction) pokazują tę samą zniżkę — dla jednej planety — więc liczone razem dawały ją podwójnie.
+        //   Poziom CBM znany → tylko on; nieznany → zapasowo % z Bonusów FŻ.
+        _noCr: function(cfg) { const o = Object.assign({}, cfg); delete o._key; return o; },
+        _mineRed: function(cfg, P) {
+            if (P && P.mrc > 0) return 1 - Math.min(0.5, 0.005 * P.mrc);
+            const cr = App.Utils.getCostReductionPct(cfg) || 0; return 1 - Math.min(50, Math.max(0, cr)) / 100;
+        },
         cost: function(c, st) {
             const U = App.Utils, C = App.Config.costs, P = st.planets[c.p] || {};
             if (c.type === 'mine') {
-                const x = U.calcLevelCost(C[this.MINES[c.id].key], c.from + 1), red = 1 - Math.min(0.5, 0.005 * (P.mrc || 0));
+                const x = U.calcLevelCost(this._noCr(C[this.MINES[c.id].key]), c.from + 1), red = this._mineRed(C[this.MINES[c.id].key], P);
                 return { m: Math.floor(x.m * red), c: Math.floor(x.c * red), d: Math.floor(x.d * red) };
             }
             if (c.type === 'lfb' || c.type === 'amp') return U.calcLevelCost(C[c.id], c.from + 1);
@@ -5064,7 +5078,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
         },
         _kindChip: function(c) { const k = this.kind(c.type); return '<span class="am-kind" style="color:' + k[1] + '">' + k[0] + '</span>'; },
         _row: function(x, i, sel) {
-            const e = this._esc, fl = x.flags.indexOf('energy') >= 0 ? ' <span title="Za mało wolnej energii na ten poziom — doliczy się koszt elektrowni/satelitów" style="color:#f2c14e">⚡</span>' : '';
+            const e = this._esc, fl = x.flags.indexOf('energy') >= 0 ? ' <span title="Za mało wolnej energii na ten poziom — koszt elektrowni/satelitów NIE jest wliczony w koszt i zwrot" style="color:#f2c14e">⚡</span>' : '';
             const tz = (x.type === 'tech' || x.type === 'etech') && this._st ? (this._st[x.type === 'tech' ? 'tech' : 'etech'] || []).find(t => t.p === x.p && t.id === x.id && t.zero) : null;
             const ap = ((x.type === 'lfb' && this._st && this._st.planets[x.p] && this._st.planets[x.p].lfb[x.id] && this._st.planets[x.p].lfb[x.id].approx) || (tz && tz.approx)) ? ' <span title="Wartość bonusu domyślna (poziom 0 — gra jeszcze go nie pokazuje)" style="color:#5d7188">≈</span>' : '';
             return '<tr class="am-row' + (sel ? ' sel' : '') + '" data-key="' + e(x.key) + '"><td class="num">' + (i + 1) + '</td><td>' + this._kindChip(x) + '</td><td style="color:#dce9f6">' + e(this.name(x)) + ap + fl + this._goalBtn(x) + '</td>'

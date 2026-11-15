@@ -4,8 +4,14 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.860
+        Co nowego — v54.861
     </h3>
+
+    <strong style="color: #fff;">v54.861:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>📈 Zwrot: zniżka Centrum Badań Minerałów liczona raz:</b> koszt kopalń dostawał −0,5%/poziom CBM planety ORAZ ten sam % z Bonusów FŻ (podwójnie — kopalnie wychodziły za tanio). Teraz liczy się poziom CBM tej planety (także ze strony Budynków FŻ / Imperium), a % z Bonusów FŻ tylko zapasowo, gdy poziomu nie znamy.</li>
+        <li style="margin-bottom: 5px;"><b>⚡ Dymek energii</b> mówi wprost, że koszt elektrowni/satelitów nie jest wliczony w zwrot.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.860:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
