@@ -300,6 +300,13 @@
                 .ogc-goal-item.drag-over-top    { box-shadow:0 -2px 0 0 var(--warn) !important; z-index:10; position:relative; }
                 .ogc-goal-item.drag-over-bottom { box-shadow:0  2px 0 0 var(--warn) !important; z-index:10; position:relative; }
                 .ogc-goal-item:active { cursor:grabbing !important; }
+                /* [v54.861] bloki Imperium Surowce — przeciąganie */
+                .ogc-imp-block { position:relative; transition:opacity 0.2s; }
+                .ogc-imp-block + .ogc-imp-block { border-top:1px solid rgba(255,255,255,0.05); }
+                .ogc-imp-handle { position:absolute; top:6px; left:2px; z-index:3; font-size:11px; line-height:1; color:rgba(255,255,255,0.18); cursor:grab; user-select:none; padding:2px; touch-action:none; }
+                .ogc-imp-block:hover .ogc-imp-handle { color:rgba(63,216,234,0.7); }
+                .ogc-imp-block.drag-over-top    { box-shadow:0 -2px 0 0 #3fd8ea; z-index:10; }
+                .ogc-imp-block.drag-over-bottom { box-shadow:0  2px 0 0 #3fd8ea; z-index:10; }
                 /* [v54.574] Przyciski akcji celu — wspólny styl + hover (zastępuje inline onmouseover/out) */
                 .ogc-goal-act-btn { cursor:pointer; background:transparent; border:none; opacity:0.35; transition:0.2s; padding:2px 3px; }
                 .ogc-goal-act-btn:hover { opacity:1; }
@@ -3874,6 +3881,45 @@ Object.assign(App.UI, {
                 document.querySelectorAll('.ogc-goal-item').forEach(el => el.classList.remove('drag-over-top', 'drag-over-bottom'));
             });
 
+            // [v54.861] Przeciąganie bloków Imperium Surowce (mysz + długie przytrzymanie na dotyku), jak grupy lotów w zakładce Floty.
+            {
+                const marks = () => statsContent.querySelectorAll('.ogc-imp-block').forEach(el => el.classList.remove('drag-over-top', 'drag-over-bottom'));
+                const mark = (el, y) => { marks(); const b = el.getBoundingClientRect(), after = y - b.top > b.height / 2; el.classList.add(after ? 'drag-over-bottom' : 'drag-over-top'); return after; };
+                const move = (key, targetKey, after) => {
+                    if (!key || !targetKey || key === targetKey) return;
+                    const cur = Array.from(statsContent.querySelectorAll('.ogc-imp-block')).map(el => el.dataset.impKey);
+                    let order = App.Storage.get('ogc_imp_order', []); if (!Array.isArray(order)) order = [];
+                    cur.forEach(k => { if (order.indexOf(k) < 0) order.push(k); }); ['sum', 'ip', 'buffs'].forEach(k => { if (order.indexOf(k) < 0) order.push(k); });
+                    order.splice(order.indexOf(key), 1); order.splice(order.indexOf(targetKey) + (after ? 1 : 0), 0, key);
+                    App.Storage.set('ogc_imp_order', order);
+                };
+                const done = () => { const d = App.State._impDrag; App.State._impDrag = null; marks(); if (d && d.el) d.el.style.opacity = '1'; App.UI.renderStats(); };
+                statsContent.addEventListener('dragstart', (e) => {
+                    const el = e.target.closest && e.target.closest('.ogc-imp-block'); if (!el) return;
+                    if (e.target.closest('button, a, input, select, [data-action]')) { e.preventDefault(); return; }
+                    App.State._impDrag = { el: el, key: el.dataset.impKey }; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'imp:' + el.dataset.impKey);
+                    setTimeout(() => { el.style.opacity = '0.4'; }, 0);
+                });
+                statsContent.addEventListener('dragover', (e) => { const d = App.State._impDrag; if (!d) return; const t = e.target.closest && e.target.closest('.ogc-imp-block'); if (t && t !== d.el) { e.preventDefault(); d.after = mark(t, e.clientY); d.over = t; } });
+                statsContent.addEventListener('drop', (e) => { const d = App.State._impDrag; if (!d) return; e.preventDefault(); const t = e.target.closest && e.target.closest('.ogc-imp-block'); if (t && t !== d.el) move(d.key, t.dataset.impKey, mark(t, e.clientY)); });
+                statsContent.addEventListener('dragend', () => { if (App.State._impDrag) done(); });
+                statsContent.addEventListener('touchstart', (e) => {
+                    if (e.touches.length !== 1) return; const h = e.target.closest && e.target.closest('.ogc-imp-block'); if (!h || e.target.closest('button, a, input, select, [data-action]')) return;
+                    const t = e.touches[0]; App.State._impTouch = { el: h, key: h.dataset.impKey, x: t.clientX, y: t.clientY, readyAt: Date.now() + (e.target.closest('.ogc-imp-handle') ? 0 : 180), dragging: false, over: null };
+                }, { passive: true });
+                statsContent.addEventListener('touchmove', (e) => {
+                    const d = App.State._impTouch; if (!d || e.touches.length !== 1) return; const t = e.touches[0], dx = t.clientX - d.x, dy = t.clientY - d.y;
+                    if (!d.dragging) {
+                        if (Date.now() < d.readyAt) { if (Math.abs(dx) > 8 || Math.abs(dy) > 8) App.State._impTouch = null; return; }
+                        if (Math.abs(dy) > 6 && Math.abs(dy) >= Math.abs(dx)) { d.dragging = true; App.State._impDrag = { el: d.el, key: d.key }; d.el.style.opacity = '0.4'; } else return;
+                    }
+                    e.preventDefault(); const o = document.elementFromPoint(t.clientX, t.clientY), ob = o && o.closest ? o.closest('.ogc-imp-block') : null;
+                    if (ob && ob !== d.el) { d.after = mark(ob, t.clientY); d.over = ob; } else { marks(); d.over = null; }
+                }, { passive: false });
+                const tEnd = () => { const d = App.State._impTouch; App.State._impTouch = null; if (!d || !d.dragging) return; if (d.over) move(d.key, d.over.dataset.impKey, d.after); done(); };
+                statsContent.addEventListener('touchend', tEnd); statsContent.addEventListener('touchcancel', () => { const d = App.State._impTouch; App.State._impTouch = null; if (d && d.dragging) done(); });
+            }
+
             statsContainer.appendChild(goalConfig); statsContainer.appendChild(statsContent);
             panel.appendChild(content); panel.appendChild(statsContainer);
 
@@ -4613,6 +4659,7 @@ Object.assign(App.UI, {
                 //   syncPanelHeight/syncToolbar zależą tylko od flag (nie od świeżego DOM), więc odroczenie
                 //   renderu do requestAnimationFrame jest bezpieczne. Właściwa praca: _renderStatsImpl.
                 renderStats: function() {
+                    if (App.State._impDrag) return;   // [v54.861] nie przebudowuj panelu w trakcie przeciągania bloku (wyrenderuje się po upuszczeniu)
                     if (App.UI._statsRafPending) return;
                     App.UI._statsRafPending = true;
                     let raf = (typeof requestAnimationFrame === 'function') ? requestAnimationFrame : function(fn) { return setTimeout(fn, 16); };
@@ -5742,17 +5789,20 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             // [v54.796] Kafel „W budowie" — punkty z aktualnych kolejek budowy (dołączany do sekcji Surowce).
             let inProdHtml = '';
             try { inProdHtml = App.Features.Passive.ipRenderBox({ showEmpty: !!prodSumHtml }); } catch (e) { inProdHtml = ''; }
-            if (inProdHtml) {
-                if (prodSumHtml) prodSumHtml += inProdHtml;
-                else prodSumHtml = `<div style="padding:8px 12px; font-size:10px; background:rgba(0,0,0,0.15);">${inProdHtml}</div>`;
-            }
 
             // [v54.845] Kafelek „Dopalacze" (z eksportu konta) — pod „W budowie".
             let buffsHtml = '';
             try { buffsHtml = App.Features.Passive.buffsRenderBox(); } catch (e) { buffsHtml = ''; App.Logger.error('buffsRenderBox', e); }
-            if (buffsHtml) {
-                if (prodSumHtml) prodSumHtml += buffsHtml;
-                else prodSumHtml = `<div style="padding:8px 12px; font-size:10px; background:rgba(0,0,0,0.15);">${buffsHtml}</div>`;
+
+            // [v54.861] Bloki Imperium Surowce (podsumowanie, W budowie, Dopalacze) przeciągane jak grupy lotów — kolejność w ogc_imp_order.
+            {
+                const pad = (h) => `<div style="padding:8px 12px; font-size:10px; background:rgba(0,0,0,0.15);">${h}</div>`;
+                const blocks = { sum: prodSumHtml, ip: inProdHtml ? pad(inProdHtml) : '', buffs: buffsHtml ? pad(buffsHtml) : '' };
+                const TIT = { sum: 'Surowce i wydobycie', ip: 'W budowie', buffs: 'Dopalacze' };
+                let order = App.Storage.get('ogc_imp_order', []); if (!Array.isArray(order)) order = [];
+                order = order.filter(k => blocks[k] !== undefined); ['sum', 'ip', 'buffs'].forEach(k => { if (order.indexOf(k) < 0) order.push(k); });
+                const shown = order.filter(k => blocks[k]);
+                prodSumHtml = shown.map(k => `<div class="ogc-imp-block" draggable="true" data-imp-key="${k}"><span class="ogc-imp-handle" title="Przeciągnij „${TIT[k]}”, żeby zmienić kolejność (na telefonie: przytrzymaj i przesuń)">⠿</span>${blocks[k]}</div>`).join('');
             }
 
             let isCollapsedSur = App.Storage.getBool('ogc_sec_imperium_surowce_collapsed', false);

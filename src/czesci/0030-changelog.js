@@ -10,6 +10,7 @@
     <strong style="color: #fff;">v54.861:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
         <li style="margin-bottom: 5px;"><b>📈 Zwrot: zniżka Centrum Badań Minerałów liczona raz:</b> koszt kopalń dostawał −0,5%/poziom CBM planety ORAZ ten sam % z Bonusów FŻ (podwójnie — kopalnie wychodziły za tanio). Teraz liczy się poziom CBM tej planety (także ze strony Budynków FŻ / Imperium), a % z Bonusów FŻ tylko zapasowo, gdy poziomu nie znamy.</li>
+        <li style="margin-bottom: 5px;"><b>⠿ Imperium Surowce — przeciąganie bloków:</b> podsumowanie surowców, „W budowie” i „Dopalacze” ustawisz w dowolnej kolejności, jak grupy lotów we Flotach (myszą za blok albo uchwyt ⠿; na telefonie przytrzymaj i przesuń). Kolejność jest zapamiętana.</li>
         <li style="margin-bottom: 5px;"><b>⚡ Dymek energii</b> mówi wprost, że koszt elektrowni/satelitów nie jest wliczony w zwrot.</li>
     </ul>
 
