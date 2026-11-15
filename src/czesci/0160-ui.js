@@ -2237,6 +2237,7 @@
                     let goalGap = (cur && goalPts > 0 && goalPts > cur.total) ? (goalPts - cur.total) : 0;
                     // cel(e) z kolejki CELE → punkty: 1 pkt / 1000 surowca (m+c+d), pełny koszt lF→lT
                     let _goals = App.Storage.get('ogc_goals', []); if (!Array.isArray(_goals)) _goals = [];
+                    if (App.Features.Amort) _goals = _goals.filter(g => !App.Features.Amort.goalDone(g));   // [v54.860] osiągnięte cele nie liczą się do „kolejnego”
                     const _goalPtsOf = (g) => g ? Math.floor(((g.m || 0) + (g.c || 0) + (g.d || 0)) / 1000) : 0;
                     let nextGoal = _goals.length ? _goals[0] : null;
                     let nextGoalPts = _goalPtsOf(nextGoal);
@@ -4839,6 +4840,16 @@ Object.assign(App.UI, {
 
             goalsWithOrigIdx.forEach((target, idx) => {
                 // idx = pozycja wizualna (#1,#2...), target._origIdx = prawdziwy indeks w localStorage
+                // [v54.860] Cel osiągnięty (poziom z Imperium / stron budynków i badań ≥ docelowy) — ✅, bez liczenia do sum i ETA.
+                if (App.Features.Amort && App.Features.Amort.goalDone(target)) {
+                    const _lv = App.Features.Amort.goalLevel(target), _nm = String(target.name || 'cel').replace(/\s*\(Poz\.\s*\d+\s*→\s*\d+\)/, '');
+                    goalsHtmlCombined += `<div class="ogc-goal-item ogc-goal-done" data-goal-idx="${target._origIdx}" style="border-bottom:1px solid rgba(255,255,255,0.06); background:rgba(99,224,161,0.06); padding:7px 12px 7px 14px; position:relative; display:flex; align-items:center; gap:6px;">
+                        <span style="color:#63e0a1; font-size:12px;">✅</span>
+                        <span style="color:var(--t0,#dce9f6); font-weight:600; font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; min-width:0;" title="Gra pokazuje już poziom ${_lv}">${_nm.replace(/</g, '&lt;')} <span style="color:#63e0a1; font-weight:400; font-size:9px;">osiągnięty (poz. ${_lv})</span></span>
+                        <button class="ogc-del-goal-btn ogc-goal-act-btn" data-idx="${target._origIdx}" style="font-size:9px; color:#63e0a1; border:1px solid rgba(99,224,161,0.5); border-radius:4px; padding:1px 6px;" title="Usuń osiągnięty cel">usuń</button>
+                    </div>`;
+                    return;
+                }
                 // Sumowanie całkowitych kosztów do połączonego ETA
                 sumTargetM += target.m || 0;
                 sumTargetC += target.c || 0;

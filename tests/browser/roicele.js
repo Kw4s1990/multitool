@@ -1,0 +1,76 @@
+// v54.860: 🎯 „cel” w Zwrocie, cele same się odhaczają, znaczki zwrotu na stronach gry, „W budowie” usuwa ukończone (pusta skrzynka budowy).
+const { chromium } = require('playwright'); const fs = require('fs');
+const script = fs.readFileSync(process.argv[2], 'utf8'), version = (/@version\s+(\S+)/.exec(script) || [])[1];
+const PL = [['111', '1:100:5', 'Alfa'], ['222', '2:200:8', 'Beta']];
+const tiles = (comp) => comp !== 'supplies' ? '' : '<ul id="technologies">' + [[1, 30], [2, 25], [3, 22], [4, 28]].map(([id, l]) => `<li class="technology" data-technology="${id}"><span class="level" data-value="${l}">${l}</span></li>`).join('') + '</ul>';
+const idleBox = (comp) => comp !== 'overview' ? '' : '<div id="productionboxbuildingcomponent"><table class="construction active"><tr><td class="idle">Nie budujesz obecnie żadnych budynków.</td></tr></table></div>'
+  + '<div id="productionboxresearchcomponent"><table class="construction active"><tr><td>Plazma</td><td><time class="countdown buildingCountdown" data-end="' + (Math.floor(Date.now() / 1000) + 9000) + '">2h</time><a onclick="cancelresearch(122, 1, \'x\')">x</a></td></tr></table></div>';
+const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
+<meta name="ogame-planet-id" content="${cp}"><meta name="ogame-player-id" content="900"><meta name="ogame-player-name" content="Tester"><meta name="ogame-universe" content="s259-pl.ogame.gameforge.com">
+<meta name="ogame-universe-speed" content="8"><meta name="ogame-universe-speed-fleet-peaceful" content="8"><meta name="ogame-planet-coordinates" content="${PL.find(p => p[0] === cp)[1]}"><meta name="ogame-planet-type" content="planet"><meta name="ogame-timestamp" content="${Math.floor(Date.now() / 1000)}"></head>
+<body id="${comp}"><div id="left"><ul id="menuTable">${['overview', 'supplies', 'research', 'shipyard', 'fleetdispatch', 'galaxy', 'empire'].map(c => `<li><a class="menubutton" href="?page=ingame&component=${c}"><span class="textlabel">${c}</span></a></li>`).join('')}</ul></div>
+<div id="resourcesbar"><div id="resources_metal" data-raw="1500000">1.500.000</div><div id="resources_crystal" data-raw="900000">900.000</div><div id="resources_deuterium" data-raw="400000">400.000</div><div id="resources_energy" data-raw="5000">5.000</div><div id="resources_darkmatter" data-raw="12000">12.000</div></div>
+<div id="planetList">${PL.map(([id, c, n]) => `<div class="smallplanet" id="planet-${id}"><a class="planetlink" href="?page=ingame&component=overview&cp=${id}"><span class="planet-name">${n}</span><span class="planet-koords">[${c}]</span></a></div>`).join('')}</div>
+<div id="eventboxContent"><table id="eventContent"><tbody></tbody></table></div><div id="middle"><div id="inhalt"><h2>${comp}</h2>${tiles(comp)}${idleBox(comp)}</div></div></body></html>`;
+(async () => {
+  const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1400, height: 1000 } }); const net = [];
+  await ctx.route('**/*', r => { const u = new URL(r.request().url()); if (r.request().resourceType() !== 'document' && /ogame\.gameforge\.com$/.test(u.hostname)) net.push(r.request().method() + ' ' + (u.searchParams.get('component') || u.pathname));
+    if (r.request().resourceType() !== 'document') return r.fulfill({ status: 404, body: '' });
+    return r.fulfill({ contentType: 'text/html', body: page(u.searchParams.get('component') || 'overview', u.searchParams.get('cp') || '111') }); });
+  const now = Date.now();
+  const seed = {
+    ogc_amort_rs: { '[1:100:5]': { lvl: { 1: 30, 2: 25, 3: 22 }, mine: { m: 60000, c: 30000, d: 15000 }, rows: { 122: { lvl: 15, m: 9000, c: 3000, d: 1000 } }, efree: 500, ts: now - 86400000, name: 'Alfa' },
+                    '[2:200:8]': { lvl: { 1: 34, 2: 28, 3: 24 }, mine: { m: 80000, c: 40000, d: 20000 }, rows: { 122: { lvl: 15, m: 12000, c: 4000, d: 1300 } }, efree: 500, ts: now - 86400000, name: 'Beta' } },
+    ogc_planet_ids: { '[1:100:5]': '111', '[2:200:8]': '222' }, ogc_research_levels: { plasma_tech: 15, astro: 9 },
+    ogc_goals: [{ m: 1, c: 1, d: 1, preset: 'plasma_tech', lF: 14, lT: 15, multiplier: 1, name: 'Technologia Plazmowa (Poz. 14→15)' }, { m: 5, c: 5, d: 5, preset: 'astro', lF: 9, lT: 10, multiplier: 1, name: 'Astrofizyka (Poz. 9→10)' }],
+    ogc_in_production_v1: { updatedAt: now, items: {
+      '[1:100:5]|supplies|1': { coords: '[1:100:5]', component: 'supplies', id: '1', kind: 'building', fromLevel: 30, toLevel: 31, count: 0, m: 1, c: 1, d: 0, points: 1, name: 'Kopalnia metalu', seenAt: now - 3600000 },
+      '[2:200:8]|supplies|2': { coords: '[2:200:8]', component: 'supplies', id: '2', kind: 'building', fromLevel: 28, toLevel: 29, count: 0, m: 1, c: 1, d: 0, points: 1, name: 'Kopalnia kryształu', seenAt: now - 3600000 },
+      '[konto]|research|122': { coords: '[konto]', component: 'research', id: '122', kind: 'tech', fromLevel: 15, toLevel: 16, count: 0, m: 1, c: 1, d: 1, points: 1, name: 'Technologia Plazmowa', seenAt: now - 3600000 } } }
+  };
+  await ctx.addInitScript(([script, version, seed]) => {
+    if (!sessionStorage.getItem('seeded')) { Object.keys(seed).forEach(k => localStorage.setItem(k, JSON.stringify(seed[k]))); sessionStorage.setItem('seeded', '1'); }
+    window.GM_info = { script: { version, name: 'test' }, scriptHandler: 'Tampermonkey' }; window.GM_xmlhttpRequest = (o) => { setTimeout(() => o.onerror && o.onerror({ status: 0 }), 10); return { abort() {} }; };
+    document.addEventListener('DOMContentLoaded', () => { new Function(script)(); });
+  }, [script, version, seed]);
+  const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
+  const LS = (k) => p.evaluate((k) => JSON.parse(localStorage.getItem(k) || 'null'), k);
+  // 1) Podgląd z pustą skrzynką budynków → kopalnia na Alfie znika; Beta (inna planeta) i badanie (skrzynka badań aktywna) zostają
+  await p.goto('https://s259-pl.ogame.gameforge.com/game/index.php?page=ingame&component=overview&cp=111'); await p.waitForTimeout(4000);
+  const ip = Object.keys(((await LS('ogc_in_production_v1')) || {}).items || {}).sort();
+  console.log('W budowie po Podglądzie:', JSON.stringify(ip));
+  const ipOk = JSON.stringify(ip) === JSON.stringify(['[2:200:8]|supplies|2', '[konto]|research|122']);
+  // 2) Cele: plazma 14→15 przy plazmie 15 = osiągnięty (✅), Astrofizyka 9→10 przy 9 — nie
+  await p.evaluate(() => { const g = document.getElementById('ogc-goal-btn-tb'); if (g) g.click(); }); await p.waitForTimeout(1500);
+  const done1 = await p.evaluate(() => Array.from(document.querySelectorAll('.ogc-goal-done')).map(e => e.textContent.replace(/\s+/g, ' ').trim()));
+  const open1 = await p.evaluate(() => document.querySelectorAll('.ogc-goal-item:not(.ogc-goal-done)').length);
+  console.log('cele osiągnięte:', JSON.stringify(done1), '· pozostałe:', open1);
+  const doneOk = done1.length === 1 && /Technologia Plazmowa/.test(done1[0]) && /osiągnięty \(poz\. 15\)/.test(done1[0]) && open1 >= 1;
+  // 3) Zwrot → 🎯 cel przy pierwszym wierszu rankingu; drugi raz się nie doda
+  await p.evaluate(() => document.getElementById('ogc-amort-btn-tb').click()); await p.waitForTimeout(1500);
+  await p.evaluate(() => { const t = document.querySelector('#ogc-amort .am-tab[data-t="rank"]'); if (t) t.click(); }); await p.waitForTimeout(800);
+  const nBtn = await p.evaluate(() => document.querySelectorAll('#ogc-amort .am-goalbtn[data-goal]').length);
+  const firstRow = await p.evaluate(() => { const r = document.querySelector('#ogc-amort tr.am-row'); return r ? r.textContent.replace(/\s+/g, ' ').trim() : ''; });
+  await p.evaluate(() => document.querySelector('#ogc-amort .am-goalbtn[data-goal]').click()); await p.waitForTimeout(800);
+  const after = await p.evaluate(() => ({ on: document.querySelectorAll('#ogc-amort .am-goalbtn.on').length, tab: (document.querySelector('#ogc-amort .am-tab.active') || {}).textContent }));
+  const goals = await LS('ogc_goals'), g = goals[goals.length - 1];
+  console.log('przyciski 🎯:', nBtn, '· 1. wiersz:', firstRow.slice(0, 80), '· nowy cel:', JSON.stringify(g), '· po kliknięciu:', JSON.stringify(after));
+  const goalOk = nBtn > 3 && goals.length === 3 && g.roi && g.lT === g.lF + 1 && (g.m + g.c + g.d) > 0 && /\(Poz\. \d+→\d+\)/.test(g.name) && after.on === 1 && /Ranking/i.test(after.tab || '');
+  // 4) Strona Surowce na Alfie: znaczki przy kafelkach z czołowej 10 (tylko kopalnie 1–3, nie elektrownia)
+  await p.goto('https://s259-pl.ogame.gameforge.com/game/index.php?page=ingame&component=supplies&cp=111'); await p.waitForTimeout(4500);
+  const badges = await p.evaluate(() => Array.from(document.querySelectorAll('.ogc-roi-badge')).map(b => b.closest('li').getAttribute('data-technology') + ':' + b.textContent + ' [' + b.title.slice(0, 40) + ']'));
+  console.log('znaczki na Surowcach (Alfa):', JSON.stringify(badges));
+  const badgeOk = badges.length >= 1 && badges.every(x => /^[123]:/.test(x)) && badges.every(x => /Zwrot /.test(x));
+  // 5) Cel z Zwrotu się odhacza, gdy poziom wzrośnie (świeży poziom z Imperium / strony)
+  if (g && g.roi) await p.evaluate((r) => { const f = JSON.parse(localStorage.getItem('ogc_amort_fresh') || '{}'); const c = f[r.p] = f[r.p] || {};
+    if (r.type === 'mine') { c.mines = Object.assign({}, c.mines, { [r.id]: r.to }); c.minesTs = Date.now(); } else if (r.type === 'plasma') { const rl = JSON.parse(localStorage.getItem('ogc_research_levels')); rl.plasma_tech = r.to; localStorage.setItem('ogc_research_levels', JSON.stringify(rl)); }
+    localStorage.setItem('ogc_amort_fresh', JSON.stringify(f)); }, g.roi);
+  await p.goto('https://s259-pl.ogame.gameforge.com/game/index.php?page=ingame&component=overview&cp=111'); await p.waitForTimeout(3500);
+  await p.evaluate(() => { const b = document.getElementById('ogc-goal-btn-tb'); if (b) b.click(); }); await p.waitForTimeout(1500);
+  const done2 = await p.evaluate(() => document.querySelectorAll('.ogc-goal-done').length);
+  console.log('cele osiągnięte po wzroście poziomu:', done2, `(${g && g.roi && g.roi.type})`);
+  const done2Ok = done2 === 2;
+  const posts = net.filter(x => /^POST/.test(x)); console.log('zapytania do gry:', JSON.stringify([...new Set(net)].slice(0, 6)), '· błędy:', JSON.stringify(errs.slice(0, 3)));
+  const ok = ipOk && doneOk && goalOk && badgeOk && done2Ok && !posts.length && !errs.length;
+  console.log(ok ? 'OK' : `✖ (W budowie ${ipOk}, odhaczanie ${doneOk}, 🎯 ${goalOk}, znaczki ${badgeOk}, odhaczanie po wzroście ${done2Ok})`); await b.close(); process.exit(ok ? 0 : 1);
+})().catch(e => { console.error('✖', e.message); process.exit(1); });

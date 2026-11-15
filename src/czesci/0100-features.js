@@ -691,6 +691,14 @@
                         applyFinish(isAccountWideResearch ? '[konto]' : currentCoords(), rawId, endSec * 1000);
                     });
 
+                    // [v54.860] Pusta skrzynka budowy na stronie (np. Podgląd: „nie budujesz obecnie żadnych budynków”, komórka .idle) =
+                    //   kolejka tego rodzaju na BIEŻĄCEJ planecie (badania: na koncie) jest pusta → pozycje z niej są ukończone. Tylko odczyt strony.
+                    const IDLE = { productionboxbuildingcomponent: ['supplies', 'facilities'], productionboxresearchcomponent: ['research'], productionboxlfbuildingcomponent: ['lfbuildings'], productionboxlfresearchcomponent: ['lfresearch'] };
+                    Object.keys(IDLE).forEach(id => {
+                        const box = document.getElementById(id); if (!box || !box.querySelector('.idle') || box.querySelector('time.countdown, [data-end]')) return;
+                        const co = id === 'productionboxresearchcomponent' ? '[konto]' : currentCoords(); if (!co) return;
+                        Object.keys(ipStore.items).forEach(k => { const it = ipStore.items[k]; if (it && it.toLevel && it.coords === co && IDLE[id].indexOf(it.component) >= 0) { delete ipStore.items[k]; changed = true; } });
+                    });
                     if (changed) { ipStore.updatedAt = Date.now(); App.Storage.set(this.IN_PROD_KEY, ipStore); }
                     return changed;
                 } catch (e) { App.Logger.error('readSidebarBuildQueue', e); return false; }
@@ -1334,7 +1342,7 @@
                     scan(doc.querySelector('.planetProduction'), false); scan(doc.querySelector('.moonProduction'), true);
                     if (blocks.length < 3) return null;     // nie ta struktura — nie ufamy
                     const rs = doc.querySelector('.planetQueues.research');
-                    return { planets: blocks, research: rs ? entriesOf(rs) : [], nPlanets: blocks.filter(b => !b.moon).length, nMoons: blocks.filter(b => b.moon).length };
+                    return { planets: blocks, research: rs ? entriesOf(rs) : [], hasResearch: !!rs, nPlanets: blocks.filter(b => !b.moon).length, nMoons: blocks.filter(b => b.moon).length };
                 } catch (e) { App.Logger.error('parseProductionQueue', e); return null; }
             },
             refreshProductionQueue: async function() {
@@ -1383,6 +1391,16 @@
                     if (!entries || !entries.length) return;
                     const nm = P._pqNorm(it.name), m = entries.find(e => P._pqNorm(e.name) === nm);
                     if (m && m.end && it.finishAt !== m.end * 1000) { it.finishAt = m.end * 1000; timed++; changed = true; }
+                });
+                // [v54.860] Ukończone budynki / badania: gdy kolejka tego rodzaju na tej planecie (badania: na koncie) jest w odpowiedzi gry PUSTA,
+                //   pozycja na pewno się skończyła (albo ją anulowano) — usuwamy. Wcześniej zostawały do kolejnej wizyty na stronie albo do 7 dni,
+                //   bo tu tylko dopisywaliśmy czasy, a pozycje czekające w kolejce nie miały czasu zakończenia. Niepusta kolejka → nic nie ruszamy.
+                Object.keys(store.items).forEach(k => {
+                    const it = store.items[k]; if (!it || !it.toLevel) return;
+                    let entries = null;
+                    if (it.component === 'research') entries = pq.hasResearch ? pq.research : null;
+                    else if (TIMED[it.component]) { const blk = byKey[it.coords]; entries = blk ? blk.queues[TIMED[it.component]] : null; }
+                    if (entries && !entries.length) { delete store.items[k]; removed++; changed = true; }
                 });
                 pq.planets.forEach(b => {
                     const ck = P._pqKey(b);
