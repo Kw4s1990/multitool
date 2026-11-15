@@ -70,6 +70,12 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   const open1 = await p.evaluate(() => document.querySelectorAll('.ogc-goal-item:not(.ogc-goal-done)').length);
   console.log('cele osiągnięte:', JSON.stringify(done1), '· pozostałe:', open1);
   const doneOk = done1.length === 1 && /Technologia Plazmowa/.test(done1[0]) && /osiągnięty \(poz\. 15\)/.test(done1[0]) && open1 >= 1;
+  // 2b) zwiń Astrofizykę (2. cel), usuń osiągniętą plazmę (1. cel) → Astrofizyka nadal zwinięta (klucz = cel, nie numer pozycji)
+  await p.evaluate(() => { const it = Array.from(document.querySelectorAll('.ogc-goal-item')).find(e => /Astrofizyka/.test(e.textContent)); it.querySelector('.ogc-collapse-goal-btn').click(); }); await p.waitForTimeout(600);
+  await p.evaluate(() => document.querySelector('.ogc-goal-done .ogc-del-goal-btn').click()); await p.waitForTimeout(800);
+  const col = await p.evaluate(() => { const it = Array.from(document.querySelectorAll('.ogc-goal-item')).find(e => /Astrofizyka/.test(e.textContent)); return it ? it.querySelector('.ogc-collapse-goal-btn').textContent.trim() : '?'; });
+  const goalsAfterDel = await LS('ogc_goals'); console.log('po usunięciu plazmy: celów', goalsAfterDel.length, '· Astrofizyka zwinięta:', col === '▶');
+  const colOk = goalsAfterDel.length === 1 && col === '▶';
   // 3) Zwrot → 🎯 cel przy pierwszym wierszu rankingu; drugi raz się nie doda
   await p.evaluate(() => document.getElementById('ogc-amort-btn-tb').click()); await p.waitForTimeout(1500);
   await p.evaluate(() => { const t = document.querySelector('#ogc-amort .am-tab[data-t="rank"]'); if (t) t.click(); }); await p.waitForTimeout(800);
@@ -79,7 +85,7 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   const after = await p.evaluate(() => ({ on: document.querySelectorAll('#ogc-amort .am-goalbtn.on').length, tab: (document.querySelector('#ogc-amort .am-tab.active') || {}).textContent }));
   const goals = await LS('ogc_goals'), g = goals[goals.length - 1];
   console.log('przyciski 🎯:', nBtn, '· 1. wiersz:', firstRow.slice(0, 80), '· nowy cel:', JSON.stringify(g), '· po kliknięciu:', JSON.stringify(after));
-  const goalOk = nBtn > 3 && goals.length === 3 && g.roi && g.lT === g.lF + 1 && (g.m + g.c + g.d) > 0 && /\(Poz\. \d+→\d+\)/.test(g.name) && after.on === 1 && /Ranking/i.test(after.tab || '');
+  const goalOk = nBtn > 3 && goals.length === 2 && g.roi && g.lT === g.lF + 1 && (g.m + g.c + g.d) > 0 && /\(Poz\. \d+→\d+\)/.test(g.name) && after.on === 1 && /Ranking/i.test(after.tab || '');
   // 4) Strona Surowce na Alfie: znaczki przy kafelkach z czołowej 10 (tylko kopalnie 1–3, nie elektrownia)
   await p.goto('https://s259-pl.ogame.gameforge.com/game/index.php?page=ingame&component=supplies&cp=111'); await p.waitForTimeout(4500);
   const badges = await p.evaluate(() => Array.from(document.querySelectorAll('.ogc-roi-badge')).map(b => b.closest('li').getAttribute('data-technology') + ':' + b.textContent + ' [' + b.title.slice(0, 40) + ']'));
@@ -93,8 +99,8 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   await p.evaluate(() => { const b = document.getElementById('ogc-goal-btn-tb'); if (b) b.click(); }); await p.waitForTimeout(1500);
   const done2 = await p.evaluate(() => document.querySelectorAll('.ogc-goal-done').length);
   console.log('cele osiągnięte po wzroście poziomu:', done2, `(${g && g.roi && g.roi.type})`);
-  const done2Ok = done2 === 2;
+  const done2Ok = done2 === 1;
   const posts = net.filter(x => /^POST/.test(x)); console.log('zapytania do gry:', JSON.stringify([...new Set(net)].slice(0, 6)), '· błędy:', JSON.stringify(errs.slice(0, 3)));
-  const ok = ipOk && dndOk && touchOk && doneOk && goalOk && badgeOk && done2Ok && !posts.length && !errs.length;
-  console.log(ok ? 'OK' : `✖ (W budowie ${ipOk}, przeciąganie ${dndOk}, dotyk ${touchOk}, odhaczanie ${doneOk}, 🎯 ${goalOk}, znaczki ${badgeOk}, odhaczanie po wzroście ${done2Ok})`); await b.close(); process.exit(ok ? 0 : 1);
+  const ok = ipOk && dndOk && touchOk && colOk && doneOk && goalOk && badgeOk && done2Ok && !posts.length && !errs.length;
+  console.log(ok ? 'OK' : `✖ (W budowie ${ipOk}, przeciąganie ${dndOk}, dotyk ${touchOk}, zwinięcie ${colOk}, odhaczanie ${doneOk}, 🎯 ${goalOk}, znaczki ${badgeOk}, odhaczanie po wzroście ${done2Ok})`); await b.close(); process.exit(ok ? 0 : 1);
 })().catch(e => { console.error('✖', e.message); process.exit(1); });

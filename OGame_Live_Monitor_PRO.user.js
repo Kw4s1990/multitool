@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.864
+// @version      54.865
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.864';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.865';
 
     const App = {};
 
@@ -217,8 +217,14 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.864
+        Co nowego — v54.865
     </h3>
+
+    <strong style="color: #fff;">v54.865:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🎯 Zwinięte cele zostają zwinięte</b> po usunięciu lub przeciągnięciu innego celu (wcześniej zwijał się cel, który wskoczył na tę pozycję).</li>
+        <li style="margin-bottom: 5px;"><b>📈 Zwrot:</b> odczyty planet, których już nie ma na liście planet (porzucone / przeniesione), nie wchodzą do rankingu.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.864:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -4838,7 +4844,10 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
         model: function() {
             const cfg = App.Storage.get(this.CFG_KEY, {}) || {};
             this.lfLv = App.Storage.get('ogc_lf_levels', {}) || {};
-            return this.calc.build(App.Storage.get(this.RS_KEY, {}), App.Storage.get(this.LFT_KEY, null), cfg.amp || {}, this, this.expeInput(cfg), this.acctInput(), App.Storage.get(this.FRESH_KEY, {}) || {});
+            // [v54.865] Odczyty planet, których nie ma już na liście planet (porzucone / przeniesione), nie wchodzą do rankingu.
+            let rs = App.Storage.get(this.RS_KEY, {}) || {}; const ids = App.Storage.get('ogc_planet_ids', {}) || {};
+            if (Object.keys(ids).some(k => !/m$/.test(k))) rs = Object.keys(rs).reduce((o, c) => { if (ids[c]) o[c] = rs[c]; return o; }, {});
+            return this.calc.build(rs, App.Storage.get(this.LFT_KEY, null), cfg.amp || {}, this, this.expeInput(cfg), this.acctInput(), App.Storage.get(this.FRESH_KEY, {}) || {});
         },
         // [v54.858] Astrofizyka (z zapisanych badań) + liczba planet / limit z listy planet gry (#countColonies „17/18”, zapamiętywane).
         acctInput: function() {
@@ -7427,7 +7436,6 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                         let waveGaps = [];
                         for (let i = 1; i < waves.length; i++) { let g = waves[i].start - waves[i - 1].start; if (g > 1200 && g < 18 * 3600) waveGaps.push(g); }
                         let cycleMed = _anMedian(waveGaps);
-                        let cycleMin = waveGaps.length ? Math.min(...waveGaps) : 0, cycleMax = waveGaps.length ? Math.max(...waveGaps) : 0;
                         let cAvg = waveGaps.length ? Math.round(waveGaps.reduce((s, v) => s + v, 0) / waveGaps.length) : 0;
                         let cStd = waveGaps.length ? Math.round(Math.sqrt(waveGaps.reduce((s, v) => s + (v - cAvg) * (v - cAvg), 0) / waveGaps.length)) : 0;
                         let lastWave = waves.length ? waves[waves.length - 1] : null;
@@ -9717,9 +9725,10 @@ Object.assign(App.UI, {
                 const collapseBtn = e.target.closest('.ogc-collapse-goal-btn');
                 if (collapseBtn) {
                     e.stopPropagation();
-                    let idx = collapseBtn.getAttribute('data-idx');
-                    let collapsed = App.Storage.get('ogc_goals_collapsed', {});
-                    collapsed[idx] = !collapsed[idx];
+                    let idx = parseInt(collapseBtn.getAttribute('data-idx'), 10), g = (App.Storage.get('ogc_goals', []) || [])[idx];
+                    let collapsed = App.Storage.get('ogc_goals_collapsed', {}) || {}, ck = App.UI.goalKey(g);   // [v54.865] klucz = sam cel, nie numer pozycji
+                    if (!ck) return;
+                    collapsed[ck] = !collapsed[ck];
                     App.Storage.set('ogc_goals_collapsed', collapsed);
                     App.UI.renderStats();
                     return;
@@ -10551,6 +10560,8 @@ Object.assign(App.UI, {
                 }
             };
         },
+                // [v54.865] Stały klucz celu (do pamięci „zwinięty”) — wcześniej numer pozycji, który przesuwał się po usunięciu / przeciągnięciu.
+                goalKey: function(g) { return g ? 'g:' + [g.preset || '', g.name || '', g.lF, g.lT, g.multiplier || 1].join('|') : ''; },
                 _statsRafPending: false,
                 // [v54.793] THROTTLE panelu statystyk: renderStats koalescuje wiele wywołań w jednej klatce
                 //   do JEDNEGO renderu (starty i handlery potrafiły przebudować cały panel 2–3× z rzędu).
@@ -10885,8 +10896,8 @@ Object.assign(App.UI, {
                     localEtaHtml = `<div style="padding-top:5px; border-top:1px solid rgba(99,224,161,0.15); margin-top:6px; font-size:9px; display:flex; justify-content:space-between; align-items:center;"><span class="ogc-inc-btn" style="cursor:pointer; font-size:10px; opacity:0.5; transition:0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.5'">+⚙️</span><span style="color:var(--ok,#63e0a1); font-weight:600;">${App.I18N.t('pEtaDone')}</span></div>`;
                 }
 
-                let collapsed = App.Storage.get('ogc_goals_collapsed', {});
-                let isCollapsed = !!collapsed[target._origIdx];
+                let collapsed = App.Storage.get('ogc_goals_collapsed', {}) || {};
+                let isCollapsed = !!collapsed[App.UI.goalKey(target)];   // [v54.865] po usunięciu / przeciągnięciu celu zwinięty zostaje TEN SAM cel
 
                 // Mini pasek postępu dla widoku zwiniętego
                 let hasMet = target.m > 0, hasKry = target.c > 0, hasDeu = target.d > 0;

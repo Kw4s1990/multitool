@@ -4,8 +4,14 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.864
+        Co nowego — v54.865
     </h3>
+
+    <strong style="color: #fff;">v54.865:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🎯 Zwinięte cele zostają zwinięte</b> po usunięciu lub przeciągnięciu innego celu (wcześniej zwijał się cel, który wskoczył na tę pozycję).</li>
+        <li style="margin-bottom: 5px;"><b>📈 Zwrot:</b> odczyty planet, których już nie ma na liście planet (porzucone / przeniesione), nie wchodzą do rankingu.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.864:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
