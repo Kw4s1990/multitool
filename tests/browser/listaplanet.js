@@ -1,0 +1,44 @@
+// v54.888: lista planet w stylu MT (makieta B) — zamiast listy gry / OGLight, przełącznik w Opcjach.
+const { chromium } = require('playwright'); const fs = require('fs');
+const script = fs.readFileSync(process.argv[2], 'utf8').replace('const App = {};', 'const App = window.__App = {};');
+const shot = process.argv[3] || '';
+const sp = (id, nm, co, cur, moon, build) => '<div class="smallplanet' + (cur ? ' hightlightPlanet' : '') + '" id="planet-' + id + '"><a class="planetlink" href="index.php?page=ingame&component=overview&cp=' + id + '"><img class="planetPic" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="48"><span class="planet-name">' + nm + '</span><span class="planet-koords">[' + co + ']</span></a>' + (build ? '<a class="constructionIcon"><span class="icon_wrench"></span></a>' : '') + (moon ? '<a class="moonlink" href="index.php?page=ingame&component=overview&cp=' + moon + '"><img class="icon-moon" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="></a>' : '') + '<div class="ogl_planetStats">OGL</div></div>';
+const html = '<!doctype html><html><head><meta charset="utf-8"><style>#customOgamePanelFull{display:none!important}</style><meta name="ogame-planet-id" content="111"><meta name="ogame-player-id" content="900"><meta name="ogame-planet-coordinates" content="1:100:5"><meta name="ogame-planet-type" content="planet"></head><body style="background:#0d1117"><div id="rechts" style="position:absolute;left:20px;top:10px"><div id="planetbarcomponent"><div id="planetList">'
+  + sp(111, 'Mysteryland', '1:100:5', 1, 112, 1) + sp(222, 'Altheris', '1:200:7', 0, 0, 0) + sp(333, 'Helion', '2:50:8', 0, 0, 0) + '</div></div></div>'
+  + '<div id="eventboxContent"><table id="eventContent"><tbody><tr class="eventFleet"><td class="coordsOrigin">[1:100:5]</td></tr><tr class="eventFleet"><td class="coordsOrigin">[1:100:5]</td></tr></tbody></table></div></body></html>';
+(async () => {
+  const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 700, height: 600 }, deviceScaleFactor: shot ? 2 : 1 });
+  await ctx.route('**/*', r => r.request().resourceType() !== 'document' ? r.fulfill({ status: 404, body: '' }) : r.fulfill({ contentType: 'text/html', body: html }));
+  await ctx.addInitScript((script) => { const now = Date.now();
+    localStorage.setItem('ogc_planet_ids', JSON.stringify({ '[1:100:5]': '111', '[1:100:5]m': '112', '[1:200:7]': '222', '[2:50:8]': '333' }));
+    localStorage.setItem('ogc_planet_resources', JSON.stringify({
+      '[1:100:5]': { m: 1000000, c: 500000, d: 100000, prodM: 100000, prodC: 0, prodD: 0, ts: now - 3600000, bld: { 22: 10, 23: 10, 24: 10 } },
+      '[1:100:5]m': { m: 5000, c: 0, d: 0, ts: now, isMoon: true },
+      '[1:200:7]': { m: 77300000, c: 49800000, d: 4400000, ts: now, bld: { 22: 18, 23: 16, 24: 8 } } }));
+    if (!sessionStorage.getItem('v')) { sessionStorage.setItem('v', '1'); localStorage.setItem('ogc_planet_visits', JSON.stringify({ '[1:200:7]': now - 3 * 3600000 - 5 * 60000, '[1:100:5]m': now - 30 * 60000 })); }
+    window.GM_info = { script: { version: 't' } }; window.GM_xmlhttpRequest = () => ({ abort() {} }); document.addEventListener('DOMContentLoaded', () => new Function(script)()); }, script);
+  const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
+  let bad = 0; const t = (ok, m) => { console.log((ok ? '✔ ' : '✖ ') + m); if (!ok) bad++; };
+  await p.goto('https://s1-pl.ogame.gameforge.com/game/index.php?page=ingame&component=overview&cp=111'); await p.waitForTimeout(2000);
+  const off = await p.evaluate(() => ({ ours: !!document.getElementById('ogc-planets'), game: getComputedStyle(document.getElementById('planetList')).display }));
+  t(!off.ours && off.game !== 'none', 'domyślnie wyłączone: lista gry / OGL bez zmian');
+  await p.evaluate(() => { localStorage.setItem('ogc_planet_style_mt', 'true'); window.__App.PlanetList.render(); });
+  const on = await p.evaluate(() => { const e = document.getElementById('ogc-planets'), A = window.__App.PlanetList, cap10 = A._cap(10);
+    return { game: getComputedStyle(document.getElementById('planetList')).display, n: e.querySelectorAll('a.pl').length, txt: e.textContent, hrefs: Array.from(e.querySelectorAll('a')).map(a => a.getAttribute('href')),
+      cur: e.querySelector('a.pl.cur b').textContent, full: e.querySelectorAll('.full').length, warn: e.querySelectorAll('.warn').length, cap10: cap10, ev: (e.querySelector('.ev') || {}).textContent, bld: !!e.querySelector('.bd'), afterHost: e.previousElementSibling && e.previousElementSibling.id }; });
+  t(on.game === 'none' && on.n === 3 && on.afterHost === 'planetList', 'włączone: lista gry (z dodatkami OGL) ukryta, nasza z 3 planetami w jej miejscu');
+  t(on.hrefs.indexOf('index.php?page=ingame&component=overview&cp=112') >= 0 && on.hrefs.indexOf('index.php?page=ingame&component=overview&cp=222') >= 0, 'linki gry do planet i księżyca');
+  t(/1\.1M/.test(on.txt) && on.cur === 'Mysteryland', 'metal 1.0M + 1h × 100k/h = 1.1M; bieżąca planeta podświetlona · cap(10)=' + on.cap10);
+  t(on.full >= 1, 'pełny magazyn na czerwono (Altheris: deuter 4.4M > magazyn poz. 8) · full=' + on.full + ' warn=' + on.warn);
+  t(on.ev === '➤2' && on.bld, 'floty w locie ➤2 i budowa 🏗️');
+  t(/otwórz/.test(on.txt), 'planeta bez odczytu: podpowiedź „otwórz Imperium”');
+  t(/MSU/.test(on.txt) && /\+2\.4M/.test(on.txt), 'suma + produkcja/dobę (100k/h × 24 = 2.4M)');
+  const V = await p.evaluate(() => Array.from(document.querySelectorAll('#ogc-planets [data-vk]')).map(x => x.getAttribute('data-vk') + '=' + x.textContent));
+  t(V.indexOf('[1:100:5]=⏱0m') >= 0 && V.indexOf('[1:200:7]=⏱3g 05m') >= 0 && V.indexOf('[1:100:5]m=⏱30m') >= 0 && V.indexOf('[2:50:8]=⏱—') >= 0, 'aktywność: bieżąca 0m, 3g 05m, księżyc 30m, nieodwiedzona — · ' + V.join(', '));
+  if (shot) { const el = await p.$('#ogc-planets'); await el.screenshot({ path: shot }); }
+  await p.evaluate(() => { localStorage.setItem('ogc_planet_style_mt', 'false'); window.__App.PlanetList.render(); });
+  const back = await p.evaluate(() => ({ ours: !!document.getElementById('ogc-planets'), game: getComputedStyle(document.getElementById('planetList')).display }));
+  t(!back.ours && back.game !== 'none', 'wyłączenie przywraca listę gry / OGL');
+  t(!errs.length, 'błędy: ' + JSON.stringify(errs.slice(0, 3)));
+  console.log(bad ? '✖ niezgodnych: ' + bad : 'OK'); await b.close(); process.exit(bad ? 1 : 0);
+})().catch(e => { console.error('✖', e.message); process.exit(1); });
