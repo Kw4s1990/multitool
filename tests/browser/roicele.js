@@ -96,7 +96,8 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   const linkOk = plink && /component=supplies&cp=111/.test(plink.href) && plink.fid === '3' && plink.t === '[1:100:5]' && /component=supplies&cp=111/.test(foc.url) && foc.focus.join(',') === '3' && /solid/.test(foc.outline);
   const badges = await p.evaluate(() => Array.from(document.querySelectorAll('.ogc-roi-badge')).map(b => b.closest('li').getAttribute('data-technology') + ':' + b.textContent + ' [' + b.title.slice(0, 40) + ']'));
   console.log('znaczki na Surowcach (Alfa):', JSON.stringify(badges));
-  const badgeOk = badges.length >= 1 && badges.every(x => /^[123]:/.test(x)) && badges.every(x => /Zwrot /.test(x));
+  // 54.867: kolejność tylko wśród kopalń TEJ planety: deuter (15 d) 🏆 1, kryształ (62 d) 2, metal (70 d) 3
+  const badgeOk = JSON.stringify(badges.map(x => x.split(' [')[0]).sort()) === JSON.stringify(['1:3', '2:2', '3:🏆 1']) && badges.every(x => /\[Na tej planecie: miejsce \d/.test(x));
   // 5) Cel z Zwrotu się odhacza, gdy poziom wzrośnie (świeży poziom z Imperium / strony)
   if (g && g.roi) await p.evaluate((r) => { const f = JSON.parse(localStorage.getItem('ogc_amort_fresh') || '{}'); const c = f[r.p] = f[r.p] || {};
     if (r.type === 'mine') { c.mines = Object.assign({}, c.mines, { [r.id]: r.to }); c.minesTs = Date.now(); } else if (r.type === 'plasma') { const rl = JSON.parse(localStorage.getItem('ogc_research_levels')); rl.plasma_tech = r.to; localStorage.setItem('ogc_research_levels', JSON.stringify(rl)); }
