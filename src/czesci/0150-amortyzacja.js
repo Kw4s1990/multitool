@@ -943,6 +943,7 @@
             const pl = e.target.closest('a.am-plink');
             if (pl) { e.stopPropagation(); App.Storage.set('ogc_amort_focus', { id: pl.getAttribute('data-fid'), p: pl.getAttribute('data-fp') || '', ts: Date.now() }); return; }      // [v54.866] nawigacja jak zwykły link
             if (e.target.closest('[data-deep]')) { e.stopPropagation(); this._deepSearch(); return; }
+            { const dd = e.target.closest('[data-plan-day]'); if (dd) { e.stopPropagation(); this._planDay = +dd.getAttribute('data-plan-day') || 0; this._planAll = false; this.render(); return; } }   // [v54.874] dzień planu
             if (e.target.closest('[data-plan-all]')) { e.preventDefault(); e.stopPropagation(); this._planAll = !this._planAll; this.render(); return; }   // [v54.872]
             const gb = e.target.closest('[data-goal]');
             if (gb) { e.stopPropagation(); const x = (this._goalItems || [])[+gb.getAttribute('data-goal')]; if (x) this.addGoal(x); return; }

@@ -89,6 +89,7 @@
         setTimeout(() => App.Features.Launcher.setup(), 100);
         setTimeout(() => { try { App.Features.Amort.setup(); } catch (eAm) { App.Logger.error('Amort.setup', eAm); } }, 150);   // [v54.855]
         setTimeout(() => { try { App.Features.Anom.setup(); } catch (eAn) { App.Logger.error('Anom.setup', eAn); } }, 160);    // [v54.870] moduł Anomalie
+        setTimeout(() => { try { App.Features.Amort.planSetup(); } catch (ePl) { App.Logger.error('Amort.planSetup', ePl); } }, 170);   // [v54.874] czasy budowy z gry
         },
 
         // NOWE: Wrapper asynchroniczny do głębokiego skanowania

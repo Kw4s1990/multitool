@@ -315,11 +315,12 @@
                     const pData = ogl.db.myPlanets[planet.id];
                     if (pData && (pData.metal !== undefined || pData.crystal !== undefined || pData.deut !== undefined)) {
                         let prev = stored[key] || {};
-                        stored[key] = {
+                        // [v54.874] FIX: zachowaj pozostałe pola (bld: roboty/nanity/laboratorium, lfb, temp, nazwa…) — wcześniej odczyt z OGLight je kasował
+                        stored[key] = Object.assign({}, prev, {
                             m: Math.floor(pData.metal || 0), c: Math.floor(pData.crystal || 0), d: Math.floor(pData.deut || 0),
                             prodM: prev.prodM || 0, prodC: prev.prodC || 0, prodD: prev.prodD || 0,
                             ts: pData.lastRefresh?.getTime?.() || Date.now(), isMoon: isMoon
-                        };
+                        });
                         count++;
                     }
                     if (!isMoon && planet.moonID && planet.moonID > -1) {
@@ -327,11 +328,11 @@
                         if (moonData && (moonData.metal !== undefined || moonData.crystal !== undefined || moonData.deut !== undefined)) {
                             let mKey = `[${rawCoords}]m`;   // [v54.871] bez podwójnych nawiasów „[[1:2:3]]m” (drugi wpis tego samego księżyca)
                             let prevMoon = stored[mKey] || {};
-                            stored[mKey] = {
+                            stored[mKey] = Object.assign({}, prevMoon, {   // [v54.874] bez kasowania pozostałych pól
                                 m: Math.floor(moonData.metal || 0), c: Math.floor(moonData.crystal || 0), d: Math.floor(moonData.deut || 0),
                                 prodM: prevMoon.prodM || 0, prodC: prevMoon.prodC || 0, prodD: prevMoon.prodD || 0,
                                 ts: moonData.lastRefresh?.getTime?.() || Date.now(), isMoon: true
-                            };
+                            });
                         }
                     }
                 });

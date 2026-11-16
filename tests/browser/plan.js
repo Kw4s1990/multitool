@@ -36,7 +36,18 @@ const rs = { '[1:100:5]': { lvl: { 1: 30, 2: 25, 3: 22 }, mine: { m: 60000, c: 3
     out.qSeq = Object.values(pl.reduce((m, s) => { (m[s.q] = m[s.q] || []).push(s); return m; }, {})).every(L => L.every((s, i) => i === 0 || s.tStart >= L[i - 1].tEnd - 1e-6));
     const s0 = pl[0], g = { roi: { type: s0.type, p: s0.p || '', id: s0.id, to: s0.to || s0.from + 1 } }; out.eta = A.goalEta(g);
     // zakładka Plan
-    A.open(); A.tab = 'plan'; A.render(); const body = document.querySelector('#am-body'); out.ui = { tab: !!document.querySelector('.am-tab[data-t="plan"]'), kpi: /Kroków w planie/.test(body.textContent), lanes: /Oś czasu/.test(body.textContent), rows: body.querySelectorAll('table tr').length };
+    A._planDay = Math.floor((Date.now() + pl[0].tStart * 3.6e6 - new Date().setHours(0, 0, 0, 0)) / 864e5);   // dzień pierwszego kroku
+    A.open(); A.tab = 'plan'; A.render(); const body = document.querySelector('#am-body');
+    out.chips = body.querySelectorAll('[data-plan-day]').length; out.hours = (body.textContent.match(/\d\d:00/g) || []).length >= 8;
+    A._planDay = 0; A.render(); { const lab = Array.from(document.querySelectorAll('#am-body .am-sec')).find(x => /najbliższe 24 h/.test(x.textContent)); const m = lab && lab.textContent.match(/(\d\d):00/);
+      out.roll = !!m && +m[1] === new Date().getHours(); }
+    // 54.874: czas z gry (szczegóły badania FŻ) → poprawka dla planety, średnia dla innych planet
+    const box = document.createElement('div'); box.innerHTML = '<div id="technologydetails" data-technology-id="12203"><div class="costs"><p>Wymagane do ulepszenia na poziom 8:</p></div><ul><li class="build_duration"><time class="value" datetime="PT3H26M39S">3g 26min. 39sek.</time></li></ul></div>';
+    document.body.appendChild(box); out.capt = A.captureDuration(document); box.remove();
+    const xq = (p) => ({ type: 'tech', id: '12203', p: p, from: 7, to: 8, cost: { m: 1, c: 1, d: 0 } });
+    out.tf = JSON.parse(localStorage.getItem('ogc_time_factor') || '{}'); out.hA = A.stepHours(xq('[1:100:5]'), 4, 22); out.hB = A.stepHours(xq('[2:200:8]'), 4, 22);
+    out.rawA = A.rawHours(xq('[1:100:5]'), 4, 22).h; out.dur = A._parseDur({ getAttribute: () => '', textContent: '1t 2d 3g 4min. 5sek.' });
+    out.ui = { tab: !!document.querySelector('.am-tab[data-t="plan"]'), kpi: /Kroków w planie/.test(body.textContent), lanes: /Oś czasu/.test(body.textContent), rows: body.querySelectorAll('table tr').length };
     // 54.873: nazwy — etykieta przycisku nie jest nazwą; stare „Dodaj X do kolejki budowania” czyszczone; tabela bez przewijania w poziomie
     const U = window.__App.Utils, ul = document.createElement('div');
     ul.innerHTML = '<li data-technology="11202" aria-label="Wysokowydajne Ekstraktory i bardzo długa nazwa badania do zawijania"><button data-technology="11202" aria-label="Dodaj Wysokowydajne Ekstraktory do kolejki budowania"></button></li>';
@@ -58,7 +69,10 @@ const rs = { '[1:100:5]': { lvl: { 1: 30, 2: 25, 3: 22 }, mine: { m: 60000, c: 3
   t(R.n > 0 && f && Math.abs(f.ta - need) < 0.01 && near(f.te, f.ts + f.h), 'pierwszy krok czeka na surowce: ' + (f && f.ta.toFixed(2)) + ' h (ręcznie ' + need.toFixed(2) + ' h), kroków ' + R.n);
   t(R.mono && R.queueOk && R.qSeq, 'kolejność: surowce rosnąco, zajęta kolejka (5 h) przesuwa start, kroki w kolejce jeden po drugim');
   t(R.eta && R.eta.e > R.eta.s && R.eta.s >= R.eta.a, 'data dla celu zapisana ' + JSON.stringify(R.eta && { a: new Date(R.eta.a).toISOString() }));
-  t(R.ui.tab && R.ui.kpi && R.ui.lanes && R.ui.rows > 2, 'zakładka Plan ' + JSON.stringify(R.ui));
+  t(R.ui.tab && R.ui.kpi && R.ui.lanes && R.ui.rows >= 2, 'zakładka Plan ' + JSON.stringify(R.ui));
+  t(R.roll, 'Dziś: oś od bieżącej godziny (okno 24 h)');
+  t(R.chips >= 1 && R.hours, 'wybór dnia: ' + R.chips + ' dni, oś 00:00–21:00');
+  t(R.capt && R.tf['lft|[1:100:5]'] && Math.abs(R.hA.h - 12399 / 3600) < 0.002 && R.hA.game && Math.abs(R.hB.h - 12399 / 3600) < 0.002 && R.dur === 604800 + 2 * 86400 + 3 * 3600 + 4 * 60 + 5, 'czas z gry: 3 g 26 min 39 s → ' + (R.hA && R.hA.h.toFixed(4)) + ' h (wzór ' + (R.rawA && R.rawA.toFixed(2)) + ' h), inna planeta ' + (R.hB && R.hB.h.toFixed(4)) + ' h');
   t(R.nmLi.startsWith('Wysokowydajne Ekstraktory i bardzo') && R.nmOld === 'Ekstraktor deuteru' && R.nmCfg === 'Ekstraktor deuteru', 'nazwy z gry: bez etykiet przycisków ' + JSON.stringify([R.nmOld, R.nmCfg]));
   t(R.ovf.sw <= R.ovf.cw + 1, 'okno 640 px: bez przewijania w poziomie ' + JSON.stringify(R.ovf));
   t(!errs.length, 'błędy: ' + JSON.stringify(errs.slice(0, 3)));

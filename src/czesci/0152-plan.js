@@ -17,8 +17,12 @@
             const labs = Object.keys(pr).filter(k => !/m$/.test(k)).map(k => parseInt(((pr[k] || {}).bld || {})['31'], 10) || 0).filter(x => x > 0).sort((a, b) => b - a);
             return labs.slice(0, irn + 1).reduce((a, b) => a + b, 0);
         },
-        // Czas kroku w godzinach + czy przybliżony (≈).
+        // Czas kroku w godzinach (wzór gry × poprawka nauczona z czasów pokazanych przez grę) + czy przybliżony (≈).
         stepHours: function(x, sp, labNet) {
+            const r = this.rawHours(x, sp, labNet); if (!(r.h > 0)) return r;
+            const k = this.timeFactor(this._tfCat(x.type), x.p); return k ? { h: r.h * k.f, approx: false, game: true } : r;
+        },
+        rawHours: function(x, sp, labNet) {
             sp = sp || 1; const L = (x.to || x.from + 1), c = x.cost || { m: 0, c: 0, d: 0 }, mc = (c.m || 0) + (c.c || 0);
             const fac = () => { const b = this._bld(x.p), r = parseInt(b['14'], 10) || 0, n = parseInt(b['15'], 10) || 0; return (1 + r) * Math.pow(2, n); };
             if (x.type === 'mine' || x.type === 'anom') { let h = mc / (2500 * fac() * sp); if (L - 1 < 5) h *= 2 / (7 - (L - 1)); return { h: h, approx: x.type === 'anom' }; }
@@ -27,6 +31,46 @@
             if ((x.type === 'lfb' || x.type === 'amp') && T) return { h: L * T[0] * Math.pow(T[1], L) / (fac() * sp) / 3600, approx: false };
             if ((x.type === 'tech' || x.type === 'etech') && T) return { h: L * T[0] * Math.pow(T[1], L) / sp / 3600, approx: false };
             return { h: 0, approx: true };
+        },
+        // ── [v54.874] Czasy z gry: szczegóły budynku / badania pokazują czas budowy (z wszystkimi skróceniami: Bonusy FŻ, klasa,
+        //   technokrata). Porównujemy go z wzorem i zapamiętujemy poprawkę na planetę i rodzaj kolejki: b (budynki), lfb, lft, r (badania).
+        TF_KEY: 'ogc_time_factor',
+        _tfCat: function(t) { return t === 'mine' || t === 'anom' ? 'b' : (t === 'lfb' || t === 'amp') ? 'lfb' : (t === 'tech' || t === 'etech') ? 'lft' : (t === 'plasma' || t === 'astro') ? 'r' : ''; },
+        timeFactor: function(cat, p) {
+            if (!cat) return null; const all = App.Storage.get(this.TF_KEY, {}) || {}, own = all[cat === 'r' ? 'r' : cat + '|' + p]; if (own && own.f > 0) return own;
+            const xs = Object.keys(all).filter(k => k.indexOf(cat + '|') === 0 && all[k].f > 0).map(k => all[k].f); if (!xs.length) return null;   // inna planeta, ta sama kolejka
+            return { f: xs.reduce((a, b) => a + b, 0) / xs.length, avg: true };
+        },
+        _parseDur: function(el) {
+            if (!el) return 0; const iso = el.getAttribute && (el.getAttribute('datetime') || ''), m = /^P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?)?$/.exec(iso);
+            if (m && iso.length > 1) return ((+m[1] || 0) * 604800 + (+m[2] || 0) * 86400 + (+m[3] || 0) * 3600 + (+m[4] || 0) * 60 + (+m[5] || 0));
+            const t = String(el.textContent || '').toLowerCase().replace(/ /g, ' '); let sec = 0, hit = false;
+            t.replace(/(\d+)\s*(tyg|t|w|d|g|h|min|m|sek|s)\b\.?/g, (_, n, u) => { hit = true; sec += (+n) * ({ tyg: 604800, t: 604800, w: 604800, d: 86400, g: 3600, h: 3600, min: 60, m: 60, sek: 1, s: 1 }[u] || 0); return ''; });
+            return hit ? sec : 0;
+        },
+        captureDuration: function(doc) {
+            try {
+                doc = doc || document; const box = doc.querySelector('#technologydetails'); if (!box) return false;
+                const id = String(box.getAttribute('data-technology-id') || ''); if (!/^\d{1,5}$/.test(id)) return false;
+                const durEl = box.querySelector('.build_duration time, .build_duration .value, .build_duration'), sec = this._parseDur(durEl); if (!(sec > 0)) return false;
+                const li = doc.querySelector('li[data-technology="' + id + '"]'); if (li && li.querySelector('.targetlevel[data-value]')) return false;   // w budowie — nie wiadomo, którego poziomu dotyczy czas
+                const tx = String(((box.querySelector('.costs p, .costs') || {}).textContent) || ''), mL = tx.match(/(?:poziom\w*|level|stufe|niveau|nivel)\D{0,6}(\d{1,3})/i);
+                let L = mL ? +mL[1] : NaN; if (!(L > 0)) { const lv = box.querySelector('.level[data-value]') || (li && li.querySelector('.level[data-value]')); L = lv ? (parseInt(lv.getAttribute('data-value'), 10) || 0) + 1 : NaN; }
+                if (!(L > 0)) return false;
+                const type = /^[123]$/.test(id) ? 'mine' : /^1[1-4]1\d\d$/.test(id) ? 'lfb' : /^1[1-4]2\d\d$/.test(id) ? 'tech' : (+id >= 100 && +id < 200) ? 'plasma' : (+id < 100 ? 'mine' : ''); if (!type) return false;
+                const key = /^1[1-4][12]\d\d$/.test(id) ? id : (App.Features.Passive._ipIdToKey || {})[id], cfg = key && App.Config.costs[key]; if (!cfg) return false;
+                const cp = this._curPlanet(doc); if (!cp || cp.moon) return false;
+                const x = { type: type, id: id, p: cp.coords, from: L - 1, to: L, cost: App.Utils.calcLevelCost(cfg, L) }, raw = this.rawHours(x, this.speed(), this._labNet()).h; if (!(raw > 0)) return false;
+                const f = sec / 3600 / raw; if (!(f > 0.02 && f < 3)) return false;
+                const cat = this._tfCat(type), all = App.Storage.get(this.TF_KEY, {}) || {}, k = cat === 'r' ? 'r' : cat + '|' + cp.coords;
+                if (all[k] && Math.abs(all[k].f - f) < 1e-4) return true;
+                all[k] = { f: Math.round(f * 10000) / 10000, id: id, L: L, sec: sec, ts: Date.now() }; App.Storage.set(this.TF_KEY, all); this._stepsCache = null; return true;
+            } catch (e) { App.Logger.error('Amort.captureDuration', e); return false; }
+        },
+        planSetup: function() {
+            if (!/component=(supplies|facilities|research|lfbuildings|lfresearch)\b/i.test(location.href)) return;
+            const go = App.Utils.debounce(() => this.captureDuration(document), 500);
+            go(); new MutationObserver(go).observe(document.body, { childList: true, subtree: true });
         },
         _queueOf: function(x) {
             if (x.type === 'mine' || x.type === 'lfb' || x.type === 'amp' || x.type === 'anom') return 'b|' + x.p;
@@ -76,7 +120,7 @@
                 if (q) qFree[q] = te;
                 const after = C.apply(cur, x, o.A), d = {}; R.forEach(r => { d[r] = C.prod(after, r) - C.prod(cur, r); });
                 ev.push({ t: te, d: d }); cur = after;
-                out.push(Object.assign({}, x, { tAfford: ta, tStart: ts, tEnd: te, hours: du.h, approx: du.approx, q: q, waitQ: ts - ta }));
+                out.push(Object.assign({}, x, { tAfford: ta, tStart: ts, tEnd: te, hours: du.h, approx: du.approx, game: !!du.game, q: q, waitQ: ts - ta }));
             }
             out.busy = busy; out.labNet = labNet; out.speed = sp;
             // daty do Celów: klucz typ|planeta|id|poziom → czasy (ms)
@@ -98,6 +142,8 @@
         _dur: function(h) { if (!(h > 0)) return '—'; if (h < 1) return Math.max(1, Math.round(h * 60)) + ' min'; if (h < 48) return (Math.round(h * 10) / 10).toString().replace('.', ',') + ' h'; return (Math.round(h / 24 * 10) / 10).toString().replace('.', ',') + ' d'; },
         renderPlan: function(st, o) {
             const cfg = this.planCfg(), e = this._esc.bind(this), now = Date.now(), pl = this.plan(st, o, cfg), H = cfg.days * 24;
+            // [v54.874] otwarta zakładka Plan odświeża się sama co 2 min — oś „Dziś” przesuwa się z czasem
+            if (!this._planTick) this._planTick = setInterval(() => { try { if (this.isOpen() && this.tab === 'plan' && !document.hidden) this.render(); else if (!this.isOpen()) { clearInterval(this._planTick); this._planTick = null; } } catch (_) {} }, 120000);
             const sel = (id, v, opts) => '<select id="' + id + '">' + opts.map(x => '<option value="' + x[0] + '"' + (String(v) === String(x[0]) ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select>';
             let h = this._warnHtml(st);
             const cost = pl.reduce((a, x) => a + x.costV, 0), gain = pl.reduce((a, x) => a + x.gainH * 24, 0), end = pl.length ? Math.max.apply(null, pl.map(x => x.tEnd)) : 0;
@@ -109,50 +155,63 @@
                + '<div style="display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:8px">' + kpi('Kroków w planie', pl.length) + kpi('Koszt razem', this.fmt(cost)) + kpi('Przyrost produkcji', '+' + this.fmt(gain) + ' / dobę', '#63e0a1')
                + kpi('Koniec planu', pl.length ? this._dayLbl(now + end * 3.6e6).replace('Dziś · ', '') + ' · ' + this._hm(now + end * 3.6e6) : '—') + '</div></div>';
             if (!pl.length) return h + '<div class="am-sec"><div class="am-hint">Brak kroków w tym zakresie — przy obecnej produkcji najtańszy krok z rankingu nie uzbiera się w ' + cfg.days + ' dni. Wydłuż zakres.</div></div>';
-            // ── oś czasu
-            const lanes = [], laneOf = {}; pl.forEach(x => { const k = x.q || ('x|' + x.key); if (!laneOf[k]) { laneOf[k] = { k: k, items: [] }; lanes.push(laneOf[k]); } laneOf[k].items.push(x); });
-            Object.keys(pl.busy || {}).forEach(k => { if (!laneOf[k] && pl.busy[k] > 0) { laneOf[k] = { k: k, items: [] }; lanes.push(laneOf[k]); } });
-            const span = Math.max(24, Math.min(H, Math.max.apply(null, pl.map(x => x.tEnd)) || 24)), dayN = Math.max(1, Math.ceil(span / 24)), pct = t => Math.max(0, Math.min(100, t / (dayN * 24) * 100));
+            // ── [v54.874] wybór dnia: oś czasu pokazuje JEDEN dzień (00–24), lista — kroki zaczynające się tego dnia
+            const t0 = new Date(); t0.setHours(0, 0, 0, 0); const t0ms = t0.getTime(), dayOf = tRel => Math.floor((now + tRel * 3.6e6 - t0ms) / 864e5);
+            const lastDay = Math.max(0, Math.min(cfg.days, Math.max.apply(null, pl.map(x => dayOf(x.tEnd))))), dSel = Math.max(0, Math.min(lastDay, this._planDay || 0)); this._planDay = dSel;
+            const cnt = d => pl.filter(x => dayOf(x.tStart) === d).length;
+            h += '<div class="am-chips" style="margin:0 0 10px; flex-wrap:wrap">' + Array.from({ length: lastDay + 1 }, (_, d) => '<span class="am-chip' + (d === dSel ? ' on' : '') + '" data-plan-day="' + d + '">' + e(this._dayLbl(t0ms + d * 864e5).replace('Dziś · ', 'Dziś ')) + (cnt(d) ? ' · <b>' + cnt(d) + '</b>' : '') + '</span>').join('') + '</div>';
+            // ── oś czasu (jeden dzień)
+            // [v54.874] Dziś = okno przesuwne: od pełnej bieżącej godziny przez 24 h (przeszłość się „zwija”); inne dni 00–24
+            const nowD = new Date(now), hFrac = nowD.getMinutes() / 60 + nowD.getSeconds() / 3600, dS = dSel === 0 ? -hFrac : (t0ms + dSel * 864e5 - now) / 3.6e6, dE = dS + 24, h0 = dSel === 0 ? nowD.getHours() : 0, pct = t => Math.max(0, Math.min(100, (t - dS) / 24 * 100)), vis = (a, b2) => b2 > dS && a < dE;
             const col = { mine: '#8298af', lfb: '#a97bff', amp: '#f2c14e', tech: '#3fd8ea', etech: '#5b9dff', plasma: '#63e0a1', astro: '#5b9dff', anom: '#e879f9' };
-            const bar = (l, w, bg, txt, tt) => '<div title="' + e(tt) + '" style="position:absolute; top:2px; height:12px; left:' + l + '%; width:' + Math.max(0.6, w) + '%; border-radius:3px; font-size:8.5px; line-height:12px; font-weight:700; padding:0 3px; white-space:nowrap; overflow:hidden; box-sizing:border-box; ' + bg + '">' + e(txt) + '</div>';
+            const bar = (a, b2, bg, txt, tt) => vis(a, b2) ? '<div title="' + e(tt) + '" style="position:absolute; top:2px; height:12px; left:' + pct(a) + '%; width:' + Math.max(0.6, pct(b2) - pct(a)) + '%; border-radius:3px; font-size:8.5px; line-height:12px; font-weight:700; padding:0 3px; white-space:nowrap; overflow:hidden; box-sizing:border-box; ' + bg + '">' + e(txt) + '</div>' : '';
             const laneName = k => { if (k === 'r') return 'Badania <small style="color:#5d7188">konto</small>'; const m = /^[bl]\|(.*)$/.exec(k); if (!m) return 'inne';
                 const p = m[1], nm = (st.planets[p] && st.planets[p].name) || ''; return e(nm || p) + ' <small style="color:#5d7188">' + e(p.replace(/[[\]]/g, '')) + (k[0] === 'l' ? ' · badania FŻ' : '') + '</small>'; };
-            const showAll = !!this._planAll, shown = showAll ? lanes : lanes.slice(0, 8);
-            const t0 = new Date(); t0.setHours(0, 0, 0, 0); const off = (Date.now() - t0.getTime()) / 3.6e6;   // przesunięcie: siatka dni od północy
-            h += '<div class="am-sec"><div class="am-sec-t">Oś czasu — kolejki</div><div style="display:grid; grid-template-columns:130px 1fr; gap:3px 8px; align-items:center">'
-               + '<div></div><div style="display:grid; grid-template-columns:repeat(' + dayN + ',1fr); color:#5d7188; font-size:9px; border-bottom:1px solid rgba(96,170,224,.14)">'
-               + Array.from({ length: dayN }, (_, i) => '<div style="border-left:1px dashed rgba(96,170,224,.14); padding-left:3px">' + e(this._dayLbl(t0.getTime() + i * 864e5).replace('Dziś · ', '')) + '</div>').join('') + '</div>';
-            shown.forEach(L => {
-                let bars = ''; const b = (pl.busy || {})[L.k];
-                if (b > 0) bars += bar(pct(off), pct(off + b) - pct(off), 'background:repeating-linear-gradient(45deg,rgba(130,152,175,.35) 0 4px,transparent 4px 8px); border:1px solid rgba(130,152,175,.6); color:#cbdcf0', 'trwa', 'W budowie — do ' + this._when(now + b * 3.6e6));
-                L.items.forEach(x => {
-                    if (x.waitQ > 0.05 || x.tStart > x.tAfford + 0.05) { /* czeka na kolejkę */ }
-                    const prevEnd = L.items.indexOf(x) > 0 ? L.items[L.items.indexOf(x) - 1].tEnd : ((pl.busy || {})[L.k] || 0);
-                    if (x.tStart - prevEnd > 0.05) bars += bar(pct(off + prevEnd), pct(off + x.tStart) - pct(off + prevEnd), 'background:repeating-linear-gradient(45deg,rgba(242,193,78,.35) 0 4px,transparent 4px 8px); border:1px solid rgba(242,193,78,.6); color:#f2c14e', '⏳', 'Kolejka czeka na surowce do ' + this._when(now + x.tStart * 3.6e6));
-                    bars += bar(pct(off + x.tStart), pct(off + x.tEnd) - pct(off + x.tStart), 'background:' + (col[x.type] || '#8298af') + '; color:#060c16', this.name(x) + ' ' + (x.to || x.from + 1),
-                        this.name(x) + ' ' + x.from + '→' + (x.to || x.from + 1) + ' · start ' + this._when(now + x.tStart * 3.6e6) + ' · koniec ' + this._when(now + x.tEnd * 3.6e6) + (x.approx ? ' (czas ≈)' : ''));
+            const lanes = [], laneOf = {}; pl.forEach(x => { const k = x.q || ('x|' + x.key); if (!laneOf[k]) { laneOf[k] = { k: k, items: [] }; lanes.push(laneOf[k]); } laneOf[k].items.push(x); });
+            Object.keys(pl.busy || {}).forEach(k => { if (!laneOf[k] && pl.busy[k] > 0) { laneOf[k] = { k: k, items: [] }; lanes.push(laneOf[k]); } });
+            const dayLanes = lanes.filter(L => (pl.busy[L.k] > 0 && vis(0, pl.busy[L.k])) || L.items.some((x, i) => vis(i ? L.items[i - 1].tEnd : (pl.busy[L.k] || 0), x.tEnd)));
+            const showAll = !!this._planAll, shown = showAll ? dayLanes : dayLanes.slice(0, 10);
+            h += '<div class="am-sec"><div class="am-sec-t">Oś czasu — ' + (dSel === 0 ? 'najbliższe 24 h' : e(this._dayLbl(t0ms + dSel * 864e5))) + '</div>';
+            if (!dayLanes.length) h += '<div class="am-hint">Tego dnia nic się nie buduje ani nie czeka w kolejce.</div>';
+            else {
+                h += '<div style="display:grid; grid-template-columns:130px 1fr; gap:3px 8px; align-items:center"><div></div><div style="display:grid; grid-template-columns:repeat(8,1fr); color:#5d7188; font-size:9px; border-bottom:1px solid rgba(96,170,224,.14)">'
+                   + Array.from({ length: 8 }, (_, i) => '<div style="border-left:1px dashed rgba(96,170,224,.14); padding-left:3px">' + String((h0 + i * 3) % 24).padStart(2, '0') + ':00</div>').join('') + '</div>';
+                shown.forEach(L => {
+                    let bars = ''; const bz = (pl.busy || {})[L.k] || 0;
+                    if (bz > 0) bars += bar(0, bz, 'background:repeating-linear-gradient(45deg,rgba(130,152,175,.35) 0 4px,transparent 4px 8px); border:1px solid rgba(130,152,175,.6); color:#cbdcf0', 'w budowie', 'W budowie — do ' + this._when(now + bz * 3.6e6));
+                    L.items.forEach((x, i) => {
+                        const prevEnd = i ? L.items[i - 1].tEnd : bz;
+                        if (x.tStart - prevEnd > 0.05) bars += bar(prevEnd, x.tStart, 'background:repeating-linear-gradient(45deg,rgba(242,193,78,.35) 0 4px,transparent 4px 8px); border:1px solid rgba(242,193,78,.6); color:#f2c14e', '⏳ surowce', 'Kolejka czeka na surowce do ' + this._when(now + x.tStart * 3.6e6));
+                        bars += bar(x.tStart, x.tEnd, 'background:' + (col[x.type] || '#8298af') + '; color:#060c16', this.name(x) + ' ' + (x.to || x.from + 1),
+                            this.name(x) + ' ' + x.from + '→' + (x.to || x.from + 1) + ' · start ' + this._when(now + x.tStart * 3.6e6) + ' · koniec ' + this._when(now + x.tEnd * 3.6e6) + (x.approx ? ' (czas ≈)' : ''));
+                    });
+                    h += '<div style="color:#dce9f6; font-size:10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">' + laneName(L.k) + '</div><div style="position:relative; height:16px; background:repeating-linear-gradient(90deg,transparent 0,transparent calc(12.5% - 1px),rgba(96,170,224,.1) calc(12.5% - 1px),rgba(96,170,224,.1) 12.5%)">'
+                       + (dSel === 0 ? '<div style="position:absolute; top:0; bottom:0; left:' + pct(0) + '%; border-left:2px solid #ff6b7a"></div>' : '') + bars + '</div>';
                 });
-                h += '<div style="color:#dce9f6; font-size:10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">' + laneName(L.k) + '</div><div style="position:relative; height:16px; background:repeating-linear-gradient(90deg,transparent 0,transparent calc(100%/' + dayN + ' - 1px),rgba(96,170,224,.1) calc(100%/' + dayN + ' - 1px),rgba(96,170,224,.1) calc(100%/' + dayN + '))">'
-                   + '<div style="position:absolute; top:0; bottom:0; left:' + pct(off) + '%; border-left:2px solid #ff6b7a"></div>' + bars + '</div>';
-            });
-            if (lanes.length > 8) h += '<div></div><div class="am-hint"><a href="#" data-plan-all="1">' + (showAll ? 'zwiń ▴' : 'pokaż wszystkie (' + lanes.length + ') ▾') + '</a></div>';
-            h += '</div><div class="am-hint" style="margin-top:6px">Kolory jak w rankingu; żółte kreski = kolejka czeka na surowce; szare kreski = to, co już się buduje. Czerwona linia = teraz. Najedź na pasek, by zobaczyć godziny.</div></div>';
-            // ── kroki po dniach
+                if (dayLanes.length > 10) h += '<div></div><div class="am-hint"><a href="#" data-plan-all="1">' + (showAll ? 'zwiń ▴' : 'pokaż wszystkie (' + dayLanes.length + ') ▾') + '</a></div>';
+                h += '</div>';
+            }
+            h += '<div class="am-hint" style="margin-top:6px">' + (dSel === 0 ? 'Dziś: od bieżącej godziny przez 24 h — minione godziny znikają z osi.' : 'Godziny 00–24 wybranego dnia.') + ' Kolory jak w rankingu; żółte kreski = kolejka czeka na surowce; szare = to, co już się buduje' + (dSel === 0 ? '; czerwona linia = teraz' : '') + '. Najedź na pasek, by zobaczyć godziny.</div></div>';
+            // ── kroki wybranego dnia
             this._goalItems = [];
-            h += '<div class="am-sec"><div class="am-sec-t">Kroki po kolei</div>'; let day = '';
-            // [v54.873] tabela mieści się w oknie: stałe szerokości kolumn liczbowych, nazwa kroku się zawija
-            const th = '<table style="table-layout:fixed; width:100%"><colgroup><col style="width:40px"><col style="width:74px"><col><col style="width:68px"><col style="width:60px"><col style="width:62px"><col style="width:46px"><col style="width:62px"><col style="width:40px"></colgroup>'
-                     + '<tr><th>Start</th><th></th><th>Krok</th><th>Planeta</th><th class="num">Koszt</th><th class="num">Surowce</th><th class="num">Czas</th><th class="num">Gotowe</th><th class="num">Zwrot</th></tr>';
-            pl.slice().sort((a, b) => a.tStart - b.tStart).forEach(x => {
-                const ms = now + x.tStart * 3.6e6, dl = this._dayLbl(ms);
-                if (dl !== day) { h += (day ? '</table>' : '') + '<div style="color:#f2c14e; font-weight:700; font-size:10px; margin:8px 0 4px; text-transform:uppercase; letter-spacing:.06em">' + e(dl) + '</div>' + th; day = dl; }
-                const ready = x.tAfford < 0.02 ? '<span style="color:#63e0a1">już są</span>' : '<span style="color:#f2c14e">' + this._when(now + x.tAfford * 3.6e6) + '</span>';
-                h += '<tr><td class="num">' + this._hm(ms) + '</td><td style="overflow:hidden">' + this._kindChip(x) + '</td><td style="color:#dce9f6; white-space:normal; word-break:break-word">' + e(this.name(x)) + ' ' + x.from + '→' + (x.to || x.from + 1) + this._goalBtn(x) + '</td><td style="overflow:hidden; text-overflow:ellipsis">' + this._pcell(x) + '</td>'
-                   + '<td class="num">' + this.fmt(x.costV) + '</td><td class="num">' + ready + '</td><td class="num">' + (x.approx ? '≈ ' : '') + this._dur(x.hours) + '</td><td class="num">' + this._when(now + x.tEnd * 3.6e6) + '</td>'
-                   + '<td class="num" style="color:' + this.dayColor(x.days) + '; font-weight:700">' + this.fmtDays(x.days) + '</td></tr>';
-            });
-            h += '</table><div class="am-hint" style="margin-top:6px">Kolejność jak w „Kolejnych krokach”. „Surowce” = kiedy konto uzbiera koszt z bieżącej produkcji (wspólna pula wszystkich planet — zakładamy transporty; produkcja rośnie po każdym ukończonym kroku). „Czas” wzorami gry'
-               + ' (roboty, nanity, ' + (pl.labNet ? 'sieć laboratoriów: ' + pl.labNet + ' poz.' : 'laboratoria — brak odczytu, odśwież Imperium') + ', prędkość ' + pl.speed + '×), bez skróceń z Bonusów FŻ, technokraty i klasy — w grze może być krócej. Klik w planetę = karta budynku.</div></div>';
+            const dayItems = pl.filter(x => dayOf(x.tStart) === dSel).sort((a, b) => a.tStart - b.tStart);
+            h += '<div class="am-sec"><div class="am-sec-t">Kroki — ' + e(this._dayLbl(t0ms + dSel * 864e5)) + '</div>';
+            if (!dayItems.length) h += '<div class="am-hint">Tego dnia nie zaczyna się żaden krok.</div>';
+            else h += '<table style="table-layout:fixed; width:100%"><colgroup><col style="width:40px"><col style="width:74px"><col><col style="width:68px"><col style="width:58px"><col style="width:62px"><col style="width:46px"><col style="width:62px"><col style="width:38px"></colgroup>'
+                + '<tr><th>Start</th><th></th><th>Krok</th><th>Planeta</th><th class="num">Koszt</th><th class="num">Surowce</th><th class="num">Czas</th><th class="num">Gotowe</th><th class="num">Zwrot</th></tr>'
+                + dayItems.map(x => {
+                    const nm = this.name(x) + ' ' + x.from + '→' + (x.to || x.from + 1), ready = x.tAfford < 0.02 ? '<span style="color:#63e0a1">już są</span>' : '<span style="color:#f2c14e">' + this._when(now + x.tAfford * 3.6e6) + '</span>';
+                    // [v54.874] nazwa w jednej linii (skrót …, pełna w dymku), przycisk celu zawsze obok
+                    return '<tr><td class="num">' + this._hm(now + x.tStart * 3.6e6) + '</td><td style="overflow:hidden">' + this._kindChip(x) + '</td>'
+                        + '<td><div style="display:flex; align-items:center; gap:4px; min-width:0"><span title="' + e(nm) + '" style="color:#dce9f6; flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap">' + e(nm) + '</span><span style="flex:0 0 auto">' + this._goalBtn(x) + '</span></div></td>'
+                        + '<td style="overflow:hidden; text-overflow:ellipsis">' + this._pcell(x) + '</td><td class="num">' + this.fmt(x.costV) + '</td><td class="num">' + ready + '</td>'
+                        + '<td class="num" title="' + (x.game ? 'Czas wg wzoru z poprawką z czasu pokazanego przez grę' : x.approx ? 'Czas przybliżony' : 'Czas wg wzoru gry — otwórz w grze szczegóły podobnego budynku / badania na tej planecie, żeby uwzględnić skrócenia') + '">' + (x.approx ? '≈ ' : '') + this._dur(x.hours) + (x.game ? '' : '*') + '</td>'
+                        + '<td class="num">' + this._when(now + x.tEnd * 3.6e6) + '</td><td class="num" style="color:' + this.dayColor(x.days) + '; font-weight:700">' + this.fmtDays(x.days) + '</td></tr>'; }).join('') + '</table>';
+            const tf = App.Storage.get(this.TF_KEY, {}) || {}, nTf = Object.keys(tf).length;
+            h += '<div class="am-hint" style="margin-top:6px">Kolejność jak w „Kolejnych krokach”. „Surowce” = kiedy konto uzbiera koszt z bieżącej produkcji (wspólna pula wszystkich planet — zakładamy transporty; produkcja rośnie po każdym ukończonym kroku). '
+               + '„Czas” wzorami gry (roboty, nanity, ' + (pl.labNet ? 'sieć laboratoriów: ' + pl.labNet + ' poz.' : 'laboratoria — brak odczytu, odśwież Imperium') + ', prędkość ' + pl.speed + '×). '
+               + '<b>*</b> = jeszcze bez poprawki z gry: otwórz w grze szczegóły dowolnego budynku / badania (kliknij jego ikonę) — skrypt odczyta czas pokazany przez grę (z Bonusami FŻ, klasą, technokratą) i dopasuje czasy na tej planecie'
+               + (nTf ? ' (poprawek: ' + nTf + ')' : '') + '. Klik w planetę = karta budynku.</div></div>';
             return h;
         }
     });
