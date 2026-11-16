@@ -811,7 +811,11 @@
 :is(#ogc-amort,#ogc-anom) .am-tab { padding:9px 4px; text-align:center; cursor:pointer; color:var(--t2); font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.03em; border-bottom:2px solid transparent; }
 :is(#ogc-amort,#ogc-anom) .am-tab:hover { color:var(--t1); background:rgba(255,255,255,.02); }
 :is(#ogc-amort,#ogc-anom) .am-tab.active { color:var(--t0); background:rgba(63,216,234,.08); border-bottom-color:var(--acc); }
-:is(#ogc-amort,#ogc-anom) .am-body { padding:10px; overflow:auto; min-height:120px; }
+:is(#ogc-amort,#ogc-anom) .am-body { padding:10px; overflow:auto; min-height:120px; flex:1 1 auto; }
+/* [v54.875] rozciąganie okna (uchwyt w prawym dolnym rogu — mysz i dotyk) i przypinanie */
+:is(#ogc-amort,#ogc-anom) .am-rsz { position:absolute; right:0; bottom:0; width:18px; height:18px; cursor:nwse-resize; touch-action:none; z-index:2;
+  background:linear-gradient(135deg, transparent 50%, rgba(70,210,235,.55) 50%, rgba(70,210,235,.55) 60%, transparent 60%, transparent 70%, rgba(70,210,235,.55) 70%, rgba(70,210,235,.55) 80%, transparent 80%); }
+:is(#ogc-amort,#ogc-anom) .am-x.am-pin.on { color:#63e0a1; border-color:rgba(99,224,161,.55); background:rgba(99,224,161,.12); }
 :is(#ogc-amort,#ogc-anom) .am-sec { background:var(--bg1); border:1px solid var(--sep2); border-radius:7px; padding:10px; margin-bottom:10px; position:relative; }
 :is(#ogc-amort,#ogc-anom) .am-sec-t { display:flex; align-items:center; gap:8px; margin:-10px -10px 8px; padding:8px 10px 7px 14px; border-bottom:1px solid var(--sep); color:var(--t0); font-weight:700; font-size:10px; text-transform:uppercase; letter-spacing:.07em; background:linear-gradient(90deg, rgba(255,255,255,.03), transparent 55%); border-radius:7px 7px 0 0; }
 :is(#ogc-amort,#ogc-anom) .am-sec-t::before { content:''; position:absolute; left:0; top:7px; height:20px; width:3px; border-radius:0 3px 3px 0; background:var(--acc); box-shadow:0 0 6px rgba(63,216,234,.55); }
@@ -864,17 +868,18 @@
         build: function() {
             if (this.el) return this.el;
             const el = document.createElement('div'); el.id = 'ogc-amort';
-            el.innerHTML = '<div class="am-head"><span>📈 Amortyzacja</span><small id="am-sub"></small><button type="button" class="am-x am-rf" title="Odśwież poziomy wszystkich planet z Imperium (jak ⟳ w panelu)" style="margin-left:auto">⟳</button><button type="button" class="am-x" title="Zamknij (Esc)" style="margin-left:6px">✕</button></div>'
+            el.innerHTML = '<div class="am-head"><span>📈 Amortyzacja</span><small id="am-sub"></small><button type="button" class="am-x am-pin" title="Przypnij okno: zostaje w tym miejscu i w tym rozmiarze, wraca po odświeżeniu strony" style="margin-left:auto">📌</button><button type="button" class="am-x am-rf" title="Odśwież poziomy wszystkich planet z Imperium (jak ⟳ w panelu)" style="margin-left:6px">⟳</button><button type="button" class="am-x" title="Zamknij (Esc)" style="margin-left:6px">✕</button></div>'
                 + '<div class="am-tabs">' + [['rank', 'Ranking'], ['steps', 'Kolejne kroki'], ['plan', 'Plan'], ['deps', 'Zależności'], ['cls', 'Klasa'], ['data', 'Dane']].map(t => '<div class="am-tab" data-t="' + t[0] + '">' + t[1] + '</div>').join('') + '</div>'
                 + '<div class="am-body" id="am-body"></div>';
             document.body.appendChild(el); this.el = el;
-            el.querySelector('.am-x:not(.am-rf)').addEventListener('click', () => this.close());
+            el.querySelector('.am-x:not(.am-rf):not(.am-pin)').addEventListener('click', () => this.close());
+            this._winSetup(el, 'amort');   // [v54.875] przypinanie + rozciąganie
             el.querySelector('.am-rf').addEventListener('click', (e) => { e.stopPropagation(); this.autoRefresh(true); });
             el.querySelector('.am-tabs').addEventListener('click', (e) => { const t = e.target.closest('.am-tab'); if (t) { this.tab = t.getAttribute('data-t'); App.Storage.setRaw('ogc_amort_tab', this.tab); this.render(); } });
             el.querySelector('#am-body').addEventListener('click', (e) => this.onClick(e));
             el.querySelector('#am-body').addEventListener('change', (e) => this.onChange(e));
             document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.isOpen()) this.close(); }, true);
-            if (!(App.Features.TabView && App.Features.TabView.isTabView())) { try { App.UI.makeDraggable(el, el.querySelector('.am-head'), { ignore: '.am-x' }); } catch (_) {} }
+            if (!(App.Features.TabView && App.Features.TabView.isTabView())) { try { App.UI.makeDraggable(el, el.querySelector('.am-head'), { ignore: '.am-x', onEnd: () => { if (App.Storage.getBool('ogc_amort_pinned', false)) this._winSave(el, 'amort'); } }); } catch (_) {} }
             return el;
         },
         // Okno zmienia wysokość przy zmianie zakładki — pilnujemy, żeby dół nie uciekał poza ekran.
@@ -885,6 +890,33 @@
             if (r.right > window.innerWidth - 6) el.style.left = Math.max(6, Math.round(window.innerWidth - r.width - 6)) + 'px';
         },
         isOpen: function() { return !!(this.el && this.el.style.display === 'flex'); },
+        // ── [v54.875] Okno: 📌 przypnij (pozycja i rozmiar zostają, okno wraca po odświeżeniu strony) + rozciąganie uchwytem w rogu (mysz i dotyk).
+        //   Rozmiar pamiętany zawsze, pozycja tylko przy przypiętym oknie. k = 'amort' | 'anom' (klucze ogc_<k>_pinned / _pos / _size).
+        _winSetup: function(el, k) {
+            if (App.Features.TabView && App.Features.TabView.isTabView()) { const pb = el.querySelector('.am-pin'); if (pb) pb.style.display = 'none'; return; }
+            const PIN = 'ogc_' + k + '_pinned', pin = el.querySelector('.am-pin'), self = this;
+            const upd = () => { const on = App.Storage.getBool(PIN, false); if (pin) { pin.classList.toggle('on', on); pin.title = on ? 'Odepnij okno (przestanie wracać po odświeżeniu strony)' : 'Przypnij okno: zostaje w tym miejscu i w tym rozmiarze, wraca po odświeżeniu strony'; } };
+            if (pin) { pin.addEventListener('mousedown', e => e.stopPropagation()); pin.addEventListener('click', e => { e.stopPropagation(); const on = !App.Storage.getBool(PIN, false); App.Storage.setRaw(PIN, on); if (on) self._winSave(el, k); upd(); }); }
+            upd();
+            const h = document.createElement('div'); h.className = 'am-rsz'; h.title = 'Przeciągnij, żeby zmienić rozmiar okna'; el.appendChild(h);
+            let st = null;
+            h.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); const r = el.getBoundingClientRect(); el.style.transform = 'none'; el.style.left = r.left + 'px'; el.style.top = r.top + 'px';
+                st = { x: e.clientX, y: e.clientY, w: r.width, h: r.height }; try { h.setPointerCapture(e.pointerId); } catch (_) { /* starsze przeglądarki */ } });
+            h.addEventListener('pointermove', e => { if (!st) return;
+                const w = Math.max(420, Math.min(window.innerWidth - el.offsetLeft - 4, st.w + e.clientX - st.x)), hh = Math.max(260, Math.min(window.innerHeight - el.offsetTop - 4, st.h + e.clientY - st.y));
+                el.style.boxSizing = 'border-box'; el.style.width = Math.round(w) + 'px'; el.style.height = Math.round(hh) + 'px'; el.style.maxHeight = 'none'; });
+            const end = () => { if (!st) return; st = null; App.Storage.set('ogc_' + k + '_size', { w: el.offsetWidth, h: el.offsetHeight }); if (App.Storage.getBool(PIN, false)) self._winSave(el, k); };
+            h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end);
+        },
+        _winSave: function(el, k) { App.Storage.set('ogc_' + k + '_pos', { l: el.style.left, t: el.style.top }); },
+        // Rozmiar z pamięci (zawsze) i pozycja (gdy przypięte). true = pozycja ustawiona z pamięci.
+        _winRestore: function(el, k) {
+            if (App.Features.TabView && App.Features.TabView.isTabView()) return false;
+            const sz = App.Storage.get('ogc_' + k + '_size', null);
+            if (sz && sz.w > 0 && sz.h > 0) { el.style.boxSizing = 'border-box'; el.style.width = Math.min(sz.w, window.innerWidth - 8) + 'px'; el.style.height = Math.min(sz.h, window.innerHeight - 8) + 'px'; el.style.maxHeight = 'none'; }
+            if (App.Storage.getBool('ogc_' + k + '_pinned', false)) { const ps = App.Storage.get('ogc_' + k + '_pos', null); if (ps && ps.l && ps.t) { el.style.transform = 'none'; el.style.left = ps.l; el.style.top = ps.t; return true; } }
+            return false;
+        },
         // [v54.858] Przy otwarciu: pobierz poziomy wszystkich planet z Imperium (to samo co ⟳ w panelu: eksport konta + strona Imperium),
         //   najwyżej co 10 min (force = przycisk ⟳ w oknie). Wyłączane w zakładce Dane. Po pobraniu model przelicza się sam.
         AUTO_MIN: 10,
@@ -918,6 +950,7 @@
             if (App.Features.TabView && App.Features.TabView.isTabView()) { this.el.style.display = 'flex'; this.render(); return; }
             this.el.style.display = 'flex';
             this.render();   // najpierw treść, potem pozycja — inaczej okno liczone „puste” wychodziło dołem poza ekran
+            if (this._winRestore(this.el, 'amort')) { this._clamp(); try { App.UI.syncToolbar(); } catch (_) {} return; }   // [v54.875] przypięte: pozycja i rozmiar z pamięci
             const w = this.el.offsetWidth || 760, h = this.el.offsetHeight || 500;
             // Obok panelu MultiTool, jeśli jest miejsce (nie zasłania paska zakładek); inaczej na środku.
             const pn = document.getElementById('customOgamePanelFull'), pr = pn && pn.style.display !== 'none' ? pn.getBoundingClientRect() : null;
