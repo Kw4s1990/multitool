@@ -13196,7 +13196,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             const p = this.plan(), set = App.GoalPlus && App.GoalPlus._setVal ? App.GoalPlus._setVal.bind(App.GoalPlus) : null;
             Object.keys(p.ships).forEach(id => { const inp = document.querySelector('li[data-technology="' + id + '"] input'); if (inp && set) set(inp, p.ships[id]); });
             App.Storage.set(this.FILL_KEY, null);
-            const sum = Object.keys(p.ships).map(id => p.ships[id] + '× ' + ((App.Utils.gameName && App.Utils.gameName(id)) || id)).join(', ');
+            const sum = Object.keys(p.ships).map(id => p.ships[id] + '× ' + ((App.Utils.gameName && App.Utils.gameName(id)) || (App.Config.costs[id] || {}).name || id)).join(', ');
             this._toast(p.warn.length ? '⚠️ ' + p.warn.join(' ') + (sum ? ' Wpisano: ' + sum + '.' : '') : '🛰️ Wpisano: ' + sum + '. Kliknij „Dalej” i „Wyślij”.', !p.warn.length);
             return true;
         },
