@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.877
+// @version      54.878
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.877';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.878';
 
     const App = {};
 
@@ -217,8 +217,14 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.877
+        Co nowego — v54.878
     </h3>
+
+    <strong style="color: #fff;">v54.878:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🏆 Znaczki Zwrotu na kafelkach</b> (miejsce w rankingu na tej planecie) są teraz w prawym górnym rogu — w lewym zasłaniały przycisk ulepszenia.</li>
+        <li style="margin-bottom: 5px;"><b>🟨 Ramka podświetlenia</b> po przejściu ze Zwrotu / Celów do kafelka obejmuje cały kafelek — wcześniej dolna część obrazka była poza ramką.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.877:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -5444,9 +5450,19 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                     if (!li) { if (++n < 20) setTimeout(tryIt, 500); return; }
                     App.Storage.set('ogc_amort_focus', null);
                     try { li.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) { li.scrollIntoView(); }
-                    const o = li.style.outline, sh = li.style.boxShadow, oo = li.style.outlineOffset;
-                    li.style.outline = '3px solid #f2c14e'; li.style.outlineOffset = '2px'; li.style.boxShadow = '0 0 14px rgba(242,193,78,.75)'; li.classList.add('ogc-amort-focus');
-                    setTimeout(() => { li.style.outline = o; li.style.outlineOffset = oo; li.style.boxShadow = sh; li.classList.remove('ogc-amort-focus'); }, 8000);
+                    // [v54.878] Ramka jako osobna warstwa na CAŁY kafelek: obrazek gry wystaje poza <li> (dół był obcięty), więc liczymy
+                    //   wspólny prostokąt <li> i wszystkich widocznych elementów w środku; warstwa nie przechwytuje kliknięć.
+                    li.classList.add('ogc-amort-focus');
+                    const frame = document.createElement('div'); frame.className = 'ogc-amort-focus-frame';
+                    frame.style.cssText = 'position:absolute; z-index:9999; pointer-events:none; border:3px solid #f2c14e; border-radius:6px; box-shadow:0 0 14px rgba(242,193,78,.75); box-sizing:border-box;';
+                    document.body.appendChild(frame);
+                    const place = () => { const els = [li].concat(Array.prototype.slice.call(li.querySelectorAll('*'))); let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+                        els.forEach(el => { const q = el.getBoundingClientRect(); if (q.width < 2 || q.height < 2) return; const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none' || el.classList.contains('ogc-roi-badge')) return;
+                            l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom); });
+                        if (!isFinite(l)) return; const pad = 3;
+                        frame.style.left = (l + window.scrollX - pad) + 'px'; frame.style.top = (t + window.scrollY - pad) + 'px'; frame.style.width = (r - l + 2 * pad) + 'px'; frame.style.height = (b - t + 2 * pad) + 'px'; };
+                    place(); const iv = setInterval(place, 250);   // strona gry bywa jeszcze dorysowywana
+                    setTimeout(() => { clearInterval(iv); frame.remove(); li.classList.remove('ogc-amort-focus'); }, 8000);
                 };
                 tryIt();
             } catch (e) { App.Logger.error('Amort.focusOnPage', e); }
@@ -5869,7 +5885,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                     b.textContent = i === 0 ? '🏆 1' : String(i + 1);
                     b.title = (x.type === 'plasma' ? 'Na koncie' : 'Na tej planecie') + ': miejsce ' + (i + 1) + ' do podniesienia (poz. ' + x.from + '→' + (x.from + 1) + ') · zwrot ' + this.fmtDays(x.days) + ' · w całym koncie: miejsce ' + g + ' (Multitool → Zwrot)';
                     const col = i === 0 ? '#f2c14e' : '#63e0a1';
-                    b.style.cssText = 'position:absolute; top:1px; left:1px; z-index:5; min-width:14px; text-align:center; padding:0 4px; border-radius:6px; font:700 10px/14px Arial,sans-serif; background:rgba(6,12,22,.85); border:1px solid ' + col + '; color:' + col + ';';
+                    b.style.cssText = 'position:absolute; top:1px; right:1px; z-index:5; min-width:14px; text-align:center; padding:0 4px; border-radius:6px; font:700 10px/14px Arial,sans-serif; background:rgba(6,12,22,.85); border:1px solid ' + col + '; color:' + col + ';';
                     li.appendChild(b); n++;
                 });
                 return n;
