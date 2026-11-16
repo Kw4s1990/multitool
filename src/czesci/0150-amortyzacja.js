@@ -1165,8 +1165,8 @@
             }
             h += '<div class="am-sec"><div class="am-sec-t">Odświeżanie poziomów</div><label style="display:flex; gap:6px; align-items:center; cursor:pointer"><input type="checkbox" id="am-auto-rf"' + (cfg0.autoRefresh !== false ? ' checked' : '') + '> przy otwarciu Amortyzacji pobieraj poziomy wszystkich planet z Imperium (najwyżej co ' + this.AUTO_MIN + ' min)</label>'
                + '<div class="am-hint" style="margin-top:4px">To samo co ⟳ w panelu (eksport konta + strona Imperium) — kopalnie, budynki i badania FŻ każdej planety, bez wchodzenia na nie po kolei. Przycisk ⟳ w nagłówku okna wymusza pobranie od razu. Dokładny rozkład produkcji (oficerowie, przedmioty) nadal z Ustawień surowców.</div></div>';
-            h += '<div class="am-sec"><div class="am-sec-t">Znaczki zwrotu na stronach gry</div><label style="display:flex; gap:6px; align-items:center; cursor:pointer"><input type="checkbox" id="am-page-badge"' + (cfg0.pageBadge !== false ? ' checked' : '') + '> pokazuj 🏆 / #miejsce przy budynkach i badaniach z czołowej 10 rankingu</label>'
-               + '<div class="am-hint" style="margin-top:4px">Na stronach Surowce, Badania, Budynki FŻ i Badania FŻ — tylko dla otwartej planety (plazma: na koncie). Sam napis na kafelku, nic nie klika.</div></div>';
+            h += '<div class="am-sec"><div class="am-sec-t">Znaczki zwrotu na stronach gry</div><label style="display:flex; gap:6px; align-items:center; cursor:pointer"><input type="checkbox" id="am-page-badge"' + (cfg0.pageBadge !== false ? ' checked' : '') + '> pokazuj 🏆 1, 2, 3… — co najlepiej podnieść na otwartej planecie i karcie</label>'
+               + '<div class="am-hint" style="margin-top:4px">Na stronach Surowce (kopalnie), Budynki FŻ, Badania FŻ i Badania (plazma) — kolejność zwrotu tylko wśród elementów tej planety na tej karcie, do 5 miejsc; w dymku zwrot i miejsce w całym koncie. Sam napis na kafelku, nic nie klika.</div></div>';
             {   // [v54.858] poziomy dociągnięte z innych stron
                 const adj = Object.keys(st.planets).filter(p => st.planets[p].adj && st.planets[p].adj.length);
                 if (adj.length) h += '<div class="am-sec"><div class="am-sec-t">Poziomy zaktualizowane bez Ustawień surowców</div><div class="am-hint">Nowsze poziomy z Imperium / stron budynków i badań (rozbudowa po ostatnim odczycie): '
@@ -1273,23 +1273,29 @@
         },
         goalDone: function(g) { const L = this.goalLevel(g); return L != null && L >= ((g.roi && g.roi.to) || g.lT); },
         // ── [v54.860] Znaczki zwrotu na stronach gry: czołowa 10 rankingu przy kafelkach otwartej planety (sam napis, bez akcji) ──
+        // [v54.867] Znaczki na stronie gry: co najlepiej podnieść NA TEJ PLANECIE, na TEJ karcie — 🏆 1, 2, 3… (do 5), w dymku zwrot i miejsce w całym koncie.
+        //   Surowce → kopalnie, Budynki FŻ → budynki FŻ i wzmacniacze, Badania FŻ → badania FŻ (także ekspedycyjne), Badania → plazma (konto).
+        PAGE_TYPES: { supplies: ['mine'], lfbuildings: ['lfb', 'amp'], lfresearch: ['tech', 'etech'], research: ['plasma'] },
+        BADGE_MAX: 5,
         pageBadges: function() {
             try {
                 document.querySelectorAll('.ogc-roi-badge').forEach(el => el.remove());
                 const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; if (cfg.pageBadge === false) return 0;
-                if (!/component=(supplies|research|lfbuildings|lfresearch)\b/i.test(location.href)) return 0;
+                const m = /component=(supplies|research|lfbuildings|lfresearch)\b/i.exec(location.href); if (!m) return 0;
+                const types = this.PAGE_TYPES[m[1].toLowerCase()];
                 const cp = this._curPlanet(document); if (!cp || cp.moon) return 0;
                 const st = this.model(); if (!Object.keys(st.planets).length) return 0;
-                const top = this.calc.rank(st, this.opts()).filter(x => isFinite(x.days) && this.GOAL_TYPES[x.type]).slice(0, 10);
+                const all = this.calc.rank(st, this.opts()).filter(x => isFinite(x.days) && this.GOAL_TYPES[x.type]);
+                const here = all.filter(x => types.indexOf(x.type) >= 0 && (x.type === 'plasma' || x.p === cp.coords)).slice(0, this.BADGE_MAX);
                 let n = 0;
-                top.forEach((x, i) => {
-                    if (x.type !== 'plasma' && x.p !== cp.coords) return;
+                here.forEach((x, i) => {
                     const li = document.querySelector('li[data-technology="' + x.id + '"]'); if (!li) return;
                     if (getComputedStyle(li).position === 'static') li.style.position = 'relative';
-                    const b = document.createElement('span'); b.className = 'ogc-roi-badge';
-                    b.textContent = i === 0 ? '🏆 1' : '#' + (i + 1);
-                    b.title = 'Zwrot ' + this.fmtDays(x.days) + ' — miejsce ' + (i + 1) + ' w rankingu Zwrotu (Multitool, poz. ' + x.from + '→' + (x.from + 1) + ')';
-                    b.style.cssText = 'position:absolute; top:1px; left:1px; z-index:5; padding:0 4px; border-radius:6px; font:700 10px/14px Arial,sans-serif; background:rgba(6,12,22,.85); border:1px solid ' + (i === 0 ? '#f2c14e' : '#63e0a1') + '; color:' + (i === 0 ? '#f2c14e' : '#63e0a1') + ';';
+                    const g = all.indexOf(x) + 1, b = document.createElement('span'); b.className = 'ogc-roi-badge';
+                    b.textContent = i === 0 ? '🏆 1' : String(i + 1);
+                    b.title = (x.type === 'plasma' ? 'Na koncie' : 'Na tej planecie') + ': miejsce ' + (i + 1) + ' do podniesienia (poz. ' + x.from + '→' + (x.from + 1) + ') · zwrot ' + this.fmtDays(x.days) + ' · w całym koncie: miejsce ' + g + ' (Multitool → Zwrot)';
+                    const col = i === 0 ? '#f2c14e' : '#63e0a1';
+                    b.style.cssText = 'position:absolute; top:1px; left:1px; z-index:5; min-width:14px; text-align:center; padding:0 4px; border-radius:6px; font:700 10px/14px Arial,sans-serif; background:rgba(6,12,22,.85); border:1px solid ' + col + '; color:' + col + ';';
                     li.appendChild(b); n++;
                 });
                 return n;
