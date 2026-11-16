@@ -80,7 +80,7 @@
             '11110': { name: 'Lab. Biotechnologiczne (L)', type: 'lf_build', bM: 150000, bC: 30000, bD: 15000, f: 1.12 },
             '11111': { name: 'Metropolis (L)', type: 'lf_build', bM: 80000, bC: 35000, bD: 60000, f: 1.50 },
             '11112': { name: 'Osłona Planetarna (L)', type: 'lf_build', bM: 250000, bC: 125000, bD: 125000, f: 1.20 },
-            '12101': { name: 'Enklawa Medytacji (R)', type: 'lf_build', bM: 9, bC: 3, bD: 0, f: 1.21 },
+            '12101': { name: 'Enklawa Medytacji (R)', type: 'lf_build', bM: 9, bC: 3, bD: 0, f: 1.20 },
             '12102': { name: 'Farma Kryształów (R)', type: 'lf_build', bM: 7, bC: 2, bD: 0, f: 1.20 },
             '12103': { name: 'Technologikum Run (R)', type: 'lf_build', bM: 40000, bC: 10000, bD: 15000, f: 1.30 },
             '12104': { name: 'Kuźnia Run (R)', type: 'lf_build', bM: 5000, bC: 3800, bD: 1000, f: 1.70 },
@@ -105,12 +105,12 @@
             '13111': { name: 'Masowa Produkcja Chipów (M)', type: 'lf_build', bM: 55000, bC: 50000, bD: 30000, f: 1.50 },
             '13112': { name: 'Nano-Boty Naprawcze (M)', type: 'lf_build', bM: 250000, bC: 125000, bD: 125000, f: 1.40 },
             '14101': { name: 'Refugium (K)', type: 'lf_build', bM: 4, bC: 3, bD: 0, f: 1.21 },
-            '14102': { name: 'Kondensator Antymaterii (K)', type: 'lf_build', bM: 6, bC: 3, bD: 0, f: 1.21 },
+            '14102': { name: 'Kondensator Antymaterii (K)', type: 'lf_build', bM: 6, bC: 3, bD: 0, f: 1.20 },
             '14103': { name: 'Komnata Snów (K)', type: 'lf_build', bM: 20000, bC: 20000, bD: 30000, f: 1.30 },
             '14104': { name: 'Pawilony Poznania (K)', type: 'lf_build', bM: 7500, bC: 5000, bD: 800, f: 1.80 },
             '14105': { name: 'Forum Transcendencji (K)', type: 'lf_build', bM: 60000, bC: 30000, bD: 50000, f: 1.80 },
             '14106': { name: 'Konwektor Antymaterii (K)', type: 'lf_build', bM: 8500, bC: 5000, bD: 3000, f: 1.25 },
-            '14107': { name: 'Klonoratorium (K)', type: 'lf_build', bM: 15000, bC: 15000, bD: 20000, f: 1.20 },
+            '14107': { name: 'Klonoratorium (K)', type: 'lf_build', bM: 15000, bC: 15000, bD: 5000, f: 1.20 },
             '14108': { name: 'Akcelerator Metamorfozy (K)', type: 'lf_build', bM: 75000, bC: 25000, bD: 30000, f: 1.05 },
             '14109': { name: 'Bio-Modyfikator (K)', type: 'lf_build', bM: 87500, bC: 25000, bD: 30000, f: 1.20 },
             '14110': { name: 'Psioniczny Modulator (K)', type: 'lf_build', bM: 150000, bC: 30000, bD: 30000, f: 1.50 },
@@ -195,6 +195,9 @@
         _fillSelfKeys: function() { for (let k in this.costs) { if (this.costs[k]) this.costs[k]._key = k; } },
         // [v54.739] Kanoniczne nazwy FŻ pobrane wprost z gry (data-tooltip-title / Podgląd imperium), po ID.
         //   Używane w ROI i liście handlu zamiast skróconych nazw z costs[].name.
+        // [v54.872] Czas budowy Form Życia (dane gry): sekundy = poziom · baza · mnożnik^poziom / prędkość
+        //   (budynki FŻ dodatkowo ÷ (1 + fabryka robotów) · 2^fabryka nanitów). { id: [baza, mnożnik] }
+        lfTime: {'11101':[40,1.21],'11102':[40,1.25],'11103':[16000,1.25],'11104':[16000,1.6],'11105':[64000,1.7],'11106':[2000,1.3],'11107':[12000,1.17],'11108':[28000,1.2],'11109':[40000,1.2],'11110':[52000,1.2],'11111':[90000,1.3],'11112':[95000,1.2],'11201':[1000,1.2],'11202':[2000,1.3],'11203':[2500,1.3],'11204':[3500,1.3],'11205':[4500,1.3],'11206':[5000,1.3],'11207':[8000,1.3],'11208':[6000,1.3],'11209':[6500,1.4],'11210':[7000,1.4],'11211':[7500,1.3],'11212':[10000,1.3],'11213':[8500,1.3],'11214':[9000,1.4],'11215':[9500,1.4],'11216':[10000,1.4],'11217':[11000,1.3],'11218':[13000,1.3],'12101':[40,1.21],'12102':[40,1.21],'12103':[16000,1.25],'12104':[16000,1.6],'12105':[64000,1.7],'12106':[2000,1.3],'12107':[16000,1.25],'12108':[40000,1.4],'12109':[40000,1.2],'12110':[52000,1.2],'12111':[90000,1.3],'12112':[95000,1.3],'12201':[1000,1.3],'12202':[2000,1.3],'12203':[2500,1.3],'12204':[3500,1.4],'12205':[4500,1.3],'12206':[5000,1.3],'12207':[5000,1.3],'12208':[6000,1.4],'12209':[6500,1.3],'12210':[7000,1.3],'12211':[7500,1.3],'12212':[8000,1.3],'12213':[8500,1.3],'12214':[9000,1.3],'12215':[9500,1.3],'12216':[10000,1.4],'12217':[13000,1.3],'12218':[11000,1.4],'13101':[40,1.22],'13102':[48,1.2],'13103':[16000,1.25],'13104':[16000,1.6],'13105':[64000,1.7],'13106':[2000,1.3],'13107':[16000,1.4],'13108':[12000,1.17],'13109':[40000,1.3],'13110':[52000,1.2],'13111':[50000,1.3],'13112':[95000,1.4],'13201':[1000,1.3],'13202':[2000,1.3],'13203':[2500,1.4],'13204':[3500,1.3],'13205':[4500,1.4],'13206':[5000,1.3],'13207':[5500,1.3],'13208':[6000,1.4],'13209':[6500,1.4],'13210':[7000,1.3],'13211':[7500,1.3],'13212':[8000,1.4],'13213':[8500,1.3],'13214':[9000,1.4],'13215':[9500,1.4],'13216':[10000,1.4],'13217':[13000,1.3],'13218':[11000,1.4],'14101':[40,1.22],'14102':[40,1.22],'14103':[16000,1.25],'14104':[16000,1.7],'14105':[64000,1.8],'14106':[2000,1.35],'14107':[12000,1.2],'14108':[16000,1.18],'14109':[40000,1.2],'14110':[52000,1.8],'14111':[90000,1.3],'14112':[95000,1.3],'14201':[1000,1.4],'14202':[2000,1.3],'14203':[2500,1.4],'14204':[3500,1.4],'14205':[4500,1.4],'14206':[5000,1.4],'14207':[5500,1.3],'14208':[6000,1.2],'14209':[6500,1.4],'14210':[7000,1.2],'14211':[7500,1.4],'14212':[8000,1.3],'14213':[8500,1.3],'14214':[9000,1.4],'14215':[9500,1.4],'14216':[10000,1.4],'14217':[13000,1.3],'14218':[11000,1.4]},
         lfNames: {
             '11101':'Sektor Mieszkaniowy','11102':'Farma Biosfery','11103':'Centrum Badań','11104':'Akademia Nauk','11105':'Centrum Neurokalibracji','11106':'Wysokoenergetyczne Wytapianie','11107':'Magazyn Pożywienia','11108':'Wydobywanie Fuzyjne','11109':'Drapacz Chmur','11110':'Laboratorium Biotechnologiczne','11111':'Metropolis','11112':'Osłona Planetarna',
             '11201':'Międzygalaktyczni Posłańcy','11202':'Wysokowydajne Ekstraktory','11203':'Napędy Fuzyjne','11204':'Generatora Kamuflażu','11205':'Orbitalna Kryjówka','11206':'Badania SI','11207':'Wysokowydajny Terraformer','11208':'Ulepszone Technologie Wydobywcze','11209':'Lekki Myśliwiec Mk II','11210':'Krążownik Mk II','11211':'Ulepszona Technologia Laboratoryjna','11212':'Terraformer Plazmowy','11213':'Mechanizmy Niskotemperaturowe','11214':'Bombowiec Mk II','11215':'Niszczyciel Mk II','11216':'Pancernik Mk II','11217':'Roboty-Asystenci','11218':'Superkomputer',
