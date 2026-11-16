@@ -4,8 +4,14 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.868
+        Co nowego — v54.869
     </h3>
+
+    <strong style="color: #fff;">v54.869:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>⏳ Zwrot pamięta, co jest w budowie:</b> kopalnie, budynki i badania FŻ oraz plazma z „W budowie” liczą się jak zrobione — ranking proponuje kolejny poziom (przy wierszu ⏳), a nie ten, który już się buduje.</li>
+        <li style="margin-bottom: 5px;"><b>🎯 Osiągnięte cele znikają same:</b> cel jest osiągnięty, gdy poziom już jest albo budowa / badanie właśnie ruszyło (surowce wydane) — usuwa się z listy z krótkim komunikatem. Wyłączysz w Zwrot → Dane → Cele (wtedy zostaje z ✅ i przyciskiem „usuń”).</li>
+    </ul>
 
     <strong style="color: #fff;">v54.868:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">

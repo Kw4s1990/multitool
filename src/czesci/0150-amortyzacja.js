@@ -610,7 +610,32 @@
             // [v54.865] Odczyty planet, których nie ma już na liście planet (porzucone / przeniesione), nie wchodzą do rankingu.
             let rs = App.Storage.get(this.RS_KEY, {}) || {}; const ids = App.Storage.get('ogc_planet_ids', {}) || {};
             if (Object.keys(ids).some(k => !/m$/.test(k))) rs = Object.keys(rs).reduce((o, c) => { if (ids[c]) o[c] = rs[c]; return o; }, {});
-            return this.calc.build(rs, App.Storage.get(this.LFT_KEY, null), cfg.amp || {}, this, this.expeInput(cfg), this.acctInput(), App.Storage.get(this.FRESH_KEY, {}) || {});
+            const st = this.calc.build(rs, App.Storage.get(this.LFT_KEY, null), cfg.amp || {}, this, this.expeInput(cfg), this.acctInput(), App.Storage.get(this.FRESH_KEY, {}) || {});
+            try { return this._applyBuilding(st); } catch (e) { App.Logger.error('Amort.applyBuilding', e); return st; }
+        },
+        // [v54.869] To, co już jest w budowie („W budowie”: kopalnie, budynki i badania FŻ, plazma), liczymy jako zrobione — ranking proponuje kolejny poziom,
+        //   a st.building[klucz kroku] = poziom docelowy budowy (znak ⏳ w tabeli). Surowce na to są już wydane, więc cel z tym poziomem jest osiągnięty.
+        _ipType: function(it) {
+            const id = String(it.id);
+            if (it.component === 'supplies' && /^[123]$/.test(id)) return { types: ['mine'], p: it.coords };
+            if (it.component === 'lfbuildings') return { types: ['lfb', 'amp'], p: it.coords };
+            if (it.component === 'lfresearch') return { types: ['tech', 'etech'], p: it.coords };
+            if (it.component === 'research' && id === '122') return { types: ['plasma'], p: '' };
+            return null;
+        },
+        _applyBuilding: function(st0) {
+            const ip = ((App.Storage.get('ogc_in_production_v1', null) || {}).items) || {}; let st = st0; const building = {};
+            Object.keys(ip).forEach(k => {
+                const it = ip[k]; if (!it || !(it.toLevel > 0)) return; const t = this._ipType(it); if (!t) return; const id = String(it.id);
+                for (let guard = 0; guard < 6; guard++) {
+                    const c = this.calc.candidates(st, this).find(x => t.types.indexOf(x.type) >= 0 && String(x.id) === id && (x.type === 'plasma' || x.p === t.p));
+                    if (!c) break;
+                    building[c.key] = Math.max(building[c.key] || 0, it.toLevel);
+                    if (c.from >= it.toLevel) break;
+                    st = this.calc.apply(st, c, this);
+                }
+            });
+            st.building = building; return st;
         },
         // [v54.858] Astrofizyka (z zapisanych badań) + liczba planet / limit z listy planet gry (#countColonies „17/18”, zapamiętywane).
         acctInput: function() {
@@ -865,6 +890,7 @@
                 App.Storage.set(this.CFG_KEY, cfg); this.render(); return;
             }
             if (t.id === 'am-mobile') { const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; cfg.mobile = t.value || ''; App.Storage.set(this.CFG_KEY, cfg); this._stepsCache = null; this.render(); return; }
+            if (t.id === 'am-goal-auto') { App.Storage.set('ogc_goal_autoremove', !!t.checked); try { App.UI.renderStats(); } catch (_) {} return; }
             if (t.id === 'am-page-badge') { const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; cfg.pageBadge = !!t.checked; App.Storage.set(this.CFG_KEY, cfg); this.pageBadges(); this.render(); return; }
             if (t.id === 'am-auto-rf') { const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; cfg.autoRefresh = !!t.checked; App.Storage.set(this.CFG_KEY, cfg); this.render(); return; }
             if (t.id === 'am-steps-astro') { const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; cfg.stepsToAstro = !!t.checked; App.Storage.set(this.CFG_KEY, cfg); this.render(); return; }
@@ -930,7 +956,8 @@
             const e = this._esc, fl = x.flags.indexOf('energy') >= 0 ? ' <span title="Za mało wolnej energii na ten poziom — koszt elektrowni/satelitów NIE jest wliczony w koszt i zwrot" style="color:#f2c14e">⚡</span>' : '';
             const tz = (x.type === 'tech' || x.type === 'etech') && this._st ? (this._st[x.type === 'tech' ? 'tech' : 'etech'] || []).find(t => t.p === x.p && t.id === x.id && t.zero) : null;
             const ap = ((x.type === 'lfb' && this._st && this._st.planets[x.p] && this._st.planets[x.p].lfb[x.id] && this._st.planets[x.p].lfb[x.id].approx) || (tz && tz.approx)) ? ' <span title="Wartość bonusu domyślna (poziom 0 — gra jeszcze go nie pokazuje)" style="color:#5d7188">≈</span>' : '';
-            return '<tr class="am-row' + (sel ? ' sel' : '') + '" data-key="' + e(x.key) + '"><td class="num">' + (i + 1) + '</td><td>' + this._kindChip(x) + '</td><td style="color:#dce9f6">' + e(this.name(x)) + ap + fl + this._goalBtn(x) + '</td>'
+            const bl = this._st && this._st.building && this._st.building[x.key] ? ' <span title="W budowie do poziomu ' + this._st.building[x.key] + ' — ranking liczy już od tego poziomu" style="color:#f2c14e">⏳</span>' : '';
+            return '<tr class="am-row' + (sel ? ' sel' : '') + '" data-key="' + e(x.key) + '"><td class="num">' + (i + 1) + '</td><td>' + this._kindChip(x) + '</td><td style="color:#dce9f6">' + e(this.name(x)) + ap + fl + bl + this._goalBtn(x) + '</td>'
                 + '<td>' + this._pcell(x) + '</td><td class="num">' + x.from + '→' + (x.to || x.from + 1) + '</td><td class="num">' + this.fmt(x.costV) + '</td><td class="num">+' + this.fmt(x.gainH * 24) + '</td>'
                 + '<td class="num" style="color:' + this.dayColor(x.days) + '; font-weight:700">' + this.fmtDays(x.days) + '</td></tr>';
         },
@@ -1185,6 +1212,8 @@
             }
             h += '<div class="am-sec"><div class="am-sec-t">Odświeżanie poziomów</div><label style="display:flex; gap:6px; align-items:center; cursor:pointer"><input type="checkbox" id="am-auto-rf"' + (cfg0.autoRefresh !== false ? ' checked' : '') + '> przy otwarciu Amortyzacji pobieraj poziomy wszystkich planet z Imperium (najwyżej co ' + this.AUTO_MIN + ' min)</label>'
                + '<div class="am-hint" style="margin-top:4px">To samo co ⟳ w panelu (eksport konta + strona Imperium) — kopalnie, budynki i badania FŻ każdej planety, bez wchodzenia na nie po kolei. Przycisk ⟳ w nagłówku okna wymusza pobranie od razu. Dokładny rozkład produkcji (oficerowie, przedmioty) nadal z Ustawień surowców.</div></div>';
+            h += '<div class="am-sec"><div class="am-sec-t">Cele</div><label style="display:flex; gap:6px; align-items:center; cursor:pointer"><input type="checkbox" id="am-goal-auto"' + (App.Storage.get('ogc_goal_autoremove', true) !== false ? ' checked' : '') + '> usuwaj osiągnięte cele samodzielnie (także gdy budowa / badanie właśnie ruszyło)</label>'
+               + '<div class="am-hint" style="margin-top:4px">Wyłączone: osiągnięty cel zostaje na liście z ✅ i przyciskiem „usuń”.</div></div>';
             h += '<div class="am-sec"><div class="am-sec-t">Znaczki zwrotu na stronach gry</div><label style="display:flex; gap:6px; align-items:center; cursor:pointer"><input type="checkbox" id="am-page-badge"' + (cfg0.pageBadge !== false ? ' checked' : '') + '> pokazuj 🏆 1, 2, 3… — co najlepiej podnieść na otwartej planecie i karcie</label>'
                + '<div class="am-hint" style="margin-top:4px">Na stronach Surowce (kopalnie), Budynki FŻ, Badania FŻ i Badania (plazma) — kolejność zwrotu tylko wśród elementów tej planety na tej karcie, do 5 miejsc; w dymku zwrot i miejsce w całym koncie. Sam napis na kafelku, nic nie klika.</div></div>';
             {   // [v54.858] poziomy dociągnięte z innych stron
@@ -1234,6 +1263,11 @@
             } catch (e) { App.Logger.error('Amort.setup', e); }
         },
         // [v54.863] Krótki komunikat po wejściu na Ustawienia surowców: czy rozkład produkcji tej planety się zapisał, a jeśli nie — dlaczego.
+        toast: function(text, ok, ms) {      // [v54.869] krótki komunikat na dole ekranu
+            try { const el = document.createElement('div'); el.className = 'ogc-rs-toast'; el.textContent = text;
+                el.style.cssText = 'position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:1000002; max-width:min(720px, calc(100vw - 24px)); padding:8px 14px; border-radius:8px; font:600 12px/1.4 Arial,sans-serif; box-shadow:0 6px 24px rgba(0,0,0,.7); background:#0b1524; border:1px solid ' + (ok ? '#63e0a1' : '#ff6b7a') + '; color:' + (ok ? '#63e0a1' : '#ff9fa8') + ';';
+                document.body.appendChild(el); setTimeout(() => el.remove(), ms || 6000); } catch (e) { /* komunikat to dodatek */ }
+        },
         _rsToast: function() {
             try {
                 if (this._rsWhy === 'moon' && !this._rsDone) return;
@@ -1287,7 +1321,11 @@
                 const now = Date.now(); if (!this._gdc || now - this._gdc.t > 20000) this._gdc = { t: now, st: null, rl: App.Storage.get('ogc_research_levels', {}) || {} };
                 const C = this._gdc;
                 if (g.roi && g.roi.to) { if (!C.st) { try { C.st = this.model(); } catch (_) { C.st = { planets: {} }; } } return this._levelOf(C.st, g.roi, C.rl); }
-                if (this.RESEARCH_PRESETS[g.preset] && g.lT > (g.lF || 0)) { const L = parseInt(C.rl[g.preset], 10); return isFinite(L) ? L : null; }
+                if (this.RESEARCH_PRESETS[g.preset] && g.lT > (g.lF || 0)) {
+                    let L = parseInt(C.rl[g.preset], 10); const P = App.Features.Passive, ip = ((App.Storage.get('ogc_in_production_v1', null) || {}).items) || {};
+                    Object.keys(ip).forEach(k => { const it = ip[k]; if (it && it.component === 'research' && it.toLevel > 0 && P && P._ipResolveKey && P._ipResolveKey(it.id) === g.preset) L = Math.max(isFinite(L) ? L : 0, it.toLevel); });      // [v54.869] badanie w toku = surowce wydane
+                    return isFinite(L) ? L : null;
+                }
             } catch (e) { App.Logger.error('Amort.goalLevel', e); }
             return null;
         },

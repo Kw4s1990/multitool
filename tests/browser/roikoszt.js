@@ -41,6 +41,20 @@ const rs = { '[1:100:5]': { lvl: { 1: 30, 2: 25, 3: 22 }, mine: { m: 60000, c: 3
     const A = window.__App.Features.Amort, st = A.model(); return { data: A.renderData(st), warn: A._warnHtml(st) }; });
   const ampOk = /Nie masz żadnego budynku wzmacniającego/.test(D.data) && !/class="am-amp"/.test(D.data);
   const warnOk = /Brak rozkładu produkcji dla 1 planet/.test(D.warn) && /component=resourcesettings&amp;cp=333|component=resourcesettings&cp=333/.test(D.warn) && !/334/.test(D.warn);
+  // 54.869: w budowie — kopalnia metalu Alfy 30→31 i plazma 15→16: ranking liczy od 31 / 16 (znak ⏳), cel 30→31 z Zwrotu jest osiągnięty
+  const B = await p.evaluate(() => { localStorage.setItem('ogc_in_production_v1', JSON.stringify({ updatedAt: Date.now(), items: { a: { coords: '[1:100:5]', component: 'supplies', id: '1', fromLevel: 30, toLevel: 31 }, b: { coords: '[konto]', component: 'research', id: '122', fromLevel: 15, toLevel: 16 } } }));
+    const A = window.__App.Features.Amort, st = A.model(), r = A.calc.rank(st, A.opts()), m = r.find(x => x.key === 'mine|[1:100:5]|1'), pl = r.find(x => x.type === 'plasma');
+    A._gdc = null; const done = A.goalDone({ roi: { type: 'mine', p: '[1:100:5]', id: '1', to: 31 }, lT: 31 }), notYet = A.goalDone({ roi: { type: 'mine', p: '[1:100:5]', id: '1', to: 32 }, lT: 32 });
+    return { mFrom: m && m.from, plFrom: pl && pl.from, bl: st.building, done, notYet }; });
+  const bOk = B.mFrom === 31 && B.plFrom === 16 && B.bl['mine|[1:100:5]|1'] === 31 && B.bl['plasma||122'] === 16 && B.done === true && B.notYet === false;
+  console.log(`${bOk ? '✔' : '✖'} w budowie: metal od ${B.mFrom}, plazma od ${B.plFrom}, znaczniki ${JSON.stringify(B.bl)}, cel 30→31 osiągnięty: ${B.done}, 31→32: ${B.notYet}`); if (!bOk) bad++;
+  // 54.869: automatyczne usuwanie: cel z Zwrotu (metal 30→31, budowa ruszyła) znika z listy z komunikatem; cel 31→32 zostaje
+  const AR = await p.evaluate(async () => { localStorage.setItem('ogc_goals', JSON.stringify([{ m: 1, c: 1, d: 0, preset: 'm_mine', lF: 30, lT: 31, multiplier: 1, name: 'Kopalnia Metalu (Poz. 30→31) [1:100:5]', roi: { key: 'mine|[1:100:5]|1|31', type: 'mine', p: '[1:100:5]', id: '1', to: 31 } }, { m: 1, c: 1, d: 0, preset: 'm_mine', lF: 31, lT: 32, multiplier: 1, name: 'Kopalnia Metalu (Poz. 31→32) [1:100:5]', roi: { key: 'mine|[1:100:5]|1|32', type: 'mine', p: '[1:100:5]', id: '1', to: 32 } }]));
+    window.__App.Features.Amort._gdc = null; window.__App.UI._renderStatsImpl(); await new Promise(r => setTimeout(r, 300));
+    return { goals: JSON.parse(localStorage.getItem('ogc_goals')).map(g => g.lT), toast: Array.from(document.querySelectorAll('.ogc-rs-toast')).map(e => e.textContent).join(' | ') }; });
+  const arOk = JSON.stringify(AR.goals) === '[32]' && /Cel osiągnięty i usunięty z listy: Kopalnia Metalu \[1:100:5\]/.test(AR.toast);
+  console.log(`${arOk ? '✔' : '✖'} auto-usuwanie celu: zostały ${JSON.stringify(AR.goals)} · komunikat: ${AR.toast}`); if (!arOk) bad++;
+  await p.evaluate(() => localStorage.removeItem('ogc_in_production_v1'));
   const gone = await p.evaluate(() => { localStorage.setItem('ogc_planet_ids', JSON.stringify({ '[1:100:5]': '111' })); return Object.keys(window.__App.Features.Amort.model().planets); });
   const goneOk = JSON.stringify(gone) === JSON.stringify(['[1:100:5]']); console.log(`${goneOk ? '✔' : '✖'} planeta spoza listy planet poza rankingiem: ${JSON.stringify(gone)}`); if (!goneOk) bad++;
   console.log(`${ampOk ? '✔' : '✖'} wzmacniacze: tylko posiadane · ${warnOk ? '✔' : '✖'} ostrzeżenie z linkiem do Ustawień surowców planety [3:300:9]`); if (!ampOk) bad++; if (!warnOk) bad++;

@@ -4849,6 +4849,12 @@ Object.assign(App.UI, {
             }
 
             let goalsHtmlCombined = '', goals = App.Storage.get('ogc_goals', []);
+            // [v54.869] Osiągnięte cele (poziom już jest albo budowa / badanie właśnie ruszyło) znikają same — z komunikatem. Wyłączane: Zwrot → Dane → Cele.
+            if (App.Features.Amort && App.Storage.get('ogc_goal_autoremove', true) !== false && Array.isArray(goals) && goals.length) {
+                const doneG = goals.filter(g => App.Features.Amort.goalDone(g));
+                if (doneG.length) { goals = goals.filter(g => doneG.indexOf(g) < 0); App.Storage.set('ogc_goals', goals); App.Storage.set('ogc_goals_collapsed', App.Storage.get('ogc_goals_collapsed', {}) || {});
+                    App.Features.Amort.toast('🎯 ' + (doneG.length === 1 ? 'Cel osiągnięty i usunięty z listy: ' : 'Cele osiągnięte i usunięte z listy: ') + doneG.map(g => String(g.name || 'cel').replace(/\s*\(Poz\.\s*\d+\s*→\s*\d+\)/, '')).join(', '), true); }
+            }
             let sumTargetM = 0, sumTargetC = 0, sumTargetD = 0;
             // Czytamy rezerwę FS raz — używana w forEach i bloku handlu
             const fsResGlobal = App.Storage.get('ogc_fs_reserve', {m:0, c:0, d:0});
