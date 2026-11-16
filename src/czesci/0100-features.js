@@ -787,14 +787,17 @@
                             let res = {}, tech = {};
                             try { res = JSON.parse(rd.getAttribute('data-raw-resourcesgained') || '{}'); } catch (e) {}
                             try { tech = JSON.parse(rd.getAttribute('data-raw-technologiesgained') || '{}'); } catch (e) {}
-                            let ships = {};
+                            let ships = {}, lost = {}, lr = {};
                             Object.keys(tech).forEach(sid => { let a = (tech[sid] && tech[sid].amount) || 0; if (a) ships[sid] = a; });
+                            // [v54.884] Straty statków na ekspedycji (czarna dziura, walka) — gra podaje je w data-raw-shipslost ({id: liczba} albo {id: {amount}})
+                            try { lr = JSON.parse(rd.getAttribute('data-raw-shipslost') || '{}') || {}; } catch (e) {}
+                            Object.keys(lr).forEach(sid => { let v = lr[sid], a = typeof v === 'object' && v ? (v.amount || 0) : (Number(v) || 0); if (a > 0) lost[sid] = a; });
                             hist[id] = {
                                 ts: ts,
                                 coords: rd.getAttribute('data-raw-coords') || '',
                                 result: rd.getAttribute('data-raw-expeditionresult') || '',
                                 m: res.metal || 0, c: res.crystal || 0, d: res.deuterium || 0, dm: res.darkMatter || 0,
-                                ships: ships
+                                ships: ships, lost: lost
                             };
                             histAdded = true;
                         }
@@ -828,7 +831,8 @@
                 Object.keys(hist).forEach(k => {
                     let e = hist[k]; if (!e) return;
                     let sig = (e.ts || 0) + '|' + (e.coords || '');
-                    if (!bySig[sig]) { bySig[sig] = { ts: e.ts, coords: e.coords || '', result: e.result || '', m: 0, c: 0, d: 0, dm: 0, ships: {} }; order.push(sig); }
+                    if (!bySig[sig]) { bySig[sig] = { ts: e.ts, coords: e.coords || '', result: e.result || '', m: 0, c: 0, d: 0, dm: 0, ships: {}, lost: {} }; order.push(sig); }
+                    if (e.lost) Object.keys(e.lost).forEach(sid => { bySig[sig].lost[sid] = (bySig[sig].lost[sid] || 0) + e.lost[sid]; });   // [v54.884]
                     let t = bySig[sig];
                     t.m += e.m || 0; t.c += e.c || 0; t.d += e.d || 0; t.dm += e.dm || 0;
                     if (e.ships) Object.keys(e.ships).forEach(sid => { t.ships[sid] = (t.ships[sid] || 0) + e.ships[sid]; });
@@ -978,13 +982,14 @@
                 let now = Math.floor(Date.now() / 1000);
                 let from = (fromTsOverride != null) ? fromTsOverride : (windowDays ? (now - windowDays * 86400) : 0);
                 let to = (toTsOverride != null) ? toTsOverride : Infinity;
-                let s = { n: 0, m: 0, c: 0, d: 0, dm: 0, fM: 0, fC: 0, fD: 0, days: {}, byResult: {}, ships: {}, minTs: 0, maxTs: 0 };
+                let s = { n: 0, m: 0, c: 0, d: 0, dm: 0, fM: 0, fC: 0, fD: 0, lM: 0, lC: 0, lD: 0, lost: {}, days: {}, byResult: {}, ships: {}, minTs: 0, maxTs: 0 };
                 let costs = App.Config.costs;
                 list.forEach(e => {
                     if (!e || (e.ts || 0) < from || (e.ts || 0) > to) return;
                     s.n++;
                     s.m += e.m || 0; s.c += e.c || 0; s.d += e.d || 0; s.dm += e.dm || 0;
                     if (e.ships) Object.keys(e.ships).forEach(sid => { let cst = costs[sid]; s.ships[sid] = (s.ships[sid] || 0) + e.ships[sid]; if (cst) { let a = e.ships[sid]; s.fM += a * (cst.bM || 0); s.fC += a * (cst.bC || 0); s.fD += a * (cst.bD || 0); } });
+                    if (e.lost) Object.keys(e.lost).forEach(sid => { let cst = costs[sid], a = e.lost[sid]; s.lost[sid] = (s.lost[sid] || 0) + a; if (cst) { s.lM += a * (cst.bM || 0); s.lC += a * (cst.bC || 0); s.lD += a * (cst.bD || 0); } });   // [v54.884] straty
                     let dd = new Date((e.ts || 0) * 1000);
                     s.days[dd.getFullYear() + '-' + (dd.getMonth() + 1) + '-' + dd.getDate()] = 1;
                     s.byResult[e.result || '?'] = (s.byResult[e.result || '?'] || 0) + 1;

@@ -4,8 +4,15 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.883
+        Co nowego — v54.884
     </h3>
+
+    <strong style="color: #fff;">v54.884:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🛰️ Mini podsumowanie — przesuwanie:</b> przeciągnij za nagłówek (myszą lub palcem) w dowolne miejsce — zostaje tam także po odświeżeniu; dwuklik nagłówka odstawia je pod menu gry.</li>
+        <li style="margin-bottom: 5px;"><b>🛰️ Straty i paliwo:</b> statki stracone na ekspedycjach (czarne dziury, walki — z raportów gry) i paliwo zużyte na ekspedycje (odczytane z formularza wysyłki przy kliknięciu „Wyślij” na pozycję 16) są odejmowane od MSU dnia i widoczne w podsumowaniu (💥, ⛽).</li>
+        <li style="margin-bottom: 5px;"><b>⚙️ Opcje → Ekspedycje</b> (jak w OGLight): wartość znalezionych statków w % (domyślnie stawka złomu), pomijanie strat i pomijanie paliwa.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.883:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
