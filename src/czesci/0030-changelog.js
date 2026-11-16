@@ -4,8 +4,15 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.890
+        Co nowego — v54.891
     </h3>
+
+    <strong style="color: #fff;">v54.891:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🪐 Wszystkie kolejki przy planecie:</b> 🏗️ budynki, 🌿 budynki FŻ, 🧬 badania FŻ, 🚀 stocznia — w jednej linii z czasem do najbliższego końca (licznik), w dymku każda kolejka z nazwą i czasem. Nad listą 🔬 badanie konta. Dane z ⟳ (kolejki wszystkich planet) i ze skrzynek budowy na Podglądzie.</li>
+        <li style="margin-bottom: 5px;"><b>🌙 Surowce na księżycu:</b> suma pod ikoną księżyca, w dymku metal / kryształ / deuter; przy księżycu też jego budowa.</li>
+        <li style="margin-bottom: 5px;"><b>Paski magazynów obok liczb</b> (pionowe, przy każdym surowcu) zamiast osobnego wiersza — lista jest niższa.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.890:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">

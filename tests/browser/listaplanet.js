@@ -25,7 +25,7 @@ const html = '<!doctype html><html><head><meta charset="utf-8"><style>#customOga
   await p.evaluate(() => { localStorage.setItem('ogc_planet_style_mt', 'true'); window.__App.PlanetList.render(); });
   const on = await p.evaluate(() => { const e = document.getElementById('ogc-planets'), A = window.__App.PlanetList, cap10 = A._cap(10);
     return { game: getComputedStyle(document.getElementById('planetList')).display, n: e.querySelectorAll('a.pl').length, txt: e.textContent, hrefs: Array.from(e.querySelectorAll('a')).map(a => a.getAttribute('href')),
-      cur: e.querySelector('a.pl.cur b').textContent, full: e.querySelectorAll('.full').length, warn: e.querySelectorAll('.warn').length, cap10: cap10, ev: (e.querySelector('.ev') || {}).textContent, bld: !!e.querySelector('.bd'), afterHost: e.previousElementSibling && e.previousElementSibling.id }; });
+      cur: e.querySelector('a.pl.cur b').textContent, full: e.querySelectorAll('.full').length, warn: e.querySelectorAll('.warn').length, cap10: cap10, ev: (e.querySelector('.ev') || {}).textContent, bld: !!e.querySelector('.qc'), afterHost: e.previousElementSibling && e.previousElementSibling.id }; });
   t(on.game === 'none' && on.n === 3 && on.afterHost === 'planetList', 'włączone: lista gry (z dodatkami OGL) ukryta, nasza z 3 planetami w jej miejscu');
   t(on.hrefs.indexOf('index.php?page=ingame&component=overview&cp=112') >= 0 && on.hrefs.indexOf('index.php?page=ingame&component=overview&cp=222') >= 0, 'linki gry do planet i księżyca');
   t(/1\.1M/.test(on.txt) && on.cur === 'Mysteryland', 'metal 1.0M + 1h × 100k/h = 1.1M; bieżąca planeta podświetlona · cap(10)=' + on.cap10);
@@ -38,6 +38,15 @@ const html = '<!doctype html><html><head><meta charset="utf-8"><style>#customOga
   const F = await p.evaluate(async () => { const P = window.__App.Features.Passive; let calls = 0; P.fetchEmpireResources = async (f) => { calls++; return f === true; };
     document.querySelector('#ogc-planets [data-pl="refresh"]').click(); await new Promise(r => setTimeout(r, 300)); return { calls: calls, txt: document.querySelector('#ogc-planets .hd').textContent }; });
   t(F.calls === 1 && /✔/.test(F.txt), '⟳ odśwież: jedno kliknięcie = jedno pobranie (to samo co ⟳ w panelu) · ' + F.txt);
+  const Qd = await p.evaluate(() => { const A = window.__App.PlanetList, now = Math.floor(Date.now() / 1000);
+    A.saveQueues({ planets: [{ coords: '[1:200:7]', moon: false, queues: { buildings: [{ name: 'Kopalnia metalu', end: now + 2 * 3600 + 14 * 60 + 30 }], lfbuildings: [], lfresearch: [{ name: 'Psycho-Harmonizer', end: now + 4 * 3600 + 49 * 60 + 30 }], shipyard: [{ name: 'a', end: now + 600 }, { name: 'b', end: now + 1830 }], mech: [] } },
+      { coords: '[1:100:5]', moon: true, queues: { buildings: [{ name: 'Baza księżycowa', end: now + 18 * 60 + 30 }], lfbuildings: [], lfresearch: [], shipyard: [], mech: [] } }], hasResearch: true, research: [{ name: 'Technologia plazmowa', end: now + 2 * 86400 + 11 * 3600 + 100 }] });
+    A.render(); const e = document.getElementById('ogc-planets'), rows = e.querySelectorAll('.row');
+    return { alt: rows[1].querySelector('.qs').textContent, at: rows[1].querySelector('.qc').getAttribute('title'), mqt: rows[0].querySelector('.mn .qc').getAttribute('title'), moon: rows[0].querySelector('.mn').textContent, rs: (e.querySelector('.rsch') || {}).textContent, vb: e.querySelectorAll('.vb i').length, mt: rows[0].querySelector('.mn').getAttribute('title') }; });
+  t(/🏗️🧬🚀 30m/.test(Qd.alt) && /Budynek: Kopalnia metalu — 2g 14m/.test(Qd.at) && /Badanie FŻ: Psycho-Harmonizer — 4g 49m/.test(Qd.at), 'kolejki planety w jednej linii: 🏗️🧬🚀 + najbliższy koniec; w dymku każda z czasem · ' + Qd.alt);
+  t(/🏗️/.test(Qd.moon) && /18m/.test(Qd.mqt) && /5\.0k/.test(Qd.moon) && /metal 5\.0k/.test(Qd.mt), 'księżyc: surowce (5.0k, dymek z rozbiciem) i budowa · ' + Qd.moon);
+  t(/Technologia plazmowa/.test(Qd.rs) && /2d 11g/.test(Qd.rs), 'badanie konta nad listą · ' + Qd.rs);
+  t(Qd.vb >= 6, 'paski magazynów obok liczb · ' + Qd.vb);
   const V = await p.evaluate(() => Array.from(document.querySelectorAll('#ogc-planets [data-vk]')).map(x => x.getAttribute('data-vk') + '=' + x.textContent));
   t(V.indexOf('[1:100:5]=⏱0m') >= 0 && V.indexOf('[1:200:7]=⏱3g 05m') >= 0 && V.indexOf('[1:100:5]m=⏱30m') >= 0 && V.indexOf('[2:50:8]=⏱—') >= 0, 'aktywność: bieżąca 0m, 3g 05m, księżyc 30m, nieodwiedzona — · ' + V.join(', '));
   if (shot) { const el = await p.$('#ogc-planets'); await el.screenshot({ path: shot }); }
