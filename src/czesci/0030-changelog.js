@@ -4,8 +4,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.875
+        Co nowego — v54.876
     </h3>
+
+    <strong style="color: #fff;">v54.876:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>📈 Zwrot → Klasa — poprawka ekspedycji:</b> porównanie klas zostawiało ekspedycje bez zmian. Teraz przy zmianie na Odkrywcę znaleziska surowców rosną ×1,5 × prędkość ekonomii i dochodzą 2 sloty ekspedycji, a przy zmianie z Odkrywcy — odwrotnie (wcześniej Odkrywca wychodził za słabo, a Zbieracz zamiast Odkrywcy za dobrze). Domyślna liczba slotów u Odkrywcy obejmuje jego +2.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.875:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">

@@ -95,6 +95,7 @@
             crawlT: function(st, P, r) { const C = P.crawl; if (!C || !(C.n > 0)) return 0; return Math.min(0.5, Math.min(C.n, C.max > 0 ? C.max : C.n) * ((C.pc && C.pc[r]) || 0) * (st.crawlMul || 1)); },
             // [v54.858] Scenariusz zmiany klasy (na kopii). sc = { lfCol: % bonusu FŻ do klasy Zbieracz, ov: przeciążenie pełzaczy %, noExpe }.
             //   Zbieracz: +25% produkcji kopalń i +50% bonusu pełzaczy — oba × (1 + bonus FŻ do klasy); pełzacze można dobudować do limitu.
+            DISC_RES: 1.5,   // [v54.876] Odkrywca: limit znaleziska surowców na ekspedycji × 1,5 × prędkość ekonomii
             scenario: function(st0, target, sc) {
                 const st = this.clone(st0), cur = st0.cls || '', lf = ((sc && sc.lfCol) || 0) / 100, ov = ((sc && sc.ov) || 100) / 100, colF = 1 + 0.5 * (1 + lf);
                 if (target === cur) return st;
@@ -102,6 +103,13 @@
                 const m0 = st0.crawlMul || 1;   // składamy z mnożnikiem wejściowym (model z gry ma 1)
                 if (target === 'collector') { st.crawlMul = m0 * (cur === 'collector' ? 1 : colF) * ov; if (sc && sc.noExpe) st.expe = null; }
                 else st.crawlMul = m0 * (cur === 'collector' ? 1 / colF : 1);
+                // [v54.876] Ekspedycje zależą od klasy: Odkrywca ma limit znaleziska surowców × 1,5 × prędkość ekonomii i +2 sloty ekspedycji.
+                //   Historia ekspedycji jest z OBECNEJ klasy, więc przy zmianie na / z Odkrywcy przeliczamy znaleziska surowców i liczbę slotów.
+                if (st.expe && (target === 'discoverer') !== (cur === 'discoverer')) {
+                    const E = st.expe, DF = this.DISC_RES * (st.speed || 1), into = target === 'discoverer', k = into ? DF : 1 / DF;
+                    E.resBase = { m: (E.resBase.m || 0) * k, c: (E.resBase.c || 0) * k, d: (E.resBase.d || 0) * k };
+                    E.slots = Math.max(1, (E.slots || 1) + (into ? 2 : -2)); E.clsAdj = into ? 'disc+' : 'disc-';
+                }
                 st.cls = target; return st;
             },
             prod: function(st, r) { let s = 0; Object.keys(st.planets).forEach(p => { s += (st.planets[p].base[r] || 0) * this.K(st, p, r); }); return s; },
@@ -387,7 +395,7 @@
                     if (tot.er == null) st.etech.forEach(t => { bR += t.cur.er; });
                     if (tot.es == null) st.etech.forEach(t => { bS += t.cur.es; });
                     const div = (o, k) => ({ m: (o.m || 0) / k, c: (o.c || 0) / k, d: (o.d || 0) / k });
-                    const slots0 = ex.slots > 0 ? ex.slots : Math.floor(Math.sqrt(ex.astro || 0));
+                    const slots0 = ex.slots > 0 ? ex.slots : Math.floor(Math.sqrt(ex.astro || 0)) + (st.cls === 'discoverer' ? 2 : 0);   // [v54.876] Odkrywca: +2 sloty ekspedycji
                     st.expe = { n: ex.n, astro: ex.astro || 0, slots0: slots0, slots: slots0, bR: bR, bS: bS, bR0: bR, bS0: bS,
                                 resBase: div(ex.res || {}, 1 + bR), shipBase: div(ex.ships || {}, 1 + bS), res: ex.res || {}, ships: ex.ships || {} };
                 }
@@ -1208,7 +1216,8 @@
             h += '<div class="am-sec"><div class="am-sec-t">Co budować / badać — zostajesz: ' + NM[cur] + '</div>' + this._stepsTable(sA) + '</div>'
                + '<div class="am-sec"><div class="am-sec-t">Co budować / badać — po zmianie: ' + NM[target] + '</div>' + this._stepsTable(sB) + '</div>'
                + '<div class="am-hint">Oba rankingi: 10 kolejnych kroków, zawsze najkrótszy zwrot, po każdym przeliczenie (jak w „Kolejne kroki”). Zbieracz: +25% produkcji kopalń i +50% bonusu pełzaczy, oba × (1 + bonus FŻ do klasy); limit pełzaczy = 8 × suma poziomów kopalń (z geologiem więcej — liczony z gry). '
-               + 'Nie liczymy: energii, czasu budowy, −25% czasu badań Odkrywcy, ładowności i prędkości transporterów Zbieracza ani tego, że ekspedycje Zbieracza dają mniej niż Odkrywcy.</div>';
+               + 'Ekspedycje: historia jest z obecnej klasy; przy zmianie na / z Odkrywcy znaleziska surowców × / ÷ ' + String(this.calc.DISC_RES * (st.speed || 1)).replace('.', ',') + ' (1,5 × prędkość ekonomii ' + (st.speed || 1) + '×) i sloty ± 2 (statki bez zmian). '
+               + 'Nie liczymy: energii (+10% Zbieracza), czasu budowy, −25% czasu badań Odkrywcy, ładowności i prędkości transporterów Zbieracza, mniejszych strat Odkrywcy na ekspedycjach ani bonusu FŻ do klasy Odkrywca.</div>';
             return h;
         },
         // [v54.858] Kolejne kroki: 10 / 50 / 100 / 200 (wybór zapamiętany), liczone w tle z pamięcią wyniku — dłuższe listy nie blokują okna.
