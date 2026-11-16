@@ -88,6 +88,7 @@
         // Launcher setup — po initUI żeby panel już istniał
         setTimeout(() => App.Features.Launcher.setup(), 100);
         setTimeout(() => { try { App.Features.Amort.setup(); } catch (eAm) { App.Logger.error('Amort.setup', eAm); } }, 150);   // [v54.855]
+        setTimeout(() => { try { App.Features.Anom.setup(); } catch (eAn) { App.Logger.error('Anom.setup', eAn); } }, 160);    // [v54.870] moduł Anomalie
         },
 
         // NOWE: Wrapper asynchroniczny do głębokiego skanowania

@@ -41,6 +41,8 @@
             if (App.Config.lfNames) for (let id in App.Config.lfNames) { if (App.Config.costs[id]) App.Config.costs[id].name = App.Config.lfNames[id]; }
             const stdFix = { silo: 'Silos rakietowy', lunar_base: 'Baza Księżycowa', phalanx: 'Czujnik Phalanx', jump_gate: 'Brama Skoku', irn: 'Międzygalaktyczna Sieć Badań Naukowych', armor: 'Opancerzenie', weapons: 'Technologia bojowa', shields: 'Technologia ochronna' };
             for (let k in stdFix) { if (App.Config.costs[k]) App.Config.costs[k].name = stdFix[k]; }
+            App.Utils.applyGameNames();                    // [v54.870] nazwy zapamiętane z gry mają pierwszeństwo
+            App.Utils.captureGameNames(document);          //   i odczyt z bieżącej strony
         } catch (eNm) {}
         // Wymuś panel latający (migracja starego stanu).
         App.Storage.setRaw('ogc_panel_pos', 'floating');

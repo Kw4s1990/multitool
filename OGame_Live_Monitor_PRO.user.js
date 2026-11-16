@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.869
+// @version      54.870
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.869';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.870';
 
     const App = {};
 
@@ -217,8 +217,18 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.869
+        Co nowego — v54.870
     </h3>
+
+    <strong style="color: #fff;">v54.870:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🌀 Nowy moduł Anomalie</b> (przycisk na belce): poziomy skanera anomalii i budynków centrum kontroli na każdej planecie, produkcja litu na dobę, premie do łupu z anomalii i zwrot kolejnych poziomów. Tu ustawiasz wartość litu i średni łup — i czy te budynki mają być w rankingu Zwrotu.</li>
+        <li style="margin-bottom: 5px;"><b>🏷️ Nazwy prosto z gry:</b> nazwy budynków, badań, statków i obrony są czytane ze stron gry (w języku serwera) i używane wszędzie — w Zwrocie, Celach, „W budowie”, Handlu.</li>
+        <li style="margin-bottom: 5px;"><b>📈 Zwrot — poprawione koszty:</b> 48 pozycji Form Życia miało złe koszty bazowe albo mnożnik (m.in. Kuźnia Magmy, Kuźnia Run, Oriktorium, Fabryka Recyklingu i większość badań FŻ). Teraz zgodne z danymi gry.</li>
+        <li style="margin-bottom: 5px;"><b>📈 Zwrot w wybranym surowcu:</b> nad rankingiem wybierzesz „zwrot w metalu / krysztale / deuterze” — liczy się przyrost tylko tego surowca.</li>
+        <li style="margin-bottom: 5px;"><b>📈 Planety bez Ustawień surowców:</b> zamiast pomijać, Zwrot szacuje ich produkcję ze wzorów gry (poziomy kopalń z Imperium, temperatura, pozycja, prędkość uniwersum) — wiersze oznaczone ≈. Dokładny odczyt nadal po wejściu w Ustawienia surowców.</li>
+        <li style="margin-bottom: 5px;"><b>📈 Megalit</b> obniża koszt budynków FŻ Rock'tal (−1% / poziom), gdy gra nie pokazuje już tej zniżki w Bonusach; zniżka centrów badań liczy wszystkie rasy na planecie.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.869:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -413,15 +423,15 @@
             '12101': { name: 'Enklawa Medytacji (R)', type: 'lf_build', bM: 9, bC: 3, bD: 0, f: 1.21 },
             '12102': { name: 'Farma Kryształów (R)', type: 'lf_build', bM: 7, bC: 2, bD: 0, f: 1.20 },
             '12103': { name: 'Technologikum Run (R)', type: 'lf_build', bM: 40000, bC: 10000, bD: 15000, f: 1.30 },
-            '12104': { name: 'Kuźnia Run (R)', type: 'lf_build', bM: 4000, bC: 4000, bD: 1000, f: 1.70 },
-            '12105': { name: 'Oriktorium (R)', type: 'lf_build', bM: 50000, bC: 40000, bD: 50000, f: 1.70 },
-            '12106': { name: 'Magma (R)', type: 'lf_build', bM: 10000, bC: 8000, bD: 4000, f: 1.50 },
+            '12104': { name: 'Kuźnia Run (R)', type: 'lf_build', bM: 5000, bC: 3800, bD: 1000, f: 1.70 },
+            '12105': { name: 'Oriktorium (R)', type: 'lf_build', bM: 50000, bC: 40000, bD: 50000, f: 1.65 },
+            '12106': { name: 'Magma (R)', type: 'lf_build', bM: 10000, bC: 8000, bD: 1000, f: 1.40 },
             '12107': { name: 'Komory Zakłóceń (R)', type: 'lf_build', bM: 20000, bC: 15000, bD: 10000, f: 1.20 },
             '12108': { name: 'Monument Skalny (R)', type: 'lf_build', bM: 50000, bC: 35000, bD: 15000, f: 1.50 },
             '12109': { name: 'Rafineria Kryształów (R)', type: 'lf_build', bM: 85000, bC: 44000, bD: 25000, f: 1.40 },
             '12110': { name: 'Syntezator Deuteru (R)', type: 'lf_build', bM: 120000, bC: 50000, bD: 20000, f: 1.40 },
             '12111': { name: 'Centrum Badań Minerałów (R)', type: 'lf_build', bM: 250000, bC: 150000, bD: 100000, f: 1.80 },
-            '12112': { name: 'Fabryka Wydajnego Recyklingu (R)', type: 'lf_build', bM: 250000, bC: 125000, bD: 125000, f: 1.80 },
+            '12112': { name: 'Fabryka Wydajnego Recyklingu (R)', type: 'lf_build', bM: 250000, bC: 125000, bD: 125000, f: 1.50 },
             '13101': { name: 'Linia Produkcyjna (M)', type: 'lf_build', bM: 6, bC: 2, bD: 0, f: 1.21 },
             '13102': { name: 'Fabryka Komórek Fuzyjnych (M)', type: 'lf_build', bM: 5, bC: 2, bD: 0, f: 1.18 },
             '13103': { name: 'Centrum Badań Robotyki (M)', type: 'lf_build', bM: 30000, bC: 20000, bD: 10000, f: 1.30 },
@@ -450,74 +460,74 @@
             '11202': { name: 'Wysokowydajne Ekstraktory (L)', type: 'lf_tech', bM: 7000, bC: 10000, bD: 5000, f: 1.50 },
             '11203': { name: 'Napędy Fuzyjne (L)', type: 'lf_tech', bM: 15000, bC: 10000, bD: 5000, f: 1.30 },
             '11204': { name: 'Generator Kamuflażu (L)', type: 'lf_tech', bM: 20000, bC: 15000, bD: 7500, f: 1.30 },
-            '11205': { name: 'Orbitalna Kryjówka (L)', type: 'lf_tech', bM: 50000, bC: 40000, bD: 25000, f: 1.40 },
+            '11205': { name: 'Orbitalna Kryjówka (L)', type: 'lf_tech', bM: 25000, bC: 20000, bD: 10000, f: 1.40 },
             '11206': { name: 'Badania SI (L)', type: 'lf_tech', bM: 35000, bC: 25000, bD: 15000, f: 1.50 },
             '11207': { name: 'Wysokowydajny Terraformer (L)', type: 'lf_tech', bM: 70000, bC: 40000, bD: 20000, f: 1.30 },
             '11208': { name: 'Ulepszone Tech. Wydobywcze (L)', type: 'lf_tech', bM: 80000, bC: 50000, bD: 20000, f: 1.50 },
-            '11209': { name: 'Lekki Myśliwiec Mk II (L)', type: 'lf_tech', bM: 50000, bC: 30000, bD: 10000, f: 1.50 },
-            '11210': { name: 'Krążownik Mk II (L)', type: 'lf_tech', bM: 60000, bC: 40000, bD: 20000, f: 1.50 },
+            '11209': { name: 'Lekki Myśliwiec Mk II (L)', type: 'lf_tech', bM: 320000, bC: 240000, bD: 100000, f: 1.50 },
+            '11210': { name: 'Krążownik Mk II (L)', type: 'lf_tech', bM: 320000, bC: 240000, bD: 100000, f: 1.50 },
             '11211': { name: 'Ulepszona Technologia Lab. (L)', type: 'lf_tech', bM: 120000, bC: 30000, bD: 25000, f: 1.50 },
-            '11212': { name: 'Terraformer Plazmowy (L)', type: 'lf_tech', bM: 100000, bC: 60000, bD: 40000, f: 1.30 },
+            '11212': { name: 'Terraformer Plazmowy (L)', type: 'lf_tech', bM: 100000, bC: 40000, bD: 30000, f: 1.30 },
             '11213': { name: 'Mechanizmy Niskotemperaturowe (L)', type: 'lf_tech', bM: 200000, bC: 100000, bD: 100000, f: 1.30 },
-            '11214': { name: 'Bombowiec Mk II (L)', type: 'lf_tech', bM: 150000, bC: 100000, bD: 70000, f: 1.50 },
-            '11215': { name: 'Niszczyciel Mk II (L)', type: 'lf_tech', bM: 200000, bC: 150000, bD: 100000, f: 1.50 },
-            '11216': { name: 'Pancernik Mk II (L)', type: 'lf_tech', bM: 250000, bC: 200000, bD: 150000, f: 1.50 },
+            '11214': { name: 'Bombowiec Mk II (L)', type: 'lf_tech', bM: 160000, bC: 120000, bD: 50000, f: 1.50 },
+            '11215': { name: 'Niszczyciel Mk II (L)', type: 'lf_tech', bM: 160000, bC: 120000, bD: 50000, f: 1.50 },
+            '11216': { name: 'Pancernik Mk II (L)', type: 'lf_tech', bM: 320000, bC: 240000, bD: 100000, f: 1.50 },
             '11217': { name: 'Roboty-Asystenci (L)', type: 'lf_tech', bM: 300000, bC: 180000, bD: 120000, f: 1.50 },
-            '11218': { name: 'Superkomputer (L)', type: 'lf_tech', bM: 500000, bC: 400000, bD: 300000, f: 1.30 },
+            '11218': { name: 'Superkomputer (L)', type: 'lf_tech', bM: 500000, bC: 300000, bD: 200000, f: 1.30 },
             '12201': { name: 'Baterie Wulkaniczne (R)', type: 'lf_tech', bM: 10000, bC: 6000, bD: 1000, f: 1.50 },
-            '12202': { name: 'Akustyczne Sondowanie (R)', type: 'lf_tech', bM: 15000, bC: 10000, bD: 5000, f: 1.50 },
+            '12202': { name: 'Akustyczne Sondowanie (R)', type: 'lf_tech', bM: 7500, bC: 12500, bD: 5000, f: 1.50 },
             '12203': { name: 'Wysokoenergetyczne Systemy Pomp (R)', type: 'lf_tech', bM: 15000, bC: 10000, bD: 5000, f: 1.50 },
-            '12204': { name: 'Rozszerzanie Ładowni (R)', type: 'lf_tech', bM: 30000, bC: 20000, bD: 10000, f: 1.30 },
+            '12204': { name: 'Rozszerzanie Ładowni (R)', type: 'lf_tech', bM: 20000, bC: 15000, bD: 7500, f: 1.30 },
             '12205': { name: 'Wydobywanie Magmowe (R)', type: 'lf_tech', bM: 25000, bC: 20000, bD: 10000, f: 1.50 },
             '12206': { name: 'Elektrownie Geotermalne (R)', type: 'lf_tech', bM: 50000, bC: 50000, bD: 20000, f: 1.50 },
             '12207': { name: 'Sondowanie Głębinowe (R)', type: 'lf_tech', bM: 70000, bC: 40000, bD: 20000, f: 1.50 },
-            '12208': { name: 'Wzmocnienie Kryszt. Jonowych (R)', type: 'lf_tech', bM: 70000, bC: 50000, bD: 30000, f: 1.50 },
-            '12209': { name: 'Ulepszony Stellarator (R)', type: 'lf_tech', bM: 80000, bC: 60000, bD: 40000, f: 1.30 },
+            '12208': { name: 'Wzmocnienie Kryszt. Jonowych (R)', type: 'lf_tech', bM: 160000, bC: 120000, bD: 50000, f: 1.50 },
+            '12209': { name: 'Ulepszony Stellarator (R)', type: 'lf_tech', bM: 75000, bC: 55000, bD: 25000, f: 1.50 },
             '12210': { name: 'Hart. Diamentowe Świdry (R)', type: 'lf_tech', bM: 85000, bC: 40000, bD: 35000, f: 1.50 },
             '12211': { name: 'Sejsmiczna Tech. Wydobycia (R)', type: 'lf_tech', bM: 120000, bC: 30000, bD: 25000, f: 1.50 },
-            '12212': { name: 'Magmowy System Pomp (R)', type: 'lf_tech', bM: 150000, bC: 120000, bD: 80000, f: 1.50 },
-            '12213': { name: 'Moduły Kryształów Jonowych (R)', type: 'lf_tech', bM: 200000, bC: 150000, bD: 100000, f: 1.30 },
-            '12214': { name: 'Zoptymalizowana Konstr. Silosów (R)', type: 'lf_tech', bM: 250000, bC: 200000, bD: 150000, f: 1.30 },
-            '12215': { name: 'Diamentowy Przekaźnik Energii (R)', type: 'lf_tech', bM: 300000, bC: 250000, bD: 200000, f: 1.30 },
-            '12216': { name: 'Obsydianowe Wzmocnienie Osłon (R)', type: 'lf_tech', bM: 400000, bC: 300000, bD: 250000, f: 1.50 },
-            '12217': { name: 'Osłony Runiczne (R)', type: 'lf_tech', bM: 500000, bC: 400000, bD: 300000, f: 1.30 },
+            '12212': { name: 'Magmowy System Pomp (R)', type: 'lf_tech', bM: 100000, bC: 40000, bD: 30000, f: 1.50 },
+            '12213': { name: 'Moduły Kryształów Jonowych (R)', type: 'lf_tech', bM: 200000, bC: 100000, bD: 100000, f: 1.20 },
+            '12214': { name: 'Zoptymalizowana Konstr. Silosów (R)', type: 'lf_tech', bM: 220000, bC: 110000, bD: 110000, f: 1.30 },
+            '12215': { name: 'Diamentowy Przekaźnik Energii (R)', type: 'lf_tech', bM: 240000, bC: 120000, bD: 120000, f: 1.30 },
+            '12216': { name: 'Obsydianowe Wzmocnienie Osłon (R)', type: 'lf_tech', bM: 250000, bC: 250000, bD: 250000, f: 1.40 },
+            '12217': { name: 'Osłony Runiczne (R)', type: 'lf_tech', bM: 500000, bC: 300000, bD: 200000, f: 1.50 },
             '12218': { name: 'Kolektorowe Wzm. Rock\'talów (R)', type: 'lf_tech', bM: 300000, bC: 180000, bD: 120000, f: 1.70 },
             '13201': { name: 'Technologia Katalizatora (M)', type: 'lf_tech', bM: 10000, bC: 6000, bD: 1000, f: 1.50 },
-            '13202': { name: 'Napęd Plazmowy (M)', type: 'lf_tech', bM: 15000, bC: 10000, bD: 5000, f: 1.30 },
-            '13203': { name: 'Moduł Wydajności (M)', type: 'lf_tech', bM: 20000, bC: 15000, bD: 7500, f: 1.30 },
-            '13204': { name: 'SI Depozytu (M)', type: 'lf_tech', bM: 30000, bC: 20000, bD: 10000, f: 1.30 },
-            '13205': { name: 'Remont Kapitalny (Lekki Myś.) (M)', type: 'lf_tech', bM: 40000, bC: 30000, bD: 15000, f: 1.50 },
+            '13202': { name: 'Napęd Plazmowy (M)', type: 'lf_tech', bM: 7500, bC: 12500, bD: 5000, f: 1.30 },
+            '13203': { name: 'Moduł Wydajności (M)', type: 'lf_tech', bM: 15000, bC: 10000, bD: 5000, f: 1.50 },
+            '13204': { name: 'SI Depozytu (M)', type: 'lf_tech', bM: 20000, bC: 15000, bD: 7500, f: 1.30 },
+            '13205': { name: 'Remont Kapitalny (Lekki Myś.) (M)', type: 'lf_tech', bM: 160000, bC: 120000, bD: 50000, f: 1.50 },
             '13206': { name: 'Zautomatyzowane Linie Wydob. (M)', type: 'lf_tech', bM: 50000, bC: 50000, bD: 20000, f: 1.50 },
-            '13207': { name: 'Ulepszona SI Drony (M)', type: 'lf_tech', bM: 60000, bC: 40000, bD: 25000, f: 1.30 },
-            '13208': { name: 'Eksperymentalna Tech. Recyk. (M)', type: 'lf_tech', bM: 70000, bC: 50000, bD: 30000, f: 1.50 },
-            '13209': { name: 'Remont Kapitalny (Krążownik) (M)', type: 'lf_tech', bM: 80000, bC: 60000, bD: 40000, f: 1.50 },
-            '13210': { name: 'Autopilot "Slingshot" (M)', type: 'lf_tech', bM: 100000, bC: 80000, bD: 50000, f: 1.30 },
-            '13211': { name: 'Wysokotemperat. Nadprzewod. (M)', type: 'lf_tech', bM: 120000, bC: 100000, bD: 60000, f: 1.30 },
-            '13212': { name: 'Remont Kapitalny (Okręt Wojen.) (M)', type: 'lf_tech', bM: 150000, bC: 120000, bD: 80000, f: 1.50 },
+            '13207': { name: 'Ulepszona SI Drony (M)', type: 'lf_tech', bM: 70000, bC: 40000, bD: 20000, f: 1.30 },
+            '13208': { name: 'Eksperymentalna Tech. Recyk. (M)', type: 'lf_tech', bM: 160000, bC: 120000, bD: 50000, f: 1.50 },
+            '13209': { name: 'Remont Kapitalny (Krążownik) (M)', type: 'lf_tech', bM: 160000, bC: 120000, bD: 50000, f: 1.50 },
+            '13210': { name: 'Autopilot "Slingshot" (M)', type: 'lf_tech', bM: 85000, bC: 40000, bD: 35000, f: 1.20 },
+            '13211': { name: 'Wysokotemperat. Nadprzewod. (M)', type: 'lf_tech', bM: 120000, bC: 30000, bD: 25000, f: 1.30 },
+            '13212': { name: 'Remont Kapitalny (Okręt Wojen.) (M)', type: 'lf_tech', bM: 160000, bC: 120000, bD: 50000, f: 1.50 },
             '13213': { name: 'Sztuczna Inteligencja Zbiorowa (M)', type: 'lf_tech', bM: 200000, bC: 100000, bD: 100000, f: 1.50 },
-            '13214': { name: 'Remont Kapitalny (Pancernik) (M)', type: 'lf_tech', bM: 250000, bC: 200000, bD: 150000, f: 1.50 },
-            '13215': { name: 'Remont Kapitalny (Bombowiec) (M)', type: 'lf_tech', bM: 300000, bC: 250000, bD: 200000, f: 1.50 },
-            '13216': { name: 'Remont Kapitalny (Niszczyciel) (M)', type: 'lf_tech', bM: 400000, bC: 300000, bD: 250000, f: 1.50 },
-            '13217': { name: 'Eksperymentalna Tech. Bojowa (M)', type: 'lf_tech', bM: 500000, bC: 400000, bD: 300000, f: 1.30 },
+            '13214': { name: 'Remont Kapitalny (Pancernik) (M)', type: 'lf_tech', bM: 160000, bC: 120000, bD: 50000, f: 1.50 },
+            '13215': { name: 'Remont Kapitalny (Bombowiec) (M)', type: 'lf_tech', bM: 320000, bC: 240000, bD: 100000, f: 1.50 },
+            '13216': { name: 'Remont Kapitalny (Niszczyciel) (M)', type: 'lf_tech', bM: 320000, bC: 240000, bD: 100000, f: 1.50 },
+            '13217': { name: 'Eksperymentalna Tech. Bojowa (M)', type: 'lf_tech', bM: 500000, bC: 300000, bD: 200000, f: 1.50 },
             '13218': { name: 'Wzmocnienie Generała Mechów (M)', type: 'lf_tech', bM: 300000, bC: 180000, bD: 120000, f: 1.70 },
-            '14201': { name: 'System Odzyskiwania Ciepła (K)', type: 'lf_tech', bM: 10000, bC: 6000, bD: 1000, f: 1.30 },
-            '14202': { name: 'Tech. Procesowa Siarczków (K)', type: 'lf_tech', bM: 15000, bC: 10000, bD: 5000, f: 1.50 },
-            '14203': { name: 'Psioniczna Sieć (K)', type: 'lf_tech', bM: 20000, bC: 15000, bD: 7500, f: 1.30 },
+            '14201': { name: 'System Odzyskiwania Ciepła (K)', type: 'lf_tech', bM: 10000, bC: 6000, bD: 1000, f: 1.50 },
+            '14202': { name: 'Tech. Procesowa Siarczków (K)', type: 'lf_tech', bM: 7500, bC: 12500, bD: 5000, f: 1.50 },
+            '14203': { name: 'Psioniczna Sieć (K)', type: 'lf_tech', bM: 15000, bC: 10000, bD: 5000, f: 1.50 },
             '14204': { name: 'Telekinetyczna Wiązka Hol. (K)', type: 'lf_tech', bM: 20000, bC: 15000, bD: 7500, f: 1.50 },
             '14205': { name: 'Ulepszona Technologia Sensorów (K)', type: 'lf_tech', bM: 25000, bC: 20000, bD: 10000, f: 1.50 },
-            '14206': { name: 'Neuromodalny Kompresor (K)', type: 'lf_tech', bM: 50000, bC: 40000, bD: 20000, f: 1.30 },
+            '14206': { name: 'Neuromodalny Kompresor (K)', type: 'lf_tech', bM: 50000, bC: 50000, bD: 20000, f: 1.30 },
             '14207': { name: 'Neuro-Interfejs (K)', type: 'lf_tech', bM: 70000, bC: 40000, bD: 20000, f: 1.50 },
-            '14208': { name: 'Superglobalna Sieć Analizy (K)', type: 'lf_tech', bM: 70000, bC: 50000, bD: 30000, f: 1.30 },
-            '14209': { name: 'Przetaktowanie (Ciężki Myśl.) (K)', type: 'lf_tech', bM: 80000, bC: 60000, bD: 40000, f: 1.50 },
-            '14210': { name: 'System Telekinetycznego Suwu (K)', type: 'lf_tech', bM: 100000, bC: 80000, bD: 50000, f: 1.50 },
+            '14208': { name: 'Superglobalna Sieć Analizy (K)', type: 'lf_tech', bM: 80000, bC: 50000, bD: 20000, f: 1.20 },
+            '14209': { name: 'Przetaktowanie (Ciężki Myśl.) (K)', type: 'lf_tech', bM: 320000, bC: 240000, bD: 100000, f: 1.50 },
+            '14210': { name: 'System Telekinetycznego Suwu (K)', type: 'lf_tech', bM: 85000, bC: 40000, bD: 35000, f: 1.20 },
             '14211': { name: 'Szósty Zmysł (K)', type: 'lf_tech', bM: 120000, bC: 30000, bD: 25000, f: 1.50 },
             '14212': { name: 'Psycho-Harmonizer (K)', type: 'lf_tech', bM: 100000, bC: 40000, bD: 30000, f: 1.50 },
             '14213': { name: 'Wydajna Inteligencja Zbiorowa (K)', type: 'lf_tech', bM: 200000, bC: 100000, bD: 100000, f: 1.50 },
-            '14214': { name: 'Przetaktowanie (Duży Transp.) (K)', type: 'lf_tech', bM: 250000, bC: 200000, bD: 150000, f: 1.50 },
-            '14215': { name: 'Sensory Grawitacyjne (K)', type: 'lf_tech', bM: 300000, bC: 250000, bD: 200000, f: 1.50 },
-            '14216': { name: 'Przetaktowanie (Okręt Wojen.) (K)', type: 'lf_tech', bM: 400000, bC: 300000, bD: 250000, f: 1.50 },
-            '14217': { name: 'Psioniczna Matryca Ochronna (K)', type: 'lf_tech', bM: 500000, bC: 400000, bD: 300000, f: 1.30 },
-            '14218': { name: 'Wzmocnienie Odkrywcy Kaeleshów (K)', type: 'lf_tech', bM: 300000, bC: 180000, bD: 180000, f: 1.70 }
+            '14214': { name: 'Przetaktowanie (Duży Transp.) (K)', type: 'lf_tech', bM: 160000, bC: 120000, bD: 50000, f: 1.50 },
+            '14215': { name: 'Sensory Grawitacyjne (K)', type: 'lf_tech', bM: 240000, bC: 120000, bD: 120000, f: 1.50 },
+            '14216': { name: 'Przetaktowanie (Okręt Wojen.) (K)', type: 'lf_tech', bM: 320000, bC: 240000, bD: 100000, f: 1.50 },
+            '14217': { name: 'Psioniczna Matryca Ochronna (K)', type: 'lf_tech', bM: 500000, bC: 300000, bD: 200000, f: 1.50 },
+            '14218': { name: 'Wzmocnienie Odkrywcy Kaeleshów (K)', type: 'lf_tech', bM: 300000, bC: 180000, bD: 120000, f: 1.70 }
         },
         // [v54.835] Samoreferencyjny klucz na każdej pozycji kosztów — pozwala calcLevelCost/calcRangeCost
         //   rozpoznać CO liczą (żeby doliczyć redukcję kosztów z Form Życia) bez zmiany sygnatur w
@@ -992,6 +1002,35 @@
             for (let id in idMap) { if (idMap[id] === key) return cr[id] || 0; }
             return 0;
         },
+        // [v54.870] Nazwy prosto z gry: każdy element [data-technology] na stronach budowy / badań / stoczni / obrony ma
+        //   aria-label z nazwą w języku serwera. Zapamiętujemy { id: nazwa } i podmieniamy nazwy w tabeli kosztów
+        //   (ROI, Cele, W budowie, handel — wszędzie, gdzie czytane jest costs[].name / lfNames).
+        GAME_NAMES_KEY: 'ogc_game_names',
+        captureGameNames: function(doc) {
+            try {
+                const els = (doc || document).querySelectorAll('[data-technology][aria-label]'); if (!els.length) return 0;
+                const all = App.Storage.get(this.GAME_NAMES_KEY, {}) || {}; let n = 0;
+                Array.prototype.forEach.call(els, el => {
+                    const id = String(el.getAttribute('data-technology') || ''), nm = String(el.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
+                    if (!/^\d{1,5}$/.test(id) || nm.length < 2 || nm.length > 80 || /^\d+$/.test(nm) || all[id] === nm) return;
+                    all[id] = nm; n++;
+                });
+                if (n) { App.Storage.set(this.GAME_NAMES_KEY, all); this.applyGameNames(all); }
+                return n;
+            } catch (e) { return 0; }
+        },
+        gameName: function(id) { const all = App.Storage.get(this.GAME_NAMES_KEY, {}) || {}; return all[String(id)] || ''; },
+        applyGameNames: function(all) {
+            try {
+                all = all || App.Storage.get(this.GAME_NAMES_KEY, {}) || {}; const C = App.Config.costs, map = (App.Features && App.Features.Passive && App.Features.Passive._ipIdToKey) || {};
+                Object.keys(all).forEach(id => {
+                    const nm = all[id]; if (!nm) return;
+                    const key = C[id] ? id : map[id]; if (key && C[key]) C[key].name = nm;
+                    if (App.Config.lfNames && /^1[1-4][12]\d\d$/.test(id)) App.Config.lfNames[id] = nm;
+                    if (App.Config.gameNames) App.Config.gameNames[id] = nm;
+                });
+            } catch (e) { /* zostają nazwy wbudowane */ }
+        },
         calcLevelCost: function(cost, level) {
             let lfMult = (cost.type === 'lf_build' || cost.type === 'lf_tech') ? level : 1;
             let discount = 1;
@@ -1262,6 +1301,7 @@
         // Launcher setup — po initUI żeby panel już istniał
         setTimeout(() => App.Features.Launcher.setup(), 100);
         setTimeout(() => { try { App.Features.Amort.setup(); } catch (eAm) { App.Logger.error('Amort.setup', eAm); } }, 150);   // [v54.855]
+        setTimeout(() => { try { App.Features.Anom.setup(); } catch (eAn) { App.Logger.error('Anom.setup', eAn); } }, 160);    // [v54.870] moduł Anomalie
         },
 
         // NOWE: Wrapper asynchroniczny do głębokiego skanowania
@@ -4277,7 +4317,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 const all = App.Storage.get(this.FRESH_KEY, {}) || {}, now = Date.now(); let ch = false;
                 Object.keys(map || {}).forEach(c => {
                     if (!/^\[\d+:\d+:\d+\]$/.test(c)) return; const part = map[c] || {}, cur = all[c] = all[c] || {};
-                    ['mines', 'lfb', 'lft'].forEach(k => {
+                    ['mines', 'lfb', 'lft', 'anom'].forEach(k => {      // [v54.870] + anom: skaner anomalii (45) i budynki centrum kontroli (4001–4006)
                         const v = part[k]; if (!v || !Object.keys(v).length) return;
                         const nv = Object.assign({}, cur[k] || {}); Object.keys(v).forEach(id => { const L = parseInt(v[id], 10); if (L >= 0) nv[id] = L; });
                         cur[k] = nv; cur[k + 'Ts'] = now; ch = true;
@@ -4297,10 +4337,10 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 // odblokowane (nie „disabled”) badanie FŻ na poziomie 0
                 const stt = String(el.getAttribute('data-status') || '') + ' ' + String(el.className || '');
                 if (v === 0 && /^1[1-4]2\d\d$/.test(id) && !/disabled|locked/i.test(stt)) z[id] = 1; });
-            const part = { mines: {}, lfb: {}, lft: {} };
+            const part = { mines: {}, lfb: {}, lft: {}, anom: {} };
             if (/component=lfresearch/i.test(location.href)) part.lft0 = z;   // pełna lista slotów tej planety → zastępuje poprzednią
-            Object.keys(lv).forEach(id => { if (/^[123]$/.test(id)) part.mines[id] = lv[id]; else if (/^1[1-4]1\d\d$/.test(id)) part.lfb[id] = lv[id]; else if (/^1[1-4]2\d\d$/.test(id)) part.lft[id] = lv[id]; });
-            if (!Object.keys(part.mines).length && !Object.keys(part.lfb).length && !Object.keys(part.lft).length) return false;
+            Object.keys(lv).forEach(id => { if (/^[123]$/.test(id)) part.mines[id] = lv[id]; else if (/^1[1-4]1\d\d$/.test(id)) part.lfb[id] = lv[id]; else if (/^1[1-4]2\d\d$/.test(id)) part.lft[id] = lv[id]; else if (this.ANOM[id]) part.anom[id] = lv[id]; });
+            if (!Object.keys(part.mines).length && !Object.keys(part.lfb).length && !Object.keys(part.lft).length && !Object.keys(part.anom).length) return false;
             const m = {}; m[cp.coords] = part; this.noteFresh(m); return true;
         },
         RS_URL: /component=resourcesettings|page=resourcesettings/i,   // [v54.863] oba warianty adresu Ustawień surowców
@@ -4319,6 +4359,10 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
         LF_AMP: { '11111': { race: 1, pct: 0.5 }, '13111': { race: 3, pct: null }, '13107': { race: 3, pct: null }, '14107': { race: 4, pct: null } },
         RC: { 1: '11103', 2: '12103', 3: '13103', 4: '14103' },   // centra badań: −0,25% kosztu badań FŻ / poziom (na planecie)
         PLASMA: { m: 1, c: 0.66, d: 0.33 },
+        // [v54.870] Projekt Orion: skaner anomalii (stacja, id 45) produkuje lit; budynki centrum kontroli dają +0,2% / poziom łupu z anomalii. Koszt = baza × 1,5^(poziom−1).
+        ANOM: { '45': { n: 'Międzygwiezdny skaner anomalii', m: 90, c: 45, d: 15 }, '4001': { n: 'Centrum odzysku (statki z anomalii)', m: 75000, c: 52500, d: 22500 },
+                '4003': { n: 'Recykling metalu (anomalie)', m: 112500, c: 37500, d: 18000 }, '4004': { n: 'Stacja obróbki kryształu (anomalie)', m: 37500, c: 67500, d: 27000 },
+                '4006': { n: 'Zbiorniki deuteru (anomalie)', m: 30000, c: 37500, d: 45000 } },
         // [v54.858] Badania FŻ na poziomie 0: bonus/poziom bierzemy z tego samego badania na innej planecie (pomiar z Bonusów FŻ).
         //   Gdy nigdzie go nie masz — wartości domyślne (bazowe %/poziom × bonus poziomu rasy), oznaczone ≈.
         LFT_BASE: {
@@ -4356,7 +4400,18 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 st.cls = target; return st;
             },
             prod: function(st, r) { let s = 0; Object.keys(st.planets).forEach(p => { s += (st.planets[p].base[r] || 0) * this.K(st, p, r); }); return s; },
-            prodValue: function(st, val) { return this.prod(st, 'm') * val.m + this.prod(st, 'c') * val.c + this.prod(st, 'd') * val.d + this.expeValue(st, val) / 24; },
+            prodValue: function(st, val) { return this.prod(st, 'm') * val.m + this.prod(st, 'c') * val.c + this.prod(st, 'd') * val.d + this.expeValue(st, val) / 24 + this.anomValue(st, val); },
+            // [v54.870] Anomalie (Projekt Orion) — wartość / GODZINĘ: lit ze skanera (×wartość 1 litu w metalu) + premie budynków centrum kontroli od średniego łupu z anomalii.
+            lithium: function(L, speed) { return L > 0 ? 15.36 * (speed || 1) * L * Math.pow(1.1, L) : 0; },
+            anomValue: function(st, val) {
+                const A = st.anom, cfg = st.anomCfg; if (!A || !cfg || !cfg.on) return 0; let v = 0;
+                const li = Number(cfg.li) || 0, loot = cfg.loot || {}, sp = st.speed || 1;
+                Object.keys(A).forEach(p => { const a = A[p] || {};
+                    if (li > 0) v += this.lithium(a['45'] || 0, sp) * li * val.m;
+                    v += 0.002 * (a['4003'] || 0) * (Number(loot.m) || 0) / 24 * val.m + 0.002 * (a['4004'] || 0) * (Number(loot.c) || 0) / 24 * val.c
+                       + 0.002 * (a['4006'] || 0) * (Number(loot.d) || 0) / 24 * val.d + 0.002 * (a['4001'] || 0) * (Number(loot.s) || 0) / 24 * val.m; });
+                return v;
+            },
             // [v54.855] Ekspedycje: wartość / DOBĘ = (surowce_bazowe · (1 + bonus FŻ za surowce) + statki_bazowe · (1 + bonus FŻ za statki)) · sloty/sloty_teraz.
             //   „bazowe" = średnia z historii podzielona przez obecny bonus, więc każdy kolejny % liczy się od tej samej bazy (jak w grze — bonusy się sumują).
             expeValue: function(st, val) {
@@ -4391,6 +4446,9 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                         out.push({ type: 'astro', p: '', id: '124', from: L, to: to, free: free, tmpl: tp, res: res });
                     }
                 }
+                if (st.anom && st.anomCfg && st.anomCfg.on) Object.keys(st.anom).forEach(p => {      // [v54.870] anomalie: skaner (lit) i budynki centrum kontroli — gdy znamy ich poziom
+                    const a = st.anom[p] || {}; Object.keys(A.ANOM).forEach(id => { if (a[id] != null && (id !== '45' || Number(st.anomCfg.li) > 0)) out.push({ type: 'anom', p: p, id: id, from: a[id] }); });
+                });
                 if (st.mobile) { for (let i = out.length - 1; i >= 0; i--) if (out[i].p === st.mobile) out.splice(i, 1); }   // [v54.858] planeta mobilna (lotnik) — bez rozbudowy
                 out.forEach(c => { c.key = c.type + '|' + c.p + '|' + c.id; });
                 return out;
@@ -4424,6 +4482,8 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                     st.expe = Object.assign({}, st0.expe); st.etech = st0.etech.map(t => (t.p === c.p && t.id === c.id) ? this.clone(t) : t);
                     const t = st.etech.find(x => x.p === c.p && x.id === c.id);
                     st.expe.bR += t.per.er || 0; st.expe.bS += t.per.es || 0; t.cur.er = (t.cur.er || 0) + (t.per.er || 0); t.cur.es = (t.cur.es || 0) + (t.per.es || 0); t.lvl++;
+                } else if (c.type === 'anom') {
+                    st.anom = Object.assign({}, st0.anom); st.anom[c.p] = Object.assign({}, st0.anom[c.p]); st.anom[c.p][c.id] = (st.anom[c.p][c.id] || 0) + 1;
                 } else if (c.type === 'astro') {
                     if (st0.expe) { st.expe = Object.assign({}, st0.expe); st.expe.slots += Math.floor(Math.sqrt(c.to)) - Math.floor(Math.sqrt(st.expe.astro || st.astro || 0)); st.expe.astro = c.to; }
                     const tp = c.tmpl || this.tmplPlanet(st);
@@ -4455,6 +4515,8 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                     });
                     if (F.lfb && (F.lfbTs || 0) > (P.ts || 0)) {
                         if (F.lfb['12111'] != null && F.lfb['12111'] >= 0) P.mrc = +F.lfb['12111'];   // [v54.861] poziom CBM ze strony Budynków FŻ / Imperium
+                        if (F.lfb['12108'] != null && F.lfb['12108'] >= 0) P.meg = +F.lfb['12108'];   // [v54.870] Megalit
+                        { let rc = 0; Object.keys(A.RC).forEach(k => { const L = F.lfb[A.RC[k]]; rc += L != null && L >= 0 ? +L : 0; }); if (rc > P.rc) P.rc = rc; }   // [v54.870] centra badań
                         Object.keys(P.lfb).forEach(id => {
                             const b = P.lfb[id], L1 = F.lfb[id]; if (L1 == null || L1 === b.lvl) return; const d = L1 - b.lvl;
                             A.RES.forEach(r => { if (b.per[r]) P.local[r] = Math.max(0, (P.local[r] || 0) + b.per[r] * d); });
@@ -4503,9 +4565,9 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             },
             // Ranking: przyrost wartości/h po kroku vs koszt kroku. o = { val, costFn(c, st) → {m,c,d}, A }
             rank: function(st, o) {
-                const base = this.prodValue(st, o.val), A = o.A;
+                const gv = o.gainVal || o.val, base = this.prodValue(st, gv), A = o.A;      // [v54.870] przyrost liczony w wybranym surowcu (koszt zawsze po kursie)
                 return this.candidates(st, A).map(c => {
-                    const after = this.apply(st, c, A), gainH = this.prodValue(after, o.val) - base;
+                    const after = this.apply(st, c, A), gainH = this.prodValue(after, gv) - base;
                     const cost = o.costFn(c, st) || { m: 0, c: 0, d: 0 };
                     const costV = cost.m * o.val.m + cost.c * o.val.c + cost.d * o.val.d;
                     const days = gainH > 0 ? costV / (gainH * 24) : Infinity;
@@ -4552,9 +4614,11 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                     const s = rs[p]; if (!s || !s.mine || !(s.mine.m > 0 || s.mine.c > 0 || s.mine.d > 0)) return;
                     const rows = s.rows || {}, base = { m: s.mine.m || 0, c: s.mine.c || 0, d: s.mine.d || 0 };
                     let race = 0; Object.keys(rows).forEach(id => { const mm = /^1([1-4])1\d\d$/.exec(id); if (mm) race = +mm[1]; });
+                    // [v54.870] centra badań wszystkich ras na planecie (poziomy zostają po zmianie rasy), Megalit (Rock'tal: −1% kosztu budynków FŻ Rock'tal / poziom), planeta szacowana ze wzorów
                     const P = { name: s.name || '', race: race, base: base, lvl: Object.assign({}, s.lvl || {}), efree: s.efree || 0,
                                 local: { m: 0, c: 0, d: 0 }, other: { m: 0, c: 0, d: 0 }, lfb: {}, amp: {},
-                                rc: race && rows[A.RC[race]] ? (rows[A.RC[race]].lvl || 0) : 0, mrc: rows['12111'] ? (rows['12111'].lvl || 0) : 0, ts: s.ts || 0 };
+                                rc: Object.keys(A.RC).reduce((a, k) => a + ((rows[A.RC[k]] && rows[A.RC[k]].lvl) || 0), 0), mrc: rows['12111'] ? (rows['12111'].lvl || 0) : 0,
+                                meg: rows['12108'] ? (rows['12108'].lvl || 0) : 0, est: !!s.est, ts: s.ts || 0 };
                     Object.keys(A.LF_PROD).forEach(id => {
                         const def = A.LF_PROD[id]; if (def.race !== race) return;
                         const row = rows[id] || { lvl: 0 }, lvl = row.lvl || 0, per = {}; let measured = false;
@@ -4742,7 +4806,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
         // ── zbieranie danych (tylko z otwartej strony) ──────────────────────────────────────────
         capture: function() {
             try {
-                const href = location.href;
+                const href = location.href; App.Utils.captureGameNames(document);   // [v54.870] nazwy z gry
                 if (this.RS_URL.test(href)) {
                     const cp = this._curPlanet(document); if (!cp) { this._rsWhy = 'strona nie podała współrzędnych planety'; return false; } if (cp.moon) { this._rsWhy = 'moon'; return false; }
                     const r = this.parseResourceSettings(document);
@@ -4752,7 +4816,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                     catch (eS) { this._rsWhy = (eS && eS.name === 'QuotaExceededError') ? 'brak miejsca w pamięci przeglądarki (localStorage) — zapis się nie udał' : 'zapis się nie udał: ' + ((eS && eS.message) || eS); throw eS; }
                     this._dirty = true; this._rsDone = cp.coords; return true;
                 }
-                if (/component=(supplies|lfbuildings|lfresearch)\b/i.test(href)) return this._captureLevels(document);
+                if (/component=(supplies|lfbuildings|lfresearch|facilities)\b/i.test(href) || document.querySelector('[data-technology="4001"],[data-technology="4003"],[data-technology="4004"],[data-technology="4006"]')) return this._captureLevels(document);
                 if (/component=lfbonuses/i.test(href)) {
                     const r = this.parseLfBonuses(document); if (!r) return false;
                     // [v54.855] Strona dorysowuje sekcje stopniowo — zapisujemy tylko odczyt nie uboższy niż poprzedni z TEJ wizyty.
@@ -4844,7 +4908,13 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 const x = U.calcLevelCost(this._noCr(C[this.MINES[c.id].key]), c.from + 1), red = this._mineRed(C[this.MINES[c.id].key], P);
                 return { m: Math.floor(x.m * red), c: Math.floor(x.c * red), d: Math.floor(x.d * red) };
             }
-            if (c.type === 'lfb' || c.type === 'amp') return U.calcLevelCost(C[c.id], c.from + 1);
+            if (c.type === 'lfb' || c.type === 'amp') {
+                const x = U.calcLevelCost(C[c.id], c.from + 1);
+                // [v54.870] Megalit: −1% / poziom kosztu budynków FŻ Rock'tal (max 50%) — gdy gra nie podała już zniżki w Bonusach FŻ (bez liczenia podwójnie)
+                if (/^121/.test(String(c.id)) && P.meg > 0 && !(U.getCostReductionPct(C[c.id]) > 0)) { const red = 1 - Math.min(0.5, 0.01 * P.meg); return { m: Math.floor(x.m * red), c: Math.floor(x.c * red), d: Math.floor(x.d * red) }; }
+                return x;
+            }
+            if (c.type === 'anom') { const b = this.ANOM[c.id], k = Math.pow(1.5, c.from); return b ? { m: Math.floor(b.m * k), c: Math.floor(b.c * k), d: Math.floor(b.d * k) } : { m: 0, c: 0, d: 0 }; }
             if (c.type === 'plasma') return U.calcLevelCost(C.plasma_tech, c.from + 1);
             if (c.type === 'astro') return this.astroCost(c, st).total;
             if (c.type === 'crawl') { const k = Math.max(0, (c.to || 0) - (c.from || 0)); return { m: 2000 * k, c: 2000 * k, d: 1000 * k }; }
@@ -4868,8 +4938,48 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             // [v54.865] Odczyty planet, których nie ma już na liście planet (porzucone / przeniesione), nie wchodzą do rankingu.
             let rs = App.Storage.get(this.RS_KEY, {}) || {}; const ids = App.Storage.get('ogc_planet_ids', {}) || {};
             if (Object.keys(ids).some(k => !/m$/.test(k))) rs = Object.keys(rs).reduce((o, c) => { if (ids[c]) o[c] = rs[c]; return o; }, {});
-            const st = this.calc.build(rs, App.Storage.get(this.LFT_KEY, null), cfg.amp || {}, this, this.expeInput(cfg), this.acctInput(), App.Storage.get(this.FRESH_KEY, {}) || {});
+            const fresh = App.Storage.get(this.FRESH_KEY, {}) || {}, speed = this.speed();
+            if (cfg.est !== false) { try { rs = Object.assign(this.estimateRs(rs, ids, fresh, speed), rs); } catch (e) { App.Logger.error('Amort.estimateRs', e); } }
+            const st = this.calc.build(rs, App.Storage.get(this.LFT_KEY, null), cfg.amp || {}, this, this.expeInput(cfg), this.acctInput(), fresh);
+            // [v54.870] Anomalie: poziomy skanera / budynków centrum kontroli ze stron gry (fresh[coords].anom) + ustawienia z zakładki Dane.
+            st.speed = speed; st.anomCfg = cfg.anom || null; st.anom = {};
+            Object.keys(fresh).forEach(c => { const a = fresh[c] && fresh[c].anom; if (a && Object.keys(a).length && (!Object.keys(ids).length || ids[c])) st.anom[c] = Object.assign({}, a); });
             try { return this._applyBuilding(st); } catch (e) { App.Logger.error('Amort.applyBuilding', e); return st; }
+        },
+        // [v54.870] Prędkość ekonomii uniwersum (meta gry „ogame-universe-speed”, zapamiętywana).
+        speed: function() {
+            try { const m = document.querySelector('meta[name="ogame-universe-speed"]'), v = m ? parseInt(m.getAttribute('content'), 10) : 0;
+                  if (v > 0) { if (App.Storage.get('ogc_amort_speed', 0) !== v) App.Storage.set('ogc_amort_speed', v); return v; } } catch (e) { /* brak meta */ }
+            return parseInt(App.Storage.get('ogc_amort_speed', 0), 10) || 1;
+        },
+        // [v54.870] Mnożnik pozycji planety (metal: pozycje 6–10, kryształ: 1–3).
+        posFactor: function(coords) {
+            const m = /^\[\d+:\d+:(\d+)\]$/.exec(String(coords)), pos = m ? +m[1] : 0;
+            return { m: { 6: 1.17, 7: 1.23, 8: 1.35, 9: 1.23, 10: 1.17 }[pos] || 1, c: { 1: 1.4, 2: 1.3, 3: 1.2 }[pos] || 1, d: 1 };
+        },
+        // [v54.870] Planety bez odczytu Ustawień surowców → odczyt SZACOWANY ze wzorów gry (est: true, w tabeli „≈”):
+        //   baza kopalni = 30/20/10 · L · 1,1^L · prędkość (metal/kryształ × pozycja, deuter × (1,44 − 0,004 · Tmax)),
+        //   poziomy kopalń i budynków FŻ z Imperium / stron budowy, budynki FŻ z domyślnym % na poziom. Energii nie liczymy.
+        estimateRs: function(rs, ids, fresh, speed) {
+            const out = {}, pr = App.Storage.get('ogc_planet_resources', {}) || {}, tc = App.Storage.get('ogc_planet_temp_cache', {}) || {};
+            const plasma = parseInt((App.Storage.get('ogc_research_levels', {}) || {}).plasma_tech, 10) || 0;
+            Object.keys(ids || {}).forEach(c => {
+                if (/m$/.test(c) || rs[c] || !/^\[\d+:\d+:\d+\]$/.test(c)) return;
+                const F = fresh[c] || {}, R = pr[c] || {}, bld = R.bld || {}, L = {};
+                ['1', '2', '3'].forEach(id => { const v = F.mines && F.mines[id] != null ? F.mines[id] : bld[id]; L[id] = parseInt(v, 10) || 0; });
+                if (!(L['1'] || L['2'] || L['3'])) return;
+                let T = R.temp != null ? Number(R.temp) : NaN; if (!isFinite(T)) { const t = tc[c]; T = Number(t && typeof t === 'object' ? (t.max != null ? t.max : t.temp) : t); }
+                if (!isFinite(T)) T = 20;
+                const pf = this.posFactor(c), g = l => l * Math.pow(1.1, l), sp = speed || 1;
+                const mine = { m: 30 * g(L['1']) * sp * pf.m, c: 20 * g(L['2']) * sp * pf.c, d: Math.max(0, 10 * g(L['3']) * (1.44 - 0.004 * T) * sp) };
+                const rows = {}, lfb = Object.assign({}, R.lfb || {}, F.lfb || {});
+                Object.keys(lfb).forEach(id => { if (/^1[1-4]1\d\d$/.test(id)) rows[id] = { lvl: parseInt(lfb[id], 10) || 0 }; });
+                if (plasma > 0) rows['122'] = { lvl: plasma };
+                const nm = ((ids[c] && typeof ids[c] === 'object' && ids[c].name) || R.name || '');
+                out[c] = { est: true, name: nm, lvl: L, mine: mine, rows: rows, hourly: null, efree: 1e15, ts: Math.max(F.minesTs || 0, F.lfbTs || 0, 1),
+                           crawl: F.crawl != null ? { n: F.crawl, max: 0 } : null };
+            });
+            return out;
         },
         // [v54.869] To, co już jest w budowie („W budowie”: kopalnie, budynki i badania FŻ, plazma), liczymy jako zrobione — ranking proponuje kolejny poziom,
         //   a st.building[klucz kroku] = poziom docelowy budowy (znak ⏳ w tabeli). Surowce na to są już wydane, więc cel z tym poziomem jest osiągnięty.
@@ -4922,17 +5032,22 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                          n: s.n / dc, astro: astro, slots: parseInt(cfg && cfg.slots, 10) || 0, win: win, days: dc, rate: rate };
             } catch (e) { App.Logger.error('Amort.expeInput', e); return null; }
         },
-        opts: function() { const self = this; return { val: this.val(), A: this, costFn: (c, st) => self.cost(c, st) }; },
+        opts: function() {
+            const self = this, val = this.val(), t = ((App.Storage.get(this.CFG_KEY, {}) || {}).target) || 'all';
+            const gainVal = t === 'all' ? val : { m: t === 'm' ? val.m : 0, c: t === 'c' ? val.c : 0, d: t === 'd' ? val.d : 0, base: val.base };      // [v54.870] zwrot w wybranym surowcu
+            return { val: val, gainVal: gainVal, target: t, A: this, costFn: (c, st) => self.cost(c, st) };
+        },
 
         // ── nazwy i formatowanie ────────────────────────────────────────────────────────────────
         name: function(c) {
             if (c.type === 'mine') return (App.Config.costs[this.MINES[c.id].key] || {}).name || c.id;
-            if (c.type === 'plasma') return 'Technologia Plazmowa';
+            if (c.type === 'plasma') return App.Utils.gameName('122') || (App.Config.costs.plasma_tech || {}).name || 'Technologia Plazmowa';
             if (c.type === 'crawl') return 'Pełzacze (do limitu)';
+            if (c.type === 'anom') return App.Utils.gameName(c.id) || (this.ANOM[c.id] || {}).n || ('#' + c.id);
             if (c.type === 'astro') return c.free ? 'Nowa kolonia (wolne miejsce)' : 'Astrofizyka + nowa planeta';
             return (App.Config.lfNames && App.Config.lfNames[c.id]) || ((App.Config.costs[c.id] || {}).name || '').replace(/\s*\([LRMK]\)$/, '') || ('#' + c.id);
         },
-        kind: function(t) { return { mine: ['Kopalnia', '#8298af'], lfb: ['Budynek FŻ', '#a97bff'], tech: ['Badanie FŻ', '#3fd8ea'], amp: ['Wzmacniacz', '#f2c14e'], plasma: ['Badanie', '#63e0a1'], etech: ['Badanie ekspe.', '#5b9dff'], astro: ['Nowa planeta', '#5b9dff'], crawl: ['Pełzacze', '#ff9f5a'] }[t] || [t, '#8298af']; },
+        kind: function(t) { return { mine: ['Kopalnia', '#8298af'], lfb: ['Budynek FŻ', '#a97bff'], tech: ['Badanie FŻ', '#3fd8ea'], amp: ['Wzmacniacz', '#f2c14e'], plasma: ['Badanie', '#63e0a1'], etech: ['Badanie ekspe.', '#5b9dff'], astro: ['Nowa planeta', '#5b9dff'], crawl: ['Pełzacze', '#ff9f5a'], anom: ['Anomalie', '#e879f9'] }[t] || [t, '#8298af']; },
         fmt: function(v) {
             if (!isFinite(v)) return '∞'; const a = Math.abs(v);
             if (a >= 1e9) return (v / 1e9).toFixed(2).replace('.', ',') + ' mld';
@@ -4977,49 +5092,49 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
 /* wąski panel (widok MINI): jeden rząd, same ikony */
 @container (max-width: 560px) { #customOgamePanelFull .ogc-toolbar .ogc-tab-lbl { display:none; } #customOgamePanelFull .ogc-toolbar > button { padding:7px 0 6px !important; font-size:12px !important; } }
 /* ── okno Amortyzacji ── */
-#ogc-amort { --bg0:#060c16; --bg1:#0b1524; --bg2:#0f1c2e; --bg3:#13233a; --bg4:#1e3350; --sep:rgba(96,170,224,0.14); --sep2:rgba(70,210,235,0.34); --t0:#dce9f6; --t1:#8298af; --t2:#5d7188; --acc:#3fd8ea; --ok:#63e0a1; --warn:#ff9f5a; --lf:#a97bff; --gold:#f2c14e;
+:is(#ogc-amort,#ogc-anom) { --bg0:#060c16; --bg1:#0b1524; --bg2:#0f1c2e; --bg3:#13233a; --bg4:#1e3350; --sep:rgba(96,170,224,0.14); --sep2:rgba(70,210,235,0.34); --t0:#dce9f6; --t1:#8298af; --t2:#5d7188; --acc:#3fd8ea; --ok:#63e0a1; --warn:#ff9f5a; --lf:#a97bff; --gold:#f2c14e;
   position:fixed; z-index:1000001; width:min(760px, calc(100vw - 16px)); max-height:86vh; display:none; flex-direction:column; overflow:hidden;
   background:var(--bg0); border:1px solid rgba(70,210,235,0.30); border-radius:10px; box-shadow:inset 0 1px 0 rgba(130,225,245,0.08), 0 16px 48px rgba(0,0,0,.9), 0 4px 12px rgba(0,0,0,.6);
   font:11px/1.45 'Inter','Segoe UI',system-ui,sans-serif; color:var(--t1); }
-#ogc-amort::before { content:''; position:absolute; left:0; right:0; top:0; height:2px; background:linear-gradient(90deg, transparent, var(--acc) 28%, var(--lf) 62%, transparent); opacity:.85; pointer-events:none; }
-#ogc-amort .am-head { display:flex; align-items:center; gap:8px; height:40px; padding:0 10px 0 12px; background:var(--bg2); border-bottom:1px solid rgba(70,210,235,0.30); color:var(--t0); font-weight:700; font-size:12px; cursor:move; user-select:none; flex-shrink:0; }
-#ogc-amort .am-head small { color:var(--t2); font-weight:500; font-size:10px; }
-#ogc-amort .am-x { margin-left:auto; cursor:pointer; border:1px solid var(--sep2); background:rgba(255,255,255,.04); color:var(--t1); border-radius:5px; padding:2px 8px; font-size:12px; }
-#ogc-amort .am-x:hover { color:#fff; border-color:var(--acc); }
-#ogc-amort .am-tabs { display:grid; grid-template-columns:repeat(5, 1fr); background:var(--bg1); border-bottom:1px solid var(--sep2); flex-shrink:0; }
-#ogc-amort .am-tab { padding:9px 4px; text-align:center; cursor:pointer; color:var(--t2); font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.03em; border-bottom:2px solid transparent; }
-#ogc-amort .am-tab:hover { color:var(--t1); background:rgba(255,255,255,.02); }
-#ogc-amort .am-tab.active { color:var(--t0); background:rgba(63,216,234,.08); border-bottom-color:var(--acc); }
-#ogc-amort .am-body { padding:10px; overflow:auto; min-height:120px; }
-#ogc-amort .am-sec { background:var(--bg1); border:1px solid var(--sep2); border-radius:7px; padding:10px; margin-bottom:10px; position:relative; }
-#ogc-amort .am-sec-t { display:flex; align-items:center; gap:8px; margin:-10px -10px 8px; padding:8px 10px 7px 14px; border-bottom:1px solid var(--sep); color:var(--t0); font-weight:700; font-size:10px; text-transform:uppercase; letter-spacing:.07em; background:linear-gradient(90deg, rgba(255,255,255,.03), transparent 55%); border-radius:7px 7px 0 0; }
-#ogc-amort .am-sec-t::before { content:''; position:absolute; left:0; top:7px; height:20px; width:3px; border-radius:0 3px 3px 0; background:var(--acc); box-shadow:0 0 6px rgba(63,216,234,.55); }
-#ogc-amort .am-next { border-left:3px solid var(--ok); background:rgba(99,224,161,.05); padding:8px 10px; border-radius:4px; color:var(--t0); font-size:11px; line-height:1.55; }
-#ogc-amort .am-next b { color:var(--ok); }
-#ogc-amort .am-chips { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px; align-items:center; }
-#ogc-amort .am-chip { cursor:pointer; padding:2px 8px; border-radius:10px; font-size:9px; font-weight:700; border:1px solid var(--sep2); color:var(--t2); background:transparent; user-select:none; }
-#ogc-amort .am-chip.on { color:var(--t0); background:rgba(63,216,234,.14); border-color:var(--acc); }
-#ogc-amort select, #ogc-amort input[type=number], #ogc-amort input[type=text] { background:var(--bg1); border:1px solid var(--sep2); color:var(--t0); padding:3px 5px; border-radius:4px; font:10px 'JetBrains Mono','Consolas',monospace; outline:none; }
-#ogc-amort table { width:100%; border-collapse:collapse; font-size:10px; }
-#ogc-amort th { text-align:left; color:var(--t2); font-weight:700; font-size:9px; text-transform:uppercase; letter-spacing:.04em; padding:4px 5px; border-bottom:1px solid var(--sep2); position:sticky; top:0; background:var(--bg1); }
-#ogc-amort td { padding:4px 5px; border-bottom:1px dashed var(--sep); color:var(--t1); white-space:nowrap; }
-#ogc-amort td.num, #ogc-amort th.num { text-align:right; font-family:'JetBrains Mono','Consolas',monospace; }
-#ogc-amort tr.am-row { cursor:pointer; }
-#ogc-amort tr.am-row:hover td { background:rgba(63,216,234,.05); color:var(--t0); }
-#ogc-amort tr.am-row.sel td { background:rgba(169,123,255,.10); }
-#ogc-amort .am-kind { display:inline-block; padding:0 6px; border-radius:8px; font-size:8.5px; font-weight:700; border:1px solid currentColor; opacity:.9; }
-#ogc-amort .am-hint { font-size:9.5px; color:var(--t2); line-height:1.5; }
-#ogc-amort .am-warn { font-size:10px; color:var(--warn); border:1px solid rgba(255,159,90,.35); background:rgba(255,159,90,.06); padding:6px 8px; border-radius:4px; margin-bottom:8px; }
-#ogc-amort a { color:var(--acc); text-decoration:none; }
-#ogc-amort a:hover { text-decoration:underline; }
-#ogc-amort .am-up { color:var(--ok); } #ogc-amort .am-down { color:var(--warn); }
-#ogc-amort #am-plan { position:absolute; inset:0; z-index:5; background:rgba(3,8,15,.72); display:flex; align-items:flex-start; justify-content:center; padding:44px 10px 10px; overflow:auto; }
-#ogc-amort .am-plan-in { background:var(--bg0); border:1px solid var(--sep2); border-radius:9px; width:min(680px, 100%); box-shadow:0 12px 40px rgba(0,0,0,.8); overflow:hidden; }
-#ogc-amort a.am-plink { color:var(--acc); font-weight:700; text-decoration:none; border-bottom:1px dotted var(--acc); padding:0 2px; border-radius:3px; }
-#ogc-amort a.am-plink:hover { color:#fff; background:rgba(63,216,234,.15); text-decoration:none; }
-#ogc-amort .am-goalbtn { cursor:pointer; margin-left:6px; padding:1px 6px; border-radius:9px; border:1px solid var(--warn); color:var(--warn); background:rgba(255,159,90,.08); font-size:9px; font-weight:700; }
-#ogc-amort .am-goalbtn.on { border-color:var(--ok); color:var(--ok); background:rgba(99,224,161,.08); cursor:default; }
-#ogc-amort .am-planbtn { cursor:pointer; margin-left:6px; padding:1px 7px; border-radius:9px; border:1px solid var(--acc); color:var(--acc); background:rgba(63,216,234,.08); font-size:9px; font-weight:700; }
+:is(#ogc-amort,#ogc-anom)::before { content:''; position:absolute; left:0; right:0; top:0; height:2px; background:linear-gradient(90deg, transparent, var(--acc) 28%, var(--lf) 62%, transparent); opacity:.85; pointer-events:none; }
+:is(#ogc-amort,#ogc-anom) .am-head { display:flex; align-items:center; gap:8px; height:40px; padding:0 10px 0 12px; background:var(--bg2); border-bottom:1px solid rgba(70,210,235,0.30); color:var(--t0); font-weight:700; font-size:12px; cursor:move; user-select:none; flex-shrink:0; }
+:is(#ogc-amort,#ogc-anom) .am-head small { color:var(--t2); font-weight:500; font-size:10px; }
+:is(#ogc-amort,#ogc-anom) .am-x { margin-left:auto; cursor:pointer; border:1px solid var(--sep2); background:rgba(255,255,255,.04); color:var(--t1); border-radius:5px; padding:2px 8px; font-size:12px; }
+:is(#ogc-amort,#ogc-anom) .am-x:hover { color:#fff; border-color:var(--acc); }
+:is(#ogc-amort,#ogc-anom) .am-tabs { display:grid; grid-template-columns:repeat(5, 1fr); background:var(--bg1); border-bottom:1px solid var(--sep2); flex-shrink:0; }
+:is(#ogc-amort,#ogc-anom) .am-tab { padding:9px 4px; text-align:center; cursor:pointer; color:var(--t2); font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.03em; border-bottom:2px solid transparent; }
+:is(#ogc-amort,#ogc-anom) .am-tab:hover { color:var(--t1); background:rgba(255,255,255,.02); }
+:is(#ogc-amort,#ogc-anom) .am-tab.active { color:var(--t0); background:rgba(63,216,234,.08); border-bottom-color:var(--acc); }
+:is(#ogc-amort,#ogc-anom) .am-body { padding:10px; overflow:auto; min-height:120px; }
+:is(#ogc-amort,#ogc-anom) .am-sec { background:var(--bg1); border:1px solid var(--sep2); border-radius:7px; padding:10px; margin-bottom:10px; position:relative; }
+:is(#ogc-amort,#ogc-anom) .am-sec-t { display:flex; align-items:center; gap:8px; margin:-10px -10px 8px; padding:8px 10px 7px 14px; border-bottom:1px solid var(--sep); color:var(--t0); font-weight:700; font-size:10px; text-transform:uppercase; letter-spacing:.07em; background:linear-gradient(90deg, rgba(255,255,255,.03), transparent 55%); border-radius:7px 7px 0 0; }
+:is(#ogc-amort,#ogc-anom) .am-sec-t::before { content:''; position:absolute; left:0; top:7px; height:20px; width:3px; border-radius:0 3px 3px 0; background:var(--acc); box-shadow:0 0 6px rgba(63,216,234,.55); }
+:is(#ogc-amort,#ogc-anom) .am-next { border-left:3px solid var(--ok); background:rgba(99,224,161,.05); padding:8px 10px; border-radius:4px; color:var(--t0); font-size:11px; line-height:1.55; }
+:is(#ogc-amort,#ogc-anom) .am-next b { color:var(--ok); }
+:is(#ogc-amort,#ogc-anom) .am-chips { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px; align-items:center; }
+:is(#ogc-amort,#ogc-anom) .am-chip { cursor:pointer; padding:2px 8px; border-radius:10px; font-size:9px; font-weight:700; border:1px solid var(--sep2); color:var(--t2); background:transparent; user-select:none; }
+:is(#ogc-amort,#ogc-anom) .am-chip.on { color:var(--t0); background:rgba(63,216,234,.14); border-color:var(--acc); }
+:is(#ogc-amort,#ogc-anom) select, :is(#ogc-amort,#ogc-anom) input[type=number], :is(#ogc-amort,#ogc-anom) input[type=text] { background:var(--bg1); border:1px solid var(--sep2); color:var(--t0); padding:3px 5px; border-radius:4px; font:10px 'JetBrains Mono','Consolas',monospace; outline:none; }
+:is(#ogc-amort,#ogc-anom) table { width:100%; border-collapse:collapse; font-size:10px; }
+:is(#ogc-amort,#ogc-anom) th { text-align:left; color:var(--t2); font-weight:700; font-size:9px; text-transform:uppercase; letter-spacing:.04em; padding:4px 5px; border-bottom:1px solid var(--sep2); position:sticky; top:0; background:var(--bg1); }
+:is(#ogc-amort,#ogc-anom) td { padding:4px 5px; border-bottom:1px dashed var(--sep); color:var(--t1); white-space:nowrap; }
+:is(#ogc-amort,#ogc-anom) td.num, :is(#ogc-amort,#ogc-anom) th.num { text-align:right; font-family:'JetBrains Mono','Consolas',monospace; }
+:is(#ogc-amort,#ogc-anom) tr.am-row { cursor:pointer; }
+:is(#ogc-amort,#ogc-anom) tr.am-row:hover td { background:rgba(63,216,234,.05); color:var(--t0); }
+:is(#ogc-amort,#ogc-anom) tr.am-row.sel td { background:rgba(169,123,255,.10); }
+:is(#ogc-amort,#ogc-anom) .am-kind { display:inline-block; padding:0 6px; border-radius:8px; font-size:8.5px; font-weight:700; border:1px solid currentColor; opacity:.9; }
+:is(#ogc-amort,#ogc-anom) .am-hint { font-size:9.5px; color:var(--t2); line-height:1.5; }
+:is(#ogc-amort,#ogc-anom) .am-warn { font-size:10px; color:var(--warn); border:1px solid rgba(255,159,90,.35); background:rgba(255,159,90,.06); padding:6px 8px; border-radius:4px; margin-bottom:8px; }
+:is(#ogc-amort,#ogc-anom) a { color:var(--acc); text-decoration:none; }
+:is(#ogc-amort,#ogc-anom) a:hover { text-decoration:underline; }
+:is(#ogc-amort,#ogc-anom) .am-up { color:var(--ok); } :is(#ogc-amort,#ogc-anom) .am-down { color:var(--warn); }
+:is(#ogc-amort,#ogc-anom) #am-plan { position:absolute; inset:0; z-index:5; background:rgba(3,8,15,.72); display:flex; align-items:flex-start; justify-content:center; padding:44px 10px 10px; overflow:auto; }
+:is(#ogc-amort,#ogc-anom) .am-plan-in { background:var(--bg0); border:1px solid var(--sep2); border-radius:9px; width:min(680px, 100%); box-shadow:0 12px 40px rgba(0,0,0,.8); overflow:hidden; }
+:is(#ogc-amort,#ogc-anom) a.am-plink { color:var(--acc); font-weight:700; text-decoration:none; border-bottom:1px dotted var(--acc); padding:0 2px; border-radius:3px; }
+:is(#ogc-amort,#ogc-anom) a.am-plink:hover { color:#fff; background:rgba(63,216,234,.15); text-decoration:none; }
+:is(#ogc-amort,#ogc-anom) .am-goalbtn { cursor:pointer; margin-left:6px; padding:1px 6px; border-radius:9px; border:1px solid var(--warn); color:var(--warn); background:rgba(255,159,90,.08); font-size:9px; font-weight:700; }
+:is(#ogc-amort,#ogc-anom) .am-goalbtn.on { border-color:var(--ok); color:var(--ok); background:rgba(99,224,161,.08); cursor:default; }
+:is(#ogc-amort,#ogc-anom) .am-planbtn { cursor:pointer; margin-left:6px; padding:1px 7px; border-radius:9px; border:1px solid var(--acc); color:var(--acc); background:rgba(63,216,234,.08); font-size:9px; font-weight:700; }
 `;
             document.head.appendChild(st);
         },
@@ -5028,7 +5143,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             const tb = document.querySelector('#customOgamePanelFull .ogc-toolbar'); if (!tb) return;
             const LBL = { 'ogc-checklist-btn': 'Start', 'ogc-fleet-toolbar-btn': 'Floty', 'ogc-news-toolbar-btn': 'Wydarz.', 'ogc-stats-btn-tb': 'Stan', 'ogc-goal-btn-tb': 'Cele',
                           'ogc-strat-open-btn': 'FŻ', 'ogc-trade-btn-tb': 'Handel', 'ogc-colo-btn-tb': 'Kolonie', 'ogc-moon-btn-tb': 'Księżyc', 'ogc-expe-btn-tb': 'Ekspe.',
-                          'ogc-amort-btn-tb': 'Zwrot', 'ogc-settings-btn': 'Opcje' };
+                          'ogc-amort-btn-tb': 'Zwrot', 'ogc-anom-btn-tb': 'Anomalie', 'ogc-settings-btn': 'Opcje' };
             if (!document.getElementById('ogc-amort-btn-tb')) {
                 const b = document.createElement('button'); b.id = 'ogc-amort-btn-tb'; b.type = 'button'; b.title = 'Amortyzacja — zwrot kopalń, budynków i badań FŻ, plazmy';
                 b.textContent = '📈'; b.style.cssText = 'cursor:pointer; position:relative; color:#63e0a1;';
@@ -5111,7 +5226,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
         toggle: function() { this.isOpen() ? this.close() : this.open(); },
         _filters: function() {
             const f = App.Storage.get('ogc_amort_filters', null) || { types: {}, planet: '' }; f.types = f.types || {};
-            ['mine', 'lfb', 'tech', 'amp', 'plasma', 'etech', 'astro', 'crawl'].forEach(t => { if (f.types[t] == null) f.types[t] = 1; });   // nowe typy domyślnie włączone
+            ['mine', 'lfb', 'tech', 'amp', 'plasma', 'etech', 'astro', 'crawl', 'anom'].forEach(t => { if (f.types[t] == null) f.types[t] = 1; });   // nowe typy domyślnie włączone
             return f;
         },
         _planetLink: function(coords, comp) {
@@ -5139,6 +5254,8 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
         },
         onChange: function(e) {
             const t = e.target;
+            if (t.id === 'am-target') { const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; cfg.target = /^(m|c|d)$/.test(t.value) ? t.value : 'all'; App.Storage.set(this.CFG_KEY, cfg); this._stepsCache = null; this.render(); return; }
+            if (t.id === 'am-est') { const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; cfg.est = !!t.checked; App.Storage.set(this.CFG_KEY, cfg); this._stepsCache = null; this.render(); return; }
             if (t.id === 'am-planet') { const f = this._filters(); f.planet = t.value; App.Storage.set('ogc_amort_filters', f); this.render(); return; }
             if (/^am-cls-/.test(t.id)) {   // [v54.858] zakładka Klasa
                 const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; cfg.cls = cfg.cls || {};
@@ -5165,10 +5282,10 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             }
         },
         // [v54.866] Współrzędne jako link: przejście na tę planetę, na kartę z danym budynkiem / badaniem; po wczytaniu element dostaje ramkę (ogc_amort_focus).
-        PAGE_OF: { mine: 'supplies', lfb: 'lfbuildings', amp: 'lfbuildings', tech: 'lfresearch', etech: 'lfresearch', plasma: 'research', astro: 'research', crawl: 'shipyard' },
+        PAGE_OF: { mine: 'supplies', lfb: 'lfbuildings', amp: 'lfbuildings', tech: 'lfresearch', etech: 'lfresearch', plasma: 'research', astro: 'research', crawl: 'shipyard', anom: 'facilities' },
         _pcell: function(x) {
             const comp = this.PAGE_OF[x.type], p = x.p && !/^\[nowa/.test(x.p) ? x.p : '';
-            if (!comp || (!p && x.type !== 'plasma' && x.type !== 'astro')) return this._esc(x.p || 'konto');
+            if (!comp || (!p && x.type !== 'plasma' && x.type !== 'astro') || (x.type === 'anom' && String(x.id) !== '45')) return this._esc(x.p || 'konto');   // [v54.870] centrum kontroli: karta gry nieznana
             const href = this._planetLink(p, comp), what = this._esc(this.name(x));
             return '<a class="am-plink" href="' + this._esc(href) + '" data-fid="' + this._esc(x.type === 'astro' ? '124' : x.type === 'crawl' ? '217' : x.id) + '" data-fp="' + this._esc(p) + '" title="Przejdź: ' + what + (p ? ' na ' + this._esc(p) : '') + '">' + this._esc(p || 'konto') + '</a>';
         },
@@ -5214,8 +5331,9 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             const e = this._esc, fl = x.flags.indexOf('energy') >= 0 ? ' <span title="Za mało wolnej energii na ten poziom — koszt elektrowni/satelitów NIE jest wliczony w koszt i zwrot" style="color:#f2c14e">⚡</span>' : '';
             const tz = (x.type === 'tech' || x.type === 'etech') && this._st ? (this._st[x.type === 'tech' ? 'tech' : 'etech'] || []).find(t => t.p === x.p && t.id === x.id && t.zero) : null;
             const ap = ((x.type === 'lfb' && this._st && this._st.planets[x.p] && this._st.planets[x.p].lfb[x.id] && this._st.planets[x.p].lfb[x.id].approx) || (tz && tz.approx)) ? ' <span title="Wartość bonusu domyślna (poziom 0 — gra jeszcze go nie pokazuje)" style="color:#5d7188">≈</span>' : '';
+            const es = this._st && this._st.planets[x.p] && this._st.planets[x.p].est ? ' <span title="Planeta bez odczytu Ustawień surowców — produkcja SZACOWANA ze wzorów gry (poziomy kopalń, temperatura, pozycja, prędkość uniwersum). Otwórz Ustawienia surowców na tej planecie, żeby policzyć dokładnie." style="color:#5d7188">≈</span>' : '';
             const bl = this._st && this._st.building && this._st.building[x.key] ? ' <span title="W budowie do poziomu ' + this._st.building[x.key] + ' — ranking liczy już od tego poziomu" style="color:#f2c14e">⏳</span>' : '';
-            return '<tr class="am-row' + (sel ? ' sel' : '') + '" data-key="' + e(x.key) + '"><td class="num">' + (i + 1) + '</td><td>' + this._kindChip(x) + '</td><td style="color:#dce9f6">' + e(this.name(x)) + ap + fl + bl + this._goalBtn(x) + '</td>'
+            return '<tr class="am-row' + (sel ? ' sel' : '') + '" data-key="' + e(x.key) + '"><td class="num">' + (i + 1) + '</td><td>' + this._kindChip(x) + '</td><td style="color:#dce9f6">' + e(this.name(x)) + ap + es + fl + bl + this._goalBtn(x) + '</td>'
                 + '<td>' + this._pcell(x) + '</td><td class="num">' + x.from + '→' + (x.to || x.from + 1) + '</td><td class="num">' + this.fmt(x.costV) + '</td><td class="num">+' + this.fmt(x.gainH * 24) + '</td>'
                 + '<td class="num" style="color:' + this.dayColor(x.days) + '; font-weight:700">' + this.fmtDays(x.days) + '</td></tr>';
         },
@@ -5255,12 +5373,15 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             const lftErr = lftR && lftR.totals ? this._lftCheck(lftR) : ''; if (lftErr) w.push('Odczyt Bonusów FŻ jest niepełny (' + lftErr + ') — <a href="index.php?page=ingame&component=lfbonuses">otwórz Bonusy FŻ</a> jeszcze raz i poczekaj, aż strona się doczyta.');
             if (!st.tech.length) w.push('Brak listy badań FŻ — <a href="index.php?page=ingame&component=lfbonuses">otwórz Formy życia → Bonusy</a> (badania FŻ nie trafią do rankingu).');
             const ids = App.Storage.get('ogc_planet_ids', {}) || {}, miss = Object.keys(ids).filter(c => !/m$/.test(c) && !st.planets[c]);   // księżyce (klucz z „m”) nie mają kopalń
+            const est = Object.keys(st.planets).filter(c => st.planets[c].est).sort();
+            if (est.length) w.push('≈ Szacunek ze wzorów gry dla ' + est.length + ' planet(y) bez odczytu Ustawień surowców (bez bonusów klasy, przedmiotów i badań FŻ tej planety). Dokładnie: otwórz Surowce → Ustawienia surowców na: '
+                + est.map(c => '<a href="' + this._planetLink(c, 'resourcesettings') + '">' + c + '</a>').join(', ') + '.');
             if (miss.length) w.push('Brak rozkładu produkcji dla ' + miss.length + ' planet(y) — zwrot plazmy i badań FŻ jest przez to ZANIŻONY. Otwórz raz Surowce → Ustawienia surowców na każdej z nich (odczyt zapamiętuje się sam): '
                 + miss.sort().map(c => '<a href="' + this._planetLink(c, 'resourcesettings') + '">' + c + '</a>').join(', ') + '.');
             return w.map(x => '<div class="am-warn">' + x + '</div>').join('');
         },
         renderRank: function(st, o, list) {
-            const f = this._filters(), types = ['mine', 'lfb', 'tech', 'amp', 'plasma', 'etech', 'astro'].concat(st.cls === 'collector' ? ['crawl'] : []);
+            const f = this._filters(), types = ['mine', 'lfb', 'tech', 'amp', 'plasma', 'etech', 'astro'].concat(st.cls === 'collector' ? ['crawl'] : []).concat(st.anomCfg && st.anomCfg.on ? ['anom'] : []);
             const shown = list.filter(x => f.types[x.type] && (!f.planet || x.p === f.planet || x.type === 'plasma' || x.type === 'astro'));
             const best = list.filter(x => isFinite(x.days) && f.types[x.type])[0];
             let h = this._warnHtml(st);
@@ -5269,7 +5390,9 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             const pls = Object.keys(st.planets).sort();
             h += '<div class="am-sec"><div class="am-sec-t">Ranking zwrotu <span style="margin-left:auto; font-weight:500; text-transform:none; letter-spacing:0; color:#5d7188">' + shown.length + ' z ' + list.length + '</span></div>'
                + '<div class="am-chips">' + types.map(t => '<span class="am-chip' + (f.types[t] ? ' on' : '') + '" data-type="' + t + '">' + this.kind(t)[0] + '</span>').join('')
-               + '<span style="margin-left:auto"></span><select id="am-planet"><option value="">Wszystkie planety</option>' + pls.map(p => '<option value="' + this._esc(p) + '"' + (f.planet === p ? ' selected' : '') + '>' + this._esc(p + ' ' + (st.planets[p].name || '')) + '</option>').join('') + '</select></div>'
+               + '<span style="margin-left:auto"></span><select id="am-target" title="Zwrot liczony z przyrostu tylko w wybranym surowcu (koszt zawsze całkowity, po kursie Handlu)">'
+               + [['all', 'Zwrot: wszystko po kursie'], ['m', 'Zwrot w metalu'], ['c', 'Zwrot w krysztale'], ['d', 'Zwrot w deuterze']].map(a => '<option value="' + a[0] + '"' + ((o && o.target) === a[0] ? ' selected' : '') + '>' + a[1] + '</option>').join('') + '</select>'
+               + '<select id="am-planet"><option value="">Wszystkie planety</option>' + pls.map(p => '<option value="' + this._esc(p) + '"' + (f.planet === p ? ' selected' : '') + '>' + this._esc(p + ' ' + (st.planets[p].name || '')) + '</option>').join('') + '</select></div>'
                + '<div style="max-height:46vh; overflow:auto"><table>' + this._thead() + shown.map((x, i) => this._row(x, i, x.key === this.selKey)).join('') + '</table></div>'
                + '<div class="am-hint" style="margin-top:6px">Kliknij wiersz, żeby zobaczyć, jak ten krok wpływa na resztę. „+ / dobę” = przyrost wartości produkcji całego konta po tym jednym poziomie (z uwzględnieniem wszystkich bonusów). Koszt obejmuje redukcje kosztów z FŻ. Nie liczymy energii ani czasu budowy — ⚡ oznacza, że zabraknie energii.</div></div>';
             return h;
@@ -5499,6 +5622,13 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 }
                 h += '</div>';
             }
+            {   // [v54.870] Szacunek planet bez odczytu + Anomalie (Projekt Orion)
+                const an = Object.assign({ on: false }, cfg.anom || {}), sp = st.speed || 1;
+                h += '<div class="am-sec"><div class="am-sec-t">Planety bez odczytu</div><label style="display:flex; gap:6px; align-items:center; cursor:pointer"><input type="checkbox" id="am-est"' + (cfg.est !== false ? ' checked' : '') + '> szacuj produkcję ze wzorów gry (≈) dla planet bez Ustawień surowców</label>'
+                   + '<div class="am-hint">Prędkość ekonomii uniwersum: ' + sp + '×. Kopalnie: 30/20/10 · poziom · 1,1^poziom · prędkość, metal i kryształ × bonus pozycji, deuter × (1,44 − 0,004 · Tmax).</div></div>';
+                h += '<div class="am-sec"><div class="am-sec-t">Anomalie (Projekt Orion)</div><div class="am-hint">Skaner anomalii, lit i budynki centrum kontroli mają własny moduł — przycisk 🌀 Anomalie na belce panelu. '
+                   + (an.on ? 'Ich kroki są w rankingu (typ „Anomalie”).' : 'W rankingu są wyłączone (włączysz w module).') + '</div></div>';
+            }
             // [v54.862] Tylko wzmacniacze, które masz (poziom > 0 na którejś planecie) — pozostałych nie da się zbudować bez tej rasy, więc nie ma czego wpisywać.
             const ampHave = Object.keys(this.LF_AMP).filter(id => Object.keys(st.planets).some(p => { const a = st.planets[p].amp && st.planets[p].amp[id]; return a && a.lvl > 0; }));
             h += '<div class="am-sec"><div class="am-sec-t">Wzmacniacze badań FŻ (% na poziom)</div>' + (ampHave.length ? '<table><tr><th>Budynek</th><th class="num">%/poziom</th><th></th></tr>'
@@ -5512,7 +5642,8 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 // Strony Bonusów FŻ i Ustawień surowców bywają dorysowywane po załadowaniu — patrzymy na DOM do skutku (max 20 s).
                 const isRs = this.RS_URL.test(location.href);
                 if (isRs) setTimeout(() => this._rsToast(), 6000);   // [v54.863] widoczny wynik odczytu Ustawień surowców (zapisano / dlaczego nie)
-                if ((isRs || /component=(lfbonuses|supplies|lfbuildings|lfresearch)\b/i.test(location.href)) && !this.capture()) {   // lfbonuses: capture() = true dopiero przy odczycie kompletnym
+                setTimeout(() => App.Utils.captureGameNames(document), 2000);   // [v54.870] nazwy z gry (Badania, Stocznia, Obrona… — strony bez odczytu ROI)
+                if ((isRs || /component=(lfbonuses|supplies|lfbuildings|lfresearch|facilities)\b/i.test(location.href)) && !this.capture()) {   // lfbonuses: capture() = true dopiero przy odczycie kompletnym
                     const mo = new MutationObserver(App.Utils.debounce(() => { if (this.capture()) { mo.disconnect(); if (this.isOpen()) this.render(); } }, 400));
                     mo.observe(document.body, { childList: true, subtree: true });
                     setTimeout(() => mo.disconnect(), 20000);
@@ -6020,6 +6151,127 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
     })();
 
     // ============================================================
+    // [v54.870] ANOMALIE (Projekt Orion) — osobny moduł z przyciskiem 🌀 na belce.
+    //   • Poziomy skanera anomalii (Stacja, id 45) i budynków centrum kontroli (4001, 4003, 4004, 4006) na każdej planecie —
+    //     czytane pasywnie ze stron gry, które sam otwierasz (Amort._captureLevels → ogc_amort_fresh[coords].anom).
+    //   • Produkcja litu ze skanera: 15,36 · prędkość ekonomii · poziom · 1,1^poziom na godzinę.
+    //   • Ustawienia wartości litu i średniego łupu z anomalii (te same, z których korzysta Zwrot: ogc_amort_cfg.anom).
+    //   • Zwrot kolejnych poziomów tych budynków (ten sam silnik co 📈 Zwrot, tylko kroki „Anomalie”).
+    //   Nic nie jest wysyłane do gry — tylko odczyt DOM i obliczenia.
+    // ============================================================
+    App.Features.Anom = {
+        IDS: ['45', '4001', '4003', '4004', '4006'],
+        INFO: {
+            '45': 'produkuje lit (15,36 · prędkość · poziom · 1,1^poziom / h)',
+            '4001': '+0,2% / poziom statków zdobywanych w anomaliach',
+            '4003': '+0,2% / poziom metalu z anomalii',
+            '4004': '+0,2% / poziom kryształu z anomalii',
+            '4006': '+0,2% / poziom deuteru z anomalii'
+        },
+        el: null,
+        A: function() { return App.Features.Amort; },
+        cfg: function() { const c = (App.Storage.get(this.A().CFG_KEY, {}) || {}).anom || {}; return Object.assign({ on: false, li: 0, loot: {} }, c, { loot: Object.assign({}, c.loot || {}) }); },
+        saveCfg: function(a) { const A = this.A(), cfg = App.Storage.get(A.CFG_KEY, {}) || {}; cfg.anom = a; App.Storage.set(A.CFG_KEY, cfg); A._stepsCache = null; },
+        levels: function() {
+            const fresh = App.Storage.get(this.A().FRESH_KEY, {}) || {}, ids = App.Storage.get('ogc_planet_ids', {}) || {}, out = {};
+            const known = Object.keys(ids).filter(c => !/m$/.test(c));
+            Object.keys(fresh).forEach(c => { const a = fresh[c] && fresh[c].anom; if (a && Object.keys(a).length && (!known.length || ids[c])) out[c] = { lv: a, ts: fresh[c].anomTs || 0 }; });
+            return out;
+        },
+        name: function(id) { return App.Utils.gameName(id) || (this.A().ANOM[id] || {}).n || ('#' + id); },
+        _esc: function(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); },
+        setup: function() {
+            try {
+                const tb = document.querySelector('#customOgamePanelFull .ogc-toolbar'); if (!tb || document.getElementById('ogc-anom-btn-tb')) return;
+                const b = document.createElement('button'); b.id = 'ogc-anom-btn-tb'; b.type = 'button'; b.title = 'Anomalie (Projekt Orion) — skaner, lit, budynki centrum kontroli i ich zwrot';
+                b.textContent = '🌀'; b.style.cssText = 'cursor:pointer; position:relative; color:#e879f9;';
+                b.addEventListener('click', (e) => { e.stopPropagation(); this.toggle(); });
+                const s = document.createElement('span'); s.className = 'ogc-tab-lbl'; s.textContent = 'Anomalie'; b.appendChild(s);
+                const set = document.getElementById('ogc-settings-btn'); tb.insertBefore(b, set || null);
+            } catch (e) { App.Logger.error('Anom.setup', e); }
+        },
+        build: function() {
+            if (this.el) return this.el;
+            this.A().injectCss();
+            const el = document.createElement('div'); el.id = 'ogc-anom';
+            el.innerHTML = '<div class="am-head"><span>🌀 Anomalie</span><small>Projekt Orion</small><button type="button" class="am-x" title="Zamknij (Esc)">✕</button></div><div class="am-body" id="an-body"></div>';
+            document.body.appendChild(el); this.el = el;
+            el.querySelector('.am-x').addEventListener('click', () => this.close());
+            el.addEventListener('change', (e) => this.onChange(e));
+            el.addEventListener('click', (e) => {
+                const pl = e.target.closest('a.an-plink'); if (pl) { e.stopPropagation(); App.Storage.set('ogc_amort_focus', { id: pl.getAttribute('data-fid'), p: pl.getAttribute('data-fp') || '', ts: Date.now() }); return; }
+                const g = e.target.closest('.am-goalbtn[data-goal]'); if (g) { e.stopPropagation(); const x = (this.A()._goalItems || [])[+g.getAttribute('data-goal')]; if (x) { this.A().addGoal(x); this.render(); } }
+            });
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.isOpen()) this.close(); });
+            try { App.UI.makeDraggable(el, el.querySelector('.am-head'), { ignore: '.am-x' }); } catch (_) {}
+            return el;
+        },
+        isOpen: function() { return !!(this.el && this.el.style.display === 'flex'); },
+        open: function() {
+            this.build(); this.el.style.display = 'flex'; this.render();
+            const w = this.el.offsetWidth || 640, h = this.el.offsetHeight || 400;
+            const pn = document.getElementById('customOgamePanelFull'), pr = pn && pn.style.display !== 'none' ? pn.getBoundingClientRect() : null;
+            if (pr && pr.width && pr.right + 12 + w <= window.innerWidth - 6) { this.el.style.left = Math.round(pr.right + 12) + 'px'; this.el.style.top = Math.max(6, Math.round(pr.top)) + 'px'; }
+            else if (pr && pr.width && pr.left - 12 - w >= 6) { this.el.style.left = Math.round(pr.left - 12 - w) + 'px'; this.el.style.top = Math.max(6, Math.round(pr.top)) + 'px'; }
+            else { this.el.style.left = Math.max(6, Math.round((window.innerWidth - w) / 2)) + 'px'; this.el.style.top = Math.max(6, Math.round((window.innerHeight - h) / 3)) + 'px'; }
+            try { App.UI.syncToolbar(); } catch (_) {}
+        },
+        close: function() { if (this.el) this.el.style.display = 'none'; try { App.UI.syncToolbar(); } catch (_) {} },
+        toggle: function() { this.isOpen() ? this.close() : this.open(); },
+        onChange: function(e) {
+            const t = e.target, a = this.cfg();
+            if (t.id === 'an-on') a.on = !!t.checked;
+            else if (t.classList.contains('an-in')) { const k = t.getAttribute('data-k'), v = parseFloat(String(t.value).replace(/\s/g, '').replace(',', '.')), n = isFinite(v) && v > 0 ? v : 0; if (k === 'li') a.li = n; else a.loot[k] = n; }
+            else return;
+            this.saveCfg(a); this.render(); try { if (this.A().isOpen()) this.A().render(); } catch (_) {}
+        },
+        // Ranking kroków „Anomalie” — liczony zawsze (także gdy wyłączone w Zwrocie), żeby było widać, ile dają.
+        rank: function() {
+            const A = this.A(), st = A.model(), o = A.opts(), cfg = this.cfg();
+            st.anomCfg = Object.assign({}, cfg, { on: true });
+            return { st: st, list: A.calc.rank(st, o).filter(x => x.type === 'anom') };
+        },
+        render: function() {
+            if (!this.el) return; const body = this.el.querySelector('#an-body'), A = this.A(), e = this._esc;
+            try {
+                const cfg = this.cfg(), lv = this.levels(), sp = A.speed(), pls = Object.keys(lv).sort(), lo = cfg.loot;
+                let h = '';
+                // ── poziomy
+                let liTot = 0; const tot = {}; this.IDS.forEach(id => { tot[id] = 0; });
+                const link = (c, id, txt) => { const href = A._planetLink(c, 'facilities'); return id === '45' ? '<a class="an-plink" href="' + e(href) + '" data-fid="45" data-fp="' + e(c) + '" style="color:#e879f9">' + txt + '</a>' : txt; };
+                h += '<div class="am-sec"><div class="am-sec-t">Poziomy na planetach</div>';
+                if (!pls.length) h += '<div class="am-hint">Brak odczytu. Otwórz <a href="index.php?page=ingame&component=facilities">Stację</a> (skaner anomalii) i stronę centrum kontroli anomalii na planetach — poziomy zapiszą się same.</div>';
+                else {
+                    h += '<table><tr><th>Planeta</th>' + this.IDS.map(id => '<th class="num" title="' + e(this.name(id)) + ' — ' + e(this.INFO[id]) + '">' + e(this.name(id).split(' ').slice(0, 2).join(' ')) + '</th>').join('') + '<th class="num">Lit / dobę</th></tr>';
+                    pls.forEach(c => { const a = lv[c].lv, li = A.calc.lithium(a['45'] || 0, sp) * 24; liTot += li;
+                        this.IDS.forEach(id => { tot[id] += a[id] || 0; });
+                        h += '<tr><td>' + link(c, '45', e(c)) + '</td>' + this.IDS.map(id => '<td class="num">' + (a[id] != null ? a[id] : '<span style="opacity:.4">?</span>') + '</td>').join('') + '<td class="num" style="color:#dce9f6">' + A.fmt(li) + '</td></tr>'; });
+                    h += '<tr><td style="color:#dce9f6; font-weight:700">Razem</td>' + this.IDS.map(id => '<td class="num" style="color:#dce9f6">' + tot[id] + '</td>').join('') + '<td class="num" style="color:#e879f9; font-weight:700">' + A.fmt(liTot) + '</td></tr></table>';
+                    const bon = id => (0.2 * tot[id]).toFixed(1).replace('.', ',') + '%';
+                    h += '<div class="am-hint" style="margin-top:6px">Premie z budynków centrum kontroli (suma poziomów × 0,2%): statki +' + bon('4001') + ' · metal +' + bon('4003') + ' · kryształ +' + bon('4004') + ' · deuter +' + bon('4006') + '. Prędkość ekonomii: ' + sp + '×.</div>';
+                }
+                h += '</div>';
+                // ── ustawienia
+                const inp = (k, v, ph) => '<input type="text" inputmode="decimal" class="an-in" data-k="' + k + '" value="' + (v > 0 ? String(v).replace('.', ',') : '') + '" placeholder="' + ph + '" style="width:110px; text-align:right">';
+                h += '<div class="am-sec"><div class="am-sec-t">Ustawienia</div>'
+                   + '<label style="display:flex; gap:6px; align-items:center; cursor:pointer"><input type="checkbox" id="an-on"' + (cfg.on ? ' checked' : '') + '> pokazuj budynki anomalii także w rankingu 📈 Zwrot</label>'
+                   + '<table style="margin-top:6px"><tr><td>Wartość 1 litu (w metalu)</td><td class="num">' + inp('li', cfg.li, '0 = bez skanera') + '</td></tr>'
+                   + '<tr><td>Średni łup z anomalii / dobę — metal</td><td class="num">' + inp('m', lo.m, '0') + '</td></tr><tr><td>— kryształ</td><td class="num">' + inp('c', lo.c, '0') + '</td></tr>'
+                   + '<tr><td>— deuter</td><td class="num">' + inp('d', lo.d, '0') + '</td></tr><tr><td>— statki (wartość w metalu)</td><td class="num">' + inp('s', lo.s, '0') + '</td></tr></table>'
+                   + '<div class="am-hint" style="margin-top:6px">Lit nie ma kursu w Handlu — wpisz, ile metalu jest dla Ciebie wart 1 lit (0 = skaner nie trafi do zwrotu). Łup: średnia na dobę z całego konta, bez premii z budynków.</div></div>';
+                // ── zwrot
+                const R = this.rank(), list = R.list; A._goalItems = [];
+                h += '<div class="am-sec"><div class="am-sec-t">Zwrot kolejnych poziomów</div>';
+                if (!list.length) h += '<div class="am-hint">Brak kroków do policzenia — potrzebne są poziomy budynków (wyżej) i wartość litu albo średni łup z anomalii.</div>';
+                else h += '<table><tr><th>Budynek</th><th>Planeta</th><th class="num">Poziom</th><th class="num">Koszt</th><th class="num">+ / dobę</th><th class="num">Zwrot</th></tr>'
+                    + list.map(x => '<tr><td style="color:#dce9f6">' + e(this.name(x.id)) + A._goalBtn(x) + '</td><td>' + link(x.p, x.id, e(x.p)) + '</td><td class="num">' + x.from + '→' + (x.from + 1) + '</td><td class="num">' + A.fmt(x.costV) + '</td><td class="num">+' + A.fmt(x.gainH * 24) + '</td><td class="num" style="color:' + A.dayColor(x.days) + '; font-weight:700">' + A.fmtDays(x.days) + '</td></tr>').join('') + '</table>'
+                    + '<div class="am-hint" style="margin-top:6px">Koszt po kursie Handlu (' + e(A.val().base === 'm' ? 'w metalu' : 'w jednostce bazowej') + '); koszt poziomu = baza × 1,5^(poziom−1).</div>';
+                h += '</div>';
+                body.innerHTML = h;
+            } catch (err) { App.Logger.error('Anom.render', err); body.innerHTML = '<div class="am-warn">Błąd: ' + e(err && err.message) + '</div>'; }
+        }
+    };
+    // ============================================================
     // UI — budowanie interfejsu, style CSS, eventy, dialogi
     //   injectStyles    — globalne style i animacje CSS
     //   updateEventBadge— pasek eventów/newsów/HOT (Dział 2 + Dział 3)
@@ -6099,7 +6351,8 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 { id: 'ogc-moon-btn-tb',       c: '#cbdcf0', on: isOpen(App.State.ui.moonCalcPopup) },
                 { id: 'ogc-settings-btn',      c: '#8298af', on: isOpen(App.State.ui.settingsPopup) },
                 { id: 'ogc-expe-btn-tb',       c: '#5b9dff', on: !!(document.getElementById('ogc-expe-popup') && document.getElementById('ogc-expe-popup').style.display !== 'none') },
-                { id: 'ogc-amort-btn-tb',      c: '#63e0a1', on: !!(App.Features.Amort && App.Features.Amort.isOpen()) }
+                { id: 'ogc-amort-btn-tb',      c: '#63e0a1', on: !!(App.Features.Amort && App.Features.Amort.isOpen()) },
+                { id: 'ogc-anom-btn-tb',       c: '#e879f9', on: !!(App.Features.Anom && App.Features.Anom.isOpen()) }
             ];
             // [v54.855] Stan zakładki = klasa .is-on + kolor w --tab-c (wygląd w CSS paska, patrz Amort.injectCss).
             //   Inline-style zostawiamy dla motywu klasycznego, w którym arkusz paska nie obowiązuje.
@@ -12642,6 +12895,8 @@ let groupList = [];
             if (App.Config.lfNames) for (let id in App.Config.lfNames) { if (App.Config.costs[id]) App.Config.costs[id].name = App.Config.lfNames[id]; }
             const stdFix = { silo: 'Silos rakietowy', lunar_base: 'Baza Księżycowa', phalanx: 'Czujnik Phalanx', jump_gate: 'Brama Skoku', irn: 'Międzygalaktyczna Sieć Badań Naukowych', armor: 'Opancerzenie', weapons: 'Technologia bojowa', shields: 'Technologia ochronna' };
             for (let k in stdFix) { if (App.Config.costs[k]) App.Config.costs[k].name = stdFix[k]; }
+            App.Utils.applyGameNames();                    // [v54.870] nazwy zapamiętane z gry mają pierwszeństwo
+            App.Utils.captureGameNames(document);          //   i odczyt z bieżącej strony
         } catch (eNm) {}
         // Wymuś panel latający (migracja starego stanu).
         App.Storage.setRaw('ogc_panel_pos', 'floating');

@@ -140,6 +140,35 @@
             for (let id in idMap) { if (idMap[id] === key) return cr[id] || 0; }
             return 0;
         },
+        // [v54.870] Nazwy prosto z gry: każdy element [data-technology] na stronach budowy / badań / stoczni / obrony ma
+        //   aria-label z nazwą w języku serwera. Zapamiętujemy { id: nazwa } i podmieniamy nazwy w tabeli kosztów
+        //   (ROI, Cele, W budowie, handel — wszędzie, gdzie czytane jest costs[].name / lfNames).
+        GAME_NAMES_KEY: 'ogc_game_names',
+        captureGameNames: function(doc) {
+            try {
+                const els = (doc || document).querySelectorAll('[data-technology][aria-label]'); if (!els.length) return 0;
+                const all = App.Storage.get(this.GAME_NAMES_KEY, {}) || {}; let n = 0;
+                Array.prototype.forEach.call(els, el => {
+                    const id = String(el.getAttribute('data-technology') || ''), nm = String(el.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
+                    if (!/^\d{1,5}$/.test(id) || nm.length < 2 || nm.length > 80 || /^\d+$/.test(nm) || all[id] === nm) return;
+                    all[id] = nm; n++;
+                });
+                if (n) { App.Storage.set(this.GAME_NAMES_KEY, all); this.applyGameNames(all); }
+                return n;
+            } catch (e) { return 0; }
+        },
+        gameName: function(id) { const all = App.Storage.get(this.GAME_NAMES_KEY, {}) || {}; return all[String(id)] || ''; },
+        applyGameNames: function(all) {
+            try {
+                all = all || App.Storage.get(this.GAME_NAMES_KEY, {}) || {}; const C = App.Config.costs, map = (App.Features && App.Features.Passive && App.Features.Passive._ipIdToKey) || {};
+                Object.keys(all).forEach(id => {
+                    const nm = all[id]; if (!nm) return;
+                    const key = C[id] ? id : map[id]; if (key && C[key]) C[key].name = nm;
+                    if (App.Config.lfNames && /^1[1-4][12]\d\d$/.test(id)) App.Config.lfNames[id] = nm;
+                    if (App.Config.gameNames) App.Config.gameNames[id] = nm;
+                });
+            } catch (e) { /* zostają nazwy wbudowane */ }
+        },
         calcLevelCost: function(cost, level) {
             let lfMult = (cost.type === 'lf_build' || cost.type === 'lf_tech') ? level : 1;
             let discount = 1;

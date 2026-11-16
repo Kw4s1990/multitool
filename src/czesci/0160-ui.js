@@ -78,7 +78,8 @@
                 { id: 'ogc-moon-btn-tb',       c: '#cbdcf0', on: isOpen(App.State.ui.moonCalcPopup) },
                 { id: 'ogc-settings-btn',      c: '#8298af', on: isOpen(App.State.ui.settingsPopup) },
                 { id: 'ogc-expe-btn-tb',       c: '#5b9dff', on: !!(document.getElementById('ogc-expe-popup') && document.getElementById('ogc-expe-popup').style.display !== 'none') },
-                { id: 'ogc-amort-btn-tb',      c: '#63e0a1', on: !!(App.Features.Amort && App.Features.Amort.isOpen()) }
+                { id: 'ogc-amort-btn-tb',      c: '#63e0a1', on: !!(App.Features.Amort && App.Features.Amort.isOpen()) },
+                { id: 'ogc-anom-btn-tb',       c: '#e879f9', on: !!(App.Features.Anom && App.Features.Anom.isOpen()) }
             ];
             // [v54.855] Stan zakładki = klasa .is-on + kolor w --tab-c (wygląd w CSS paska, patrz Amort.injectCss).
             //   Inline-style zostawiamy dla motywu klasycznego, w którym arkusz paska nie obowiązuje.

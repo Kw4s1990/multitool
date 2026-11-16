@@ -4,8 +4,18 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.869
+        Co nowego — v54.870
     </h3>
+
+    <strong style="color: #fff;">v54.870:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🌀 Nowy moduł Anomalie</b> (przycisk na belce): poziomy skanera anomalii i budynków centrum kontroli na każdej planecie, produkcja litu na dobę, premie do łupu z anomalii i zwrot kolejnych poziomów. Tu ustawiasz wartość litu i średni łup — i czy te budynki mają być w rankingu Zwrotu.</li>
+        <li style="margin-bottom: 5px;"><b>🏷️ Nazwy prosto z gry:</b> nazwy budynków, badań, statków i obrony są czytane ze stron gry (w języku serwera) i używane wszędzie — w Zwrocie, Celach, „W budowie”, Handlu.</li>
+        <li style="margin-bottom: 5px;"><b>📈 Zwrot — poprawione koszty:</b> 48 pozycji Form Życia miało złe koszty bazowe albo mnożnik (m.in. Kuźnia Magmy, Kuźnia Run, Oriktorium, Fabryka Recyklingu i większość badań FŻ). Teraz zgodne z danymi gry.</li>
+        <li style="margin-bottom: 5px;"><b>📈 Zwrot w wybranym surowcu:</b> nad rankingiem wybierzesz „zwrot w metalu / krysztale / deuterze” — liczy się przyrost tylko tego surowca.</li>
+        <li style="margin-bottom: 5px;"><b>📈 Planety bez Ustawień surowców:</b> zamiast pomijać, Zwrot szacuje ich produkcję ze wzorów gry (poziomy kopalń z Imperium, temperatura, pozycja, prędkość uniwersum) — wiersze oznaczone ≈. Dokładny odczyt nadal po wejściu w Ustawienia surowców.</li>
+        <li style="margin-bottom: 5px;"><b>📈 Megalit</b> obniża koszt budynków FŻ Rock'tal (−1% / poziom), gdy gra nie pokazuje już tej zniżki w Bonusach; zniżka centrów badań liczy wszystkie rasy na planecie.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.869:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
