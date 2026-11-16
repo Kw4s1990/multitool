@@ -93,8 +93,7 @@
         setTimeout(() => { try { App.WinPin.setup(); } catch (eWp) { App.Logger.error('WinPin.setup', eWp); } }, 180);   // [v54.879] przypinanie okien
         setTimeout(() => { try { App.Detach.setup(); } catch (eDt) { App.Logger.error('Detach.setup', eDt); } }, 190);   // [v54.880] odpinanie sekcji panelu
         setTimeout(() => { try { App.GoalPlus.setup(); } catch (eGp) { App.Logger.error('GoalPlus.setup', eGp); } }, 200);   // [v54.882] + cel na kafelkach, transport
-        setTimeout(() => { try { App.ExpeMini.setup(); } catch (eEm) { App.Logger.error('ExpeMini.setup', eEm); } }, 210);   // [v54.883] mini podsumowanie ekspedycji
-        setTimeout(() => { try { App.ExpeSend.setup(); } catch (eEs) { App.Logger.error('ExpeSend.setup', eEs); } }, 220);   // [v54.885] wysyłanie ekspedycji
+        try { ['ogc_hide_expe_mini', 'ogc_expe_mini_pos', 'ogc_expe_ship_pct', 'ogc_expe_ign_lost', 'ogc_expe_ign_fuel', 'ogc_expe_fuel', 'ogc_expe_send_cfg', 'ogc_expe_send_fill', 'ogc_expe_send_next', 'ogc_expe_cls', 'ogc_expe_items', 'ogc_top1'].forEach(k => localStorage.removeItem(k)); } catch (_) { /* [v54.887] sprzątanie po usuniętym mini podsumowaniu / wysyłaniu ekspedycji */ }
         },
 
         // NOWE: Wrapper asynchroniczny do głębokiego skanowania

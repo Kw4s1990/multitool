@@ -1006,7 +1006,6 @@
                             <div class="ogc-set-row"><label for="ogc-set-hide-clock">${App.I18N.t('setHideC')}</label><input type="checkbox" id="ogc-set-hide-clock"></div>
                             <div class="ogc-set-row"><label for="ogc-set-autofade">${App.I18N.t('setFade')}</label><input type="checkbox" id="ogc-set-autofade"></div>
                             <div class="ogc-set-row"><label for="ogc-set-hide-prod">${App.I18N.t('setHideP')}</label><input type="checkbox" id="ogc-set-hide-prod"></div>
-                            <div class="ogc-set-row"><label for="ogc-set-hide-expe-mini">Ukryj mini podsumowanie ekspedycji (pod menu gry)</label><input type="checkbox" id="ogc-set-hide-expe-mini"></div>
                             <div class="ogc-set-row"><label for="ogc-set-hide-fleet">${App.I18N.t('setHideF')}</label><input type="checkbox" id="ogc-set-hide-fleet"></div>
                             <div class="ogc-set-row"><label for="ogc-set-show-fleet-info">Pokaż statki i surowce we flotach</label><input type="checkbox" id="ogc-set-show-fleet-info"></div>
                             <div class="ogc-set-sublabel">Po minimalizacji — pokaż</div>
@@ -2652,7 +2651,6 @@
                 { id: 'ogc-set-hide-clock',       key: 'ogc_hide_clock',         onToggle: () => { let span = document.getElementById('ogc-server-time'); if (span) span.style.display = App.Storage.getBool('ogc_hide_clock', false) ? 'none' : 'inline'; } },
                 { id: 'ogc-set-autofade',         key: 'ogc_auto_opacity',       onToggle: () => { let panel = document.getElementById('ogc-panel'); if (panel && App.Storage.getBool('ogc_auto_opacity', true) === false) panel.style.opacity = '1'; } },
                 { id: 'ogc-set-hide-prod',        key: 'ogc_hide_prod',          onToggle: () => App.UI.renderStats() },
-                { id: 'ogc-set-hide-expe-mini',   key: 'ogc_hide_expe_mini',     onToggle: () => { if (App.ExpeMini) App.ExpeMini.render(); } },   // [v54.883]
                 { id: 'ogc-set-hide-lf',          key: 'ogc_hide_lf',            onToggle: () => App.Core.engine(true) },
                 { id: 'ogc-set-hide-lf-tooltips', key: 'ogc_hide_lf_tooltips',   onToggle: () => App.Core.engine(true) },
                 { id: 'ogc-set-diag-rec',         key: 'ogc_diag_rec',           onToggle: () => App.Features.Diagnostics.onToggle() }
@@ -3144,7 +3142,6 @@ Object.assign(App.UI, {
                 document.getElementById('ogc-set-hide-clock').checked = App.Storage.getBool('ogc_hide_clock', false);
                 document.getElementById('ogc-set-autofade').checked   = App.Storage.getBool('ogc_auto_opacity', true);
                 document.getElementById('ogc-set-hide-prod').checked  = App.Storage.getBool('ogc_hide_prod', false);
-                { const em = document.getElementById('ogc-set-hide-expe-mini'); if (em) em.checked = App.Storage.getBool('ogc_hide_expe_mini', false); }
                 document.getElementById('ogc-set-hide-lf').checked    = App.Storage.getBool('ogc_hide_lf', false);
                 document.getElementById('ogc-set-hide-lf-tooltips').checked = App.Storage.getBool('ogc_hide_lf_tooltips', false);
                 document.getElementById('ogc-set-hide-forum-events').checked = App.Storage.getBool('ogc_hide_forum_events', false);
