@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.887
+// @version      54.888
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.887';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.888';
 
     const App = {};
 
@@ -217,8 +217,15 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.887
+        Co nowego — v54.888
     </h3>
+
+    <strong style="color: #fff;">v54.888:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🪐 Lista planet w stylu MT</b> (Opcje → „Lista planet w stylu MT”): zamiast listy planet gry (także przerobionej przez OGLight) lista Multitoola — metal / kryształ / deuter każdej planety z paskami zapełnienia magazynów (żółty od 90%, czerwony pełny), budowa w toku, księżyc, floty w locie (➤), na dole suma surowców z produkcją na dobę i MSU.</li>
+        <li style="margin-bottom: 5px;">Wyłączone (domyślnie) = styl gry / OGLight bez zmian. Lista gry zostaje w stronie, tylko ukryta — gra i OGLight dalej na niej działają. Klik w planetę lub księżyc to zwykły link gry. Surowce: z Imperium i odwiedzonych planet, doliczana produkcja od odczytu (nie ponad magazyn).</li>
+        <li style="margin-bottom: 5px;"><b>⏱ Aktywność:</b> przy każdej planecie i księżycu czas od Twojej ostatniej wizyty (licznik odświeża się sam; zielony do 15 min, żółty do 1 godz.). Zapis przy każdym wejściu na planetę / księżyc.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.887:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -1422,6 +1429,7 @@
         setTimeout(() => { try { App.WinPin.setup(); } catch (eWp) { App.Logger.error('WinPin.setup', eWp); } }, 180);   // [v54.879] przypinanie okien
         setTimeout(() => { try { App.Detach.setup(); } catch (eDt) { App.Logger.error('Detach.setup', eDt); } }, 190);   // [v54.880] odpinanie sekcji panelu
         setTimeout(() => { try { App.GoalPlus.setup(); } catch (eGp) { App.Logger.error('GoalPlus.setup', eGp); } }, 200);   // [v54.882] + cel na kafelkach, transport
+        setTimeout(() => { try { App.PlanetList.setup(); } catch (ePl) { App.Logger.error('PlanetList.setup', ePl); } }, 210);   // [v54.888] lista planet w stylu MT
         try { ['ogc_hide_expe_mini', 'ogc_expe_mini_pos', 'ogc_expe_ship_pct', 'ogc_expe_ign_lost', 'ogc_expe_ign_fuel', 'ogc_expe_fuel', 'ogc_expe_send_cfg', 'ogc_expe_send_fill', 'ogc_expe_send_next', 'ogc_expe_cls', 'ogc_expe_items', 'ogc_top1'].forEach(k => localStorage.removeItem(k)); } catch (_) { /* [v54.887] sprzątanie po usuniętym mini podsumowaniu / wysyłaniu ekspedycji */ }
         },
 
@@ -7999,6 +8007,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                             <div class="ogc-set-row"><label for="ogc-set-hide-prod">${App.I18N.t('setHideP')}</label><input type="checkbox" id="ogc-set-hide-prod"></div>
                             <div class="ogc-set-row"><label for="ogc-set-hide-fleet">${App.I18N.t('setHideF')}</label><input type="checkbox" id="ogc-set-hide-fleet"></div>
                             <div class="ogc-set-row"><label for="ogc-set-show-fleet-info">Pokaż statki i surowce we flotach</label><input type="checkbox" id="ogc-set-show-fleet-info"></div>
+                            <div class="ogc-set-row"><label for="ogc-set-planet-mt" title="Wyłączone = lista planet gry (albo OGLight). Włączone = lista Multitoola: surowce z paskami magazynów, budowa, księżyce, floty, suma.">🪐 Lista planet w stylu MT (zamiast gry / OGL)</label><input type="checkbox" id="ogc-set-planet-mt"></div>
                             <div class="ogc-set-sublabel">Po minimalizacji — pokaż</div>
                             <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:6px;">
                                 <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:11px;color:var(--t1);">
@@ -9624,6 +9633,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             const _settingsCheckboxMap = [
                 { id: 'ogc-set-hide-fleet',       key: 'ogc_hide_fleet',        onToggle: () => { App.UI.applyFleetVisibility(); App.UI.syncFleetToolbarBtn(); App.Core.engine(true); } },
                 { id: 'ogc-set-show-fleet-info',  key: 'ogc_show_fleet_info',   onToggle: () => App.Core.engine(true) },
+                { id: 'ogc-set-planet-mt',        key: 'ogc_planet_style_mt',   onToggle: () => { if (App.PlanetList) App.PlanetList.render(); } },   // [v54.888]
                 { id: 'ogc-set-hide-forum-events', key: 'ogc_hide_forum_events', onToggle: () => App.UI.updateEventBadge() },
                 { id: 'ogc-set-hide-news',         key: 'ogc_hide_news',         onToggle: () => App.UI.updateEventBadge() },
                 { id: 'ogc-set-auto-queue',        key: 'ogc_auto_queue',        onToggle: () => App.Core.engine(true) },
@@ -10130,6 +10140,7 @@ Object.assign(App.UI, {
 
                 document.getElementById('ogc-set-hide-fleet').checked = App.Storage.getBool('ogc_hide_fleet', false);
                 document.getElementById('ogc-set-show-fleet-info').checked = App.Storage.getBool('ogc_show_fleet_info', true);
+                { const pm = document.getElementById('ogc-set-planet-mt'); if (pm) pm.checked = App.Storage.getBool('ogc_planet_style_mt', false); }
                 document.getElementById('ogc-set-hide-clock').checked = App.Storage.getBool('ogc_hide_clock', false);
                 document.getElementById('ogc-set-autofade').checked   = App.Storage.getBool('ogc_auto_opacity', true);
                 document.getElementById('ogc-set-hide-prod').checked  = App.Storage.getBool('ogc_hide_prod', false);
@@ -13008,6 +13019,118 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 if (this.PAGES.test(location.href)) { this.decorateTiles(); new MutationObserver(App.Utils.debounce(() => this.decorateTiles(), 400)).observe(document.body, { childList: true, subtree: true }); }
                 if (/component=fleetdispatch/i.test(location.href) && App.Storage.get(this.FILL_KEY, null)) { this.fillTick(); const iv = setInterval(() => { this.fillTick(); if (!App.Storage.get(this.FILL_KEY, null)) clearInterval(iv); }, 500); setTimeout(() => clearInterval(iv), 120000); }
             } catch (e) { App.Logger.error('GoalPlus.setup', e); }
+        }
+    };
+    // ============================================================
+    // [v54.888] LISTA PLANET — STYL MT (makieta B): zamiast listy planet gry (także tej przerobionej przez OGLight)
+    //   nasza lista: nazwa, współrzędne, metal / kryształ / deuter z paskami zapełnienia magazynów
+    //   (żółty od 90%, czerwony pełny), budowa w toku, księżyc, floty w locie, suma surowców + produkcja/dobę + MSU,
+    //   ⏱ aktywność: czas od ostatniej wizyty na planecie / księżycu (ogc_planet_visits).
+    //   Przełącznik: Opcje → „Lista planet w stylu MT” (wyłączone = styl gry / OGLight, nic nie zmieniamy).
+    //   Lista gry zostaje w stronie (tylko ukryta) — OGLight i gra dalej na niej działają; my czytamy z niej planety i linki.
+    //   Klik = zwykły link gry do planety / księżyca (niczego nie wysyła). Dane: ogc_planet_resources (Imperium, odwiedzone planety).
+    // ============================================================
+    App.PlanetList = {
+        KEY: 'ogc_planet_style_mt', WARN: 0.9, VISIT_KEY: 'ogc_planet_visits',
+        // [v54.888] Aktywność: kiedy ostatnio była otwarta dana planeta / księżyc (zapis przy każdym wejściu na stronę gry).
+        _visit: function() {
+            try { const co = (document.querySelector('meta[name="ogame-planet-coordinates"]') || {}).content, ty = (document.querySelector('meta[name="ogame-planet-type"]') || {}).content; if (!co) return;
+                const v = App.Storage.get(this.VISIT_KEY, {}) || {}; v['[' + co + ']' + (ty === 'moon' ? 'm' : '')] = Date.now(); App.Storage.set(this.VISIT_KEY, v); } catch (_) { /* dodatek */ }
+        },
+        _ago: function(ts) {
+            if (!ts) return { t: '—', c: '#3a4a5c' }; const m = Math.max(0, Math.floor((Date.now() - ts) / 60000));
+            const t = m < 60 ? m + 'm' : m < 1440 ? Math.floor(m / 60) + 'g ' + String(m % 60).padStart(2, '0') + 'm' : Math.floor(m / 1440) + 'd ' + Math.floor((m % 1440) / 60) + 'g';
+            return { t: t, c: m < 15 ? '#63e0a1' : m < 60 ? '#f2c14e' : '#5d7188' };
+        },
+        _tick: function() {
+            const el = document.getElementById('ogc-planets'); if (!el) return; const v = App.Storage.get(this.VISIT_KEY, {}) || {};
+            el.querySelectorAll('[data-vk]').forEach(x => { const a = this._ago(v[x.getAttribute('data-vk')]); x.textContent = '⏱' + a.t; x.style.color = a.c; });
+        },
+        on: function() { return App.Storage.getBool(this.KEY, false); },
+        _cap: function(lvl) { return 5000 * Math.floor(2.5 * Math.exp(20 * (+lvl || 0) / 33)); },   // pojemność magazynu (wzór gry)
+        _f: function(v) { v = Math.max(0, v || 0); return v >= 1e9 ? (v / 1e9).toFixed(2) + 'G' : v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(1) + 'k' : String(Math.floor(v)); },
+        _css: function() {
+            if (document.getElementById('ogc-pl-css')) return; const st = document.createElement('style'); st.id = 'ogc-pl-css';
+            st.textContent = 'body.ogc-pl-mt #planetList{display:none!important}'
+                + '#ogc-planets{width:214px;background:#0d1520;border:1px solid #1c3450;border-radius:8px;padding:5px;font:12px Arial,sans-serif;color:#cbdcf0;box-sizing:border-box;position:relative;z-index:5}'
+                + '#ogc-planets .row{display:flex;gap:3px;margin-bottom:3px;position:relative}#ogc-planets .pl{flex:1;min-width:0;display:flex;align-items:stretch;gap:5px;padding:3px;border-radius:6px;background:#111c2a;position:relative;text-decoration:none!important;color:inherit}'
+                + '#ogc-planets .pl:hover{background:#16263a}#ogc-planets .pl.cur{background:linear-gradient(90deg,#1d4a7a,#13243a)}'
+                + '#ogc-planets .pi{width:32px;height:32px;border-radius:50%;flex:none;margin-top:2px;object-fit:cover}'
+                + '#ogc-planets .nm{flex:1;min-width:0}#ogc-planets .nm b{display:block;color:#e8f1fb;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ogc-planets .nm i{font-style:normal;color:#8fe9f3;font-size:10.5px}'
+                + '#ogc-planets .bd{font-size:9.5px;color:#f2c14e}'
+                + '#ogc-planets .rs{text-align:right;font:10.5px/1.25 monospace;width:62px}#ogc-planets .m{color:#c9d3df}#ogc-planets .c{color:#7fb4ff}#ogc-planets .d{color:#63e0a1}#ogc-planets .full{color:#ff6b6b!important}#ogc-planets .warn{color:#f2c14e!important}'
+                + '#ogc-planets .sb{display:flex;gap:2px;margin-top:2px}#ogc-planets .sb span{height:3px;flex:1;border-radius:2px;background:#22324a;overflow:hidden}#ogc-planets .sb span i{display:block;height:100%}'
+                + '#ogc-planets .mn{width:22px;flex:none;text-decoration:none!important;display:flex;align-items:center;justify-content:center;border-radius:6px;background:#111c2a}#ogc-planets .mn.no{background:transparent}#ogc-planets .mn img{width:18px;height:18px;border-radius:50%}#ogc-planets .mn.cur{background:#1d4a7a}'
+                + '#ogc-planets .ev{position:absolute;right:-28px;top:9px;font-size:11px;font-weight:700;color:#f2c14e}'
+                + '#ogc-planets .tot{border-top:1px solid #1c3450;margin-top:5px;padding:5px 3px 1px;font:10.5px/1.6 monospace}#ogc-planets .tot div{display:flex;justify-content:space-between;gap:4px}#ogc-planets .tot em{font-style:normal;color:#63e0a1}'
+                + '#ogc-planets .vt{font:9px/1.2 monospace;white-space:nowrap}#ogc-planets .mn{flex-direction:column;gap:1px}#ogc-planets .mn .vt{font-size:8px}'
+                + '#ogc-planets .age{color:#5d7188;font:9px Arial;text-align:center;margin-top:2px}';
+            document.head.appendChild(st);
+        },
+        // Planety z listy gry (kolejność, nazwy, linki, obrazki, budowa, księżyce).
+        planets: function() {
+            const out = []; document.querySelectorAll('#planetList .smallplanet').forEach(sp => {
+                const a = sp.querySelector('a.planetlink'), ko = sp.querySelector('.planet-koords'), nm = sp.querySelector('.planet-name'), img = sp.querySelector('img.planetPic, .planetPic'), ml = sp.querySelector('a.moonlink');
+                const co = ko ? (String(ko.textContent).match(/\[?\d+:\d+:\d+\]?/) || [''])[0].replace(/^\[?/, '[').replace(/\]?$/, ']') : ''; if (!a || !co) return;
+                const mi = ml && ml.querySelector('img');
+                out.push({ id: (sp.id || '').replace(/\D/g, ''), coords: co, name: nm ? nm.textContent.trim() : co, href: a.getAttribute('href'), img: img ? img.getAttribute('src') : '',
+                    cur: sp.classList.contains('hightlightPlanet'), build: !!sp.querySelector('.constructionIcon'),
+                    moon: ml ? { href: ml.getAttribute('href'), img: mi ? mi.getAttribute('src') : '', cur: sp.classList.contains('hightlightMoon'), build: !!(ml.querySelector('.constructionIcon') || sp.querySelector('.moonlink + .constructionIcon')) } : null });
+            });
+            return out;
+        },
+        // Floty w locie wg współrzędnych startu (lista zdarzeń gry, jeśli jest na stronie).
+        _fleets: function() {
+            const n = {}; document.querySelectorAll('#eventContent .eventFleet, #eventContent tr.eventFleet').forEach(r => {
+                const o = r.querySelector('.coordsOrigin'), t = o ? (String(o.textContent).match(/\[\d+:\d+:\d+\]/) || [''])[0] : ''; if (t) n[t] = (n[t] || 0) + 1; });
+            return n;
+        },
+        // Stan surowców planety teraz: zapis + produkcja od zapisu, nie ponad magazyn.
+        _res: function(r) {
+            if (!r) return null; const h = Math.max(0, (Date.now() - (r.ts || Date.now())) / 3600000), b = r.bld || {}, out = {};
+            [['m', 'prodM', '22'], ['c', 'prodC', '23'], ['d', 'prodD', '24']].forEach(([k, pk, sid]) => {
+                const cap = b[sid] != null ? this._cap(b[sid]) : 0, v0 = +r[k] || 0, v = cap && v0 < cap ? Math.min(cap, v0 + (+r[pk] || 0) * h) : v0 + (cap ? 0 : (+r[pk] || 0) * h);
+                out[k] = v; out[k + 'f'] = cap ? v / cap : null; });
+            return out;
+        },
+        render: function() {
+            try {
+                const host = document.getElementById('planetList'); let el = document.getElementById('ogc-planets');
+                if (!this.on() || !host) { document.body.classList.remove('ogc-pl-mt'); if (el) el.remove(); return; }
+                this._css(); document.body.classList.add('ogc-pl-mt');
+                if (!el) { el = document.createElement('div'); el.id = 'ogc-planets'; }
+                if (el.previousElementSibling !== host) host.parentNode.insertBefore(el, host.nextSibling);
+                const R = App.Storage.get('ogc_planet_resources', {}) || {}, fl = this._fleets(), W = this.WARN; let tm = 0, tc = 0, td = 0, pm = 0, pc = 0, pd = 0, oldest = 0;
+                const add = (r, raw) => { if (!r) return; tm += r.m; tc += r.c; td += r.d; pm += +raw.prodM || 0; pc += +raw.prodC || 0; pd += +raw.prodD || 0; if (raw.ts && (!oldest || raw.ts < oldest)) oldest = raw.ts; };
+                const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+                const rows = this.planets().map(p => {
+                    const raw = R[p.coords], r = this._res(raw), rm = p.moon ? R[p.coords + 'm'] : null; add(r, raw || {}); if (rm) add(this._res(rm), rm);
+                    const cls = f => f == null ? '' : f >= 0.999 ? ' full' : f >= W ? ' warn' : '';
+                    const res = r ? ['m', 'c', 'd'].map(k => '<div class="' + k + cls(r[k + 'f']) + '">' + this._f(r[k]) + '</div>').join('')
+                        + '<div class="sb">' + ['m', 'c', 'd'].map((k, j) => { const f = r[k + 'f']; return '<span>' + (f != null ? '<i style="width:' + Math.round(Math.min(1, f) * 100) + '%;background:' + (f >= 0.999 ? '#ff6b6b' : f >= W ? '#f2c14e' : ['#c9d3df', '#7fb4ff', '#63e0a1'][j]) + '"></i>' : '') + '</span>'; }).join('') + '</div>'
+                        : '<div style="color:#5d7188;font:9.5px Arial;text-align:center">otwórz<br>Imperium</div>';
+                    return '<div class="row"><a class="pl' + (p.cur ? ' cur' : '') + '" href="' + esc(p.href) + '" title="' + esc(p.name + ' ' + p.coords) + '">'
+                        + (p.img ? '<img class="pi" src="' + esc(p.img) + '" alt="">' : '<span class="pi" style="background:#22324a"></span>')
+                        + '<span class="nm"><b>' + esc(p.name) + '</b><i>' + esc(p.coords.replace(/[[\]]/g, '')) + '</i>' + (p.build ? '<div class="bd">🏗️ budowa</div>' : '') + '<div class="vt" data-vk="' + esc(p.coords) + '" title="Ostatnia wizyta na planecie"></div></span>'
+                        + '<span class="rs">' + res + '</span></a>'
+                        + (p.moon ? '<a class="mn' + (p.moon.cur ? ' cur' : '') + '" href="' + esc(p.moon.href) + '" title="Księżyc ' + esc(p.coords) + '">' + (p.moon.img ? '<img src="' + esc(p.moon.img) + '" alt="">' : '🌙') + '<span class="vt" data-vk="' + esc(p.coords + 'm') + '"></span></a>' : '<span class="mn no"></span>')
+                        + (fl[p.coords] ? '<span class="ev" title="Floty w locie z tej planety">➤' + fl[p.coords] + '</span>' : '') + '</div>';
+                }).join('');
+                const msu = (m, c, d) => m + c * 1.5 + d * 3;
+                el.innerHTML = rows + '<div class="tot"><div><span class="m">Metal</span><span>' + this._f(tm) + ' <em>+' + this._f(pm * 24) + '</em></span></div><div><span class="c">Kryształ</span><span>' + this._f(tc) + ' <em>+' + this._f(pc * 24) + '</em></span></div>'
+                    + '<div><span class="d">Deuter</span><span>' + this._f(td) + ' <em>+' + this._f(pd * 24) + '</em></span></div><div><b>MSU</b><span>' + this._f(msu(tm, tc, td)) + ' <em>+' + this._f(msu(pm, pc, pd) * 24) + '</em></span></div></div>'
+                    + '<div class="age">⏱ ostatnia wizyta: <span style="color:#63e0a1">&lt;15 min</span> · <span style="color:#f2c14e">&lt;1 g</span></div>'
+                    + (oldest ? '<div class="age">najstarszy odczyt: ' + new Date(oldest).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' · produkcja na dobę</div>' : '');
+                this._tick();
+            } catch (e) { App.Logger.error('PlanetList.render', e); }
+        },
+        setup: function() {
+            try {
+                this._visit(); this.render(); const host = document.getElementById('planetList');
+                if (host) new MutationObserver(App.Utils.debounce(() => { if (this.on()) this.render(); }, 300)).observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+                setInterval(() => { if (!document.hidden && this.on()) this.render(); }, 30000);
+                setInterval(() => { if (!document.hidden && this.on()) this._tick(); }, 10000);   // licznik czasu od wizyty
+            } catch (e) { App.Logger.error('PlanetList.setup', e); }
         }
     };
     // ============================================================

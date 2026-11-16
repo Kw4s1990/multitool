@@ -4,8 +4,15 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.887
+        Co nowego — v54.888
     </h3>
+
+    <strong style="color: #fff;">v54.888:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🪐 Lista planet w stylu MT</b> (Opcje → „Lista planet w stylu MT”): zamiast listy planet gry (także przerobionej przez OGLight) lista Multitoola — metal / kryształ / deuter każdej planety z paskami zapełnienia magazynów (żółty od 90%, czerwony pełny), budowa w toku, księżyc, floty w locie (➤), na dole suma surowców z produkcją na dobę i MSU.</li>
+        <li style="margin-bottom: 5px;">Wyłączone (domyślnie) = styl gry / OGLight bez zmian. Lista gry zostaje w stronie, tylko ukryta — gra i OGLight dalej na niej działają. Klik w planetę lub księżyc to zwykły link gry. Surowce: z Imperium i odwiedzonych planet, doliczana produkcja od odczytu (nie ponad magazyn).</li>
+        <li style="margin-bottom: 5px;"><b>⏱ Aktywność:</b> przy każdej planecie i księżycu czas od Twojej ostatniej wizyty (licznik odświeża się sam; zielony do 15 min, żółty do 1 godz.). Zapis przy każdym wejściu na planetę / księżyc.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.887:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
