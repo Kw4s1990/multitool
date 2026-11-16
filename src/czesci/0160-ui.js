@@ -5866,6 +5866,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             `;
 
             const _sc = document.getElementById('ogc-stats-content'); _sc.innerHTML = `${surowceHtml}${celeHtml}${lfHtml}`;
+            if (App.GoalPlus) App.GoalPlus.decorateGoals(_sc);   // [v54.882] braki według planet + transport nad listą Celów
             if (App.Detach) App.Detach.afterStats(_sc);   // [v54.880] odpięte sekcje → do swoich okien
         },
     });

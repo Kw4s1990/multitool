@@ -15,6 +15,7 @@ const TESTS = [
     ['start na 5 stronach gry: panel, bez błędów, pasywny (bez POST do gry)', 'browser/smoke.js', [SRC], [/OK: wszystkie strony bez błędów/], 200],
     ['kwadracik stanu na belce, bez animacji bez końca', 'browser/kwadracik.js', [SRC], [/^OK$/m], 90],
     ['Zwrot: dokładność kosztów, przyrostów i dni zwrotu (wzory gry, zniżka CBM raz)', 'browser/roikoszt.js', [SRC], [/^OK$/m], 60],
+    ['Cele plus: + cel na kafelkach, braki według planet, transport, wypełnienie wysyłki bez wysyłania', 'browser/celeplus.js', [SRC], [/^OK$/m], 120],
     ['Odpinanie sekcji panelu: ⇱ do okna, kliknięcia, powrót po odświeżeniu, ⇲ do panelu', 'browser/odpinanie.js', [SRC], [/^OK$/m], 120],
     ['Przypinanie okien: 📌, przeciąganie, powrót po odświeżeniu, Opcje nie zamykają się', 'browser/przypinanie.js', [SRC], [/^OK$/m], 120],
     ['Okno Zwrotu: rozciąganie, 📌 przypnij, powrót po odświeżeniu', 'browser/amortokno.js', [SRC], [/^OK$/m], 60],

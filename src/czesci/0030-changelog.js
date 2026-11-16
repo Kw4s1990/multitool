@@ -4,8 +4,15 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.881
+        Co nowego — v54.882
     </h3>
+
+    <strong style="color: #fff;">v54.882:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🎯 „+ cel” na kafelkach gry</b> (Surowce, Stacja, Badania, Budynki i Badania FŻ, Stocznia, Obrona): wybierasz, do którego poziomu (1–4 naraz) albo ile sztuk dobudować — koszt i cel trafiają do Celów z przypisaną planetą; kafelek pokazuje „✔ cel”. Kilka poziomów to jeden cel (np. 28→31), który sam się odhacza.</li>
+        <li style="margin-bottom: 5px;"><b>🎯 Cele według planet:</b> nad listą Celów — ile brakuje surowców na każdej planecie do jej celów (i „Konto” dla badań).</li>
+        <li style="margin-bottom: 5px;"><b>🚚 Podpowiedź transportu:</b> skąd dowieźć brakujące surowce (planeta z nadmiarem) i ile dużych transporterów; „📦 wypełnij wysyłkę” otwiera Flotę na planecie-dawcy z celem, misją Transport, statkami i ładunkiem. <b>Wysyłasz sam</b> — skrypt niczego nie klika (jak w OGLight).</li>
+    </ul>
 
     <strong style="color: #fff;">v54.881:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
