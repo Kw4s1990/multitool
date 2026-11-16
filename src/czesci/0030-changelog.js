@@ -4,8 +4,16 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.870
+        Co nowego — v54.871
     </h3>
+
+    <strong style="color: #fff;">v54.871:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>💰 Poprawka „MSU konta” ~2× za dużo:</b> suma Imperium liczyła także planety, których już nie masz (porzucone, przeniesione) — zostawały w pamięci na zawsze. Teraz liczą się tylko planety z aktualnej listy i ich księżyce; po odświeżeniu Imperium stare wpisy są usuwane. Dymek nad sumą pokazuje, ile planet i księżyców weszło do sumy.</li>
+        <li style="margin-bottom: 5px;"><b>🌀 Dziennik misji anomalii:</b> nagrody ukończonych misji (metal, kryształ, deuter, lit, statki, artefakty, doświadczenie) i koszt odbioru w licie zapisują się same, gdy oglądasz misje w grze. Średni łup na dobę (7 / 30 dni / całość) trafia automatycznie do Zwrotu budynków anomalii — ręczne wartości nadal można włączyć.</li>
+        <li style="margin-bottom: 5px;"><b>🌀 Wszystkie 7 budynków centrum kontroli</b> (doszły: laboratorium elektrolizy litu, centrum analizy anomalii, konwerter katalityczny), poziomy czytane z Podglądu imperium — dla wszystkich planet naraz.</li>
+        <li style="margin-bottom: 5px;"><b>📈 Zwrot — poprawki obliczeń:</b> premia pełzaczy ma limit 50% (jak w grze); zniżka centrum badań liczy tylko centrum aktywnej rasy planety (cofnięte z v54.870) i ma limit 50%; Megalit tylko na planecie Rock'tal; domyślne % Masowej Produkcji Chipów (0,4) i Wysokowydajnościowego Transformatora (0,3).</li>
+    </ul>
 
     <strong style="color: #fff;">v54.870:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">

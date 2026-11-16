@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.870
+// @version      54.871
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.870';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.871';
 
     const App = {};
 
@@ -217,8 +217,16 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.870
+        Co nowego — v54.871
     </h3>
+
+    <strong style="color: #fff;">v54.871:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>💰 Poprawka „MSU konta” ~2× za dużo:</b> suma Imperium liczyła także planety, których już nie masz (porzucone, przeniesione) — zostawały w pamięci na zawsze. Teraz liczą się tylko planety z aktualnej listy i ich księżyce; po odświeżeniu Imperium stare wpisy są usuwane. Dymek nad sumą pokazuje, ile planet i księżyców weszło do sumy.</li>
+        <li style="margin-bottom: 5px;"><b>🌀 Dziennik misji anomalii:</b> nagrody ukończonych misji (metal, kryształ, deuter, lit, statki, artefakty, doświadczenie) i koszt odbioru w licie zapisują się same, gdy oglądasz misje w grze. Średni łup na dobę (7 / 30 dni / całość) trafia automatycznie do Zwrotu budynków anomalii — ręczne wartości nadal można włączyć.</li>
+        <li style="margin-bottom: 5px;"><b>🌀 Wszystkie 7 budynków centrum kontroli</b> (doszły: laboratorium elektrolizy litu, centrum analizy anomalii, konwerter katalityczny), poziomy czytane z Podglądu imperium — dla wszystkich planet naraz.</li>
+        <li style="margin-bottom: 5px;"><b>📈 Zwrot — poprawki obliczeń:</b> premia pełzaczy ma limit 50% (jak w grze); zniżka centrum badań liczy tylko centrum aktywnej rasy planety (cofnięte z v54.870) i ma limit 50%; Megalit tylko na planecie Rock'tal; domyślne % Masowej Produkcji Chipów (0,4) i Wysokowydajnościowego Transformatora (0,3).</li>
+    </ul>
 
     <strong style="color: #fff;">v54.870:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -1955,7 +1963,7 @@
                     if (!isMoon && planet.moonID && planet.moonID > -1) {
                         const moonData = ogl.db.myPlanets[planet.moonID];
                         if (moonData && (moonData.metal !== undefined || moonData.crystal !== undefined || moonData.deut !== undefined)) {
-                            let mKey = `[${planet.coords}]m`;
+                            let mKey = `[${rawCoords}]m`;   // [v54.871] bez podwójnych nawiasów „[[1:2:3]]m” (drugi wpis tego samego księżyca)
                             let prevMoon = stored[mKey] || {};
                             stored[mKey] = {
                                 m: Math.floor(moonData.metal || 0), c: Math.floor(moonData.crystal || 0), d: Math.floor(moonData.deut || 0),
@@ -2082,7 +2090,15 @@
                 if (!stored) stored = App.Storage.get('ogc_planet_resources', {});
                 let totalM = 0, totalC = 0, totalD = 0, latestTs = 0;
                 let totalProdM = 0, totalProdC = 0, totalProdD = 0;
+                // [v54.871] FIX „MSU konta ×2”: liczymy tylko planety (i ich księżyce) z AKTUALNEJ listy planet gry.
+                //   Wcześniej sumowane było wszystko, co kiedykolwiek trafiło do magazynu — porzucone / przeniesione planety
+                //   zostawały w sumie na zawsze. Bez listy planet (pierwsze uruchomienie) liczymy jak dawniej.
+                const ids = App.Storage.get('ogc_planet_ids', {}) || {}, known = Object.keys(ids).some(k => !/m$/.test(k));
+                let nP = 0, nM = 0, skipped = 0;
                 for (let k in stored) {
+                    if (!stored[k]) continue;
+                    if (known && !ids[String(k).replace(/m$/, '')]) { skipped++; continue; }
+                    if (/m$/.test(k)) nM++; else nP++;
                     totalM += stored[k].m || 0; totalC += stored[k].c || 0; totalD += stored[k].d || 0;
                     totalProdM += stored[k].prodM || 0; totalProdC += stored[k].prodC || 0; totalProdD += stored[k].prodD || 0;
                     if ((stored[k].ts || 0) > latestTs) latestTs = stored[k].ts;
@@ -2091,7 +2107,7 @@
                 App.Storage.set('ogc_empire_split', {
                     planets: { m: totalM, c: totalC, d: totalD, prodM: totalProdM, prodC: totalProdC, prodD: totalProdD },
                     moons:   { m: 0,      c: 0,      d: 0      },
-                    ts: latestTs
+                    ts: latestTs, nP: nP, nM: nM, skipped: skipped
                 });
             },
             // [v54.6] Surowce w locie — sumuje res z wlasnych flot (isOwn).
@@ -2799,7 +2815,10 @@
                         };
                         if (!isMoon) { const mn = {}, lt = {}; ['1', '2', '3'].forEach(id => { if (p[id] != null && !isNaN(parseInt(p[id]))) mn[id] = parseInt(p[id]); });
                             for (let k in p) { if (/^1[1-4]2\d\d$/.test(k)) { let v = parseInt(p[k]); if (!isNaN(v)) lt[k] = v; } }
-                            amFresh[key] = { mines: mn, lfb: lfb, lft: lt }; if (p['217'] != null) amFresh[key].crawl = parseInt(p['217']) || 0; }
+                            amFresh[key] = { mines: mn, lfb: lfb, lft: lt }; if (p['217'] != null) amFresh[key].crawl = parseInt(p['217']) || 0;
+                            // [v54.871] Anomalie: skaner (45) i budynki centrum kontroli (4001–4007) z Podglądu imperium — wszystkie planety naraz
+                            const an = {}; ['45', '4001', '4002', '4003', '4004', '4005', '4006', '4007'].forEach(id => { if (p[id] != null && !isNaN(parseInt(p[id]))) an[id] = parseInt(p[id]); });
+                            if (Object.keys(an).length) amFresh[key].anom = an; }
                         SHIP_IDS.forEach(sid => { let n = parseInt(p[sid]) || 0; if (n > 0) fleetSum[sid] = (fleetSum[sid] || 0) + n; });
                         TECH_IDS.forEach(id => { let v = parseInt(p[id]) || 0; if (v > (techMax[id] || 0)) techMax[id] = v; });
                         count++;
@@ -2809,6 +2828,11 @@
                 ingest(moonsData, true);
                 try { if (App.Features.Amort) App.Features.Amort.noteFresh(amFresh); } catch (eAf) {}
                 if (!count) { App.State._empireRefreshError = true; return false; }
+                // [v54.871] Imperium = pełna lista planet i księżyców → usuń z magazynu obiekty, których już nie ma (porzucone, przeniesione).
+                try {
+                    const seen = {}; [[planetsData, ''], [moonsData, 'm']].forEach(([d, s]) => { ((d && d.planets) || []).forEach(p => { const cm = String(p.coordinates || '').match(/(\d+):(\d+):(\d+)/); if (cm) seen[`[${cm[1]}:${cm[2]}:${cm[3]}]` + s] = 1; }); });
+                    if (Object.keys(seen).some(k => !/m$/.test(k))) Object.keys(stored).forEach(k => { if (!seen[k]) delete stored[k]; });
+                } catch (ePr) {}
 
                 // Badania są account-wide — odśwież ogc_research_levels z Imperium (pasywnie, przy ⟳).
                 const RES_MAP = { '113': 'energy_tech', '120': 'laser_tech', '121': 'ion_tech', '114': 'hyper_tech', '122': 'plasma_tech', '106': 'espionage', '108': 'computer', '124': 'astro', '123': 'irn', '199': 'gravity', '115': 'comb_drive', '117': 'imp_drive', '118': 'hyper_drive', '109': 'weapons', '110': 'shields', '111': 'armor', '125': 'expedition' };
@@ -4356,13 +4380,15 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             '13110': { race: 3, pct: { d: 2 }, approx: true } // Wysokowydajny Syntezator (wartość domyślna przybliżona)
         },
         // Budynki wzmacniające bonusy badań FŻ na swojej planecie: % na poziom. null = nieznane → do wpisania w zakładce Dane.
-        LF_AMP: { '11111': { race: 1, pct: 0.5 }, '13111': { race: 3, pct: null }, '13107': { race: 3, pct: null }, '14107': { race: 4, pct: null } },
+        LF_AMP: { '11111': { race: 1, pct: 0.5 }, '13111': { race: 3, pct: 0.4 }, '13107': { race: 3, pct: 0.3 }, '14107': { race: 4, pct: null } },   // [v54.871] domyślne % Masowej Produkcji Chipów i Transformatora
         RC: { 1: '11103', 2: '12103', 3: '13103', 4: '14103' },   // centra badań: −0,25% kosztu badań FŻ / poziom (na planecie)
         PLASMA: { m: 1, c: 0.66, d: 0.33 },
         // [v54.870] Projekt Orion: skaner anomalii (stacja, id 45) produkuje lit; budynki centrum kontroli dają +0,2% / poziom łupu z anomalii. Koszt = baza × 1,5^(poziom−1).
-        ANOM: { '45': { n: 'Międzygwiezdny skaner anomalii', m: 90, c: 45, d: 15 }, '4001': { n: 'Centrum odzysku (statki z anomalii)', m: 75000, c: 52500, d: 22500 },
-                '4003': { n: 'Recykling metalu (anomalie)', m: 112500, c: 37500, d: 18000 }, '4004': { n: 'Stacja obróbki kryształu (anomalie)', m: 37500, c: 67500, d: 27000 },
-                '4006': { n: 'Zbiorniki deuteru (anomalie)', m: 30000, c: 37500, d: 45000 } },
+        //   [v54.871] + 4002 (lit z anomalii), 4005 (doświadczenie FŻ i artefakty), 4007 (konwerter: −0,05% kosztu zamiany litu) — koszt nieznany (m: null) → bez kroków w rankingu.
+        ANOM: { '45': { n: 'Międzygwiezdny skaner anomalii', m: 90, c: 45, d: 15 }, '4001': { n: 'Międzygalaktyczne centrum odzysku', m: 75000, c: 52500, d: 22500 },
+                '4002': { n: 'Laboratorium elektrolizy litu', m: null }, '4003': { n: 'Jednostka recyklingu metalu', m: 112500, c: 37500, d: 18000 },
+                '4004': { n: 'Stacja obróbki kryształu', m: 37500, c: 67500, d: 27000 }, '4005': { n: 'Centrum analizy anomalii', m: null },
+                '4006': { n: 'Wysokociśnieniowe zbiorniki deuteru', m: 30000, c: 37500, d: 45000 }, '4007': { n: 'Konwerter katalityczny', m: null } },
         // [v54.858] Badania FŻ na poziomie 0: bonus/poziom bierzemy z tego samego badania na innej planecie (pomiar z Bonusów FŻ).
         //   Gdy nigdzie go nie masz — wartości domyślne (bazowe %/poziom × bonus poziomu rasy), oznaczone ≈.
         LFT_BASE: {
@@ -4387,7 +4413,8 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             },
             K: function(st, p, r) { const P = st.planets[p]; return 1 + (P.local[r] || 0) + this.techTotal(st, r) + (st.plasma.pct[r] || 0) + (P.other[r] || 0) + this.crawlT(st, P, r) + ((P.cls && P.cls[r]) || 0); },
             // [v54.858] Pełzacze: aktywne (≤ limit) × bonus jednego pełzacza (zmierzony z gry) × mnożnik scenariusza (klasa, przeciążenie).
-            crawlT: function(st, P, r) { const C = P.crawl; if (!C || !(C.n > 0)) return 0; return Math.min(C.n, C.max > 0 ? C.max : C.n) * ((C.pc && C.pc[r]) || 0) * (st.crawlMul || 1); },
+            // [v54.871] premia pełzaczy ma limit gry 50% (wcześniej bez limitu → zawyżony zwrot przy dużej liczbie pełzaczy)
+            crawlT: function(st, P, r) { const C = P.crawl; if (!C || !(C.n > 0)) return 0; return Math.min(0.5, Math.min(C.n, C.max > 0 ? C.max : C.n) * ((C.pc && C.pc[r]) || 0) * (st.crawlMul || 1)); },
             // [v54.858] Scenariusz zmiany klasy (na kopii). sc = { lfCol: % bonusu FŻ do klasy Zbieracz, ov: przeciążenie pełzaczy %, noExpe }.
             //   Zbieracz: +25% produkcji kopalń i +50% bonusu pełzaczy — oba × (1 + bonus FŻ do klasy); pełzacze można dobudować do limitu.
             scenario: function(st0, target, sc) {
@@ -4409,7 +4436,8 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 Object.keys(A).forEach(p => { const a = A[p] || {};
                     if (li > 0) v += this.lithium(a['45'] || 0, sp) * li * val.m;
                     v += 0.002 * (a['4003'] || 0) * (Number(loot.m) || 0) / 24 * val.m + 0.002 * (a['4004'] || 0) * (Number(loot.c) || 0) / 24 * val.c
-                       + 0.002 * (a['4006'] || 0) * (Number(loot.d) || 0) / 24 * val.d + 0.002 * (a['4001'] || 0) * (Number(loot.s) || 0) / 24 * val.m; });
+                       + 0.002 * (a['4006'] || 0) * (Number(loot.d) || 0) / 24 * val.d + 0.002 * (a['4001'] || 0) * (Number(loot.s) || 0) / 24 * val.m
+                       + 0.002 * (a['4002'] || 0) * (Number(loot.li) || 0) / 24 * li * val.m; });   // [v54.871] lit z anomalii (4002)
                 return v;
             },
             // [v54.855] Ekspedycje: wartość / DOBĘ = (surowce_bazowe · (1 + bonus FŻ za surowce) + statki_bazowe · (1 + bonus FŻ za statki)) · sloty/sloty_teraz.
@@ -4447,7 +4475,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                     }
                 }
                 if (st.anom && st.anomCfg && st.anomCfg.on) Object.keys(st.anom).forEach(p => {      // [v54.870] anomalie: skaner (lit) i budynki centrum kontroli — gdy znamy ich poziom
-                    const a = st.anom[p] || {}; Object.keys(A.ANOM).forEach(id => { if (a[id] != null && (id !== '45' || Number(st.anomCfg.li) > 0)) out.push({ type: 'anom', p: p, id: id, from: a[id] }); });
+                    const a = st.anom[p] || {}; Object.keys(A.ANOM).forEach(id => { if (a[id] != null && A.ANOM[id].m != null && (id !== '45' || Number(st.anomCfg.li) > 0)) out.push({ type: 'anom', p: p, id: id, from: a[id] }); });
                 });
                 if (st.mobile) { for (let i = out.length - 1; i >= 0; i--) if (out[i].p === st.mobile) out.splice(i, 1); }   // [v54.858] planeta mobilna (lotnik) — bez rozbudowy
                 out.forEach(c => { c.key = c.type + '|' + c.p + '|' + c.id; });
@@ -4515,8 +4543,8 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                     });
                     if (F.lfb && (F.lfbTs || 0) > (P.ts || 0)) {
                         if (F.lfb['12111'] != null && F.lfb['12111'] >= 0) P.mrc = +F.lfb['12111'];   // [v54.861] poziom CBM ze strony Budynków FŻ / Imperium
-                        if (F.lfb['12108'] != null && F.lfb['12108'] >= 0) P.meg = +F.lfb['12108'];   // [v54.870] Megalit
-                        { let rc = 0; Object.keys(A.RC).forEach(k => { const L = F.lfb[A.RC[k]]; rc += L != null && L >= 0 ? +L : 0; }); if (rc > P.rc) P.rc = rc; }   // [v54.870] centra badań
+                        if (P.race === 2 && F.lfb['12108'] != null && F.lfb['12108'] >= 0) P.meg = +F.lfb['12108'];   // [v54.870] Megalit
+                        if (P.race && F.lfb[A.RC[P.race]] != null && F.lfb[A.RC[P.race]] >= 0) P.rc = +F.lfb[A.RC[P.race]];   // [v54.871] centrum badań aktywnej rasy
                         Object.keys(P.lfb).forEach(id => {
                             const b = P.lfb[id], L1 = F.lfb[id]; if (L1 == null || L1 === b.lvl) return; const d = L1 - b.lvl;
                             A.RES.forEach(r => { if (b.per[r]) P.local[r] = Math.max(0, (P.local[r] || 0) + b.per[r] * d); });
@@ -4614,10 +4642,10 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                     const s = rs[p]; if (!s || !s.mine || !(s.mine.m > 0 || s.mine.c > 0 || s.mine.d > 0)) return;
                     const rows = s.rows || {}, base = { m: s.mine.m || 0, c: s.mine.c || 0, d: s.mine.d || 0 };
                     let race = 0; Object.keys(rows).forEach(id => { const mm = /^1([1-4])1\d\d$/.exec(id); if (mm) race = +mm[1]; });
-                    // [v54.870] centra badań wszystkich ras na planecie (poziomy zostają po zmianie rasy), Megalit (Rock'tal: −1% kosztu budynków FŻ Rock'tal / poziom), planeta szacowana ze wzorów
+                    // [v54.871] centrum badań TYLKO aktywnej rasy planety (budynki nieaktywnej rasy nie działają — cofnięte z v54.870), Megalit (Rock'tal: −1% kosztu budynków FŻ Rock'tal / poziom), planeta szacowana ze wzorów
                     const P = { name: s.name || '', race: race, base: base, lvl: Object.assign({}, s.lvl || {}), efree: s.efree || 0,
                                 local: { m: 0, c: 0, d: 0 }, other: { m: 0, c: 0, d: 0 }, lfb: {}, amp: {},
-                                rc: Object.keys(A.RC).reduce((a, k) => a + ((rows[A.RC[k]] && rows[A.RC[k]].lvl) || 0), 0), mrc: rows['12111'] ? (rows['12111'].lvl || 0) : 0,
+                                rc: race && rows[A.RC[race]] ? (rows[A.RC[race]].lvl || 0) : 0, mrc: rows['12111'] ? (rows['12111'].lvl || 0) : 0,
                                 meg: rows['12108'] ? (rows['12108'].lvl || 0) : 0, est: !!s.est, ts: s.ts || 0 };
                     Object.keys(A.LF_PROD).forEach(id => {
                         const def = A.LF_PROD[id]; if (def.race !== race) return;
@@ -4914,14 +4942,14 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 if (/^121/.test(String(c.id)) && P.meg > 0 && !(U.getCostReductionPct(C[c.id]) > 0)) { const red = 1 - Math.min(0.5, 0.01 * P.meg); return { m: Math.floor(x.m * red), c: Math.floor(x.c * red), d: Math.floor(x.d * red) }; }
                 return x;
             }
-            if (c.type === 'anom') { const b = this.ANOM[c.id], k = Math.pow(1.5, c.from); return b ? { m: Math.floor(b.m * k), c: Math.floor(b.c * k), d: Math.floor(b.d * k) } : { m: 0, c: 0, d: 0 }; }
+            if (c.type === 'anom') { const b = this.ANOM[c.id], k = Math.pow(1.5, c.from); return b && b.m != null ? { m: Math.floor(b.m * k), c: Math.floor(b.c * k), d: Math.floor(b.d * k) } : { m: 0, c: 0, d: 0 }; }
             if (c.type === 'plasma') return U.calcLevelCost(C.plasma_tech, c.from + 1);
             if (c.type === 'astro') return this.astroCost(c, st).total;
             if (c.type === 'crawl') { const k = Math.max(0, (c.to || 0) - (c.from || 0)); return { m: 2000 * k, c: 2000 * k, d: 1000 * k }; }
             if (c.type === 'tech' || c.type === 'etech') {
                 const cfg = C[c.id]; if (!cfg) return { m: 0, c: 0, d: 0 };
                 const n = c.from + 1, rc = P.rc || 0, cr = (U.getCostReductionPct(cfg) || 0) / 100;
-                const k = Math.pow(cfg.f, n - 1) * n * (1 - 0.0025 * rc) * (1 - cr);
+                const k = Math.pow(cfg.f, n - 1) * n * (1 - Math.min(0.5, 0.0025 * rc)) * (1 - cr);   // [v54.871] limit 50%
                 return { m: Math.floor(cfg.bM * k), c: Math.floor(cfg.bC * k), d: Math.floor(cfg.bD * k) };
             }
             return { m: 0, c: 0, d: 0 };
@@ -4942,7 +4970,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             if (cfg.est !== false) { try { rs = Object.assign(this.estimateRs(rs, ids, fresh, speed), rs); } catch (e) { App.Logger.error('Amort.estimateRs', e); } }
             const st = this.calc.build(rs, App.Storage.get(this.LFT_KEY, null), cfg.amp || {}, this, this.expeInput(cfg), this.acctInput(), fresh);
             // [v54.870] Anomalie: poziomy skanera / budynków centrum kontroli ze stron gry (fresh[coords].anom) + ustawienia z zakładki Dane.
-            st.speed = speed; st.anomCfg = cfg.anom || null; st.anom = {};
+            st.speed = speed; st.anomCfg = (App.Features.Anom && App.Features.Anom.effCfg) ? App.Features.Anom.effCfg() : (cfg.anom || null); st.anom = {};   // [v54.871] łup z dziennika misji
             Object.keys(fresh).forEach(c => { const a = fresh[c] && fresh[c].anom; if (a && Object.keys(a).length && (!Object.keys(ids).length || ids[c])) st.anom[c] = Object.assign({}, a); });
             try { return this._applyBuilding(st); } catch (e) { App.Logger.error('Amort.applyBuilding', e); return st; }
         },
@@ -6152,25 +6180,29 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
 
     // ============================================================
     // [v54.870] ANOMALIE (Projekt Orion) — osobny moduł z przyciskiem 🌀 na belce.
-    //   • Poziomy skanera anomalii (Stacja, id 45) i budynków centrum kontroli (4001, 4003, 4004, 4006) na każdej planecie —
-    //     czytane pasywnie ze stron gry, które sam otwierasz (Amort._captureLevels → ogc_amort_fresh[coords].anom).
+    //   • Poziomy skanera anomalii (Stacja, id 45) i budynków centrum kontroli (4001–4007) na każdej planecie —
+    //     z Podglądu imperium [v54.871] i ze stron gry, które sam otwierasz (ogc_amort_fresh[coords].anom).
     //   • Produkcja litu ze skanera: 15,36 · prędkość ekonomii · poziom · 1,1^poziom na godzinę.
-    //   • Ustawienia wartości litu i średniego łupu z anomalii (te same, z których korzysta Zwrot: ogc_amort_cfg.anom).
+    //   • [v54.871] Dziennik misji anomalii: nagrody zapisywane same z kart misji / okna odbioru → średni łup na dobę dla Zwrotu.
+    //   • Ustawienia wartości litu i łupu (te same, z których korzysta Zwrot: ogc_amort_cfg.anom).
     //   • Zwrot kolejnych poziomów tych budynków (ten sam silnik co 📈 Zwrot, tylko kroki „Anomalie”).
     //   Nic nie jest wysyłane do gry — tylko odczyt DOM i obliczenia.
     // ============================================================
     App.Features.Anom = {
-        IDS: ['45', '4001', '4003', '4004', '4006'],
+        IDS: ['45', '4001', '4002', '4003', '4004', '4005', '4006', '4007'],
         INFO: {
             '45': 'produkuje lit (15,36 · prędkość · poziom · 1,1^poziom / h)',
             '4001': '+0,2% / poziom statków zdobywanych w anomaliach',
+            '4002': '+0,2% / poziom litu z misji anomalii',
             '4003': '+0,2% / poziom metalu z anomalii',
             '4004': '+0,2% / poziom kryształu z anomalii',
-            '4006': '+0,2% / poziom deuteru z anomalii'
+            '4005': '+0,2% / poziom doświadczenia FŻ i artefaktów z anomalii',
+            '4006': '+0,2% / poziom deuteru z anomalii',
+            '4007': '−0,05% / poziom kosztu zamiany litu na surowce'
         },
         el: null,
         A: function() { return App.Features.Amort; },
-        cfg: function() { const c = (App.Storage.get(this.A().CFG_KEY, {}) || {}).anom || {}; return Object.assign({ on: false, li: 0, loot: {} }, c, { loot: Object.assign({}, c.loot || {}) }); },
+        cfg: function() { const c = (App.Storage.get(this.A().CFG_KEY, {}) || {}).anom || {}; return Object.assign({ on: false, li: 0, loot: {}, win: 30, manual: false }, c, { loot: Object.assign({}, c.loot || {}) }); },
         saveCfg: function(a) { const A = this.A(), cfg = App.Storage.get(A.CFG_KEY, {}) || {}; cfg.anom = a; App.Storage.set(A.CFG_KEY, cfg); A._stepsCache = null; },
         levels: function() {
             const fresh = App.Storage.get(this.A().FRESH_KEY, {}) || {}, ids = App.Storage.get('ogc_planet_ids', {}) || {}, out = {};
@@ -6180,15 +6212,108 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
         },
         name: function(id) { return App.Utils.gameName(id) || (this.A().ANOM[id] || {}).n || ('#' + id); },
         _esc: function(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); },
+
+        // ── [v54.871] DZIENNIK MISJI ANOMALII ─────────────────────────────────────────────────────
+        //   Pasywnie: karta misji z ZDOBYTYMI nagrodami ([data-space-object-id] … .rewardsCell .rewardLine) albo okno odbioru
+        //   nagród (.orionCollectRewards[data-space-object-id]) → zapis nagród misji po jej id: metal, kryształ, deuter, lit, statki,
+        //   artefakty, doświadczenie FŻ i koszt odbioru w licie. Ta sama misja widziana ponownie → zostaje odczyt z większymi nagrodami.
+        LOG_KEY: 'ogc_anom_log', LOG_MAX: 500,
+        SHIP_ATTR: { transportersmall: '202', transporterlarge: '203', fighterlight: '204', fighterheavy: '205', cruiser: '206', battleship: '207', colonyship: '208',
+                     recycler: '209', espionageprobe: '210', bomber: '211', solarsatellite: '212', destroyer: '213', deathstar: '214', interceptor: '215', crawler: '217', reaper: '218', explorer: '219', pathfinder: '219' },
+        _amount: function(el) {
+            if (!el) return 0; const A = this.A();
+            for (const raw of [el.getAttribute('data-tooltip-title'), el.getAttribute('title'), el.textContent]) {
+                const t = String(raw || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;| /g, ' ').trim(); if (!t) continue;
+                const ab = A._abbr(t.split(/\s+/)[0]); if (ab != null) return Math.round(ab);
+                const m = t.match(/\d{1,3}(?:[.\s]\d{3})+|\d+/); if (m) return parseInt(m[0].replace(/[^\d]/g, ''), 10) || 0;
+            }
+            return 0;
+        },
+        _shipId: function(line, name) {
+            const ic = line.querySelector('technology-icon'); if (ic) for (const k of Object.keys(this.SHIP_ATTR)) if (ic.hasAttribute(k)) return this.SHIP_ATTR[k];
+            const n = String(name || '').toLowerCase().trim(); if (!n) return null; const C = App.Config.costs;
+            return Object.keys(C).find(id => C[id] && C[id].type === 'ship' && String(C[id].name || '').toLowerCase() === n) || null;
+        },
+        parseRewards: function(box) {
+            const r = { m: 0, c: 0, d: 0, li: 0, art: 0, xp: 0, ships: {} }; let any = false;
+            Array.prototype.forEach.call(box.querySelectorAll('.rewardLine'), line => {
+                if (line.classList.contains('rewardLineEmpty')) return;
+                const name = ((line.querySelector('.rewardName') || {}).textContent || '').trim(), n = name.toLowerCase(), amt = this._amount(line.querySelector('.rewardAmount')); if (!(amt > 0)) return;
+                const has = c => !!line.querySelector('.' + c + ', [class*="' + c + '"]');
+                if (has('metal') || /metal/.test(n)) r.m += amt;
+                else if (has('crystal') || /kryszta|crystal/.test(n)) r.c += amt;
+                else if (has('deuterium') || /deuter/.test(n)) r.d += amt;
+                else if (has('lithium') || /\blit(u|hium)?\b/.test(n)) r.li += amt;
+                else { const sid = this._shipId(line, name);
+                    if (sid) r.ships[sid] = (r.ships[sid] || 0) + amt;
+                    else if (has('artefact') || has('artifact') || /artefakt|artifact/.test(n)) r.art += amt;
+                    else if (has('speciesExperience') || /do[sś]wiadcz|experience|\bxp\b/.test(n)) r.xp += amt;
+                    else return; }
+                any = true;
+            });
+            return any ? r : null;
+        },
+        _lithiumCost: function(box) { const el = box.querySelector('.rewardCostsValue, .missionCompletedCost'); return el ? this._amount(el) : 0; },
+        _sum: function(x) { return (x.m || 0) + (x.c || 0) + (x.d || 0) + (x.li || 0) + (x.art || 0) + (x.xp || 0) + Object.keys(x.ships || {}).reduce((a, k) => a + x.ships[k], 0); },
+        scanLog: function(doc) {
+            try {
+                doc = doc || document; const log = App.Storage.get(this.LOG_KEY, {}) || {}; let ch = 0;
+                Array.prototype.forEach.call(doc.querySelectorAll('[data-space-object-id]'), el => {
+                    const id = String(el.getAttribute('data-space-object-id') || ''); if (!/^\d+$/.test(id)) return;
+                    const src = el.classList.contains('orionCollectRewards') ? el : el.querySelector('.rewardsCell'); if (!src) return;   // tylko ZDOBYTE nagrody, nie „możliwe”
+                    const r = this.parseRewards(src); if (!r) return;
+                    const old = log[id], nv = Object.assign({ ts: old ? old.ts : Date.now(), seen: Date.now(), cost: this._lithiumCost(el) || (old && old.cost) || 0 }, r);
+                    if (old && this._sum(old) >= this._sum(nv)) return;
+                    log[id] = nv; ch++;
+                });
+                if (ch) {
+                    const ids = Object.keys(log).sort((a, b) => (log[a].ts || 0) - (log[b].ts || 0)); while (ids.length > this.LOG_MAX) delete log[ids.shift()];
+                    App.Storage.set(this.LOG_KEY, log); this.A()._stepsCache = null; if (this.isOpen()) this.render();
+                }
+                return ch;
+            } catch (e) { App.Logger.error('Anom.scanLog', e); return 0; }
+        },
+        // Statystyki z okna dni (0 = całość). Statki → wartość w jednostkach metalu po stawce złomu z Celów (jak ekspedycje).
+        logStats: function(days) {
+            const log = App.Storage.get(this.LOG_KEY, {}) || {}, now = Date.now(), from = days > 0 ? now - days * 864e5 : 0, v = this.A().val(), C = App.Config.costs;
+            const sc = App.Storage.get('ogc_scrap', {}) || {}, rate = (typeof sc.rate === 'number' && sc.rate > 0 && sc.rate <= 1) ? sc.rate : 0.81;
+            const t = { n: 0, m: 0, c: 0, d: 0, li: 0, art: 0, xp: 0, cost: 0, shipV: 0, ships: {}, first: 0, rate: rate };
+            Object.keys(log).forEach(id => { const x = log[id]; if (!x || (x.ts || 0) < from) return; t.n++; if (!t.first || x.ts < t.first) t.first = x.ts;
+                ['m', 'c', 'd', 'li', 'art', 'xp', 'cost'].forEach(k => { t[k] += x[k] || 0; });
+                Object.keys(x.ships || {}).forEach(sid => { const n = x.ships[sid], c = C[sid] || {}; t.ships[sid] = (t.ships[sid] || 0) + n;
+                    t.shipV += n * ((c.bM || 0) * v.m + (c.bC || 0) * v.c + (c.bD || 0) * v.d) * rate / (v.m || 1); }); });
+            // dni: pełne okno (gdy dziennik starszy niż okno), inaczej od pierwszej misji
+            const span = t.first ? Math.max(1, Math.min(days > 0 ? days : Infinity, (now - t.first) / 864e5)) : (days || 1);
+            t.days = span; t.per = { m: t.m / span, c: t.c / span, d: t.d / span, li: t.li / span, s: t.shipV / span };
+            return t;
+        },
+        // Ustawienia dla Zwrotu: łup na dobę z dziennika (gdy są misje i nie wybrano wartości ręcznych).
+        effCfg: function() {
+            const c = this.cfg(); if (c.manual) return c;
+            const s = this.logStats(parseInt(c.win, 10) || 0); if (!s.n) return c;
+            // dziennik zawiera już premie posiadanych budynków → łup bazowy = zapis / (1 + 0,2% · suma poziomów); kolejne poziomy dokładają 0,2% bazy
+            const lv = this.levels(), tot = id => Object.keys(lv).reduce((a, p) => a + (lv[p].lv[id] || 0), 0), b = id => 1 + 0.002 * tot(id);
+            return Object.assign({}, c, { fromLog: true, loot: { m: s.per.m / b('4003'), c: s.per.c / b('4004'), d: s.per.d / b('4006'), s: s.per.s / b('4001'), li: s.per.li / b('4002') } });
+        },
+
         setup: function() {
             try {
-                const tb = document.querySelector('#customOgamePanelFull .ogc-toolbar'); if (!tb || document.getElementById('ogc-anom-btn-tb')) return;
-                const b = document.createElement('button'); b.id = 'ogc-anom-btn-tb'; b.type = 'button'; b.title = 'Anomalie (Projekt Orion) — skaner, lit, budynki centrum kontroli i ich zwrot';
-                b.textContent = '🌀'; b.style.cssText = 'cursor:pointer; position:relative; color:#e879f9;';
-                b.addEventListener('click', (e) => { e.stopPropagation(); this.toggle(); });
-                const s = document.createElement('span'); s.className = 'ogc-tab-lbl'; s.textContent = 'Anomalie'; b.appendChild(s);
-                const set = document.getElementById('ogc-settings-btn'); tb.insertBefore(b, set || null);
+                const tb = document.querySelector('#customOgamePanelFull .ogc-toolbar');
+                if (tb && !document.getElementById('ogc-anom-btn-tb')) {
+                    const b = document.createElement('button'); b.id = 'ogc-anom-btn-tb'; b.type = 'button'; b.title = 'Anomalie (Projekt Orion) — skaner, lit, budynki centrum kontroli, dziennik misji i zwrot';
+                    b.textContent = '🌀'; b.style.cssText = 'cursor:pointer; position:relative; color:#e879f9;';
+                    b.addEventListener('click', (e) => { e.stopPropagation(); this.toggle(); });
+                    const s = document.createElement('span'); s.className = 'ogc-tab-lbl'; s.textContent = 'Anomalie'; b.appendChild(s);
+                    const set = document.getElementById('ogc-settings-btn'); tb.insertBefore(b, set || null);
+                }
             } catch (e) { App.Logger.error('Anom.setup', e); }
+            try {   // [v54.871] dziennik: obserwujemy tylko strony z misjami anomalii
+                const SEL = '.orionTabContent, .anomalyMission, .orionCollectRewards, .rewardsCell, #scannerResultHolder';
+                const go = () => { if (document.querySelector(SEL)) this.scanLog(document); };
+                if (document.querySelector(SEL) || /orion|anomal/i.test(location.href)) {
+                    go(); const mo = new MutationObserver(App.Utils.debounce(go, 600)); mo.observe(document.body, { childList: true, subtree: true });
+                }
+            } catch (e) { App.Logger.error('Anom.logSetup', e); }
         },
         build: function() {
             if (this.el) return this.el;
@@ -6200,7 +6325,8 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             el.addEventListener('change', (e) => this.onChange(e));
             el.addEventListener('click', (e) => {
                 const pl = e.target.closest('a.an-plink'); if (pl) { e.stopPropagation(); App.Storage.set('ogc_amort_focus', { id: pl.getAttribute('data-fid'), p: pl.getAttribute('data-fp') || '', ts: Date.now() }); return; }
-                const g = e.target.closest('.am-goalbtn[data-goal]'); if (g) { e.stopPropagation(); const x = (this.A()._goalItems || [])[+g.getAttribute('data-goal')]; if (x) { this.A().addGoal(x); this.render(); } }
+                const g = e.target.closest('.am-goalbtn[data-goal]'); if (g) { e.stopPropagation(); const x = (this.A()._goalItems || [])[+g.getAttribute('data-goal')]; if (x) { this.A().addGoal(x); this.render(); } return; }
+                const clr = e.target.closest('[data-an-clear]'); if (clr) { e.stopPropagation(); if (window.confirm('Wyczyścić dziennik misji anomalii?')) { App.Storage.set(this.LOG_KEY, {}); this.A()._stepsCache = null; this.render(); } }
             });
             document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.isOpen()) this.close(); });
             try { App.UI.makeDraggable(el, el.querySelector('.am-head'), { ignore: '.am-x' }); } catch (_) {}
@@ -6221,14 +6347,18 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
         onChange: function(e) {
             const t = e.target, a = this.cfg();
             if (t.id === 'an-on') a.on = !!t.checked;
-            else if (t.classList.contains('an-in')) { const k = t.getAttribute('data-k'), v = parseFloat(String(t.value).replace(/\s/g, '').replace(',', '.')), n = isFinite(v) && v > 0 ? v : 0; if (k === 'li') a.li = n; else a.loot[k] = n; }
-            else return;
+            else if (t.id === 'an-manual') a.manual = !!t.checked;
+            else if (t.id === 'an-win') a.win = parseInt(t.value, 10) || 0;
+            else if (t.classList.contains('an-in')) {
+                const k = t.getAttribute('data-k'), v = parseFloat(String(t.value).replace(/\s/g, '').replace(',', '.')), n = isFinite(v) && v > 0 ? v : 0;
+                if (k === 'li') a.li = n; else if (k === 'lil') a.loot.li = n; else a.loot[k] = n;
+            } else return;
             this.saveCfg(a); this.render(); try { if (this.A().isOpen()) this.A().render(); } catch (_) {}
         },
         // Ranking kroków „Anomalie” — liczony zawsze (także gdy wyłączone w Zwrocie), żeby było widać, ile dają.
         rank: function() {
-            const A = this.A(), st = A.model(), o = A.opts(), cfg = this.cfg();
-            st.anomCfg = Object.assign({}, cfg, { on: true });
+            const A = this.A(), st = A.model(), o = A.opts();
+            st.anomCfg = Object.assign({}, this.effCfg(), { on: true });
             return { st: st, list: A.calc.rank(st, o).filter(x => x.type === 'anom') };
         },
         render: function() {
@@ -6240,32 +6370,50 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 let liTot = 0; const tot = {}; this.IDS.forEach(id => { tot[id] = 0; });
                 const link = (c, id, txt) => { const href = A._planetLink(c, 'facilities'); return id === '45' ? '<a class="an-plink" href="' + e(href) + '" data-fid="45" data-fp="' + e(c) + '" style="color:#e879f9">' + txt + '</a>' : txt; };
                 h += '<div class="am-sec"><div class="am-sec-t">Poziomy na planetach</div>';
-                if (!pls.length) h += '<div class="am-hint">Brak odczytu. Otwórz <a href="index.php?page=ingame&component=facilities">Stację</a> (skaner anomalii) i stronę centrum kontroli anomalii na planetach — poziomy zapiszą się same.</div>';
+                if (!pls.length) h += '<div class="am-hint">Brak odczytu. Odśwież Imperium (⟳ w panelu) albo otwórz <a href="index.php?page=ingame&component=facilities">Stację</a> i stronę centrum kontroli anomalii — poziomy zapiszą się same.</div>';
                 else {
-                    h += '<table><tr><th>Planeta</th>' + this.IDS.map(id => '<th class="num" title="' + e(this.name(id)) + ' — ' + e(this.INFO[id]) + '">' + e(this.name(id).split(' ').slice(0, 2).join(' ')) + '</th>').join('') + '<th class="num">Lit / dobę</th></tr>';
+                    h += '<div style="overflow:auto"><table><tr><th>Planeta</th>' + this.IDS.map(id => '<th class="num" title="' + e(this.name(id)) + ' — ' + e(this.INFO[id]) + '">' + (id === '45' ? 'Skaner' : id) + '</th>').join('') + '<th class="num">Lit / dobę</th></tr>';
                     pls.forEach(c => { const a = lv[c].lv, li = A.calc.lithium(a['45'] || 0, sp) * 24; liTot += li;
                         this.IDS.forEach(id => { tot[id] += a[id] || 0; });
                         h += '<tr><td>' + link(c, '45', e(c)) + '</td>' + this.IDS.map(id => '<td class="num">' + (a[id] != null ? a[id] : '<span style="opacity:.4">?</span>') + '</td>').join('') + '<td class="num" style="color:#dce9f6">' + A.fmt(li) + '</td></tr>'; });
-                    h += '<tr><td style="color:#dce9f6; font-weight:700">Razem</td>' + this.IDS.map(id => '<td class="num" style="color:#dce9f6">' + tot[id] + '</td>').join('') + '<td class="num" style="color:#e879f9; font-weight:700">' + A.fmt(liTot) + '</td></tr></table>';
-                    const bon = id => (0.2 * tot[id]).toFixed(1).replace('.', ',') + '%';
-                    h += '<div class="am-hint" style="margin-top:6px">Premie z budynków centrum kontroli (suma poziomów × 0,2%): statki +' + bon('4001') + ' · metal +' + bon('4003') + ' · kryształ +' + bon('4004') + ' · deuter +' + bon('4006') + '. Prędkość ekonomii: ' + sp + '×.</div>';
+                    h += '<tr><td style="color:#dce9f6; font-weight:700">Razem</td>' + this.IDS.map(id => '<td class="num" style="color:#dce9f6">' + tot[id] + '</td>').join('') + '<td class="num" style="color:#e879f9; font-weight:700">' + A.fmt(liTot) + '</td></tr></table></div>';
+                    const bon = (id, k) => ((k || 0.2) * tot[id]).toFixed(2).replace(/0$/, '').replace('.', ',') + '%';
+                    h += '<div class="am-hint" style="margin-top:6px">Premie (suma poziomów): statki +' + bon('4001') + ' · lit +' + bon('4002') + ' · metal +' + bon('4003') + ' · kryształ +' + bon('4004')
+                       + ' · doświadczenie i artefakty +' + bon('4005') + ' · deuter +' + bon('4006') + ' · koszt zamiany litu −' + bon('4007', 0.05) + '. Prędkość ekonomii: ' + sp + '×. Najedź na nagłówek kolumny, żeby zobaczyć nazwę budynku.</div>';
+                }
+                h += '</div>';
+                // ── dziennik
+                const win = parseInt(cfg.win, 10) || 0, S = this.logStats(win), fmt = A.fmt.bind(A);
+                h += '<div class="am-sec"><div class="am-sec-t">Dziennik misji <span style="margin-left:auto; font-weight:500; text-transform:none; letter-spacing:0"><select id="an-win">'
+                   + [[7, '7 dni'], [30, '30 dni'], [0, 'całość']].map(o => '<option value="' + o[0] + '"' + (win === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></span></div>';
+                if (!S.n) h += '<div class="am-hint">Jeszcze nic. Otwórz w grze misje anomalii (Projekt Orion) — nagrody ukończonych misji i okno odbioru nagród zapiszą się same.</div>';
+                else {
+                    const sh = Object.keys(S.ships).sort((x, y) => S.ships[y] - S.ships[x]).map(sid => e(((App.Config.costs[sid] || {}).name) || sid) + ' ' + fmt(S.ships[sid])).join(', ');
+                    h += '<table><tr><th></th><th class="num">Razem</th><th class="num">Na dobę</th><th class="num">Na misję</th></tr>'
+                       + [['Metal', S.m, S.per.m], ['Kryształ', S.c, S.per.c], ['Deuter', S.d, S.per.d], ['Lit', S.li, S.per.li], ['Statki (wartość, ' + Math.round(S.rate * 100) + '% złomu)', S.shipV, S.per.s]]
+                           .map(r => '<tr><td>' + r[0] + '</td><td class="num" style="color:#dce9f6">' + fmt(r[1]) + '</td><td class="num">' + fmt(r[2]) + '</td><td class="num">' + fmt(r[1] / S.n) + '</td></tr>').join('')
+                       + (S.art || S.xp ? '<tr><td>Artefakty · doświadczenie FŻ</td><td class="num" style="color:#dce9f6">' + fmt(S.art) + ' · ' + fmt(S.xp) + '</td><td></td><td></td></tr>' : '')
+                       + (S.cost ? '<tr><td>Koszt odbioru (lit)</td><td class="num" style="color:#ff9f5a">−' + fmt(S.cost) + '</td><td class="num">−' + fmt(S.cost / S.days) + '</td><td class="num">−' + fmt(S.cost / S.n) + '</td></tr>' : '')
+                       + '</table><div class="am-hint" style="margin-top:6px">Misji: ' + S.n + ' · okres: ' + S.days.toFixed(1).replace('.', ',') + ' dni' + (sh ? ' · statki: ' + sh : '') + ' · <a href="#" data-an-clear="1">wyczyść dziennik</a></div>';
                 }
                 h += '</div>';
                 // ── ustawienia
-                const inp = (k, v, ph) => '<input type="text" inputmode="decimal" class="an-in" data-k="' + k + '" value="' + (v > 0 ? String(v).replace('.', ',') : '') + '" placeholder="' + ph + '" style="width:110px; text-align:right">';
+                const inp = (k, v, ph, dis) => '<input type="text" inputmode="decimal" class="an-in" data-k="' + k + '" value="' + (v > 0 ? String(Math.round(v * 100) / 100).replace('.', ',') : '') + '" placeholder="' + ph + '" style="width:110px; text-align:right"' + (dis ? ' disabled' : '') + '>';
+                const auto = !cfg.manual && S.n > 0, eff = auto ? this.effCfg().loot : lo;
                 h += '<div class="am-sec"><div class="am-sec-t">Ustawienia</div>'
                    + '<label style="display:flex; gap:6px; align-items:center; cursor:pointer"><input type="checkbox" id="an-on"' + (cfg.on ? ' checked' : '') + '> pokazuj budynki anomalii także w rankingu 📈 Zwrot</label>'
-                   + '<table style="margin-top:6px"><tr><td>Wartość 1 litu (w metalu)</td><td class="num">' + inp('li', cfg.li, '0 = bez skanera') + '</td></tr>'
-                   + '<tr><td>Średni łup z anomalii / dobę — metal</td><td class="num">' + inp('m', lo.m, '0') + '</td></tr><tr><td>— kryształ</td><td class="num">' + inp('c', lo.c, '0') + '</td></tr>'
-                   + '<tr><td>— deuter</td><td class="num">' + inp('d', lo.d, '0') + '</td></tr><tr><td>— statki (wartość w metalu)</td><td class="num">' + inp('s', lo.s, '0') + '</td></tr></table>'
-                   + '<div class="am-hint" style="margin-top:6px">Lit nie ma kursu w Handlu — wpisz, ile metalu jest dla Ciebie wart 1 lit (0 = skaner nie trafi do zwrotu). Łup: średnia na dobę z całego konta, bez premii z budynków.</div></div>';
+                   + '<label style="display:flex; gap:6px; align-items:center; cursor:pointer; margin-top:4px"><input type="checkbox" id="an-manual"' + (cfg.manual ? ' checked' : '') + '> wpisuję łup ręcznie (zamiast średniej z dziennika)</label>'
+                   + '<table style="margin-top:6px"><tr><td>Wartość 1 litu (w metalu)</td><td class="num">' + inp('li', cfg.li, '0 = bez litu') + '</td></tr>'
+                   + '<tr><td>Łup z anomalii / dobę — metal' + (auto ? ' <span style="color:#63e0a1">(z dziennika)</span>' : '') + '</td><td class="num">' + inp('m', eff.m, '0', auto) + '</td></tr><tr><td>— kryształ</td><td class="num">' + inp('c', eff.c, '0', auto) + '</td></tr>'
+                   + '<tr><td>— deuter</td><td class="num">' + inp('d', eff.d, '0', auto) + '</td></tr><tr><td>— lit</td><td class="num">' + inp('lil', eff.li, '0', auto) + '</td></tr><tr><td>— statki (wartość w metalu)</td><td class="num">' + inp('s', eff.s, '0', auto) + '</td></tr></table>'
+                   + '<div class="am-hint" style="margin-top:6px">Lit nie ma kursu w Handlu — wpisz, ile metalu jest dla Ciebie wart 1 lit (0 = skaner i lit nie wchodzą do zwrotu). Łup: na dobę z całego konta, z premiami budynków, które już masz.</div></div>';
                 // ── zwrot
                 const R = this.rank(), list = R.list; A._goalItems = [];
                 h += '<div class="am-sec"><div class="am-sec-t">Zwrot kolejnych poziomów</div>';
-                if (!list.length) h += '<div class="am-hint">Brak kroków do policzenia — potrzebne są poziomy budynków (wyżej) i wartość litu albo średni łup z anomalii.</div>';
+                if (!list.length) h += '<div class="am-hint">Brak kroków do policzenia — potrzebne są poziomy budynków (wyżej) i wartość litu albo łup z anomalii.</div>';
                 else h += '<table><tr><th>Budynek</th><th>Planeta</th><th class="num">Poziom</th><th class="num">Koszt</th><th class="num">+ / dobę</th><th class="num">Zwrot</th></tr>'
                     + list.map(x => '<tr><td style="color:#dce9f6">' + e(this.name(x.id)) + A._goalBtn(x) + '</td><td>' + link(x.p, x.id, e(x.p)) + '</td><td class="num">' + x.from + '→' + (x.from + 1) + '</td><td class="num">' + A.fmt(x.costV) + '</td><td class="num">+' + A.fmt(x.gainH * 24) + '</td><td class="num" style="color:' + A.dayColor(x.days) + '; font-weight:700">' + A.fmtDays(x.days) + '</td></tr>').join('') + '</table>'
-                    + '<div class="am-hint" style="margin-top:6px">Koszt po kursie Handlu (' + e(A.val().base === 'm' ? 'w metalu' : 'w jednostce bazowej') + '); koszt poziomu = baza × 1,5^(poziom−1).</div>';
+                    + '<div class="am-hint" style="margin-top:6px">Koszt po kursie Handlu; koszt poziomu = baza × 1,5^(poziom−1). Laboratorium elektrolizy litu, Centrum analizy anomalii i Konwerter katalityczny nie mają jeszcze znanych kosztów — są tylko w tabeli poziomów.</div>';
                 h += '</div>';
                 body.innerHTML = h;
             } catch (err) { App.Logger.error('Anom.render', err); body.innerHTML = '<div class="am-warn">Błąd: ' + e(err && err.message) + '</div>'; }
@@ -11094,7 +11242,8 @@ Object.assign(App.UI, {
                     : (App.State._empireRefreshError ? `<span style="margin-left:6px; font-size:8px; color:#ff6b7a; font-weight:700;" title="Serwer gry nie zwrócił danych — spróbuj ponownie za chwilę">❌ błąd pobierania</span>` : '');
                 // [v54.657] Licznik czasu od ostatniego pobrania danych imperium — OBOK ikony (tyka na żywo).
                 let sinceInline = `<span class="ogc-since" data-since="${lastFetch}" title="Czas od ostatniego pobrania danych z serwera" style="margin-left:7px; font-size:8px; color:${lastFetch > 0 ? '#8298af' : '#ff9f5a'}; font-family:monospace; font-weight:600; letter-spacing:0.02em; white-space:nowrap;">${App.Utils.formatElapsed(lastFetch > 0 ? Math.floor((Date.now() - lastFetch) / 1000) : 0)}</span>${refreshErrTxt}`;
-                let imperiumRow = hasTotal ? `<div style="display:flex; justify-content:space-between; align-items:center; margin:3px 0 6px; padding:2px 0 0;"><span style="${lblBase} color:#f2c14e; display:flex; align-items:center;">Imperium${refreshBtn}${sinceInline}</span><span style="${valsCss} font-size:12px;"><span style="color:#cbdcf0;">${App.Utils.fmtNumber(dispM)}</span><span style="color:#5b9dff;">${App.Utils.fmtNumber(dispC)}</span><span style="color:#63e0a1;">${App.Utils.fmtNumber(dispD)}</span></span></div>` : '';
+                const _cnt = hasEmpire && empSplit.nP != null ? `Suma: ${empSplit.nP} planet, ${empSplit.nM} księżyców` + (empSplit.skipped ? ` · pominięto ${empSplit.skipped} nieaktualnych (planet spoza listy)` : '') + (flightRes.m + flightRes.c + flightRes.d > 0 ? ' · + surowce w locie' : '') : '';
+                let imperiumRow = hasTotal ? `<div style="display:flex; justify-content:space-between; align-items:center; margin:3px 0 6px; padding:2px 0 0;"><span style="${lblBase} color:#f2c14e; display:flex; align-items:center;">Imperium${refreshBtn}${sinceInline}</span><span title="${_cnt}" style="${valsCss} font-size:12px;"><span style="color:#cbdcf0;">${App.Utils.fmtNumber(dispM)}</span><span style="color:#5b9dff;">${App.Utils.fmtNumber(dispC)}</span><span style="color:#63e0a1;">${App.Utils.fmtNumber(dispD)}</span></span></div>` : '';
 
                 // [v54.621] MSU calego konta (totale + lot) — przelicznik na sztywno 3:2:1
                 //   (base metal: M×1 + K×1.5 + D×3). Niezalezny od kursu handlu z celow.
@@ -12897,6 +13046,7 @@ let groupList = [];
             for (let k in stdFix) { if (App.Config.costs[k]) App.Config.costs[k].name = stdFix[k]; }
             App.Utils.applyGameNames();                    // [v54.870] nazwy zapamiętane z gry mają pierwszeństwo
             App.Utils.captureGameNames(document);          //   i odczyt z bieżącej strony
+            try { App.Features.Passive.rebuildEmpireTotals(); } catch (_) {}   // [v54.871] suma Imperium bez planet spoza listy planet
         } catch (eNm) {}
         // Wymuś panel latający (migracja starego stanu).
         App.Storage.setRaw('ogc_panel_pos', 'floating');

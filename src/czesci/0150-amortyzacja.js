@@ -58,13 +58,15 @@
             '13110': { race: 3, pct: { d: 2 }, approx: true } // Wysokowydajny Syntezator (wartość domyślna przybliżona)
         },
         // Budynki wzmacniające bonusy badań FŻ na swojej planecie: % na poziom. null = nieznane → do wpisania w zakładce Dane.
-        LF_AMP: { '11111': { race: 1, pct: 0.5 }, '13111': { race: 3, pct: null }, '13107': { race: 3, pct: null }, '14107': { race: 4, pct: null } },
+        LF_AMP: { '11111': { race: 1, pct: 0.5 }, '13111': { race: 3, pct: 0.4 }, '13107': { race: 3, pct: 0.3 }, '14107': { race: 4, pct: null } },   // [v54.871] domyślne % Masowej Produkcji Chipów i Transformatora
         RC: { 1: '11103', 2: '12103', 3: '13103', 4: '14103' },   // centra badań: −0,25% kosztu badań FŻ / poziom (na planecie)
         PLASMA: { m: 1, c: 0.66, d: 0.33 },
         // [v54.870] Projekt Orion: skaner anomalii (stacja, id 45) produkuje lit; budynki centrum kontroli dają +0,2% / poziom łupu z anomalii. Koszt = baza × 1,5^(poziom−1).
-        ANOM: { '45': { n: 'Międzygwiezdny skaner anomalii', m: 90, c: 45, d: 15 }, '4001': { n: 'Centrum odzysku (statki z anomalii)', m: 75000, c: 52500, d: 22500 },
-                '4003': { n: 'Recykling metalu (anomalie)', m: 112500, c: 37500, d: 18000 }, '4004': { n: 'Stacja obróbki kryształu (anomalie)', m: 37500, c: 67500, d: 27000 },
-                '4006': { n: 'Zbiorniki deuteru (anomalie)', m: 30000, c: 37500, d: 45000 } },
+        //   [v54.871] + 4002 (lit z anomalii), 4005 (doświadczenie FŻ i artefakty), 4007 (konwerter: −0,05% kosztu zamiany litu) — koszt nieznany (m: null) → bez kroków w rankingu.
+        ANOM: { '45': { n: 'Międzygwiezdny skaner anomalii', m: 90, c: 45, d: 15 }, '4001': { n: 'Międzygalaktyczne centrum odzysku', m: 75000, c: 52500, d: 22500 },
+                '4002': { n: 'Laboratorium elektrolizy litu', m: null }, '4003': { n: 'Jednostka recyklingu metalu', m: 112500, c: 37500, d: 18000 },
+                '4004': { n: 'Stacja obróbki kryształu', m: 37500, c: 67500, d: 27000 }, '4005': { n: 'Centrum analizy anomalii', m: null },
+                '4006': { n: 'Wysokociśnieniowe zbiorniki deuteru', m: 30000, c: 37500, d: 45000 }, '4007': { n: 'Konwerter katalityczny', m: null } },
         // [v54.858] Badania FŻ na poziomie 0: bonus/poziom bierzemy z tego samego badania na innej planecie (pomiar z Bonusów FŻ).
         //   Gdy nigdzie go nie masz — wartości domyślne (bazowe %/poziom × bonus poziomu rasy), oznaczone ≈.
         LFT_BASE: {
@@ -89,7 +91,8 @@
             },
             K: function(st, p, r) { const P = st.planets[p]; return 1 + (P.local[r] || 0) + this.techTotal(st, r) + (st.plasma.pct[r] || 0) + (P.other[r] || 0) + this.crawlT(st, P, r) + ((P.cls && P.cls[r]) || 0); },
             // [v54.858] Pełzacze: aktywne (≤ limit) × bonus jednego pełzacza (zmierzony z gry) × mnożnik scenariusza (klasa, przeciążenie).
-            crawlT: function(st, P, r) { const C = P.crawl; if (!C || !(C.n > 0)) return 0; return Math.min(C.n, C.max > 0 ? C.max : C.n) * ((C.pc && C.pc[r]) || 0) * (st.crawlMul || 1); },
+            // [v54.871] premia pełzaczy ma limit gry 50% (wcześniej bez limitu → zawyżony zwrot przy dużej liczbie pełzaczy)
+            crawlT: function(st, P, r) { const C = P.crawl; if (!C || !(C.n > 0)) return 0; return Math.min(0.5, Math.min(C.n, C.max > 0 ? C.max : C.n) * ((C.pc && C.pc[r]) || 0) * (st.crawlMul || 1)); },
             // [v54.858] Scenariusz zmiany klasy (na kopii). sc = { lfCol: % bonusu FŻ do klasy Zbieracz, ov: przeciążenie pełzaczy %, noExpe }.
             //   Zbieracz: +25% produkcji kopalń i +50% bonusu pełzaczy — oba × (1 + bonus FŻ do klasy); pełzacze można dobudować do limitu.
             scenario: function(st0, target, sc) {
@@ -111,7 +114,8 @@
                 Object.keys(A).forEach(p => { const a = A[p] || {};
                     if (li > 0) v += this.lithium(a['45'] || 0, sp) * li * val.m;
                     v += 0.002 * (a['4003'] || 0) * (Number(loot.m) || 0) / 24 * val.m + 0.002 * (a['4004'] || 0) * (Number(loot.c) || 0) / 24 * val.c
-                       + 0.002 * (a['4006'] || 0) * (Number(loot.d) || 0) / 24 * val.d + 0.002 * (a['4001'] || 0) * (Number(loot.s) || 0) / 24 * val.m; });
+                       + 0.002 * (a['4006'] || 0) * (Number(loot.d) || 0) / 24 * val.d + 0.002 * (a['4001'] || 0) * (Number(loot.s) || 0) / 24 * val.m
+                       + 0.002 * (a['4002'] || 0) * (Number(loot.li) || 0) / 24 * li * val.m; });   // [v54.871] lit z anomalii (4002)
                 return v;
             },
             // [v54.855] Ekspedycje: wartość / DOBĘ = (surowce_bazowe · (1 + bonus FŻ za surowce) + statki_bazowe · (1 + bonus FŻ za statki)) · sloty/sloty_teraz.
@@ -149,7 +153,7 @@
                     }
                 }
                 if (st.anom && st.anomCfg && st.anomCfg.on) Object.keys(st.anom).forEach(p => {      // [v54.870] anomalie: skaner (lit) i budynki centrum kontroli — gdy znamy ich poziom
-                    const a = st.anom[p] || {}; Object.keys(A.ANOM).forEach(id => { if (a[id] != null && (id !== '45' || Number(st.anomCfg.li) > 0)) out.push({ type: 'anom', p: p, id: id, from: a[id] }); });
+                    const a = st.anom[p] || {}; Object.keys(A.ANOM).forEach(id => { if (a[id] != null && A.ANOM[id].m != null && (id !== '45' || Number(st.anomCfg.li) > 0)) out.push({ type: 'anom', p: p, id: id, from: a[id] }); });
                 });
                 if (st.mobile) { for (let i = out.length - 1; i >= 0; i--) if (out[i].p === st.mobile) out.splice(i, 1); }   // [v54.858] planeta mobilna (lotnik) — bez rozbudowy
                 out.forEach(c => { c.key = c.type + '|' + c.p + '|' + c.id; });
@@ -217,8 +221,8 @@
                     });
                     if (F.lfb && (F.lfbTs || 0) > (P.ts || 0)) {
                         if (F.lfb['12111'] != null && F.lfb['12111'] >= 0) P.mrc = +F.lfb['12111'];   // [v54.861] poziom CBM ze strony Budynków FŻ / Imperium
-                        if (F.lfb['12108'] != null && F.lfb['12108'] >= 0) P.meg = +F.lfb['12108'];   // [v54.870] Megalit
-                        { let rc = 0; Object.keys(A.RC).forEach(k => { const L = F.lfb[A.RC[k]]; rc += L != null && L >= 0 ? +L : 0; }); if (rc > P.rc) P.rc = rc; }   // [v54.870] centra badań
+                        if (P.race === 2 && F.lfb['12108'] != null && F.lfb['12108'] >= 0) P.meg = +F.lfb['12108'];   // [v54.870] Megalit
+                        if (P.race && F.lfb[A.RC[P.race]] != null && F.lfb[A.RC[P.race]] >= 0) P.rc = +F.lfb[A.RC[P.race]];   // [v54.871] centrum badań aktywnej rasy
                         Object.keys(P.lfb).forEach(id => {
                             const b = P.lfb[id], L1 = F.lfb[id]; if (L1 == null || L1 === b.lvl) return; const d = L1 - b.lvl;
                             A.RES.forEach(r => { if (b.per[r]) P.local[r] = Math.max(0, (P.local[r] || 0) + b.per[r] * d); });
@@ -316,10 +320,10 @@
                     const s = rs[p]; if (!s || !s.mine || !(s.mine.m > 0 || s.mine.c > 0 || s.mine.d > 0)) return;
                     const rows = s.rows || {}, base = { m: s.mine.m || 0, c: s.mine.c || 0, d: s.mine.d || 0 };
                     let race = 0; Object.keys(rows).forEach(id => { const mm = /^1([1-4])1\d\d$/.exec(id); if (mm) race = +mm[1]; });
-                    // [v54.870] centra badań wszystkich ras na planecie (poziomy zostają po zmianie rasy), Megalit (Rock'tal: −1% kosztu budynków FŻ Rock'tal / poziom), planeta szacowana ze wzorów
+                    // [v54.871] centrum badań TYLKO aktywnej rasy planety (budynki nieaktywnej rasy nie działają — cofnięte z v54.870), Megalit (Rock'tal: −1% kosztu budynków FŻ Rock'tal / poziom), planeta szacowana ze wzorów
                     const P = { name: s.name || '', race: race, base: base, lvl: Object.assign({}, s.lvl || {}), efree: s.efree || 0,
                                 local: { m: 0, c: 0, d: 0 }, other: { m: 0, c: 0, d: 0 }, lfb: {}, amp: {},
-                                rc: Object.keys(A.RC).reduce((a, k) => a + ((rows[A.RC[k]] && rows[A.RC[k]].lvl) || 0), 0), mrc: rows['12111'] ? (rows['12111'].lvl || 0) : 0,
+                                rc: race && rows[A.RC[race]] ? (rows[A.RC[race]].lvl || 0) : 0, mrc: rows['12111'] ? (rows['12111'].lvl || 0) : 0,
                                 meg: rows['12108'] ? (rows['12108'].lvl || 0) : 0, est: !!s.est, ts: s.ts || 0 };
                     Object.keys(A.LF_PROD).forEach(id => {
                         const def = A.LF_PROD[id]; if (def.race !== race) return;
@@ -616,14 +620,14 @@
                 if (/^121/.test(String(c.id)) && P.meg > 0 && !(U.getCostReductionPct(C[c.id]) > 0)) { const red = 1 - Math.min(0.5, 0.01 * P.meg); return { m: Math.floor(x.m * red), c: Math.floor(x.c * red), d: Math.floor(x.d * red) }; }
                 return x;
             }
-            if (c.type === 'anom') { const b = this.ANOM[c.id], k = Math.pow(1.5, c.from); return b ? { m: Math.floor(b.m * k), c: Math.floor(b.c * k), d: Math.floor(b.d * k) } : { m: 0, c: 0, d: 0 }; }
+            if (c.type === 'anom') { const b = this.ANOM[c.id], k = Math.pow(1.5, c.from); return b && b.m != null ? { m: Math.floor(b.m * k), c: Math.floor(b.c * k), d: Math.floor(b.d * k) } : { m: 0, c: 0, d: 0 }; }
             if (c.type === 'plasma') return U.calcLevelCost(C.plasma_tech, c.from + 1);
             if (c.type === 'astro') return this.astroCost(c, st).total;
             if (c.type === 'crawl') { const k = Math.max(0, (c.to || 0) - (c.from || 0)); return { m: 2000 * k, c: 2000 * k, d: 1000 * k }; }
             if (c.type === 'tech' || c.type === 'etech') {
                 const cfg = C[c.id]; if (!cfg) return { m: 0, c: 0, d: 0 };
                 const n = c.from + 1, rc = P.rc || 0, cr = (U.getCostReductionPct(cfg) || 0) / 100;
-                const k = Math.pow(cfg.f, n - 1) * n * (1 - 0.0025 * rc) * (1 - cr);
+                const k = Math.pow(cfg.f, n - 1) * n * (1 - Math.min(0.5, 0.0025 * rc)) * (1 - cr);   // [v54.871] limit 50%
                 return { m: Math.floor(cfg.bM * k), c: Math.floor(cfg.bC * k), d: Math.floor(cfg.bD * k) };
             }
             return { m: 0, c: 0, d: 0 };
@@ -644,7 +648,7 @@
             if (cfg.est !== false) { try { rs = Object.assign(this.estimateRs(rs, ids, fresh, speed), rs); } catch (e) { App.Logger.error('Amort.estimateRs', e); } }
             const st = this.calc.build(rs, App.Storage.get(this.LFT_KEY, null), cfg.amp || {}, this, this.expeInput(cfg), this.acctInput(), fresh);
             // [v54.870] Anomalie: poziomy skanera / budynków centrum kontroli ze stron gry (fresh[coords].anom) + ustawienia z zakładki Dane.
-            st.speed = speed; st.anomCfg = cfg.anom || null; st.anom = {};
+            st.speed = speed; st.anomCfg = (App.Features.Anom && App.Features.Anom.effCfg) ? App.Features.Anom.effCfg() : (cfg.anom || null); st.anom = {};   // [v54.871] łup z dziennika misji
             Object.keys(fresh).forEach(c => { const a = fresh[c] && fresh[c].anom; if (a && Object.keys(a).length && (!Object.keys(ids).length || ids[c])) st.anom[c] = Object.assign({}, a); });
             try { return this._applyBuilding(st); } catch (e) { App.Logger.error('Amort.applyBuilding', e); return st; }
         },
