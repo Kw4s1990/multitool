@@ -4,8 +4,16 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.888
+        Co nowego — v54.889
     </h3>
+
+    <strong style="color: #fff;">v54.889:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🪐 Magazyny działają:</b> pojemność magazynów z dymka surowców gry („Pojemność magazynu”) przy każdym wejściu na planetę / księżyc, a dla pozostałych — z poziomów magazynów odczytanych z Imperium.</li>
+        <li style="margin-bottom: 5px;"><b>Bez mignięcia dwóch list:</b> lista MT pojawia się od razu przy starcie skryptu, lista gry / OGLight (i dodatki OGL obok niej) jest od razu ukryta.</li>
+        <li style="margin-bottom: 5px;"><b>⟳ odśwież</b> nad listą: pobiera surowce, magazyny i kolejki wszystkich planet — to samo co ⟳ w panelu (eksport konta, kolejki budowy, strona Imperium). Jedno kliknięcie = jedno odświeżenie.</li>
+        <li style="margin-bottom: 5px;"><b>➤ Floty:</b> tylko floty wracające (wcześniej każda flota liczyła się dwa razy — tam i z powrotem).</li>
+    </ul>
 
     <strong style="color: #fff;">v54.888:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
