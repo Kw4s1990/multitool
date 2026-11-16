@@ -170,6 +170,11 @@
                 let pop = document.getElementById('ogc-expe-popup');
                 if ((!pop || pop.style.display !== 'block') && App.UI.openExpePopup) App.UI.openExpePopup();
             }
+            // [v54.875] Przypięte okna Zwrotu i Anomalii wracają po odświeżeniu strony.
+            if (!App.Features.TabView.isTabView()) {
+                try { if (App.Storage.getBool('ogc_amort_pinned', false) && App.Features.TabView.mode() !== 'tab' && !App.Features.Amort.isOpen()) App.Features.Amort.open(); } catch (eAp) { App.Logger.error('Amort.pinned', eAp); }
+                try { if (App.Storage.getBool('ogc_anom_pinned', false) && App.Features.Anom && !App.Features.Anom.isOpen()) App.Features.Anom.open(); } catch (eNp) { App.Logger.error('Anom.pinned', eNp); }
+            }
             // [v54.857] Strona otwarta jako osobna zakładka okna (#ogc-view=expe|amort).
             try { App.Features.TabView.boot(); } catch (eTv) { App.Logger.error('TabView', eTv); }
 

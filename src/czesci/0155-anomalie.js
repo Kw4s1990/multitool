@@ -139,9 +139,10 @@
             if (this.el) return this.el;
             this.A().injectCss();
             const el = document.createElement('div'); el.id = 'ogc-anom';
-            el.innerHTML = '<div class="am-head"><span>🌀 Anomalie</span><small>Projekt Orion</small><button type="button" class="am-x" title="Zamknij (Esc)">✕</button></div><div class="am-body" id="an-body"></div>';
+            el.innerHTML = '<div class="am-head"><span>🌀 Anomalie</span><small>Projekt Orion</small><button type="button" class="am-x am-pin" style="margin-left:auto">📌</button><button type="button" class="am-x am-close" title="Zamknij (Esc)" style="margin-left:6px">✕</button></div><div class="am-body" id="an-body"></div>';
             document.body.appendChild(el); this.el = el;
-            el.querySelector('.am-x').addEventListener('click', () => this.close());
+            el.querySelector('.am-close').addEventListener('click', () => this.close());
+            this.A()._winSetup(el, 'anom');   // [v54.875] przypinanie + rozciąganie
             el.addEventListener('change', (e) => this.onChange(e));
             el.addEventListener('click', (e) => {
                 const pl = e.target.closest('a.an-plink'); if (pl) { e.stopPropagation(); App.Storage.set('ogc_amort_focus', { id: pl.getAttribute('data-fid'), p: pl.getAttribute('data-fp') || '', ts: Date.now() }); return; }
@@ -149,12 +150,13 @@
                 const clr = e.target.closest('[data-an-clear]'); if (clr) { e.stopPropagation(); if (window.confirm('Wyczyścić dziennik misji anomalii?')) { App.Storage.set(this.LOG_KEY, {}); this.A()._stepsCache = null; this.render(); } }
             });
             document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.isOpen()) this.close(); });
-            try { App.UI.makeDraggable(el, el.querySelector('.am-head'), { ignore: '.am-x' }); } catch (_) {}
+            try { App.UI.makeDraggable(el, el.querySelector('.am-head'), { ignore: '.am-x', onEnd: () => { if (App.Storage.getBool('ogc_anom_pinned', false)) this.A()._winSave(el, 'anom'); } }); } catch (_) {}
             return el;
         },
         isOpen: function() { return !!(this.el && this.el.style.display === 'flex'); },
         open: function() {
             this.build(); this.el.style.display = 'flex'; this.render();
+            if (this.A()._winRestore(this.el, 'anom')) { try { App.UI.syncToolbar(); } catch (_) {} return; }   // [v54.875] przypięte
             const w = this.el.offsetWidth || 640, h = this.el.offsetHeight || 400;
             const pn = document.getElementById('customOgamePanelFull'), pr = pn && pn.style.display !== 'none' ? pn.getBoundingClientRect() : null;
             if (pr && pr.width && pr.right + 12 + w <= window.innerWidth - 6) { this.el.style.left = Math.round(pr.right + 12) + 'px'; this.el.style.top = Math.max(6, Math.round(pr.top)) + 'px'; }
