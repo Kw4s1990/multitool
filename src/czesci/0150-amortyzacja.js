@@ -1072,9 +1072,19 @@
                     if (!li) { if (++n < 20) setTimeout(tryIt, 500); return; }
                     App.Storage.set('ogc_amort_focus', null);
                     try { li.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) { li.scrollIntoView(); }
-                    const o = li.style.outline, sh = li.style.boxShadow, oo = li.style.outlineOffset;
-                    li.style.outline = '3px solid #f2c14e'; li.style.outlineOffset = '2px'; li.style.boxShadow = '0 0 14px rgba(242,193,78,.75)'; li.classList.add('ogc-amort-focus');
-                    setTimeout(() => { li.style.outline = o; li.style.outlineOffset = oo; li.style.boxShadow = sh; li.classList.remove('ogc-amort-focus'); }, 8000);
+                    // [v54.878] Ramka jako osobna warstwa na CAŁY kafelek: obrazek gry wystaje poza <li> (dół był obcięty), więc liczymy
+                    //   wspólny prostokąt <li> i wszystkich widocznych elementów w środku; warstwa nie przechwytuje kliknięć.
+                    li.classList.add('ogc-amort-focus');
+                    const frame = document.createElement('div'); frame.className = 'ogc-amort-focus-frame';
+                    frame.style.cssText = 'position:absolute; z-index:9999; pointer-events:none; border:3px solid #f2c14e; border-radius:6px; box-shadow:0 0 14px rgba(242,193,78,.75); box-sizing:border-box;';
+                    document.body.appendChild(frame);
+                    const place = () => { const els = [li].concat(Array.prototype.slice.call(li.querySelectorAll('*'))); let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+                        els.forEach(el => { const q = el.getBoundingClientRect(); if (q.width < 2 || q.height < 2) return; const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none' || el.classList.contains('ogc-roi-badge')) return;
+                            l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom); });
+                        if (!isFinite(l)) return; const pad = 3;
+                        frame.style.left = (l + window.scrollX - pad) + 'px'; frame.style.top = (t + window.scrollY - pad) + 'px'; frame.style.width = (r - l + 2 * pad) + 'px'; frame.style.height = (b - t + 2 * pad) + 'px'; };
+                    place(); const iv = setInterval(place, 250);   // strona gry bywa jeszcze dorysowywana
+                    setTimeout(() => { clearInterval(iv); frame.remove(); li.classList.remove('ogc-amort-focus'); }, 8000);
                 };
                 tryIt();
             } catch (e) { App.Logger.error('Amort.focusOnPage', e); }

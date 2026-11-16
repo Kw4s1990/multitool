@@ -10,6 +10,7 @@
     <strong style="color: #fff;">v54.878:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
         <li style="margin-bottom: 5px;"><b>🏆 Znaczki Zwrotu na kafelkach</b> (miejsce w rankingu na tej planecie) są teraz w prawym górnym rogu — w lewym zasłaniały przycisk ulepszenia.</li>
+        <li style="margin-bottom: 5px;"><b>🟨 Ramka podświetlenia</b> po przejściu ze Zwrotu / Celów do kafelka obejmuje cały kafelek — wcześniej dolna część obrazka była poza ramką.</li>
     </ul>
 
     <strong style="color: #fff;">v54.877:</strong>

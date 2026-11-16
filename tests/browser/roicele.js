@@ -2,7 +2,7 @@
 const { chromium } = require('playwright'); const fs = require('fs');
 const script = fs.readFileSync(process.argv[2], 'utf8'), version = (/@version\s+(\S+)/.exec(script) || [])[1];
 const PL = [['111', '1:100:5', 'Alfa'], ['222', '2:200:8', 'Beta']];
-const tiles = (comp) => comp !== 'supplies' ? '' : '<ul id="technologies">' + [[1, 30], [2, 25], [3, 22], [4, 28]].map(([id, l]) => `<li class="technology" data-technology="${id}"><span class="level" data-value="${l}">${l}</span></li>`).join('') + '</ul>';
+const tiles = (comp) => comp !== 'supplies' ? '' : '<ul id="technologies">' + [[1, 30], [2, 25], [3, 22], [4, 28]].map(([id, l]) => `<li class="technology" data-technology="${id}" style="display:inline-block; position:relative; width:80px; height:60px; margin:4px"><span class="icon" style="position:absolute; left:0; top:0; width:80px; height:80px; background:#246"></span><span class="level" data-value="${l}">${l}</span></li>`).join('') + '</ul>';
 const idleBox = (comp) => comp !== 'overview' ? '' : '<div id="productionboxbuildingcomponent"><table class="construction active"><tr><td class="idle">Nie budujesz obecnie żadnych budynków.</td></tr></table></div>'
   + '<div id="productionboxresearchcomponent"><table class="construction active"><tr><td>Plazma</td><td><time class="countdown buildingCountdown" data-end="' + (Math.floor(Date.now() / 1000) + 9000) + '">2h</time><a onclick="cancelresearch(122, 1, \'x\')">x</a></td></tr></table></div>';
 const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
@@ -92,9 +92,11 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   const plink = await p.evaluate(() => { const a = document.querySelector('#ogc-amort tr.am-row a.am-plink'); return a ? { href: a.getAttribute('href'), fid: a.getAttribute('data-fid'), t: a.textContent } : null; });
   console.log('link współrzędnych:', JSON.stringify(plink));
   await Promise.all([p.waitForNavigation(), p.evaluate(() => document.querySelector('#ogc-amort tr.am-row a.am-plink').click())]); await p.waitForTimeout(4500);
-  const foc = await p.evaluate(() => ({ url: location.search, focus: Array.from(document.querySelectorAll('li.ogc-amort-focus')).map(li => li.getAttribute('data-technology')), outline: (document.querySelector('li[data-technology="3"]') || {}).style ? document.querySelector('li[data-technology="3"]').style.outline : '' }));
+  const foc = await p.evaluate(() => ({ url: location.search, focus: Array.from(document.querySelectorAll('li.ogc-amort-focus')).map(li => li.getAttribute('data-technology')), outline: (() => { const li = document.querySelector('li[data-technology="3"]'), fr = document.querySelector('.ogc-amort-focus-frame'); if (!li || !fr) return '';
+      const a = fr.getBoundingClientRect(), all = [li].concat(Array.from(li.querySelectorAll('*'))).filter(e => !e.classList.contains('ogc-roi-badge')).map(e => e.getBoundingClientRect()).filter(q => q.width > 1 && q.height > 1);
+      return all.every(q => q.left >= a.left - 0.5 && q.top >= a.top - 0.5 && q.right <= a.right + 0.5 && q.bottom <= a.bottom + 0.5) ? 'solid-cover' : 'partial'; })() }));
   console.log('po kliknięciu:', JSON.stringify(foc));
-  const linkOk = plink && /component=supplies&cp=111/.test(plink.href) && plink.fid === '3' && plink.t === '[1:100:5]' && /component=supplies&cp=111/.test(foc.url) && foc.focus.join(',') === '3' && /solid/.test(foc.outline);
+  const linkOk = plink && /component=supplies&cp=111/.test(plink.href) && plink.fid === '3' && plink.t === '[1:100:5]' && /component=supplies&cp=111/.test(foc.url) && foc.focus.join(',') === '3' && foc.outline === 'solid-cover';   // 54.878: ramka obejmuje cały kafelek
   const badges = await p.evaluate(() => Array.from(document.querySelectorAll('.ogc-roi-badge')).map(b => b.closest('li').getAttribute('data-technology') + ':' + b.textContent + ' [' + b.title.slice(0, 40) + ']'));
   console.log('znaczki na Surowcach (Alfa):', JSON.stringify(badges));
   // 54.867: kolejność tylko wśród kopalń TEJ planety: deuter (15 d) 🏆 1, kryształ (62 d) 2, metal (70 d) 3
