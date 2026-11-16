@@ -2313,6 +2313,11 @@
                     Object.keys(lfRes0PerPlanet).forEach(c => put(c, 'lft0', lfRes0PerPlanet[c]));
                     if (App.Features.Amort) App.Features.Amort.noteFresh(fm);
                 } catch (eAf) { App.Logger.error('readEmpire.amortFresh', eAf); }
+                try {   // [v54.889] poziomy magazynów (22/23/24) → lista planet MT (pojemność magazynów każdej planety)
+                    const R = App.Storage.get('ogc_planet_resources', {}) || {}; let ch = false;
+                    Object.keys(buildPerPlanet).forEach(c => { const b = buildPerPlanet[c] || {}; ['22', '23', '24'].forEach(id => { if (b[id] != null && R[c]) { R[c].bld = Object.assign({}, R[c].bld || {}); if (R[c].bld[id] !== b[id]) { R[c].bld[id] = b[id]; ch = true; } } }); });
+                    if (ch) App.Storage.set('ogc_planet_resources', R);
+                } catch (eSt) { App.Logger.error('readEmpire.storage', eSt); }
                 try {
                     let storedLike = {};
                     let allCoords = {};
