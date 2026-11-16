@@ -4405,7 +4405,7 @@ Object.assign(App.UI, {
 
             document.addEventListener('mousedown', (e) => {
                 if (App.State.ui.customCalendar.style.display === 'block' && !App.State.ui.customCalendar.contains(e.target) && !e.target.closest('.ogame-recall-setup-btn')) App.State.ui.customCalendar.style.display = 'none';
-                if (App.State.ui.settingsPopup && App.State.ui.settingsPopup.style.display === 'block' && !App.State.ui.settingsPopup.contains(e.target) && !e.target.closest('#ogc-settings-btn')) App.State.ui.settingsPopup.style.display = 'none';
+                if (App.State.ui.settingsPopup && App.State.ui.settingsPopup.style.display === 'block' && !App.State.ui.settingsPopup.contains(e.target) && !e.target.closest('#ogc-settings-btn') && !(App.WinPin && App.WinPin.pinned('settings'))) App.State.ui.settingsPopup.style.display = 'none';
                 if (App.State.ui.incomePopup && App.State.ui.incomePopup.style.display === 'block' && !App.State.ui.incomePopup.contains(e.target) && !e.target.closest('.ogc-inc-btn')) App.State.ui.incomePopup.style.display = 'none';
 
                 // -> NOWE: Zamykanie zębatki handlu

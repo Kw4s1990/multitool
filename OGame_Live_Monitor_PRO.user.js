@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.878
+// @version      54.879
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.878';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.879';
 
     const App = {};
 
@@ -217,8 +217,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.878
+        Co nowego — v54.879
     </h3>
+
+    <strong style="color: #fff;">v54.879:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>📌 Przypinanie okien</b> — Kolonie, Księżyc, Opcje, Analiza konta, Flota jako złom i Dane mają 📌 w nagłówku: okno przeciągasz w dowolne miejsce, a przypięte zostaje tam na stałe — po odświeżeniu strony wraca otwarte w tym samym miejscu (jeśli było otwarte) i nie zamyka się po kliknięciu obok. Ekspedycje, Strategie FŻ, Zwrot i Anomalie mają własne 📌 jak dotąd.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.878:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -1365,6 +1370,7 @@
         setTimeout(() => { try { App.Features.Amort.setup(); } catch (eAm) { App.Logger.error('Amort.setup', eAm); } }, 150);   // [v54.855]
         setTimeout(() => { try { App.Features.Anom.setup(); } catch (eAn) { App.Logger.error('Anom.setup', eAn); } }, 160);    // [v54.870] moduł Anomalie
         setTimeout(() => { try { App.Features.Amort.planSetup(); } catch (ePl) { App.Logger.error('Amort.planSetup', ePl); } }, 170);   // [v54.874] czasy budowy z gry
+        setTimeout(() => { try { App.WinPin.setup(); } catch (eWp) { App.Logger.error('WinPin.setup', eWp); } }, 180);   // [v54.879] przypinanie okien
         },
 
         // NOWE: Wrapper asynchroniczny do głębokiego skanowania
@@ -6767,6 +6773,66 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
         }
     };
     // ============================================================
+    // [v54.879] PRZYPINANIE OKIEN — 📌 w nagłówku każdego okna modułu: okno da się przeciągnąć w dowolne miejsce,
+    //   a przypięte zostaje tam na stałe — po odświeżeniu strony wraca w to samo miejsce (jeśli było otwarte)
+    //   i nie zamyka się po kliknięciu obok. Ekspedycje, Strategie FŻ, Zwrot i Anomalie mają własne przypinanie (bez zmian).
+    //   Klucze: ogc_win_<k> = { pin, l, t, open }. „Start” (lista braków) pominięty: buduje się od nowa i znika sam, gdy nic nie brakuje.
+    // ============================================================
+    App.WinPin = {
+        W: [
+            { k: 'colo', n: 'Kolonie', sel: '#ogc-colo-popup', head: '#ogc-colo-header', drag: true, open: () => App.WinPin._click('ogc-colo-btn-tb') },
+            { k: 'moon', n: 'Księżyc', sel: '#ogc-moon-popup', head: '#ogc-moon-header', drag: true, open: () => App.WinPin._click('ogc-moon-btn-tb') },
+            { k: 'acct', n: 'Analiza konta', sel: '#ogc-acct-popup', head: '#ogc-acct-header', drag: true, open: () => App.UI.openAccountPopup && App.UI.openAccountPopup() },
+            { k: 'scrap', n: 'Flota jako złom', sel: '#ogc-scrap-popup', head: '#ogc-scrap-header', drag: true, open: () => App.UI.openScrapPopup && App.UI.openScrapPopup() },
+            { k: 'data', n: 'Dane', sel: '#ogc-data-popup', head: '#ogc-data-header', drag: true, open: () => App.UI.openDataPopup && App.UI.openDataPopup() },
+            { k: 'settings', n: 'Opcje', sel: '#ogc-settings-popup', head: null, drag: false, open: () => App.WinPin._click('ogc-settings-btn') }
+        ],
+        _click: function(id) { const b = document.getElementById(id); if (b) b.click(); },
+        get: function(k) { return Object.assign({ pin: false, l: '', t: '', open: false }, App.Storage.get('ogc_win_' + k, null) || {}); },
+        set: function(k, o) { App.Storage.set('ogc_win_' + k, Object.assign(this.get(k), o)); },
+        pinned: function(k) { return !!this.get(k).pin; },
+        _vis: function(el) { return !!el && el.style.display !== 'none' && getComputedStyle(el).display !== 'none'; },
+        _head: function(w, el) { return (w.head && el.querySelector(w.head)) || el.firstElementChild; },
+        _decorate: function(w, el) {
+            if (el.dataset.ogcPin) return; el.dataset.ogcPin = '1';
+            const head = this._head(w, el); if (!head) return;
+            const b = document.createElement('button'); b.type = 'button'; b.className = 'ogc-winpin';
+            b.style.cssText = 'cursor:pointer; margin:0 6px; padding:1px 6px; border-radius:5px; font-size:12px; line-height:16px; border:1px solid rgba(70,210,235,.4); background:rgba(63,216,234,.08); color:#8fe9f3; flex:0 0 auto;';
+            const upd = () => { const on = this.pinned(w.k); b.textContent = on ? '📍' : '📌'; b.title = on ? 'Odepnij okno' : 'Przypnij okno: zostaje w tym miejscu, wraca po odświeżeniu strony i nie zamyka się po kliknięciu obok';
+                b.style.color = on ? '#63e0a1' : '#8fe9f3'; b.style.borderColor = on ? 'rgba(99,224,161,.55)' : 'rgba(70,210,235,.4)'; b.style.background = on ? 'rgba(99,224,161,.12)' : 'rgba(63,216,234,.08)'; };
+            b.addEventListener('mousedown', e => e.stopPropagation());
+            b.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); const on = !this.pinned(w.k); const r = el.getBoundingClientRect();
+                this.set(w.k, { pin: on, l: Math.round(r.left) + 'px', t: Math.round(r.top) + 'px', open: true }); if (on) { el.style.transform = 'none'; el.style.left = Math.round(r.left) + 'px'; el.style.top = Math.round(r.top) + 'px'; } upd(); });
+            const last = head.lastElementChild; if (last && /BUTTON|SPAN|DIV/.test(last.tagName) && last !== head.firstElementChild) head.insertBefore(b, last); else head.appendChild(b);
+            upd();
+            if (!w.drag) { try { head.style.cursor = 'move'; App.UI.makeDraggable(el, head, { ignore: 'button, a, input, select, textarea, label' }); } catch (_) { /* bez przeciągania */ } }
+            head.addEventListener('mousedown', () => { this._drag = w.k; });
+        },
+        _apply: function(w, el) {
+            const s = this.get(w.k); if (!s.pin || !s.l || !s.t) return;
+            const l = Math.max(0, Math.min(parseInt(s.l, 10) || 0, window.innerWidth - 60)), t = Math.max(0, Math.min(parseInt(s.t, 10) || 0, window.innerHeight - 40));
+            el.style.transform = 'none'; el.style.left = l + 'px'; el.style.top = t + 'px'; el.style.right = 'auto'; el.style.bottom = 'auto';
+        },
+        tick: function() {
+            this.W.forEach(w => {
+                const el = document.querySelector(w.sel); if (!el) return;
+                this._decorate(w, el);
+                const vis = this._vis(el), was = el.dataset.ogcPinVis === '1';
+                if (vis && !was) { el.dataset.ogcPinVis = '1'; if (this.pinned(w.k)) { this._apply(w, el); this.set(w.k, { open: true }); } }
+                else if (!vis && was) { el.dataset.ogcPinVis = ''; if (this.pinned(w.k) && !this._unloading) this.set(w.k, { open: false }); }
+            });
+        },
+        setup: function() {
+            try {
+                document.addEventListener('mouseup', () => { const k = this._drag; this._drag = null; if (!k || !this.pinned(k)) return; const w = this.W.find(x => x.k === k), el = w && document.querySelector(w.sel); if (el) this.set(k, { l: el.style.left, t: el.style.top }); });
+                window.addEventListener('beforeunload', () => { this._unloading = true; });
+                this.tick(); setInterval(() => this.tick(), 600);
+                // przypięte i otwarte przed odświeżeniem → otwórz ponownie (po zbudowaniu panelu)
+                setTimeout(() => { this.W.forEach(w => { const s = this.get(w.k); if (!s.pin || !s.open) return; const el = document.querySelector(w.sel); if (el && this._vis(el)) return; try { w.open(); } catch (e) { App.Logger.error('WinPin.open ' + w.k, e); } }); this.tick(); }, 900);
+            } catch (e) { App.Logger.error('WinPin.setup', e); }
+        }
+    };
+    // ============================================================
     // UI — budowanie interfejsu, style CSS, eventy, dialogi
     //   injectStyles    — globalne style i animacje CSS
     //   updateEventBadge— pasek eventów/newsów/HOT (Dział 2 + Dział 3)
@@ -11173,7 +11239,7 @@ Object.assign(App.UI, {
 
             document.addEventListener('mousedown', (e) => {
                 if (App.State.ui.customCalendar.style.display === 'block' && !App.State.ui.customCalendar.contains(e.target) && !e.target.closest('.ogame-recall-setup-btn')) App.State.ui.customCalendar.style.display = 'none';
-                if (App.State.ui.settingsPopup && App.State.ui.settingsPopup.style.display === 'block' && !App.State.ui.settingsPopup.contains(e.target) && !e.target.closest('#ogc-settings-btn')) App.State.ui.settingsPopup.style.display = 'none';
+                if (App.State.ui.settingsPopup && App.State.ui.settingsPopup.style.display === 'block' && !App.State.ui.settingsPopup.contains(e.target) && !e.target.closest('#ogc-settings-btn') && !(App.WinPin && App.WinPin.pinned('settings'))) App.State.ui.settingsPopup.style.display = 'none';
                 if (App.State.ui.incomePopup && App.State.ui.incomePopup.style.display === 'block' && !App.State.ui.incomePopup.contains(e.target) && !e.target.closest('.ogc-inc-btn')) App.State.ui.incomePopup.style.display = 'none';
 
                 // -> NOWE: Zamykanie zębatki handlu
