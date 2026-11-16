@@ -21,6 +21,7 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   const seed = {
     ogc_amort_rs: { '[1:100:5]': { lvl: { 1: 30, 2: 25, 3: 22 }, mine: { m: 60000, c: 30000, d: 15000 }, rows: { 122: { lvl: 15, m: 9000, c: 3000, d: 1000 } }, efree: 500, ts: now - 86400000, name: 'Alfa' },
                     '[2:200:8]': { lvl: { 1: 34, 2: 28, 3: 24 }, mine: { m: 80000, c: 40000, d: 20000 }, rows: { 122: { lvl: 15, m: 12000, c: 4000, d: 1300 } }, efree: 500, ts: now - 86400000, name: 'Beta' } },
+    ogc_goal_autoremove: false,      // 54.869: w tej części testu osiągnięte cele zostają z ✅ (automatyczne usuwanie — osobno na końcu)
     ogc_buffs: { items: [{ name: 'Brązowy Metal Booster', rarity: 'common', end: Math.floor(now / 1000) + 86400 * 5 }] },
     ogc_planet_ids: { '[1:100:5]': '111', '[2:200:8]': '222' }, ogc_research_levels: { plasma_tech: 15, astro: 9 },
     ogc_goals: [{ m: 1, c: 1, d: 1, preset: 'plasma_tech', lF: 14, lT: 15, multiplier: 1, name: 'Technologia Plazmowa (Poz. 14→15)' }, { m: 5, c: 5, d: 5, preset: 'astro', lF: 9, lT: 10, multiplier: 1, name: 'Astrofizyka (Poz. 9→10)' }],
@@ -64,12 +65,12 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   });
   console.log('po przeciągnięciu dotykiem:', JSON.stringify(tch));
   const touchOk = Array.isArray(tch) && tch[tch.length - 1] === blk1[0];
-  // 2) Cele: plazma 14→15 przy plazmie 15 = osiągnięty (✅), Astrofizyka 9→10 przy 9 — nie
+  // 2) Cele: plazma 14→15 przy plazmie 15 (a 15→16 w budowie, więc poz. 16) = osiągnięty (✅), Astrofizyka 9→10 przy 9 — nie
   await p.evaluate(() => { const g = document.getElementById('ogc-goal-btn-tb'); if (g) g.click(); }); await p.waitForTimeout(1500);
   const done1 = await p.evaluate(() => Array.from(document.querySelectorAll('.ogc-goal-done')).map(e => e.textContent.replace(/\s+/g, ' ').trim()));
   const open1 = await p.evaluate(() => document.querySelectorAll('.ogc-goal-item:not(.ogc-goal-done)').length);
   console.log('cele osiągnięte:', JSON.stringify(done1), '· pozostałe:', open1);
-  const doneOk = done1.length === 1 && /Technologia Plazmowa/.test(done1[0]) && /osiągnięty \(poz\. 15\)/.test(done1[0]) && open1 >= 1;
+  const doneOk = done1.length === 1 && /Technologia Plazmowa/.test(done1[0]) && /osiągnięty \(poz\. 16\)/.test(done1[0]) && open1 >= 1;
   // 2b) zwiń Astrofizykę (2. cel), usuń osiągniętą plazmę (1. cel) → Astrofizyka nadal zwinięta (klucz = cel, nie numer pozycji)
   await p.evaluate(() => { const it = Array.from(document.querySelectorAll('.ogc-goal-item')).find(e => /Astrofizyka/.test(e.textContent)); it.querySelector('.ogc-collapse-goal-btn').click(); }); await p.waitForTimeout(600);
   await p.evaluate(() => document.querySelector('.ogc-goal-done .ogc-del-goal-btn').click()); await p.waitForTimeout(800);
