@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.867
+// @version      54.868
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.867';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.868';
 
     const App = {};
 
@@ -217,8 +217,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.867
+        Co nowego — v54.868
     </h3>
+
+    <strong style="color: #fff;">v54.868:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🎯 Klik w nazwę celu → karta gry:</b> cel dodany z Zwrotu przenosi na swoją planetę i kartę (kopalnie → Surowce, FŻ → Budynki / Badania FŻ, plazma → Badania), a budynek / badanie dostaje złotą ramkę. Cele dodane ręcznie otwierają właściwą kartę (Surowce, Stacja, Badania, Stocznia, Obrona, FŻ) na bieżącej planecie. Działa też na celach z ✅ „osiągnięty”.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.867:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -5135,6 +5140,26 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             const href = this._planetLink(p, comp), what = this._esc(this.name(x));
             return '<a class="am-plink" href="' + this._esc(href) + '" data-fid="' + this._esc(x.type === 'astro' ? '124' : x.type === 'crawl' ? '217' : x.id) + '" data-fp="' + this._esc(p) + '" title="Przejdź: ' + what + (p ? ' na ' + this._esc(p) : '') + '">' + this._esc(p || 'konto') + '</a>';
         },
+        // [v54.868] Cel → karta gry: z Zwrotu (roi: typ, planeta, id) albo z ręcznego celu (preset → id i karta; planeta bieżąca). null = nie wiadomo, gdzie.
+        BLD_PAGE: { 1: 'supplies', 2: 'supplies', 3: 'supplies', 4: 'supplies', 12: 'supplies', 22: 'supplies', 23: 'supplies', 24: 'supplies', 14: 'facilities', 15: 'facilities', 21: 'facilities', 31: 'facilities', 33: 'facilities', 44: 'facilities', 34: 'facilities', 36: 'facilities', 41: 'facilities', 42: 'facilities', 43: 'facilities' },
+        goalTarget: function(g) {
+            try {
+                if (!g) return null;
+                if (g.roi && this.PAGE_OF[g.roi.type]) return { comp: this.PAGE_OF[g.roi.type], p: g.roi.type === 'plasma' ? '' : (g.roi.p || ''), id: String(g.roi.id) };
+                const k = String(g.preset || ''); if (!k || k === 'custom') return null;
+                if (/^1[1-4]1\d\d$/.test(k)) return { comp: 'lfbuildings', p: '', id: k };
+                if (/^1[1-4]2\d\d$/.test(k)) return { comp: 'lfresearch', p: '', id: k };
+                const c = App.Config.costs[k]; if (/^\d+$/.test(k) && c) return { comp: c.type === 'defense' ? 'defenses' : 'shipyard', p: '', id: k };
+                const map = (App.Features.Passive && App.Features.Passive._ipIdToKey) || {}, id = Object.keys(map).find(i => map[i] === k); if (!id) return null;
+                return { comp: this.BLD_PAGE[id] || 'research', p: '', id: id };
+            } catch (e) { return null; }
+        },
+        goTo: function(t) {
+            if (!t || !t.comp) return false;
+            App.Storage.set('ogc_amort_focus', { id: t.id, p: t.p || '', ts: Date.now() });
+            const href = this._planetLink(t.p || '', t.comp), base = location.origin + location.pathname.replace(/index\.php.*/, '');
+            location.href = base + href; return true;
+        },
         // Po przejściu z linku: wyróżnij element na stronie gry (ramka na kilka sekund, bez migania) i przewiń do niego. Strony FŻ dorysowują się — próby do 10 s.
         focusOnPage: function() {
             try {
@@ -6252,6 +6277,8 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 .ogc-goal-item.drag-over-top    { box-shadow:0 -2px 0 0 var(--warn) !important; z-index:10; position:relative; }
                 .ogc-goal-item.drag-over-bottom { box-shadow:0  2px 0 0 var(--warn) !important; z-index:10; position:relative; }
                 .ogc-goal-item:active { cursor:grabbing !important; }
+                .ogc-goal-go { cursor:pointer; border-bottom:1px dotted rgba(63,216,234,0.6); }
+                .ogc-goal-go:hover { color:#3fd8ea !important; }
                 /* [v54.861] bloki Imperium Surowce — przeciąganie */
                 .ogc-imp-block { position:relative; transition:opacity 0.2s; }
                 .ogc-imp-block + .ogc-imp-block { border-top:1px solid rgba(255,255,255,0.05); }
@@ -9739,6 +9766,8 @@ Object.assign(App.UI, {
                     }
                     return;
                 }
+                const goGoal = e.target.closest('.ogc-goal-go');      // [v54.868] klik w nazwę celu → karta z tym budynkiem / badaniem (na planecie celu z Zwrotu)
+                if (goGoal) { e.stopPropagation(); const g = (App.Storage.get('ogc_goals', []) || [])[parseInt(goGoal.getAttribute('data-idx'), 10)]; if (g && App.Features.Amort) App.Features.Amort.goTo(App.Features.Amort.goalTarget(g)); return; }
                 const delGoalBtn = e.target.closest('.ogc-del-goal-btn');
                 if (delGoalBtn) {
                     e.stopPropagation(); let idx = parseInt(delGoalBtn.getAttribute('data-idx'));
@@ -10846,7 +10875,7 @@ Object.assign(App.UI, {
                     const _lv = App.Features.Amort.goalLevel(target), _nm = String(target.name || 'cel').replace(/\s*\(Poz\.\s*\d+\s*→\s*\d+\)/, '');
                     goalsHtmlCombined += `<div class="ogc-goal-item ogc-goal-done" data-goal-idx="${target._origIdx}" style="border-bottom:1px solid rgba(255,255,255,0.06); background:rgba(99,224,161,0.06); padding:7px 12px 7px 14px; position:relative; display:flex; align-items:center; gap:6px;">
                         <span style="color:#63e0a1; font-size:12px;">✅</span>
-                        <span style="color:var(--t0,#dce9f6); font-weight:600; font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; min-width:0;" title="Gra pokazuje już poziom ${_lv}">${_nm.replace(/</g, '&lt;')} <span style="color:#63e0a1; font-weight:400; font-size:9px;">osiągnięty (poz. ${_lv})</span></span>
+                        <span ${App.Features.Amort.goalTarget(target) ? `class="ogc-goal-go" data-idx="${target._origIdx}" ` : ''}style="color:var(--t0,#dce9f6); font-weight:600; font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; min-width:0;" title="Gra pokazuje już poziom ${_lv} — kliknij, by przejść do karty">${_nm.replace(/</g, '&lt;')} <span style="color:#63e0a1; font-weight:400; font-size:9px;">osiągnięty (poz. ${_lv})</span></span>
                         <button class="ogc-del-goal-btn ogc-goal-act-btn" data-idx="${target._origIdx}" style="font-size:9px; color:#63e0a1; border:1px solid rgba(99,224,161,0.5); border-radius:4px; padding:1px 6px;" title="Usuń osiągnięty cel">usuń</button>
                     </div>`;
                     return;
@@ -11127,7 +11156,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                         <div style="display:flex; align-items:center; gap:5px; padding-right:64px; margin-bottom:${isCollapsed?'4px':'6px'};">
                             <span class="ogc-drag-handle" style="color:rgba(255,255,255,0.12);font-size:11px;cursor:grab;flex-shrink:0;user-select:none;" title="Przeciągnij">⠿</span>
                             ${autoQueueBadge}
-                            <span style="color:var(--t0,#dce9f6);font-weight:600;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${goalDisplayName}</span>
+                            <span ${App.Features.Amort && App.Features.Amort.goalTarget(target) ? `class="ogc-goal-go" data-idx="${target._origIdx}" title="Przejdź do karty z tym celem${target.roi && target.roi.p ? ' (' + target.roi.p + ')' : ''}" ` : ''}style="color:var(--t0,#dce9f6);font-weight:600;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${goalDisplayName}</span>
                             ${goalSubtitle ? `<span style="color:var(--t2,#5d7188);font-size:9px;font-weight:400;flex-shrink:0;">${goalSubtitle}</span>` : ''}
                         </div>
                         ${isCollapsed ? collapsedView : `

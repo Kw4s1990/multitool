@@ -300,6 +300,8 @@
                 .ogc-goal-item.drag-over-top    { box-shadow:0 -2px 0 0 var(--warn) !important; z-index:10; position:relative; }
                 .ogc-goal-item.drag-over-bottom { box-shadow:0  2px 0 0 var(--warn) !important; z-index:10; position:relative; }
                 .ogc-goal-item:active { cursor:grabbing !important; }
+                .ogc-goal-go { cursor:pointer; border-bottom:1px dotted rgba(63,216,234,0.6); }
+                .ogc-goal-go:hover { color:#3fd8ea !important; }
                 /* [v54.861] bloki Imperium Surowce — przeciąganie */
                 .ogc-imp-block { position:relative; transition:opacity 0.2s; }
                 .ogc-imp-block + .ogc-imp-block { border-top:1px solid rgba(255,255,255,0.05); }
@@ -3787,6 +3789,8 @@ Object.assign(App.UI, {
                     }
                     return;
                 }
+                const goGoal = e.target.closest('.ogc-goal-go');      // [v54.868] klik w nazwę celu → karta z tym budynkiem / badaniem (na planecie celu z Zwrotu)
+                if (goGoal) { e.stopPropagation(); const g = (App.Storage.get('ogc_goals', []) || [])[parseInt(goGoal.getAttribute('data-idx'), 10)]; if (g && App.Features.Amort) App.Features.Amort.goTo(App.Features.Amort.goalTarget(g)); return; }
                 const delGoalBtn = e.target.closest('.ogc-del-goal-btn');
                 if (delGoalBtn) {
                     e.stopPropagation(); let idx = parseInt(delGoalBtn.getAttribute('data-idx'));
@@ -4894,7 +4898,7 @@ Object.assign(App.UI, {
                     const _lv = App.Features.Amort.goalLevel(target), _nm = String(target.name || 'cel').replace(/\s*\(Poz\.\s*\d+\s*→\s*\d+\)/, '');
                     goalsHtmlCombined += `<div class="ogc-goal-item ogc-goal-done" data-goal-idx="${target._origIdx}" style="border-bottom:1px solid rgba(255,255,255,0.06); background:rgba(99,224,161,0.06); padding:7px 12px 7px 14px; position:relative; display:flex; align-items:center; gap:6px;">
                         <span style="color:#63e0a1; font-size:12px;">✅</span>
-                        <span style="color:var(--t0,#dce9f6); font-weight:600; font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; min-width:0;" title="Gra pokazuje już poziom ${_lv}">${_nm.replace(/</g, '&lt;')} <span style="color:#63e0a1; font-weight:400; font-size:9px;">osiągnięty (poz. ${_lv})</span></span>
+                        <span ${App.Features.Amort.goalTarget(target) ? `class="ogc-goal-go" data-idx="${target._origIdx}" ` : ''}style="color:var(--t0,#dce9f6); font-weight:600; font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; min-width:0;" title="Gra pokazuje już poziom ${_lv} — kliknij, by przejść do karty">${_nm.replace(/</g, '&lt;')} <span style="color:#63e0a1; font-weight:400; font-size:9px;">osiągnięty (poz. ${_lv})</span></span>
                         <button class="ogc-del-goal-btn ogc-goal-act-btn" data-idx="${target._origIdx}" style="font-size:9px; color:#63e0a1; border:1px solid rgba(99,224,161,0.5); border-radius:4px; padding:1px 6px;" title="Usuń osiągnięty cel">usuń</button>
                     </div>`;
                     return;
@@ -5175,7 +5179,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                         <div style="display:flex; align-items:center; gap:5px; padding-right:64px; margin-bottom:${isCollapsed?'4px':'6px'};">
                             <span class="ogc-drag-handle" style="color:rgba(255,255,255,0.12);font-size:11px;cursor:grab;flex-shrink:0;user-select:none;" title="Przeciągnij">⠿</span>
                             ${autoQueueBadge}
-                            <span style="color:var(--t0,#dce9f6);font-weight:600;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${goalDisplayName}</span>
+                            <span ${App.Features.Amort && App.Features.Amort.goalTarget(target) ? `class="ogc-goal-go" data-idx="${target._origIdx}" title="Przejdź do karty z tym celem${target.roi && target.roi.p ? ' (' + target.roi.p + ')' : ''}" ` : ''}style="color:var(--t0,#dce9f6);font-weight:600;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${goalDisplayName}</span>
                             ${goalSubtitle ? `<span style="color:var(--t2,#5d7188);font-size:9px;font-weight:400;flex-shrink:0;">${goalSubtitle}</span>` : ''}
                         </div>
                         ${isCollapsed ? collapsedView : `

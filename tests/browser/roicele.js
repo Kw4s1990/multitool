@@ -107,7 +107,13 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   const done2 = await p.evaluate(() => document.querySelectorAll('.ogc-goal-done').length);
   console.log('cele osiągnięte po wzroście poziomu:', done2, `(${g && g.roi && g.roi.type})`);
   const done2Ok = done2 === 1;
+  // 54.868: klik w nazwę celu z Zwrotu → karta z tym elementem na planecie celu (ramka); ręczny cel (Astrofizyka) też ma link
+  const goals2 = await p.evaluate(() => Array.from(document.querySelectorAll('.ogc-goal-go')).map(e => e.textContent.replace(/\s+/g, ' ').trim().slice(0, 40)));
+  await Promise.all([p.waitForNavigation(), p.evaluate(() => Array.from(document.querySelectorAll('.ogc-goal-go')).find(e => /Ekstraktor/.test(e.textContent)).click())]); await p.waitForTimeout(3000);
+  const go2 = await p.evaluate(() => ({ url: location.search, focus: Array.from(document.querySelectorAll('li.ogc-amort-focus')).map(li => li.getAttribute('data-technology')) }));
+  console.log('cele z linkiem:', JSON.stringify(goals2), '· po kliknięciu celu:', JSON.stringify(go2));
+  const goGoalOk = goals2.length === 2 && /component=supplies&cp=111/.test(go2.url) && go2.focus.join(',') === '3';
   const posts = net.filter(x => /^POST/.test(x)); console.log('zapytania do gry:', JSON.stringify([...new Set(net)].slice(0, 6)), '· błędy:', JSON.stringify(errs.slice(0, 3)));
-  const ok = ipOk && dndOk && touchOk && colOk && linkOk && doneOk && goalOk && badgeOk && done2Ok && !posts.length && !errs.length;
-  console.log(ok ? 'OK' : `✖ (W budowie ${ipOk}, przeciąganie ${dndOk}, dotyk ${touchOk}, zwinięcie ${colOk}, link ${linkOk}, odhaczanie ${doneOk}, 🎯 ${goalOk}, znaczki ${badgeOk}, odhaczanie po wzroście ${done2Ok})`); await b.close(); process.exit(ok ? 0 : 1);
+  const ok = ipOk && dndOk && touchOk && colOk && linkOk && doneOk && goalOk && badgeOk && done2Ok && goGoalOk && !posts.length && !errs.length;
+  console.log(ok ? 'OK' : `✖ (W budowie ${ipOk}, przeciąganie ${dndOk}, dotyk ${touchOk}, zwinięcie ${colOk}, link ${linkOk}, odhaczanie ${doneOk}, 🎯 ${goalOk}, znaczki ${badgeOk}, odhaczanie po wzroście ${done2Ok}, klik celu ${goGoalOk})`); await b.close(); process.exit(ok ? 0 : 1);
 })().catch(e => { console.error('✖', e.message); process.exit(1); });
