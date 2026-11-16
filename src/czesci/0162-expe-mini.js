@@ -89,7 +89,7 @@
         },
         // [v54.885] ⚙ Ustawienia ekspedycji w okienku: statystyki (jak w OGLight) i wysyłanie.
         _cfgHtml: function() {
-            const S = App.ExpeSend, c = S ? S.cfg() : {}, auto = S ? S.autoValue() : 0, row = (l, h) => '<div style="display:flex; align-items:center; gap:6px; margin-top:4px"><span style="flex:1">' + l + '</span>' + h + '</div>';
+            const S = App.ExpeSend, c = S ? S.cfg() : {}, k = S ? S.calc() : { warn: [] }, auto = k.max || 0, f = x => Math.round(x).toLocaleString('pl-PL'), row = (l, h) => '<div style="display:flex; align-items:center; gap:6px; margin-top:4px"><span style="flex:1">' + l + '</span>' + h + '</div>';
             const inp = (k, v, ph, w) => '<input type="text" inputmode="numeric" data-ec="' + k + '" value="' + (v != null && v !== '' ? v : '') + '" placeholder="' + ph + '" style="width:' + (w || 70) + 'px; background:#13233a; border:1px solid rgba(70,210,235,.35); color:#dce9f6; border-radius:4px; padding:1px 4px; text-align:right">';
             const cb = (k, on) => '<input type="checkbox" data-ec="' + k + '"' + (on ? ' checked' : '') + '>';
             const big = (S ? S.BIG : []).map(id => { const on = c.big.indexOf(id) >= 0, nm = (App.Utils.gameName && App.Utils.gameName(id)) || (App.Config.costs[id] || {}).name || id;
@@ -98,17 +98,25 @@
                 + '<div style="color:#f2c14e; font-weight:700; font-size:10px; text-transform:uppercase">📊 Statystyki</div>'
                 + row('Wartość znalezionych statków (%)', inp('pct', this.shipPct(), '81', 50)) + row('Pomijaj statki stracone', cb('ignL', App.Storage.getBool('ogc_expe_ign_lost', false))) + row('Pomijaj zużycie paliwa', cb('ignF', App.Storage.getBool('ogc_expe_ign_fuel', false)))
                 + '<div style="color:#f2c14e; font-weight:700; font-size:10px; text-transform:uppercase; margin-top:7px">🛰️ Wysyłanie</div>'
+                + row('Punkty gracza nr 1', inp('top', c.top, k.top && !c.top ? 'auto ' + this._short(k.top).join('') : 'wpisz', 80))
                 + row('Wartość ekspedycji', inp('val', c.val, auto ? 'auto ' + this._short(auto).join('') : 'wpisz', 80))
-                + row('Losowy układ ±', inp('rnd', c.rnd, '0', 40)) + row('Potem następna planeta / księżyc', cb('next', c.next))
+                + row('Losowy układ ±', inp('rnd', c.rnd, '0', 40)) + row('Potem następna planeta / księżyc', cb('next', c.next)) + row('Bez Pioniera na planecie: połowa DT', cb('halfPf', c.halfPf))
                 + '<div style="margin-top:4px">Największy statek (pierwszy dostępny):</div><div style="display:flex; flex-wrap:wrap; gap:3px; margin-top:3px">' + big + '</div>'
-                + '<div style="margin-top:5px; color:#5d7188; font-size:9.5px">Auto = największe znalezisko surowców z ostatnich 30 dni. Statki liczone przy ładowności dużego transportera ' + (S ? S.cap(203).toLocaleString('pl-PL') : '') + '.</div></div>';
+                + '<div style="margin-top:5px; color:#8298af; font-size:9.5px; line-height:1.4">' + (k.max > 0
+                    ? (k.base ? 'Gracz nr 1: ' + f(k.top) + ' pkt (' + k.src + ') → maks. znalezisko <b style="color:#dce9f6">' + f(k.max) + '</b> (' + (k.cls === 'discoverer' ? 'Odkrywca ×3 × prędkość ' + k.eco : 'Zbieracz / Generał ×2') + '; FŻ ekspedycje +' + k.er + '%' + (k.cls === 'discoverer' ? ', FŻ Odkrywca +' + k.c3 + '%' : '') + '; przedmioty ' + (k.itSeen ? '+' + Math.round(k.items * 100) + '%' : '? — wejdź na Podgląd') + (k.lfSeen ? '' : '; bonusy FŻ nieodczytane — otwórz Formy życia → Bonusy') + ').'
+                       : 'Maks. znalezisko ' + f(k.max) + ' (' + (k.custom ? 'wpisane' : k.src) + ').')
+                      + '<br>Ładowność DT ' + f(k.cap) + ' → <b style="color:#63e0a1">' + f(k.n) + ' DT</b>' + (k.base ? ' (minimum progu ' + Math.ceil(k.base / 3) + ')' : '') + '; bez Pioniera ' + f(k.nNoPf) + '. Do tego, jeśli są: 1 Pionier, 1 sonda, 1 największy statek.'
+                    : 'Nie znam punktów gracza nr 1 ani historii ekspedycji — wpisz punkty albo wartość.')
+                + (k.warn.length ? '<br><span style="color:#f2c14e">' + k.warn.join(' ') + '</span>' : '') + '<br>Wartość: liczba albo procent (np. 80%) wyliczonej.</div></div>';
         },
         _cfgChange: function(e) {
             const t = e.target, k = t.getAttribute && t.getAttribute('data-ec'); if (!k) return; const S = App.ExpeSend;
             if (k === 'pct') { const v = Math.max(0, Math.min(100, parseInt(t.value, 10) || 0)); App.Storage.setRaw('ogc_expe_ship_pct', String(v)); }
             else if (k === 'ignL') App.Storage.setRaw('ogc_expe_ign_lost', !!t.checked);
             else if (k === 'ignF') App.Storage.setRaw('ogc_expe_ign_fuel', !!t.checked);
-            else if (S) { const c = S.cfg(); if (k === 'val') { const v = parseInt(String(t.value).replace(/\D/g, ''), 10); c.val = v > 0 ? v : null; } else if (k === 'rnd') c.rnd = Math.max(0, Math.min(50, parseInt(t.value, 10) || 0)); else if (k === 'next') c.next = !!t.checked; S.save(c); }
+            else if (S) { const c = S.cfg(); if (k === 'val') { const tv = String(t.value).trim(); if (/^\d+\s*%$/.test(tv)) c.val = parseInt(tv, 10) + '%'; else { const v = parseInt(tv.replace(/\D/g, ''), 10); c.val = v > 0 ? v : null; } }
+                else if (k === 'top') { const v = parseInt(String(t.value).replace(/\D/g, ''), 10); c.top = v > 0 ? v : null; }
+                else if (k === 'halfPf') c.halfPf = !!t.checked; else if (k === 'rnd') c.rnd = Math.max(0, Math.min(50, parseInt(t.value, 10) || 0)); else if (k === 'next') c.next = !!t.checked; S.save(c); }
             this.render();
         },
         render: function() {
