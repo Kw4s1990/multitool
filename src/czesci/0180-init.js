@@ -43,6 +43,7 @@
             for (let k in stdFix) { if (App.Config.costs[k]) App.Config.costs[k].name = stdFix[k]; }
             App.Utils.applyGameNames();                    // [v54.870] nazwy zapamiętane z gry mają pierwszeństwo
             App.Utils.captureGameNames(document);          //   i odczyt z bieżącej strony
+            try { App.Features.Passive.rebuildEmpireTotals(); } catch (_) {}   // [v54.871] suma Imperium bez planet spoza listy planet
         } catch (eNm) {}
         // Wymuś panel latający (migracja starego stanu).
         App.Storage.setRaw('ogc_panel_pos', 'floating');

@@ -325,7 +325,7 @@
                     if (!isMoon && planet.moonID && planet.moonID > -1) {
                         const moonData = ogl.db.myPlanets[planet.moonID];
                         if (moonData && (moonData.metal !== undefined || moonData.crystal !== undefined || moonData.deut !== undefined)) {
-                            let mKey = `[${planet.coords}]m`;
+                            let mKey = `[${rawCoords}]m`;   // [v54.871] bez podwójnych nawiasów „[[1:2:3]]m” (drugi wpis tego samego księżyca)
                             let prevMoon = stored[mKey] || {};
                             stored[mKey] = {
                                 m: Math.floor(moonData.metal || 0), c: Math.floor(moonData.crystal || 0), d: Math.floor(moonData.deut || 0),
@@ -452,7 +452,15 @@
                 if (!stored) stored = App.Storage.get('ogc_planet_resources', {});
                 let totalM = 0, totalC = 0, totalD = 0, latestTs = 0;
                 let totalProdM = 0, totalProdC = 0, totalProdD = 0;
+                // [v54.871] FIX „MSU konta ×2”: liczymy tylko planety (i ich księżyce) z AKTUALNEJ listy planet gry.
+                //   Wcześniej sumowane było wszystko, co kiedykolwiek trafiło do magazynu — porzucone / przeniesione planety
+                //   zostawały w sumie na zawsze. Bez listy planet (pierwsze uruchomienie) liczymy jak dawniej.
+                const ids = App.Storage.get('ogc_planet_ids', {}) || {}, known = Object.keys(ids).some(k => !/m$/.test(k));
+                let nP = 0, nM = 0, skipped = 0;
                 for (let k in stored) {
+                    if (!stored[k]) continue;
+                    if (known && !ids[String(k).replace(/m$/, '')]) { skipped++; continue; }
+                    if (/m$/.test(k)) nM++; else nP++;
                     totalM += stored[k].m || 0; totalC += stored[k].c || 0; totalD += stored[k].d || 0;
                     totalProdM += stored[k].prodM || 0; totalProdC += stored[k].prodC || 0; totalProdD += stored[k].prodD || 0;
                     if ((stored[k].ts || 0) > latestTs) latestTs = stored[k].ts;
@@ -461,7 +469,7 @@
                 App.Storage.set('ogc_empire_split', {
                     planets: { m: totalM, c: totalC, d: totalD, prodM: totalProdM, prodC: totalProdC, prodD: totalProdD },
                     moons:   { m: 0,      c: 0,      d: 0      },
-                    ts: latestTs
+                    ts: latestTs, nP: nP, nM: nM, skipped: skipped
                 });
             },
             // [v54.6] Surowce w locie — sumuje res z wlasnych flot (isOwn).
@@ -1169,7 +1177,10 @@
                         };
                         if (!isMoon) { const mn = {}, lt = {}; ['1', '2', '3'].forEach(id => { if (p[id] != null && !isNaN(parseInt(p[id]))) mn[id] = parseInt(p[id]); });
                             for (let k in p) { if (/^1[1-4]2\d\d$/.test(k)) { let v = parseInt(p[k]); if (!isNaN(v)) lt[k] = v; } }
-                            amFresh[key] = { mines: mn, lfb: lfb, lft: lt }; if (p['217'] != null) amFresh[key].crawl = parseInt(p['217']) || 0; }
+                            amFresh[key] = { mines: mn, lfb: lfb, lft: lt }; if (p['217'] != null) amFresh[key].crawl = parseInt(p['217']) || 0;
+                            // [v54.871] Anomalie: skaner (45) i budynki centrum kontroli (4001–4007) z Podglądu imperium — wszystkie planety naraz
+                            const an = {}; ['45', '4001', '4002', '4003', '4004', '4005', '4006', '4007'].forEach(id => { if (p[id] != null && !isNaN(parseInt(p[id]))) an[id] = parseInt(p[id]); });
+                            if (Object.keys(an).length) amFresh[key].anom = an; }
                         SHIP_IDS.forEach(sid => { let n = parseInt(p[sid]) || 0; if (n > 0) fleetSum[sid] = (fleetSum[sid] || 0) + n; });
                         TECH_IDS.forEach(id => { let v = parseInt(p[id]) || 0; if (v > (techMax[id] || 0)) techMax[id] = v; });
                         count++;
@@ -1179,6 +1190,11 @@
                 ingest(moonsData, true);
                 try { if (App.Features.Amort) App.Features.Amort.noteFresh(amFresh); } catch (eAf) {}
                 if (!count) { App.State._empireRefreshError = true; return false; }
+                // [v54.871] Imperium = pełna lista planet i księżyców → usuń z magazynu obiekty, których już nie ma (porzucone, przeniesione).
+                try {
+                    const seen = {}; [[planetsData, ''], [moonsData, 'm']].forEach(([d, s]) => { ((d && d.planets) || []).forEach(p => { const cm = String(p.coordinates || '').match(/(\d+):(\d+):(\d+)/); if (cm) seen[`[${cm[1]}:${cm[2]}:${cm[3]}]` + s] = 1; }); });
+                    if (Object.keys(seen).some(k => !/m$/.test(k))) Object.keys(stored).forEach(k => { if (!seen[k]) delete stored[k]; });
+                } catch (ePr) {}
 
                 // Badania są account-wide — odśwież ogc_research_levels z Imperium (pasywnie, przy ⟳).
                 const RES_MAP = { '113': 'energy_tech', '120': 'laser_tech', '121': 'ion_tech', '114': 'hyper_tech', '122': 'plasma_tech', '106': 'espionage', '108': 'computer', '124': 'astro', '123': 'irn', '199': 'gravity', '115': 'comb_drive', '117': 'imp_drive', '118': 'hyper_drive', '109': 'weapons', '110': 'shields', '111': 'armor', '125': 'expedition' };

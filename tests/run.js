@@ -15,6 +15,7 @@ const TESTS = [
     ['start na 5 stronach gry: panel, bez błędów, pasywny (bez POST do gry)', 'browser/smoke.js', [SRC], [/OK: wszystkie strony bez błędów/], 200],
     ['kwadracik stanu na belce, bez animacji bez końca', 'browser/kwadracik.js', [SRC], [/^OK$/m], 90],
     ['Zwrot: dokładność kosztów, przyrostów i dni zwrotu (wzory gry, zniżka CBM raz)', 'browser/roikoszt.js', [SRC], [/^OK$/m], 60],
+    ['Anomalie: dziennik misji, łup dla Zwrotu, suma Imperium, limit pełzaczy', 'browser/anomalie.js', [SRC], [/^OK$/m], 60],
     ['Ustawienia surowców: zapis odczytu i komunikat (także przy braku miejsca)', 'browser/rstoast.js', [SRC], [/^OK$/m], 60],
     ['Zwrot: 🎯 cel, cele same się odhaczają, znaczki na stronach, „W budowie” usuwa ukończone', 'browser/roicele.js', [SRC], [/^OK$/m], 120],
 ];
