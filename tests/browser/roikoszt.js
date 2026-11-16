@@ -26,7 +26,7 @@ const rs = { '[1:100:5]': { lvl: { 1: 30, 2: 25, 3: 22 }, mine: { m: 60000, c: 3
     ['mine|' + A1 + '|3']: { c: { m: fl(fl(225 * 1.5 ** 22) * 0.95), c: fl(fl(75 * 1.5 ** 22) * 0.95), d: 0 }, g: 15000 * (g(23) / g(22) - 1) * 1.0495 * 3 },
     ['mine|' + B1 + '|1']: { c: { m: fl(fl(60 * 1.5 ** 30) * 0.95), c: fl(fl(15 * 1.5 ** 30) * 0.95), d: 0 }, g: 60000 * (g(31) / g(30) - 1) * 1.15 },   // Beta: bez CBM w odczycie → zapasowo −5% z Bonusów FŻ
     ['plasma||122']: { c: { m: 2000 * 2 ** 15, c: 4000 * 2 ** 15, d: 1000 * 2 ** 15 }, g: 2 * (60000 * 0.01 + 30000 * 0.0066 * 1.5 + 15000 * 0.0033 * 3) },
-    ['lfb|' + A1 + '|12106']: { c: { m: fl(10000 * 1.5 ** 10 * 11), c: fl(8000 * 1.5 ** 10 * 11), d: fl(4000 * 1.5 ** 10 * 11) }, g: 1200 }
+    ['lfb|' + A1 + '|12106']: { c: { m: fl(10000 * 1.4 ** 10 * 11), c: fl(8000 * 1.4 ** 10 * 11), d: fl(1000 * 1.4 ** 10 * 11) }, g: 1200 }   // 54.870: Kuźnia Magmy 10000/8000/1000 × 1,4
   };
   let bad = 0;
   Object.keys(exp).forEach(k => { const e = exp[k], r = R[k]; const v = (c) => c.m + c.c * 1.5 + c.d * 3, days = Math.round(v(e.c) / (e.g * 24) * 100) / 100;
@@ -36,6 +36,48 @@ const rs = { '[1:100:5]': { lvl: { 1: 30, 2: 25, 3: 22 }, mine: { m: 60000, c: 3
   await p.evaluate((A1) => { localStorage.setItem('ogc_amort_fresh', JSON.stringify({ [A1]: { lfb: { 12111: 20 }, lfbTs: Date.now() } })); }, A1);
   const R2 = await run(), m2 = R2['mine|' + A1 + '|1'], e2 = fl(fl(60 * 1.5 ** 30) * 0.9);
   console.log(`${m2 && m2.c.m === e2 ? '✔' : '✖'} CBM 20 ze strony Budynków FŻ: metal ${m2 && m2.c.m} (ręcznie ${e2})`); if (!(m2 && m2.c.m === e2)) bad++;
+  // 54.870: Megalit 10 (fresh) → −10% budynków FŻ Rock'tal; zwrot tylko w deuterze; planeta szacowana ze wzorów; anomalie; nazwy z gry
+  const N = await p.evaluate((A1) => {
+    const A = window.__App.Features.Amort, U = window.__App.Utils, out = {};
+    localStorage.setItem('ogc_amort_fresh', JSON.stringify({ [A1]: { lfb: { 12108: 10 }, lfbTs: Date.now(), anom: { 45: 5, 4003: 2 }, anomTs: Date.now() } }));
+    let st = A.model(); const mg = A.calc.rank(st, A.opts()).find(x => x.key === 'lfb|' + A1 + '|12106'); out.meg = mg && mg.cost;
+    const cfg = JSON.parse(localStorage.getItem('ogc_amort_cfg')); cfg.target = 'd'; localStorage.setItem('ogc_amort_cfg', JSON.stringify(cfg));
+    const rd = A.calc.rank(A.model(), A.opts()); out.dMetal = (rd.find(x => x.key === 'mine|' + A1 + '|1') || {}).gainH; out.dDeut = (rd.find(x => x.key === 'mine|' + A1 + '|3') || {}).gainH;
+    cfg.target = 'all'; cfg.anom = { on: true, li: 2, loot: { m: 1e6 } }; localStorage.setItem('ogc_amort_cfg', JSON.stringify(cfg));
+    localStorage.setItem('ogc_amort_speed', '4');
+    const ra = A.calc.rank(A.model(), A.opts()); const sc = ra.find(x => x.type === 'anom' && x.id === '45'), rm = ra.find(x => x.type === 'anom' && x.id === '4003');
+    out.sc = sc && { c: sc.cost, g: sc.gainH }; out.rm = rm && { c: rm.cost, g: rm.gainH };
+    // planeta bez Ustawień surowców: kopalnie z Imperium, temp 40, pozycja 8 → szacunek
+    localStorage.setItem('ogc_planet_ids', JSON.stringify({ [A1]: '111', '[4:40:8]': '444' }));
+    localStorage.setItem('ogc_planet_resources', JSON.stringify({ '[4:40:8]': { bld: { 1: 20, 2: 18, 3: 15 }, temp: 40, lfb: {} } }));
+    st = A.model(); const P = st.planets['[4:40:8]']; out.est = P && { est: P.est, base: P.base }; out.warn = A._warnHtml(st);
+    localStorage.removeItem('ogc_planet_resources'); cfg.anom = { on: false }; localStorage.setItem('ogc_amort_cfg', JSON.stringify(cfg)); localStorage.removeItem('ogc_amort_fresh');
+    // nazwy z gry: aria-label elementów [data-technology]
+    const ul = document.createElement('ul'); ul.innerHTML = '<li data-technology="12106" aria-label="Kuźnia magmy"></li><li data-technology="1" aria-label="Kopalnia metalu X"></li>'; document.body.appendChild(ul);
+    U.captureGameNames(document); ul.remove();
+    out.nm = [A.name({ type: 'lfb', id: '12106' }), A.name({ type: 'mine', id: '1' }), window.__App.Config.costs.m_mine.name];
+    localStorage.removeItem('ogc_game_names');
+    // moduł Anomalie: przycisk na belce i okno
+    out.btn = !!document.getElementById('ogc-anom-btn-tb');
+    return out; }, A1);
+  const g4 = (L) => L * Math.pow(1.1, L);
+  const megOk = N.meg && N.meg.m === fl(fl(10000 * 1.4 ** 10 * 11) * 0.9) && N.meg.d === fl(fl(1000 * 1.4 ** 10 * 11) * 0.9);
+  console.log(`${megOk ? '✔' : '✖'} Megalit 10: Kuźnia Magmy ${JSON.stringify(N.meg)}`); if (!megOk) bad++;
+  const dOk = N.dMetal === 0 && N.dDeut > 0; console.log(`${dOk ? '✔' : '✖'} zwrot w deuterze: metal +${N.dMetal}/h, deuter +${N.dDeut && N.dDeut.toFixed(1)}/h`); if (!dOk) bad++;
+  const scG = 15.36 * 4 * (g4(6) - g4(5)) * 2, rmG = 0.002 * 1e6 / 24;
+  const anOk = N.sc && N.sc.c.m === fl(90 * 1.5 ** 5) && Math.abs(N.sc.g - scG) < 0.01 && N.rm && N.rm.c.m === fl(112500 * 1.5 ** 2) && Math.abs(N.rm.g - rmG) < 0.01;
+  console.log(`${anOk ? '✔' : '✖'} anomalie: skaner ${JSON.stringify(N.sc)} (ręcznie +${scG.toFixed(2)}/h), recykling metalu ${JSON.stringify(N.rm)} (ręcznie +${rmG.toFixed(2)}/h)`); if (!anOk) bad++;
+  const eB = N.est && N.est.base, estOk = N.est && N.est.est && Math.abs(eB.m - 30 * g4(20) * 4 * 1.35) < 0.01 && Math.abs(eB.c - 20 * g4(18) * 4) < 0.01 && Math.abs(eB.d - 10 * g4(15) * (1.44 - 0.16) * 4) < 0.01 && /Szacunek ze wzorów gry dla 1 planet/.test(N.warn);
+  console.log(`${estOk ? '✔' : '✖'} planeta szacowana [4:40:8]: ${JSON.stringify(N.est)}`); if (!estOk) bad++;
+  const nmOk = N.nm[0] === 'Kuźnia magmy' && N.nm[1] === 'Kopalnia metalu X' && N.nm[2] === 'Kopalnia metalu X';
+  console.log(`${nmOk ? '✔' : '✖'} nazwy z gry: ${JSON.stringify(N.nm)}`); if (!nmOk) bad++;
+  console.log(`${N.btn ? '✔' : '✖'} przycisk 🌀 Anomalie na belce`); if (!N.btn) bad++;
+  const W = await p.evaluate((A1) => { localStorage.setItem('ogc_amort_fresh', JSON.stringify({ [A1]: { anom: { 45: 5, 4003: 2 }, anomTs: Date.now() } }));
+    const cfg = JSON.parse(localStorage.getItem('ogc_amort_cfg')); cfg.anom = { on: false, li: 2, loot: { m: 1e6 } }; localStorage.setItem('ogc_amort_cfg', JSON.stringify(cfg));
+    document.getElementById('ogc-anom-btn-tb').click(); const el = document.getElementById('ogc-anom'), t = el ? el.textContent : '';
+    const r = { open: !!el && el.style.display === 'flex', rows: el ? el.querySelectorAll('#an-body table')[2].querySelectorAll('tr').length - 1 : 0, lit: /Razem/.test(t) };
+    window.__App.Features.Anom.close(); localStorage.removeItem('ogc_amort_fresh'); cfg.anom = { on: false }; localStorage.setItem('ogc_amort_cfg', JSON.stringify(cfg)); return r; }, A1);
+  const wOk = W.open && W.rows === 2 && W.lit; console.log(`${wOk ? '✔' : '✖'} okno Anomalie: ${JSON.stringify(W)}`); if (!wOk) bad++;
   // v54.862: Dane → wzmacniacze tylko posiadane (tu: brak), ostrzeżenie o brakującym rozkładzie z linkami do Ustawień surowców
   const D = await p.evaluate(() => { localStorage.setItem('ogc_planet_ids', JSON.stringify({ '[1:100:5]': '111', '[2:200:8]': '222', '[3:300:9]': '333', '[3:300:9]m': '334' }));
     const A = window.__App.Features.Amort, st = A.model(); return { data: A.renderData(st), warn: A._warnHtml(st) }; });
