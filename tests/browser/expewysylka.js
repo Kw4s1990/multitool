@@ -19,7 +19,7 @@ const page = (cp, co) => '<!doctype html><html><head><meta charset="utf-8"><styl
   // ⚙ → ustawienia w okienku
   await p.evaluate(() => document.querySelector('#ogc-expe-mini [data-em="cfg"]').click()); await p.waitForTimeout(150);
   const cfg = await p.evaluate(() => { const e = document.getElementById('ogc-expe-mini'); return { t: e.textContent, n: e.querySelectorAll('[data-ec]').length, auto: window.__App.ExpeSend.autoValue() }; });
-  t(cfg.n === 6 && /Wartość ekspedycji/.test(cfg.t) && /Pomijaj zużycie paliwa/.test(cfg.t) && cfg.auto === 1200000, '⚙: 6 pól, auto = 1.2M (starsze niż 30 dni pominięte) · auto=' + cfg.auto);
+  t(cfg.n === 8 && /Wartość ekspedycji/.test(cfg.t) && /Pomijaj zużycie paliwa/.test(cfg.t) && cfg.auto === 1200000, '⚙: 8 pól, auto = 1.2M (starsze niż 30 dni pominięte) · auto=' + cfg.auto);
   await p.evaluate(() => { const set = (k, v) => { const i = document.querySelector('#ogc-expe-mini [data-ec="' + k + '"]'); if (i.type === 'checkbox') i.checked = v; else i.value = v; i.dispatchEvent(new Event('change', { bubbles: true })); };
     set('next', true); set('ignL', true); });
   const c1 = await p.evaluate(() => ({ c: window.__App.ExpeSend.cfg(), ign: localStorage.getItem('ogc_expe_ign_lost') }));
@@ -35,6 +35,19 @@ const page = (cp, co) => '<!doctype html><html><head><meta charset="utf-8"><styl
   const seq = urls.map(u => (/cp=(\d+)/.exec(u) || [])[1] + (/mission=15/.test(u) ? '+m15' : '')).join(' → ');
   t(/112\+m15/.test(seq), 'po „Wyślij”: przejście na następną pozycję (księżyc 112) z celem ekspedycji · ' + seq);
   t(!/sendFleet-clicked/.test(seq), 'skrypt nie klika „Wyślij”');
+  // 54.886: skład jak w Cache Helper — próg wg gracza nr 1, Odkrywca ×3×prędkość, FŻ, przedmioty; min. progu; Pionier
+  const K = await p.evaluate(() => { const A = window.__App, S = A.ExpeSend;
+    localStorage.setItem('ogc_top1', JSON.stringify({ ts: Date.now(), score: 150000000 })); localStorage.setItem('ogc_expe_cls', 'discoverer'); localStorage.setItem('ogc_amort_speed', '8');
+    localStorage.setItem('ogc_amort_lft', JSON.stringify({ ts: Date.now(), totals: { er: 10 }, cls: { discoverer: 20 } }));
+    localStorage.setItem('ogc_expe_items', JSON.stringify({ ts: Date.now(), ids: ['83e5d5b5e3e6ba16eb73edd6731a25ed1feff8a1'] }));
+    const c = S.cfg(); c.val = null; S.save(c); const a = S.calc();
+    localStorage.setItem('ogc_expe_cls', 'collector'); localStorage.setItem('ogc_top1', JSON.stringify({ ts: Date.now(), score: 50000 })); localStorage.setItem('ogc_dt_cap', '1000000'); const b = S.calc();
+    c.val = '50%'; S.save(c); localStorage.setItem('ogc_expe_cls', 'discoverer'); localStorage.setItem('ogc_top1', JSON.stringify({ ts: Date.now(), score: 150000000 })); localStorage.setItem('ogc_dt_cap', '100000'); const d = S.calc();
+    c.val = null; S.save(c); return { a: a, b: b, d: d }; });
+  const exA = Math.round(5e6 * 3 * 8 * 1.2 * 1.1 * 1.1);
+  t(K.a.max === exA && K.a.n === Math.ceil(exA / 100000) && K.a.nNoPf === Math.ceil(exA / 2 / 100000), 'Odkrywca, gracz nr 1 150M, prędkość 8, FŻ +10%, klasa +20%, przedmiot +10% → ' + K.a.max + ' (= ' + exA + '), ' + K.a.n + ' DT, bez Pioniera ' + K.a.nNoPf);
+  t(K.b.max === Math.round(5e5 * 2 * 1.1 * 1.1) && K.b.n === Math.ceil(125 / 3), 'Zbieracz, gracz nr 1 50k → ' + K.b.max + ' (FŻ +10%, przedmiot +10%); ładowność 1M, ale minimum progu 125/3 → ' + K.b.n + ' DT');
+  t(K.d.max === Math.ceil(exA / 2), 'wartość „50%” → połowa wyliczonej: ' + K.d.max);
   // przyklejenie do strony: po przeciągnięciu i przewinięciu okienko jedzie ze stroną
   await p.evaluate(() => window.scrollTo(0, 0));
   const hd = await p.evaluate(() => { const r = document.querySelector('#ogc-expe-mini .ogc-em-head span:nth-child(2)').getBoundingClientRect(); return { x: r.left + 20, y: r.top + 5 }; });

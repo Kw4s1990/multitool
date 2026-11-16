@@ -4,8 +4,15 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.885
+        Co nowego — v54.886
     </h3>
+
+    <strong style="color: #fff;">v54.886:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🧮 Skład ekspedycji liczony jak w Cache Helper</b> (wzór gry / OGLight): maksymalne znalezisko z progu punktów gracza nr 1 × klasa (Odkrywca ×3 × prędkość ekonomii, inni ×2) × bonus FŻ do ekspedycji × bonus FŻ klasy Odkrywca × aktywne przedmioty. Liczba DT = znalezisko / ładowność DT z gry, ale nie mniej niż minimum progu.</li>
+        <li style="margin-bottom: 5px;"><b>Skąd dane — bez nowych zapytań do gry:</b> gracz nr 1 z migawki punktów (okno Statystyk), klasa z ikonki klasy, bonusy z Formy życia → Bonusy, przedmioty z paska na Podglądzie. W ⚙ można wpisać punkty gracza nr 1 ręcznie, a wartość ekspedycji jako liczbę albo procent (np. 80%).</li>
+        <li style="margin-bottom: 5px;"><b>Pionier:</b> jeśli jest na planecie, leci 1 szt. (podwaja znalezisko); opcja „Bez Pioniera na planecie: połowa DT”. ⚙ pokazuje, z czego wyszedł wynik.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.885:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
