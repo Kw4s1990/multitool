@@ -4,8 +4,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.878
+        Co nowego — v54.879
     </h3>
+
+    <strong style="color: #fff;">v54.879:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>📌 Przypinanie okien</b> — Kolonie, Księżyc, Opcje, Analiza konta, Flota jako złom i Dane mają 📌 w nagłówku: okno przeciągasz w dowolne miejsce, a przypięte zostaje tam na stałe — po odświeżeniu strony wraca otwarte w tym samym miejscu (jeśli było otwarte) i nie zamyka się po kliknięciu obok. Ekspedycje, Strategie FŻ, Zwrot i Anomalie mają własne 📌 jak dotąd.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.878:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
