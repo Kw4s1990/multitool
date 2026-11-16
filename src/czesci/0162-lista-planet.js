@@ -49,18 +49,18 @@
             if (document.getElementById('ogc-pl-css')) return; const st = document.createElement('style'); st.id = 'ogc-pl-css';
             st.textContent = 'body.ogc-pl-mt #planetList,body.ogc-pl-mt #planetbarcomponent>[class*="ogl_"]{display:none!important}'
                 + '#ogc-planets .hd{display:flex;align-items:center;gap:6px;margin:0 2px 5px;font-size:10px;color:#5d7188}#ogc-planets .rf{cursor:pointer;color:#8fe9f3;border:1px solid rgba(70,210,235,.35);border-radius:5px;padding:1px 6px;font-size:11px;background:#13233a}#ogc-planets .rf:hover{background:#1d4a7a}'
-                + '#ogc-planets{width:214px;background:#0d1520;border:1px solid #1c3450;border-radius:8px;padding:5px;font:12px Arial,sans-serif;color:#cbdcf0;box-sizing:border-box;position:relative;z-index:5}'
+                + '#ogc-planets{width:252px;background:#0d1520;border:1px solid #1c3450;border-radius:8px;padding:5px;font:12px Arial,sans-serif;color:#cbdcf0;box-sizing:border-box;position:relative;z-index:5}'
                 + '#ogc-planets .row{display:flex;gap:3px;margin-bottom:3px;position:relative}#ogc-planets .pl{flex:1;min-width:0;display:flex;align-items:stretch;gap:5px;padding:3px;border-radius:6px;background:#111c2a;position:relative;text-decoration:none!important;color:inherit}'
                 + '#ogc-planets .pl:hover{background:#16263a}#ogc-planets .pl.cur{background:linear-gradient(90deg,#1d4a7a,#13243a)}'
-                + '#ogc-planets .pi{width:32px;height:32px;border-radius:50%;flex:none;margin-top:2px;object-fit:cover}'
-                + '#ogc-planets .nm{flex:1;min-width:0}#ogc-planets .nm b{display:block;color:#e8f1fb;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ogc-planets .nm i{font-style:normal;color:#8fe9f3;font-size:10.5px}'
-                + '#ogc-planets .bd{font-size:9.5px;color:#f2c14e}'
-                + '#ogc-planets .rs{text-align:right;font:10.5px/1.25 monospace;width:62px}#ogc-planets .m{color:#c9d3df}#ogc-planets .c{color:#7fb4ff}#ogc-planets .d{color:#63e0a1}#ogc-planets .full{color:#ff6b6b!important}#ogc-planets .warn{color:#f2c14e!important}'
+                + '#ogc-planets .pi{width:36px;height:36px;border-radius:50%;flex:none;margin-top:2px;object-fit:cover}'
+                + '#ogc-planets .nm{flex:1;min-width:0}#ogc-planets .nm b{display:block;color:#e8f1fb;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ogc-planets .nm i{font-style:normal;color:#8fe9f3;font-size:12px;font-weight:600}'
+                + '#ogc-planets .bd{font-size:10.5px;color:#f2c14e}'
+                + '#ogc-planets .rs{text-align:right;font:600 12px/1.25 monospace;width:70px}#ogc-planets .m{color:#c9d3df}#ogc-planets .c{color:#7fb4ff}#ogc-planets .d{color:#63e0a1}#ogc-planets .full{color:#ff6b6b!important}#ogc-planets .warn{color:#f2c14e!important}'
                 + '#ogc-planets .sb{display:flex;gap:2px;margin-top:2px}#ogc-planets .sb span{height:3px;flex:1;border-radius:2px;background:#22324a;overflow:hidden}#ogc-planets .sb span i{display:block;height:100%}'
-                + '#ogc-planets .mn{width:22px;flex:none;text-decoration:none!important;display:flex;align-items:center;justify-content:center;border-radius:6px;background:#111c2a}#ogc-planets .mn.no{background:transparent}#ogc-planets .mn img{width:18px;height:18px;border-radius:50%}#ogc-planets .mn.cur{background:#1d4a7a}'
+                + '#ogc-planets .mn{width:38px;flex:none;text-decoration:none!important;display:flex;align-items:center;justify-content:center;border-radius:6px;background:#111c2a}#ogc-planets .mn.no{background:transparent}#ogc-planets .mn img{width:30px;height:30px;border-radius:50%;object-fit:cover}#ogc-planets .mn.cur{background:#1d4a7a}'
                 + '#ogc-planets .ev{position:absolute;right:-28px;top:9px;font-size:11px;font-weight:700;color:#f2c14e}'
-                + '#ogc-planets .tot{border-top:1px solid #1c3450;margin-top:5px;padding:5px 3px 1px;font:10.5px/1.6 monospace}#ogc-planets .tot div{display:flex;justify-content:space-between;gap:4px}#ogc-planets .tot em{font-style:normal;color:#63e0a1}'
-                + '#ogc-planets .vt{font:9px/1.2 monospace;white-space:nowrap}#ogc-planets .mn{flex-direction:column;gap:1px}#ogc-planets .mn .vt{font-size:8px}'
+                + '#ogc-planets .tot{border-top:1px solid #1c3450;margin-top:5px;padding:5px 3px 1px;font:600 11.5px/1.6 monospace}#ogc-planets .tot div{display:flex;justify-content:space-between;gap:4px}#ogc-planets .tot em{font-style:normal;color:#63e0a1}'
+                + '#ogc-planets .vt{font:600 10.5px/1.25 monospace;white-space:nowrap}#ogc-planets .mn{flex-direction:column;gap:1px}#ogc-planets .mn .vt{font-size:9.5px}'
                 + '#ogc-planets .age{color:#5d7188;font:9px Arial;text-align:center;margin-top:2px}';
             document.head.appendChild(st);
         },
