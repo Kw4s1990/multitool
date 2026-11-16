@@ -4,8 +4,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.880
+        Co nowego — v54.881
     </h3>
+
+    <strong style="color: #fff;">v54.881:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🪟 Okna bez pinezki — jak odpięte sekcje:</b> Zwrot, Anomalie, Ekspedycje, Strategie FŻ, Kolonie, Księżyc, Opcje, Analiza konta, Flota jako złom i Dane zawsze pamiętają położenie (i rozmiar, gdzie da się rozciągać). Okno otwarte zostaje otwarte także po odświeżeniu strony — w tym samym miejscu — dopóki go nie zamkniesz (przycisk na belce, ✕ albo Esc).</li>
+    </ul>
 
     <strong style="color: #fff;">v54.880:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">

@@ -876,7 +876,7 @@
         build: function() {
             if (this.el) return this.el;
             const el = document.createElement('div'); el.id = 'ogc-amort';
-            el.innerHTML = '<div class="am-head"><span>📈 Amortyzacja</span><small id="am-sub"></small><button type="button" class="am-x am-pin" title="Przypnij okno: zostaje w tym miejscu i w tym rozmiarze, wraca po odświeżeniu strony" style="margin-left:auto">📌</button><button type="button" class="am-x am-rf" title="Odśwież poziomy wszystkich planet z Imperium (jak ⟳ w panelu)" style="margin-left:6px">⟳</button><button type="button" class="am-x" title="Zamknij (Esc)" style="margin-left:6px">✕</button></div>'
+            el.innerHTML = '<div class="am-head"><span>📈 Amortyzacja</span><small id="am-sub"></small><button type="button" class="am-x am-rf" title="Odśwież poziomy wszystkich planet z Imperium (jak ⟳ w panelu)" style="margin-left:auto">⟳</button><button type="button" class="am-x" title="Zamknij (Esc)" style="margin-left:6px">✕</button></div>'
                 + '<div class="am-tabs">' + [['rank', 'Ranking'], ['steps', 'Kolejne kroki'], ['plan', 'Plan'], ['deps', 'Zależności'], ['cls', 'Klasa'], ['data', 'Dane']].map(t => '<div class="am-tab" data-t="' + t[0] + '">' + t[1] + '</div>').join('') + '</div>'
                 + '<div class="am-body" id="am-body"></div>';
             document.body.appendChild(el); this.el = el;
@@ -887,7 +887,7 @@
             el.querySelector('#am-body').addEventListener('click', (e) => this.onClick(e));
             el.querySelector('#am-body').addEventListener('change', (e) => this.onChange(e));
             document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.isOpen()) this.close(); }, true);
-            if (!(App.Features.TabView && App.Features.TabView.isTabView())) { try { App.UI.makeDraggable(el, el.querySelector('.am-head'), { ignore: '.am-x', onEnd: () => { if (App.Storage.getBool('ogc_amort_pinned', false)) this._winSave(el, 'amort'); } }); } catch (_) {} }
+            if (!(App.Features.TabView && App.Features.TabView.isTabView())) { try { App.UI.makeDraggable(el, el.querySelector('.am-head'), { ignore: '.am-x', onEnd: () => this._winSave(el, 'amort') }); } catch (_) {} }   // [v54.881] położenie zawsze zapamiętane
             return el;
         },
         // Okno zmienia wysokość przy zmianie zakładki — pilnujemy, żeby dół nie uciekał poza ekran.
@@ -901,11 +901,9 @@
         // ── [v54.875] Okno: 📌 przypnij (pozycja i rozmiar zostają, okno wraca po odświeżeniu strony) + rozciąganie uchwytem w rogu (mysz i dotyk).
         //   Rozmiar pamiętany zawsze, pozycja tylko przy przypiętym oknie. k = 'amort' | 'anom' (klucze ogc_<k>_pinned / _pos / _size).
         _winSetup: function(el, k) {
-            if (App.Features.TabView && App.Features.TabView.isTabView()) { const pb = el.querySelector('.am-pin'); if (pb) pb.style.display = 'none'; return; }
-            const PIN = 'ogc_' + k + '_pinned', pin = el.querySelector('.am-pin'), self = this;
-            const upd = () => { const on = App.Storage.getBool(PIN, false); if (pin) { pin.classList.toggle('on', on); pin.title = on ? 'Odepnij okno (przestanie wracać po odświeżeniu strony)' : 'Przypnij okno: zostaje w tym miejscu i w tym rozmiarze, wraca po odświeżeniu strony'; } };
-            if (pin) { pin.addEventListener('mousedown', e => e.stopPropagation()); pin.addEventListener('click', e => { e.stopPropagation(); const on = !App.Storage.getBool(PIN, false); App.Storage.setRaw(PIN, on); if (on) self._winSave(el, k); upd(); }); }
-            upd();
+            // [v54.881] bez pinezki: położenie i rozmiar zawsze zapamiętane, okno wraca po odświeżeniu, dopóki go nie zamkniesz
+            if (App.Features.TabView && App.Features.TabView.isTabView()) return;
+            const self = this;
             const h = document.createElement('div'); h.className = 'am-rsz'; h.title = 'Przeciągnij, żeby zmienić rozmiar okna'; el.appendChild(h);
             let st = null;
             h.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); const r = el.getBoundingClientRect(); el.style.transform = 'none'; el.style.left = r.left + 'px'; el.style.top = r.top + 'px';
@@ -913,16 +911,17 @@
             h.addEventListener('pointermove', e => { if (!st) return;
                 const w = Math.max(420, Math.min(window.innerWidth - el.offsetLeft - 4, st.w + e.clientX - st.x)), hh = Math.max(260, Math.min(window.innerHeight - el.offsetTop - 4, st.h + e.clientY - st.y));
                 el.style.boxSizing = 'border-box'; el.style.width = Math.round(w) + 'px'; el.style.height = Math.round(hh) + 'px'; el.style.maxHeight = 'none'; });
-            const end = () => { if (!st) return; st = null; App.Storage.set('ogc_' + k + '_size', { w: el.offsetWidth, h: el.offsetHeight }); if (App.Storage.getBool(PIN, false)) self._winSave(el, k); };
+            const end = () => { if (!st) return; st = null; App.Storage.set('ogc_' + k + '_size', { w: el.offsetWidth, h: el.offsetHeight }); self._winSave(el, k); };
             h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end);
         },
         _winSave: function(el, k) { App.Storage.set('ogc_' + k + '_pos', { l: el.style.left, t: el.style.top }); },
-        // Rozmiar z pamięci (zawsze) i pozycja (gdy przypięte). true = pozycja ustawiona z pamięci.
+        // Rozmiar i położenie z pamięci. true = położenie ustawione z pamięci. ogc_<k>_open = okno było otwarte (wraca po odświeżeniu).
+        _winOpen: function(k, on) { if (!(App.Features.TabView && App.Features.TabView.isTabView())) App.Storage.setRaw('ogc_' + k + '_open', !!on); },
         _winRestore: function(el, k) {
             if (App.Features.TabView && App.Features.TabView.isTabView()) return false;
             const sz = App.Storage.get('ogc_' + k + '_size', null);
             if (sz && sz.w > 0 && sz.h > 0) { el.style.boxSizing = 'border-box'; el.style.width = Math.min(sz.w, window.innerWidth - 8) + 'px'; el.style.height = Math.min(sz.h, window.innerHeight - 8) + 'px'; el.style.maxHeight = 'none'; }
-            if (App.Storage.getBool('ogc_' + k + '_pinned', false)) { const ps = App.Storage.get('ogc_' + k + '_pos', null); if (ps && ps.l && ps.t) { el.style.transform = 'none'; el.style.left = ps.l; el.style.top = ps.t; return true; } }
+            { const ps = App.Storage.get('ogc_' + k + '_pos', null); if (ps && ps.l && ps.t) { el.style.transform = 'none'; el.style.left = Math.max(0, Math.min(parseInt(ps.l, 10) || 0, window.innerWidth - 80)) + 'px'; el.style.top = Math.max(0, Math.min(parseInt(ps.t, 10) || 0, window.innerHeight - 40)) + 'px'; return true; } }
             return false;
         },
         // [v54.858] Przy otwarciu: pobierz poziomy wszystkich planet z Imperium (to samo co ⟳ w panelu: eksport konta + strona Imperium),
@@ -958,7 +957,8 @@
             if (App.Features.TabView && App.Features.TabView.isTabView()) { this.el.style.display = 'flex'; this.render(); return; }
             this.el.style.display = 'flex';
             this.render();   // najpierw treść, potem pozycja — inaczej okno liczone „puste” wychodziło dołem poza ekran
-            if (this._winRestore(this.el, 'amort')) { this._clamp(); try { App.UI.syncToolbar(); } catch (_) {} return; }   // [v54.875] przypięte: pozycja i rozmiar z pamięci
+            this._winOpen('amort', true);
+            if (this._winRestore(this.el, 'amort')) { this._clamp(); try { App.UI.syncToolbar(); } catch (_) {} return; }   // [v54.881] zapamiętane położenie i rozmiar
             const w = this.el.offsetWidth || 760, h = this.el.offsetHeight || 500;
             // Obok panelu MultiTool, jeśli jest miejsce (nie zasłania paska zakładek); inaczej na środku.
             const pn = document.getElementById('customOgamePanelFull'), pr = pn && pn.style.display !== 'none' ? pn.getBoundingClientRect() : null;
@@ -969,7 +969,7 @@
             this._clamp();
             try { App.UI.syncToolbar(); } catch (_) {}
         },
-        close: function() { if (App.Features.TabView && App.Features.TabView.isTabView()) { App.Features.TabView.closeTab(); return; } if (this.el) this.el.style.display = 'none'; try { App.UI.syncToolbar(); } catch (_) {} },
+        close: function() { if (App.Features.TabView && App.Features.TabView.isTabView()) { App.Features.TabView.closeTab(); return; } this._winOpen('amort', false); if (this.el) this.el.style.display = 'none'; try { App.UI.syncToolbar(); } catch (_) {} },
         toggle: function() { this.isOpen() ? this.close() : this.open(); },
         _filters: function() {
             const f = App.Storage.get('ogc_amort_filters', null) || { types: {}, planet: '' }; f.types = f.types || {};

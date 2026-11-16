@@ -25,23 +25,22 @@ const html = '<!doctype html><html><head><meta name="ogame-planet-id" content="1
   // przesuń za nagłówek, przypnij
   const hh = await p.evaluate(() => { const r = document.querySelector('#ogc-amort .am-head span').getBoundingClientRect(); return { x: r.left + 5, y: r.top + 5 }; });
   await p.mouse.move(hh.x, hh.y); await p.mouse.down(); await p.mouse.move(hh.x + 60, hh.y + 30, { steps: 5 }); await p.mouse.up();
-  await p.evaluate(() => document.querySelector('#ogc-amort .am-pin').click()); const b2 = await box();
-  const pinOn = await p.evaluate(() => document.querySelector('#ogc-amort .am-pin').classList.contains('on'));
-  // Anomalie: przypnij też
-  await p.evaluate(() => { window.__App.Features.Anom.open(); document.querySelector('#ogc-anom .am-pin').click(); });
+  await p.waitForTimeout(200); const b2 = await box();
+  const pinOn = await p.evaluate(() => !document.querySelector('#ogc-amort .am-pin'));   // 54.881: bez pinezki
+  await p.evaluate(() => { window.__App.Features.Anom.open(); });
   // odśwież stronę → oba okna wracają, Zwrot w tym samym miejscu i rozmiarze
   await p.reload(); await p.waitForTimeout(4500);
   const b3 = await box(); const anomVis = await p.evaluate(() => { const e = document.getElementById('ogc-anom'); return !!e && e.style.display === 'flex'; });
   // odepnij → po odświeżeniu nie wraca, ale rozmiar zostaje przy otwarciu
-  await p.evaluate(() => document.querySelector('#ogc-amort .am-pin').click()); await p.reload(); await p.waitForTimeout(4000);
+  await p.evaluate(() => window.__App.Features.Amort.close()); await p.reload(); await p.waitForTimeout(4000);
   const gone = await p.evaluate(() => { const e = document.getElementById('ogc-amort'); return !e || e.style.display !== 'flex'; });
   await p.evaluate(() => window.__App.Features.Amort.open()); const b4 = await box();
   let bad = 0; const t = (ok, m) => { console.log((ok ? '✔ ' : '✖ ') + m); if (!ok) bad++; };
   t(b1.w - b0.w > 150 && b1.h - b0.h > 80, 'rozciąganie: ' + JSON.stringify([b0.w, b0.h]) + ' → ' + JSON.stringify([b1.w, b1.h]));
-  t(pinOn, 'przycisk 📌 włączony');
+  t(pinOn, 'bez pinezki w nagłówku');
   t(b3.vis && Math.abs(b3.l - b2.l) <= 1 && Math.abs(b3.t - b2.t) <= 1 && Math.abs(b3.w - b2.w) <= 1 && Math.abs(b3.h - b2.h) <= 1, 'po odświeżeniu: okno wróciło w to samo miejsce i rozmiar ' + JSON.stringify(b3) + ' (było ' + JSON.stringify(b2) + ')');
-  t(anomVis, 'przypięte okno Anomalii też wróciło');
-  t(gone && Math.abs(b4.w - b2.w) <= 1 && Math.abs(b4.h - b2.h) <= 1, 'odpięte: nie wraca samo, rozmiar zapamiętany ' + JSON.stringify(b4));
+  t(anomVis, 'otwarte okno Anomalii też wróciło');
+  t(gone && Math.abs(b4.w - b2.w) <= 1 && Math.abs(b4.h - b2.h) <= 1 && Math.abs(b4.l - b2.l) <= 1 && Math.abs(b4.t - b2.t) <= 1, 'zamknięte: nie wraca samo, położenie i rozmiar zapamiętane ' + JSON.stringify(b4));
   t(!errs.length, 'błędy: ' + JSON.stringify(errs.slice(0, 3)));
   console.log(bad ? '✖ niezgodnych: ' + bad : 'OK'); await b.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error('✖', e.message); process.exit(1); });

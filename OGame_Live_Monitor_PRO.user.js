@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.880
+// @version      54.881
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.880';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.881';
 
     const App = {};
 
@@ -217,8 +217,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.880
+        Co nowego — v54.881
     </h3>
+
+    <strong style="color: #fff;">v54.881:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🪟 Okna bez pinezki — jak odpięte sekcje:</b> Zwrot, Anomalie, Ekspedycje, Strategie FŻ, Kolonie, Księżyc, Opcje, Analiza konta, Flota jako złom i Dane zawsze pamiętają położenie (i rozmiar, gdzie da się rozciągać). Okno otwarte zostaje otwarte także po odświeżeniu strony — w tym samym miejscu — dopóki go nie zamkniesz (przycisk na belce, ✕ albo Esc).</li>
+    </ul>
 
     <strong style="color: #fff;">v54.880:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -5266,7 +5271,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
         build: function() {
             if (this.el) return this.el;
             const el = document.createElement('div'); el.id = 'ogc-amort';
-            el.innerHTML = '<div class="am-head"><span>📈 Amortyzacja</span><small id="am-sub"></small><button type="button" class="am-x am-pin" title="Przypnij okno: zostaje w tym miejscu i w tym rozmiarze, wraca po odświeżeniu strony" style="margin-left:auto">📌</button><button type="button" class="am-x am-rf" title="Odśwież poziomy wszystkich planet z Imperium (jak ⟳ w panelu)" style="margin-left:6px">⟳</button><button type="button" class="am-x" title="Zamknij (Esc)" style="margin-left:6px">✕</button></div>'
+            el.innerHTML = '<div class="am-head"><span>📈 Amortyzacja</span><small id="am-sub"></small><button type="button" class="am-x am-rf" title="Odśwież poziomy wszystkich planet z Imperium (jak ⟳ w panelu)" style="margin-left:auto">⟳</button><button type="button" class="am-x" title="Zamknij (Esc)" style="margin-left:6px">✕</button></div>'
                 + '<div class="am-tabs">' + [['rank', 'Ranking'], ['steps', 'Kolejne kroki'], ['plan', 'Plan'], ['deps', 'Zależności'], ['cls', 'Klasa'], ['data', 'Dane']].map(t => '<div class="am-tab" data-t="' + t[0] + '">' + t[1] + '</div>').join('') + '</div>'
                 + '<div class="am-body" id="am-body"></div>';
             document.body.appendChild(el); this.el = el;
@@ -5277,7 +5282,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             el.querySelector('#am-body').addEventListener('click', (e) => this.onClick(e));
             el.querySelector('#am-body').addEventListener('change', (e) => this.onChange(e));
             document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.isOpen()) this.close(); }, true);
-            if (!(App.Features.TabView && App.Features.TabView.isTabView())) { try { App.UI.makeDraggable(el, el.querySelector('.am-head'), { ignore: '.am-x', onEnd: () => { if (App.Storage.getBool('ogc_amort_pinned', false)) this._winSave(el, 'amort'); } }); } catch (_) {} }
+            if (!(App.Features.TabView && App.Features.TabView.isTabView())) { try { App.UI.makeDraggable(el, el.querySelector('.am-head'), { ignore: '.am-x', onEnd: () => this._winSave(el, 'amort') }); } catch (_) {} }   // [v54.881] położenie zawsze zapamiętane
             return el;
         },
         // Okno zmienia wysokość przy zmianie zakładki — pilnujemy, żeby dół nie uciekał poza ekran.
@@ -5291,11 +5296,9 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
         // ── [v54.875] Okno: 📌 przypnij (pozycja i rozmiar zostają, okno wraca po odświeżeniu strony) + rozciąganie uchwytem w rogu (mysz i dotyk).
         //   Rozmiar pamiętany zawsze, pozycja tylko przy przypiętym oknie. k = 'amort' | 'anom' (klucze ogc_<k>_pinned / _pos / _size).
         _winSetup: function(el, k) {
-            if (App.Features.TabView && App.Features.TabView.isTabView()) { const pb = el.querySelector('.am-pin'); if (pb) pb.style.display = 'none'; return; }
-            const PIN = 'ogc_' + k + '_pinned', pin = el.querySelector('.am-pin'), self = this;
-            const upd = () => { const on = App.Storage.getBool(PIN, false); if (pin) { pin.classList.toggle('on', on); pin.title = on ? 'Odepnij okno (przestanie wracać po odświeżeniu strony)' : 'Przypnij okno: zostaje w tym miejscu i w tym rozmiarze, wraca po odświeżeniu strony'; } };
-            if (pin) { pin.addEventListener('mousedown', e => e.stopPropagation()); pin.addEventListener('click', e => { e.stopPropagation(); const on = !App.Storage.getBool(PIN, false); App.Storage.setRaw(PIN, on); if (on) self._winSave(el, k); upd(); }); }
-            upd();
+            // [v54.881] bez pinezki: położenie i rozmiar zawsze zapamiętane, okno wraca po odświeżeniu, dopóki go nie zamkniesz
+            if (App.Features.TabView && App.Features.TabView.isTabView()) return;
+            const self = this;
             const h = document.createElement('div'); h.className = 'am-rsz'; h.title = 'Przeciągnij, żeby zmienić rozmiar okna'; el.appendChild(h);
             let st = null;
             h.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); const r = el.getBoundingClientRect(); el.style.transform = 'none'; el.style.left = r.left + 'px'; el.style.top = r.top + 'px';
@@ -5303,16 +5306,17 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             h.addEventListener('pointermove', e => { if (!st) return;
                 const w = Math.max(420, Math.min(window.innerWidth - el.offsetLeft - 4, st.w + e.clientX - st.x)), hh = Math.max(260, Math.min(window.innerHeight - el.offsetTop - 4, st.h + e.clientY - st.y));
                 el.style.boxSizing = 'border-box'; el.style.width = Math.round(w) + 'px'; el.style.height = Math.round(hh) + 'px'; el.style.maxHeight = 'none'; });
-            const end = () => { if (!st) return; st = null; App.Storage.set('ogc_' + k + '_size', { w: el.offsetWidth, h: el.offsetHeight }); if (App.Storage.getBool(PIN, false)) self._winSave(el, k); };
+            const end = () => { if (!st) return; st = null; App.Storage.set('ogc_' + k + '_size', { w: el.offsetWidth, h: el.offsetHeight }); self._winSave(el, k); };
             h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end);
         },
         _winSave: function(el, k) { App.Storage.set('ogc_' + k + '_pos', { l: el.style.left, t: el.style.top }); },
-        // Rozmiar z pamięci (zawsze) i pozycja (gdy przypięte). true = pozycja ustawiona z pamięci.
+        // Rozmiar i położenie z pamięci. true = położenie ustawione z pamięci. ogc_<k>_open = okno było otwarte (wraca po odświeżeniu).
+        _winOpen: function(k, on) { if (!(App.Features.TabView && App.Features.TabView.isTabView())) App.Storage.setRaw('ogc_' + k + '_open', !!on); },
         _winRestore: function(el, k) {
             if (App.Features.TabView && App.Features.TabView.isTabView()) return false;
             const sz = App.Storage.get('ogc_' + k + '_size', null);
             if (sz && sz.w > 0 && sz.h > 0) { el.style.boxSizing = 'border-box'; el.style.width = Math.min(sz.w, window.innerWidth - 8) + 'px'; el.style.height = Math.min(sz.h, window.innerHeight - 8) + 'px'; el.style.maxHeight = 'none'; }
-            if (App.Storage.getBool('ogc_' + k + '_pinned', false)) { const ps = App.Storage.get('ogc_' + k + '_pos', null); if (ps && ps.l && ps.t) { el.style.transform = 'none'; el.style.left = ps.l; el.style.top = ps.t; return true; } }
+            { const ps = App.Storage.get('ogc_' + k + '_pos', null); if (ps && ps.l && ps.t) { el.style.transform = 'none'; el.style.left = Math.max(0, Math.min(parseInt(ps.l, 10) || 0, window.innerWidth - 80)) + 'px'; el.style.top = Math.max(0, Math.min(parseInt(ps.t, 10) || 0, window.innerHeight - 40)) + 'px'; return true; } }
             return false;
         },
         // [v54.858] Przy otwarciu: pobierz poziomy wszystkich planet z Imperium (to samo co ⟳ w panelu: eksport konta + strona Imperium),
@@ -5348,7 +5352,8 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             if (App.Features.TabView && App.Features.TabView.isTabView()) { this.el.style.display = 'flex'; this.render(); return; }
             this.el.style.display = 'flex';
             this.render();   // najpierw treść, potem pozycja — inaczej okno liczone „puste” wychodziło dołem poza ekran
-            if (this._winRestore(this.el, 'amort')) { this._clamp(); try { App.UI.syncToolbar(); } catch (_) {} return; }   // [v54.875] przypięte: pozycja i rozmiar z pamięci
+            this._winOpen('amort', true);
+            if (this._winRestore(this.el, 'amort')) { this._clamp(); try { App.UI.syncToolbar(); } catch (_) {} return; }   // [v54.881] zapamiętane położenie i rozmiar
             const w = this.el.offsetWidth || 760, h = this.el.offsetHeight || 500;
             // Obok panelu MultiTool, jeśli jest miejsce (nie zasłania paska zakładek); inaczej na środku.
             const pn = document.getElementById('customOgamePanelFull'), pr = pn && pn.style.display !== 'none' ? pn.getBoundingClientRect() : null;
@@ -5359,7 +5364,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             this._clamp();
             try { App.UI.syncToolbar(); } catch (_) {}
         },
-        close: function() { if (App.Features.TabView && App.Features.TabView.isTabView()) { App.Features.TabView.closeTab(); return; } if (this.el) this.el.style.display = 'none'; try { App.UI.syncToolbar(); } catch (_) {} },
+        close: function() { if (App.Features.TabView && App.Features.TabView.isTabView()) { App.Features.TabView.closeTab(); return; } this._winOpen('amort', false); if (this.el) this.el.style.display = 'none'; try { App.UI.syncToolbar(); } catch (_) {} },
         toggle: function() { this.isOpen() ? this.close() : this.open(); },
         _filters: function() {
             const f = App.Storage.get('ogc_amort_filters', null) || { types: {}, planet: '' }; f.types = f.types || {};
@@ -6676,7 +6681,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             if (this.el) return this.el;
             this.A().injectCss();
             const el = document.createElement('div'); el.id = 'ogc-anom';
-            el.innerHTML = '<div class="am-head"><span>🌀 Anomalie</span><small>Projekt Orion</small><button type="button" class="am-x am-pin" style="margin-left:auto">📌</button><button type="button" class="am-x am-close" title="Zamknij (Esc)" style="margin-left:6px">✕</button></div><div class="am-body" id="an-body"></div>';
+            el.innerHTML = '<div class="am-head"><span>🌀 Anomalie</span><small>Projekt Orion</small><button type="button" class="am-x am-close" title="Zamknij (Esc)" style="margin-left:auto">✕</button></div><div class="am-body" id="an-body"></div>';
             document.body.appendChild(el); this.el = el;
             el.querySelector('.am-close').addEventListener('click', () => this.close());
             this.A()._winSetup(el, 'anom');   // [v54.875] przypinanie + rozciąganie
@@ -6687,13 +6692,14 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 const clr = e.target.closest('[data-an-clear]'); if (clr) { e.stopPropagation(); if (window.confirm('Wyczyścić dziennik misji anomalii?')) { App.Storage.set(this.LOG_KEY, {}); this.A()._stepsCache = null; this.render(); } }
             });
             document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.isOpen()) this.close(); });
-            try { App.UI.makeDraggable(el, el.querySelector('.am-head'), { ignore: '.am-x', onEnd: () => { if (App.Storage.getBool('ogc_anom_pinned', false)) this.A()._winSave(el, 'anom'); } }); } catch (_) {}
+            try { App.UI.makeDraggable(el, el.querySelector('.am-head'), { ignore: '.am-x', onEnd: () => this.A()._winSave(el, 'anom') }); } catch (_) {}   // [v54.881] położenie zawsze zapamiętane
             return el;
         },
         isOpen: function() { return !!(this.el && this.el.style.display === 'flex'); },
         open: function() {
             this.build(); this.el.style.display = 'flex'; this.render();
-            if (this.A()._winRestore(this.el, 'anom')) { try { App.UI.syncToolbar(); } catch (_) {} return; }   // [v54.875] przypięte
+            this.A()._winOpen('anom', true);
+            if (this.A()._winRestore(this.el, 'anom')) { try { App.UI.syncToolbar(); } catch (_) {} return; }   // [v54.881] zapamiętane położenie
             const w = this.el.offsetWidth || 640, h = this.el.offsetHeight || 400;
             const pn = document.getElementById('customOgamePanelFull'), pr = pn && pn.style.display !== 'none' ? pn.getBoundingClientRect() : null;
             if (pr && pr.width && pr.right + 12 + w <= window.innerWidth - 6) { this.el.style.left = Math.round(pr.right + 12) + 'px'; this.el.style.top = Math.max(6, Math.round(pr.top)) + 'px'; }
@@ -6701,7 +6707,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             else { this.el.style.left = Math.max(6, Math.round((window.innerWidth - w) / 2)) + 'px'; this.el.style.top = Math.max(6, Math.round((window.innerHeight - h) / 3)) + 'px'; }
             try { App.UI.syncToolbar(); } catch (_) {}
         },
-        close: function() { if (this.el) this.el.style.display = 'none'; try { App.UI.syncToolbar(); } catch (_) {} },
+        close: function() { this.A()._winOpen('anom', false); if (this.el) this.el.style.display = 'none'; try { App.UI.syncToolbar(); } catch (_) {} },
         toggle: function() { this.isOpen() ? this.close() : this.open(); },
         onChange: function(e) {
             const t = e.target, a = this.cfg();
@@ -6779,13 +6785,15 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
         }
     };
     // ============================================================
-    // [v54.879] PRZYPINANIE OKIEN — 📌 w nagłówku każdego okna modułu: okno da się przeciągnąć w dowolne miejsce,
-    //   a przypięte zostaje tam na stałe — po odświeżeniu strony wraca w to samo miejsce (jeśli było otwarte)
+    // [v54.879] PRZYPINANIE OKIEN — [v54.881] bez pinezki: każde okno modułu da się przeciągnąć w dowolne miejsce
+    //   i zostaje tam na stałe — po odświeżeniu strony wraca w to samo miejsce (jeśli było otwarte)
     //   i nie zamyka się po kliknięciu obok. Ekspedycje, Strategie FŻ, Zwrot i Anomalie mają własne przypinanie (bez zmian).
     //   Klucze: ogc_win_<k> = { pin, l, t, open }. „Start” (lista braków) pominięty: buduje się od nowa i znika sam, gdy nic nie brakuje.
     // ============================================================
     App.WinPin = {
         W: [
+            { k: 'strat', n: 'Strategie FŻ', sel: '#ogc-strat-popup', head: '#ogc-strat-header', drag: true, open: () => App.WinPin._click('ogc-strat-open-btn') },
+            { k: 'expe', n: 'Ekspedycje', sel: '#ogc-expe-popup', head: '#ogc-expe-header', drag: true, open: () => { if (App.Features.TabView && App.Features.TabView.mode() === 'tab') return; if (App.UI.openExpePopup) App.UI.openExpePopup(); } },
             { k: 'colo', n: 'Kolonie', sel: '#ogc-colo-popup', head: '#ogc-colo-header', drag: true, open: () => App.WinPin._click('ogc-colo-btn-tb') },
             { k: 'moon', n: 'Księżyc', sel: '#ogc-moon-popup', head: '#ogc-moon-header', drag: true, open: () => App.WinPin._click('ogc-moon-btn-tb') },
             { k: 'acct', n: 'Analiza konta', sel: '#ogc-acct-popup', head: '#ogc-acct-header', drag: true, open: () => App.UI.openAccountPopup && App.UI.openAccountPopup() },
@@ -6794,23 +6802,15 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             { k: 'settings', n: 'Opcje', sel: '#ogc-settings-popup', head: null, drag: false, open: () => App.WinPin._click('ogc-settings-btn') }
         ],
         _click: function(id) { const b = document.getElementById(id); if (b) b.click(); },
-        get: function(k) { return Object.assign({ pin: false, l: '', t: '', open: false }, App.Storage.get('ogc_win_' + k, null) || {}); },
+        get: function(k) { return Object.assign({ pin: true, l: '', t: '', open: false }, App.Storage.get('ogc_win_' + k, null) || {}); },
         set: function(k, o) { App.Storage.set('ogc_win_' + k, Object.assign(this.get(k), o)); },
-        pinned: function(k) { return !!this.get(k).pin; },
+        pinned: function() { return true; },   // [v54.881] każde okno zapamiętuje położenie (bez pinezki)
         _vis: function(el) { return !!el && el.style.display !== 'none' && getComputedStyle(el).display !== 'none'; },
         _head: function(w, el) { return (w.head && el.querySelector(w.head)) || el.firstElementChild; },
+        // [v54.881] Bez pinezki: każde okno zapamiętuje położenie (po przeciągnięciu) i wraca po odświeżeniu, dopóki go nie zamkniesz.
         _decorate: function(w, el) {
             if (el.dataset.ogcPin) return; el.dataset.ogcPin = '1';
             const head = this._head(w, el); if (!head) return;
-            const b = document.createElement('button'); b.type = 'button'; b.className = 'ogc-winpin';
-            b.style.cssText = 'cursor:pointer; margin:0 6px; padding:1px 6px; border-radius:5px; font-size:12px; line-height:16px; border:1px solid rgba(70,210,235,.4); background:rgba(63,216,234,.08); color:#8fe9f3; flex:0 0 auto;';
-            const upd = () => { const on = this.pinned(w.k); b.textContent = on ? '📍' : '📌'; b.title = on ? 'Odepnij okno' : 'Przypnij okno: zostaje w tym miejscu, wraca po odświeżeniu strony i nie zamyka się po kliknięciu obok';
-                b.style.color = on ? '#63e0a1' : '#8fe9f3'; b.style.borderColor = on ? 'rgba(99,224,161,.55)' : 'rgba(70,210,235,.4)'; b.style.background = on ? 'rgba(99,224,161,.12)' : 'rgba(63,216,234,.08)'; };
-            b.addEventListener('mousedown', e => e.stopPropagation());
-            b.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); const on = !this.pinned(w.k); const r = el.getBoundingClientRect();
-                this.set(w.k, { pin: on, l: Math.round(r.left) + 'px', t: Math.round(r.top) + 'px', open: true }); if (on) { el.style.transform = 'none'; el.style.left = Math.round(r.left) + 'px'; el.style.top = Math.round(r.top) + 'px'; } upd(); });
-            const last = head.lastElementChild; if (last && /BUTTON|SPAN|DIV/.test(last.tagName) && last !== head.firstElementChild) head.insertBefore(b, last); else head.appendChild(b);
-            upd();
             if (!w.drag) { try { head.style.cursor = 'move'; App.UI.makeDraggable(el, head, { ignore: 'button, a, input, select, textarea, label' }); } catch (_) { /* bez przeciągania */ } }
             head.addEventListener('mousedown', () => { this._drag = w.k; });
         },
@@ -7837,6 +7837,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             const stratHeader = document.getElementById('ogc-strat-header');
             const pinBtn = document.getElementById('ogc-strat-pin');
             let isPinned = App.Storage.getBool('ogc_strat_pinned', false);
+            pinBtn.style.display = 'none';   // [v54.881] bez pinezki — położenie zawsze zapamiętane (App.WinPin otwiera ponownie po odświeżeniu)
 
             const updatePinUI = () => {
                 if (isPinned) {
@@ -7877,7 +7878,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             document.addEventListener('mouseup', () => {
                 if (App.State.isStratDragging) {
                     App.State.isStratDragging = false; document.body.style.userSelect = '';
-                    if (App.Storage.getBool('ogc_strat_pinned', false)) { App.Storage.setRaw('ogc_strat_pos_x', stratPopup.style.left); App.Storage.setRaw('ogc_strat_pos_y', stratPopup.style.top); }
+                    App.Storage.setRaw('ogc_strat_pos_x', stratPopup.style.left); App.Storage.setRaw('ogc_strat_pos_y', stratPopup.style.top);   // [v54.881] zawsze
                 }
             });
 
@@ -8826,6 +8827,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                     App.UI.makeDraggable(pop, pop.querySelector('#ogc-expe-header'), { ignore: '#ogc-expe-close, #ogc-expe-pin', persistX: 'ogc_expe_pos_x', persistY: 'ogc_expe_pos_y' });
                     // [v54.685] Przypięcie okna (jak w „strategie i buildy"): blokuje pozycję na ekranie między otwarciami.
                     let pinBtn = pop.querySelector('#ogc-expe-pin');
+                    if (pinBtn) pinBtn.style.display = 'none';   // [v54.881] bez pinezki — położenie zawsze zapamiętane
                     if (pinBtn) {
                         let pinned = App.Storage.getBool('ogc_expe_pinned', false);
                         const updPin = () => {
@@ -9086,7 +9088,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 App.Features.Passive.tallyExpeditionMessages();
                 render();
                 if (_opening) {
-                    let _pinned = App.Storage.getBool('ogc_expe_pinned', false);
+                    let _pinned = true;   // [v54.881] położenie zawsze zapamiętane
                     let _px = App.Storage.getRaw('ogc_expe_pos_x'), _py = App.Storage.getRaw('ogc_expe_pos_y');
                     if (_pinned && _px && _py) { pop.style.transform = 'none'; pop.style.left = _px; pop.style.top = _py; }
                     else { pop.style.transform = 'translate(-50%, -50%)'; pop.style.left = '50%'; pop.style.top = '50%'; }
@@ -9991,7 +9993,7 @@ Object.assign(App.UI, {
                         if (targetTab) tabBtn = sp.querySelector(`.ogc-strat-tab[data-target="${targetTab}"]`);
                         if (!tabBtn) tabBtn = sp.querySelector('.ogc-strat-tab.active') || sp.querySelector('.ogc-strat-tab');
                         if (tabBtn) tabBtn.click();
-                        let isPinned = App.Storage.getBool('ogc_strat_pinned', false);
+                        let isPinned = !!(App.Storage.getRaw('ogc_strat_pos_x') && App.Storage.getRaw('ogc_strat_pos_y'));   // [v54.881] zapamiętane położenie zawsze
                         if (!isPinned) {
                             sp.style.transform = 'translate(-50%, -50%)'; sp.style.left = '50%'; sp.style.top = '50%';
                         } else {
@@ -13697,19 +13699,11 @@ let groupList = [];
 
         setTimeout(() => {
             App.Features.Sync.doSync();
-            if (App.Storage.getBool('ogc_strat_pinned', false)) {
-                let stratBtn = document.getElementById('ogc-strat-open-btn');
-                if (stratBtn) stratBtn.click();
-            }
-            // [v54.686] Przypięte okno ekspedycji również wraca po odświeżeniu strony.
-            if (App.Storage.getBool('ogc_expe_pinned', false) && App.Features.TabView.mode() !== 'tab' && !App.Features.TabView.isTabView()) {
-                let pop = document.getElementById('ogc-expe-popup');
-                if ((!pop || pop.style.display !== 'block') && App.UI.openExpePopup) App.UI.openExpePopup();
-            }
-            // [v54.875] Przypięte okna Zwrotu i Anomalii wracają po odświeżeniu strony.
+            // [v54.881] Strategie FŻ i Ekspedycje: ponowne otwarcie po odświeżeniu przejmuje App.WinPin (otwarte → wraca, zamknięte → nie).
+            // [v54.881] Okna Zwrotu i Anomalii otwarte przed odświeżeniem wracają (w zapamiętanym miejscu), dopóki ich nie zamkniesz.
             if (!App.Features.TabView.isTabView()) {
-                try { if (App.Storage.getBool('ogc_amort_pinned', false) && App.Features.TabView.mode() !== 'tab' && !App.Features.Amort.isOpen()) App.Features.Amort.open(); } catch (eAp) { App.Logger.error('Amort.pinned', eAp); }
-                try { if (App.Storage.getBool('ogc_anom_pinned', false) && App.Features.Anom && !App.Features.Anom.isOpen()) App.Features.Anom.open(); } catch (eNp) { App.Logger.error('Anom.pinned', eNp); }
+                try { if (App.Storage.getBool('ogc_amort_open', false) && App.Features.TabView.mode() !== 'tab' && !App.Features.Amort.isOpen()) App.Features.Amort.open(); } catch (eAp) { App.Logger.error('Amort.pinned', eAp); }
+                try { if (App.Storage.getBool('ogc_anom_open', false) && App.Features.Anom && !App.Features.Anom.isOpen()) App.Features.Anom.open(); } catch (eNp) { App.Logger.error('Anom.pinned', eNp); }
             }
             // [v54.857] Strona otwarta jako osobna zakładka okna (#ogc-view=expe|amort).
             try { App.Features.TabView.boot(); } catch (eTv) { App.Logger.error('TabView', eTv); }

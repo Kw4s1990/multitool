@@ -892,6 +892,7 @@
             const stratHeader = document.getElementById('ogc-strat-header');
             const pinBtn = document.getElementById('ogc-strat-pin');
             let isPinned = App.Storage.getBool('ogc_strat_pinned', false);
+            pinBtn.style.display = 'none';   // [v54.881] bez pinezki — położenie zawsze zapamiętane (App.WinPin otwiera ponownie po odświeżeniu)
 
             const updatePinUI = () => {
                 if (isPinned) {
@@ -932,7 +933,7 @@
             document.addEventListener('mouseup', () => {
                 if (App.State.isStratDragging) {
                     App.State.isStratDragging = false; document.body.style.userSelect = '';
-                    if (App.Storage.getBool('ogc_strat_pinned', false)) { App.Storage.setRaw('ogc_strat_pos_x', stratPopup.style.left); App.Storage.setRaw('ogc_strat_pos_y', stratPopup.style.top); }
+                    App.Storage.setRaw('ogc_strat_pos_x', stratPopup.style.left); App.Storage.setRaw('ogc_strat_pos_y', stratPopup.style.top);   // [v54.881] zawsze
                 }
             });
 
@@ -1881,6 +1882,7 @@
                     App.UI.makeDraggable(pop, pop.querySelector('#ogc-expe-header'), { ignore: '#ogc-expe-close, #ogc-expe-pin', persistX: 'ogc_expe_pos_x', persistY: 'ogc_expe_pos_y' });
                     // [v54.685] Przypięcie okna (jak w „strategie i buildy"): blokuje pozycję na ekranie między otwarciami.
                     let pinBtn = pop.querySelector('#ogc-expe-pin');
+                    if (pinBtn) pinBtn.style.display = 'none';   // [v54.881] bez pinezki — położenie zawsze zapamiętane
                     if (pinBtn) {
                         let pinned = App.Storage.getBool('ogc_expe_pinned', false);
                         const updPin = () => {
@@ -2141,7 +2143,7 @@
                 App.Features.Passive.tallyExpeditionMessages();
                 render();
                 if (_opening) {
-                    let _pinned = App.Storage.getBool('ogc_expe_pinned', false);
+                    let _pinned = true;   // [v54.881] położenie zawsze zapamiętane
                     let _px = App.Storage.getRaw('ogc_expe_pos_x'), _py = App.Storage.getRaw('ogc_expe_pos_y');
                     if (_pinned && _px && _py) { pop.style.transform = 'none'; pop.style.left = _px; pop.style.top = _py; }
                     else { pop.style.transform = 'translate(-50%, -50%)'; pop.style.left = '50%'; pop.style.top = '50%'; }
@@ -3046,7 +3048,7 @@ Object.assign(App.UI, {
                         if (targetTab) tabBtn = sp.querySelector(`.ogc-strat-tab[data-target="${targetTab}"]`);
                         if (!tabBtn) tabBtn = sp.querySelector('.ogc-strat-tab.active') || sp.querySelector('.ogc-strat-tab');
                         if (tabBtn) tabBtn.click();
-                        let isPinned = App.Storage.getBool('ogc_strat_pinned', false);
+                        let isPinned = !!(App.Storage.getRaw('ogc_strat_pos_x') && App.Storage.getRaw('ogc_strat_pos_y'));   // [v54.881] zapamiętane położenie zawsze
                         if (!isPinned) {
                             sp.style.transform = 'translate(-50%, -50%)'; sp.style.left = '50%'; sp.style.top = '50%';
                         } else {
