@@ -4,8 +4,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.879
+        Co nowego — v54.880
     </h3>
+
+    <strong style="color: #fff;">v54.880:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>⇱ Odpinanie sekcji panelu</b> — Imperium surowce, Cele, Formy życia, Floty oraz Wydarzenia i newsy mają w nagłówku ⇱: sekcja przenosi się do osobnego okna, które przeciągasz w dowolne miejsce i rozciągasz uchwytem w rogu. Okno działa i odświeża się jak w panelu, zostaje na stałe (także po odświeżeniu strony, w tym samym miejscu i rozmiarze), a ⇲ w oknie przypina sekcję z powrotem do panelu.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.879:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
