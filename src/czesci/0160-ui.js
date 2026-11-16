@@ -5190,6 +5190,11 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                             <span ${App.Features.Amort && App.Features.Amort.goalTarget(target) ? `class="ogc-goal-go" data-idx="${target._origIdx}" title="Przejdź do karty z tym celem${target.roi && target.roi.p ? ' (' + target.roi.p + ')' : ''}" ` : ''}style="color:var(--t0,#dce9f6);font-weight:600;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${goalDisplayName}</span>
                             ${goalSubtitle ? `<span style="color:var(--t2,#5d7188);font-size:9px;font-weight:400;flex-shrink:0;">${goalSubtitle}</span>` : ''}
                         </div>
+                        ${(() => { try {   // [v54.872] data z Planu rozbudowy (📈 Zwrot → Plan)
+                            const A = App.Features.Amort, ea = A && A.goalEta ? A.goalEta(target) : null; if (!ea) return '';
+                            const now = Date.now(), sur = ea.a <= now + 60000 ? 'surowce są' : 'surowce ok. ' + A._when(ea.a);
+                            return `<div style="font-size:9px; color:#63e0a1; margin:-2px 0 5px 16px;" title="Z zakładki Plan w 📈 Zwrot (wspólna pula surowców konta, kolejki budowy)">📅 ${sur} · koniec ${A._when(ea.e)}</div>`;
+                        } catch (_) { return ''; } })()}
                         ${isCollapsed ? collapsedView : `
                         <div style="font-size:9px; margin-bottom:6px; display:flex; flex-wrap:wrap; gap:4px 0;">${costLineHtml}</div>
                         ${gravInfoHtml}

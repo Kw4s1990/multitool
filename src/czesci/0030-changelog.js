@@ -4,8 +4,16 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.871
+        Co nowego — v54.872
     </h3>
+
+    <strong style="color: #fff;">v54.872:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>📅 Plan rozbudowy</b> — nowa zakładka „Plan” w 📈 Zwrot: kolejne kroki rozpisane w czasie. Dla każdego kroku: kiedy konto uzbiera surowce, kiedy zwolni się kolejka (to, co już się buduje, też się liczy), kiedy budowa się skończy. Oś czasu z paskiem dla każdej planety i badań, lista kroków po dniach, zakres 3–30 dni.</li>
+        <li style="margin-bottom: 5px;"><b>📅 Daty przy celach:</b> cel dodany ze Zwrotu pokazuje w panelu „surowce ok. wt 06:10 · koniec czw 09:30” (z ostatniego Planu).</li>
+        <li style="margin-bottom: 5px;"><b>⏱️ Czasy budowy wzorami gry:</b> budynki (roboty, nanity, niskie poziomy), badania (sieć laboratoriów), Formy Życia (dane czasu dla wszystkich 120 budynków i badań FŻ).</li>
+        <li style="margin-bottom: 5px;"><b>📈 Koszty:</b> Enklawa Medytacji i Kondensator Antymaterii mnożnik ×1,20, Klonoratorium 5000 deuteru (potwierdzone drugim, niezależnym źródłem danych gry). Zakładki okna Zwrotu mieszczą się w jednym rzędzie.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.871:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">

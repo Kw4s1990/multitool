@@ -807,7 +807,7 @@
 :is(#ogc-amort,#ogc-anom) .am-head small { color:var(--t2); font-weight:500; font-size:10px; }
 :is(#ogc-amort,#ogc-anom) .am-x { margin-left:auto; cursor:pointer; border:1px solid var(--sep2); background:rgba(255,255,255,.04); color:var(--t1); border-radius:5px; padding:2px 8px; font-size:12px; }
 :is(#ogc-amort,#ogc-anom) .am-x:hover { color:#fff; border-color:var(--acc); }
-:is(#ogc-amort,#ogc-anom) .am-tabs { display:grid; grid-template-columns:repeat(5, 1fr); background:var(--bg1); border-bottom:1px solid var(--sep2); flex-shrink:0; }
+:is(#ogc-amort,#ogc-anom) .am-tabs { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; background:var(--bg1); border-bottom:1px solid var(--sep2); flex-shrink:0; }
 :is(#ogc-amort,#ogc-anom) .am-tab { padding:9px 4px; text-align:center; cursor:pointer; color:var(--t2); font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.03em; border-bottom:2px solid transparent; }
 :is(#ogc-amort,#ogc-anom) .am-tab:hover { color:var(--t1); background:rgba(255,255,255,.02); }
 :is(#ogc-amort,#ogc-anom) .am-tab.active { color:var(--t0); background:rgba(63,216,234,.08); border-bottom-color:var(--acc); }
@@ -865,7 +865,7 @@
             if (this.el) return this.el;
             const el = document.createElement('div'); el.id = 'ogc-amort';
             el.innerHTML = '<div class="am-head"><span>📈 Amortyzacja</span><small id="am-sub"></small><button type="button" class="am-x am-rf" title="Odśwież poziomy wszystkich planet z Imperium (jak ⟳ w panelu)" style="margin-left:auto">⟳</button><button type="button" class="am-x" title="Zamknij (Esc)" style="margin-left:6px">✕</button></div>'
-                + '<div class="am-tabs">' + [['rank', 'Ranking'], ['steps', 'Kolejne kroki'], ['deps', 'Zależności'], ['cls', 'Klasa'], ['data', 'Dane']].map(t => '<div class="am-tab" data-t="' + t[0] + '">' + t[1] + '</div>').join('') + '</div>'
+                + '<div class="am-tabs">' + [['rank', 'Ranking'], ['steps', 'Kolejne kroki'], ['plan', 'Plan'], ['deps', 'Zależności'], ['cls', 'Klasa'], ['data', 'Dane']].map(t => '<div class="am-tab" data-t="' + t[0] + '">' + t[1] + '</div>').join('') + '</div>'
                 + '<div class="am-body" id="am-body"></div>';
             document.body.appendChild(el); this.el = el;
             el.querySelector('.am-x:not(.am-rf)').addEventListener('click', () => this.close());
@@ -943,6 +943,7 @@
             const pl = e.target.closest('a.am-plink');
             if (pl) { e.stopPropagation(); App.Storage.set('ogc_amort_focus', { id: pl.getAttribute('data-fid'), p: pl.getAttribute('data-fp') || '', ts: Date.now() }); return; }      // [v54.866] nawigacja jak zwykły link
             if (e.target.closest('[data-deep]')) { e.stopPropagation(); this._deepSearch(); return; }
+            if (e.target.closest('[data-plan-all]')) { e.preventDefault(); e.stopPropagation(); this._planAll = !this._planAll; this.render(); return; }   // [v54.872]
             const gb = e.target.closest('[data-goal]');
             if (gb) { e.stopPropagation(); const x = (this._goalItems || [])[+gb.getAttribute('data-goal')]; if (x) this.addGoal(x); return; }
             const pb = e.target.closest('[data-plan]');
@@ -969,6 +970,10 @@
                 if (t.id === 'am-cls-ov') cfg.cls.ov = parseInt(t.value, 10) || 100;
                 if (t.id === 'am-cls-noexpe') cfg.cls.noExpe = !!t.checked;
                 App.Storage.set(this.CFG_KEY, cfg); this.render(); return;
+            }
+            if (t.id === 'am-plan-days' || t.id === 'am-plan-n' || t.id === 'am-plan-q') {   // [v54.872] Plan
+                const c = this.planCfg(); if (t.id === 'am-plan-q') c.queues = !!t.checked; else c[t.id === 'am-plan-days' ? 'days' : 'n'] = parseInt(t.value, 10) || c[t.id === 'am-plan-days' ? 'days' : 'n'];
+                App.Storage.set(this.PLAN_KEY, c); this.render(); return;
             }
             if (t.id === 'am-mobile') { const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; cfg.mobile = t.value || ''; App.Storage.set(this.CFG_KEY, cfg); this._stepsCache = null; this.render(); return; }
             if (t.id === 'am-goal-auto') { App.Storage.set('ogc_goal_autoremove', !!t.checked); try { App.UI.renderStats(); } catch (_) {} return; }
@@ -1057,6 +1062,7 @@
                 const list = this.calc.rank(st, o);
                 if (this.tab === 'rank') body.innerHTML = this.renderRank(st, o, list);
                 else if (this.tab === 'steps') body.innerHTML = this.renderSteps(st, o);
+                else if (this.tab === 'plan') body.innerHTML = this.renderPlan(st, o);   // [v54.872] Plan rozbudowy
                 else if (this.tab === 'cls') body.innerHTML = this.renderClass(st, o);
                 else body.innerHTML = this.renderDeps(st, o, list);
                 this._clamp();

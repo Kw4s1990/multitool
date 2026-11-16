@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.871
+// @version      54.872
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.871';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.872';
 
     const App = {};
 
@@ -217,8 +217,16 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.871
+        Co nowego — v54.872
     </h3>
+
+    <strong style="color: #fff;">v54.872:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>📅 Plan rozbudowy</b> — nowa zakładka „Plan” w 📈 Zwrot: kolejne kroki rozpisane w czasie. Dla każdego kroku: kiedy konto uzbiera surowce, kiedy zwolni się kolejka (to, co już się buduje, też się liczy), kiedy budowa się skończy. Oś czasu z paskiem dla każdej planety i badań, lista kroków po dniach, zakres 3–30 dni.</li>
+        <li style="margin-bottom: 5px;"><b>📅 Daty przy celach:</b> cel dodany ze Zwrotu pokazuje w panelu „surowce ok. wt 06:10 · koniec czw 09:30” (z ostatniego Planu).</li>
+        <li style="margin-bottom: 5px;"><b>⏱️ Czasy budowy wzorami gry:</b> budynki (roboty, nanity, niskie poziomy), badania (sieć laboratoriów), Formy Życia (dane czasu dla wszystkich 120 budynków i badań FŻ).</li>
+        <li style="margin-bottom: 5px;"><b>📈 Koszty:</b> Enklawa Medytacji i Kondensator Antymaterii mnożnik ×1,20, Klonoratorium 5000 deuteru (potwierdzone drugim, niezależnym źródłem danych gry). Zakładki okna Zwrotu mieszczą się w jednym rzędzie.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.871:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -428,7 +436,7 @@
             '11110': { name: 'Lab. Biotechnologiczne (L)', type: 'lf_build', bM: 150000, bC: 30000, bD: 15000, f: 1.12 },
             '11111': { name: 'Metropolis (L)', type: 'lf_build', bM: 80000, bC: 35000, bD: 60000, f: 1.50 },
             '11112': { name: 'Osłona Planetarna (L)', type: 'lf_build', bM: 250000, bC: 125000, bD: 125000, f: 1.20 },
-            '12101': { name: 'Enklawa Medytacji (R)', type: 'lf_build', bM: 9, bC: 3, bD: 0, f: 1.21 },
+            '12101': { name: 'Enklawa Medytacji (R)', type: 'lf_build', bM: 9, bC: 3, bD: 0, f: 1.20 },
             '12102': { name: 'Farma Kryształów (R)', type: 'lf_build', bM: 7, bC: 2, bD: 0, f: 1.20 },
             '12103': { name: 'Technologikum Run (R)', type: 'lf_build', bM: 40000, bC: 10000, bD: 15000, f: 1.30 },
             '12104': { name: 'Kuźnia Run (R)', type: 'lf_build', bM: 5000, bC: 3800, bD: 1000, f: 1.70 },
@@ -453,12 +461,12 @@
             '13111': { name: 'Masowa Produkcja Chipów (M)', type: 'lf_build', bM: 55000, bC: 50000, bD: 30000, f: 1.50 },
             '13112': { name: 'Nano-Boty Naprawcze (M)', type: 'lf_build', bM: 250000, bC: 125000, bD: 125000, f: 1.40 },
             '14101': { name: 'Refugium (K)', type: 'lf_build', bM: 4, bC: 3, bD: 0, f: 1.21 },
-            '14102': { name: 'Kondensator Antymaterii (K)', type: 'lf_build', bM: 6, bC: 3, bD: 0, f: 1.21 },
+            '14102': { name: 'Kondensator Antymaterii (K)', type: 'lf_build', bM: 6, bC: 3, bD: 0, f: 1.20 },
             '14103': { name: 'Komnata Snów (K)', type: 'lf_build', bM: 20000, bC: 20000, bD: 30000, f: 1.30 },
             '14104': { name: 'Pawilony Poznania (K)', type: 'lf_build', bM: 7500, bC: 5000, bD: 800, f: 1.80 },
             '14105': { name: 'Forum Transcendencji (K)', type: 'lf_build', bM: 60000, bC: 30000, bD: 50000, f: 1.80 },
             '14106': { name: 'Konwektor Antymaterii (K)', type: 'lf_build', bM: 8500, bC: 5000, bD: 3000, f: 1.25 },
-            '14107': { name: 'Klonoratorium (K)', type: 'lf_build', bM: 15000, bC: 15000, bD: 20000, f: 1.20 },
+            '14107': { name: 'Klonoratorium (K)', type: 'lf_build', bM: 15000, bC: 15000, bD: 5000, f: 1.20 },
             '14108': { name: 'Akcelerator Metamorfozy (K)', type: 'lf_build', bM: 75000, bC: 25000, bD: 30000, f: 1.05 },
             '14109': { name: 'Bio-Modyfikator (K)', type: 'lf_build', bM: 87500, bC: 25000, bD: 30000, f: 1.20 },
             '14110': { name: 'Psioniczny Modulator (K)', type: 'lf_build', bM: 150000, bC: 30000, bD: 30000, f: 1.50 },
@@ -543,6 +551,9 @@
         _fillSelfKeys: function() { for (let k in this.costs) { if (this.costs[k]) this.costs[k]._key = k; } },
         // [v54.739] Kanoniczne nazwy FŻ pobrane wprost z gry (data-tooltip-title / Podgląd imperium), po ID.
         //   Używane w ROI i liście handlu zamiast skróconych nazw z costs[].name.
+        // [v54.872] Czas budowy Form Życia (dane gry): sekundy = poziom · baza · mnożnik^poziom / prędkość
+        //   (budynki FŻ dodatkowo ÷ (1 + fabryka robotów) · 2^fabryka nanitów). { id: [baza, mnożnik] }
+        lfTime: {'11101':[40,1.21],'11102':[40,1.25],'11103':[16000,1.25],'11104':[16000,1.6],'11105':[64000,1.7],'11106':[2000,1.3],'11107':[12000,1.17],'11108':[28000,1.2],'11109':[40000,1.2],'11110':[52000,1.2],'11111':[90000,1.3],'11112':[95000,1.2],'11201':[1000,1.2],'11202':[2000,1.3],'11203':[2500,1.3],'11204':[3500,1.3],'11205':[4500,1.3],'11206':[5000,1.3],'11207':[8000,1.3],'11208':[6000,1.3],'11209':[6500,1.4],'11210':[7000,1.4],'11211':[7500,1.3],'11212':[10000,1.3],'11213':[8500,1.3],'11214':[9000,1.4],'11215':[9500,1.4],'11216':[10000,1.4],'11217':[11000,1.3],'11218':[13000,1.3],'12101':[40,1.21],'12102':[40,1.21],'12103':[16000,1.25],'12104':[16000,1.6],'12105':[64000,1.7],'12106':[2000,1.3],'12107':[16000,1.25],'12108':[40000,1.4],'12109':[40000,1.2],'12110':[52000,1.2],'12111':[90000,1.3],'12112':[95000,1.3],'12201':[1000,1.3],'12202':[2000,1.3],'12203':[2500,1.3],'12204':[3500,1.4],'12205':[4500,1.3],'12206':[5000,1.3],'12207':[5000,1.3],'12208':[6000,1.4],'12209':[6500,1.3],'12210':[7000,1.3],'12211':[7500,1.3],'12212':[8000,1.3],'12213':[8500,1.3],'12214':[9000,1.3],'12215':[9500,1.3],'12216':[10000,1.4],'12217':[13000,1.3],'12218':[11000,1.4],'13101':[40,1.22],'13102':[48,1.2],'13103':[16000,1.25],'13104':[16000,1.6],'13105':[64000,1.7],'13106':[2000,1.3],'13107':[16000,1.4],'13108':[12000,1.17],'13109':[40000,1.3],'13110':[52000,1.2],'13111':[50000,1.3],'13112':[95000,1.4],'13201':[1000,1.3],'13202':[2000,1.3],'13203':[2500,1.4],'13204':[3500,1.3],'13205':[4500,1.4],'13206':[5000,1.3],'13207':[5500,1.3],'13208':[6000,1.4],'13209':[6500,1.4],'13210':[7000,1.3],'13211':[7500,1.3],'13212':[8000,1.4],'13213':[8500,1.3],'13214':[9000,1.4],'13215':[9500,1.4],'13216':[10000,1.4],'13217':[13000,1.3],'13218':[11000,1.4],'14101':[40,1.22],'14102':[40,1.22],'14103':[16000,1.25],'14104':[16000,1.7],'14105':[64000,1.8],'14106':[2000,1.35],'14107':[12000,1.2],'14108':[16000,1.18],'14109':[40000,1.2],'14110':[52000,1.8],'14111':[90000,1.3],'14112':[95000,1.3],'14201':[1000,1.4],'14202':[2000,1.3],'14203':[2500,1.4],'14204':[3500,1.4],'14205':[4500,1.4],'14206':[5000,1.4],'14207':[5500,1.3],'14208':[6000,1.2],'14209':[6500,1.4],'14210':[7000,1.2],'14211':[7500,1.4],'14212':[8000,1.3],'14213':[8500,1.3],'14214':[9000,1.4],'14215':[9500,1.4],'14216':[10000,1.4],'14217':[13000,1.3],'14218':[11000,1.4]},
         lfNames: {
             '11101':'Sektor Mieszkaniowy','11102':'Farma Biosfery','11103':'Centrum Badań','11104':'Akademia Nauk','11105':'Centrum Neurokalibracji','11106':'Wysokoenergetyczne Wytapianie','11107':'Magazyn Pożywienia','11108':'Wydobywanie Fuzyjne','11109':'Drapacz Chmur','11110':'Laboratorium Biotechnologiczne','11111':'Metropolis','11112':'Osłona Planetarna',
             '11201':'Międzygalaktyczni Posłańcy','11202':'Wysokowydajne Ekstraktory','11203':'Napędy Fuzyjne','11204':'Generatora Kamuflażu','11205':'Orbitalna Kryjówka','11206':'Badania SI','11207':'Wysokowydajny Terraformer','11208':'Ulepszone Technologie Wydobywcze','11209':'Lekki Myśliwiec Mk II','11210':'Krążownik Mk II','11211':'Ulepszona Technologia Laboratoryjna','11212':'Terraformer Plazmowy','11213':'Mechanizmy Niskotemperaturowe','11214':'Bombowiec Mk II','11215':'Niszczyciel Mk II','11216':'Pancernik Mk II','11217':'Roboty-Asystenci','11218':'Superkomputer',
@@ -5129,7 +5140,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
 :is(#ogc-amort,#ogc-anom) .am-head small { color:var(--t2); font-weight:500; font-size:10px; }
 :is(#ogc-amort,#ogc-anom) .am-x { margin-left:auto; cursor:pointer; border:1px solid var(--sep2); background:rgba(255,255,255,.04); color:var(--t1); border-radius:5px; padding:2px 8px; font-size:12px; }
 :is(#ogc-amort,#ogc-anom) .am-x:hover { color:#fff; border-color:var(--acc); }
-:is(#ogc-amort,#ogc-anom) .am-tabs { display:grid; grid-template-columns:repeat(5, 1fr); background:var(--bg1); border-bottom:1px solid var(--sep2); flex-shrink:0; }
+:is(#ogc-amort,#ogc-anom) .am-tabs { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; background:var(--bg1); border-bottom:1px solid var(--sep2); flex-shrink:0; }
 :is(#ogc-amort,#ogc-anom) .am-tab { padding:9px 4px; text-align:center; cursor:pointer; color:var(--t2); font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.03em; border-bottom:2px solid transparent; }
 :is(#ogc-amort,#ogc-anom) .am-tab:hover { color:var(--t1); background:rgba(255,255,255,.02); }
 :is(#ogc-amort,#ogc-anom) .am-tab.active { color:var(--t0); background:rgba(63,216,234,.08); border-bottom-color:var(--acc); }
@@ -5187,7 +5198,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             if (this.el) return this.el;
             const el = document.createElement('div'); el.id = 'ogc-amort';
             el.innerHTML = '<div class="am-head"><span>📈 Amortyzacja</span><small id="am-sub"></small><button type="button" class="am-x am-rf" title="Odśwież poziomy wszystkich planet z Imperium (jak ⟳ w panelu)" style="margin-left:auto">⟳</button><button type="button" class="am-x" title="Zamknij (Esc)" style="margin-left:6px">✕</button></div>'
-                + '<div class="am-tabs">' + [['rank', 'Ranking'], ['steps', 'Kolejne kroki'], ['deps', 'Zależności'], ['cls', 'Klasa'], ['data', 'Dane']].map(t => '<div class="am-tab" data-t="' + t[0] + '">' + t[1] + '</div>').join('') + '</div>'
+                + '<div class="am-tabs">' + [['rank', 'Ranking'], ['steps', 'Kolejne kroki'], ['plan', 'Plan'], ['deps', 'Zależności'], ['cls', 'Klasa'], ['data', 'Dane']].map(t => '<div class="am-tab" data-t="' + t[0] + '">' + t[1] + '</div>').join('') + '</div>'
                 + '<div class="am-body" id="am-body"></div>';
             document.body.appendChild(el); this.el = el;
             el.querySelector('.am-x:not(.am-rf)').addEventListener('click', () => this.close());
@@ -5265,6 +5276,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             const pl = e.target.closest('a.am-plink');
             if (pl) { e.stopPropagation(); App.Storage.set('ogc_amort_focus', { id: pl.getAttribute('data-fid'), p: pl.getAttribute('data-fp') || '', ts: Date.now() }); return; }      // [v54.866] nawigacja jak zwykły link
             if (e.target.closest('[data-deep]')) { e.stopPropagation(); this._deepSearch(); return; }
+            if (e.target.closest('[data-plan-all]')) { e.preventDefault(); e.stopPropagation(); this._planAll = !this._planAll; this.render(); return; }   // [v54.872]
             const gb = e.target.closest('[data-goal]');
             if (gb) { e.stopPropagation(); const x = (this._goalItems || [])[+gb.getAttribute('data-goal')]; if (x) this.addGoal(x); return; }
             const pb = e.target.closest('[data-plan]');
@@ -5291,6 +5303,10 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 if (t.id === 'am-cls-ov') cfg.cls.ov = parseInt(t.value, 10) || 100;
                 if (t.id === 'am-cls-noexpe') cfg.cls.noExpe = !!t.checked;
                 App.Storage.set(this.CFG_KEY, cfg); this.render(); return;
+            }
+            if (t.id === 'am-plan-days' || t.id === 'am-plan-n' || t.id === 'am-plan-q') {   // [v54.872] Plan
+                const c = this.planCfg(); if (t.id === 'am-plan-q') c.queues = !!t.checked; else c[t.id === 'am-plan-days' ? 'days' : 'n'] = parseInt(t.value, 10) || c[t.id === 'am-plan-days' ? 'days' : 'n'];
+                App.Storage.set(this.PLAN_KEY, c); this.render(); return;
             }
             if (t.id === 'am-mobile') { const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; cfg.mobile = t.value || ''; App.Storage.set(this.CFG_KEY, cfg); this._stepsCache = null; this.render(); return; }
             if (t.id === 'am-goal-auto') { App.Storage.set('ogc_goal_autoremove', !!t.checked); try { App.UI.renderStats(); } catch (_) {} return; }
@@ -5379,6 +5395,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 const list = this.calc.rank(st, o);
                 if (this.tab === 'rank') body.innerHTML = this.renderRank(st, o, list);
                 else if (this.tab === 'steps') body.innerHTML = this.renderSteps(st, o);
+                else if (this.tab === 'plan') body.innerHTML = this.renderPlan(st, o);   // [v54.872] Plan rozbudowy
                 else if (this.tab === 'cls') body.innerHTML = this.renderClass(st, o);
                 else body.innerHTML = this.renderDeps(st, o, list);
                 this._clamp();
@@ -6178,6 +6195,162 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
         document.head.appendChild(s);
     })();
 
+    // ============================================================
+    // [v54.872] PLAN ROZBUDOWY — zakładka „Plan” w 📈 Zwrot: „Kolejne kroki” rozpisane w czasie.
+    //   Dla każdego kroku: kiedy konto uzbiera koszt (wspólna pula surowców konta + produkcja, rosnąca po każdym ukończonym kroku),
+    //   kiedy zwolni się kolejka (budynki planety / badania FŻ planety / badania konta, z „W budowie”), kiedy budowa się skończy.
+    //   Czasy budowy wzorami gry:
+    //     • budynki:      godziny = (M + K) / (2500 · (1 + roboty) · 2^nanity · prędkość), poziomy 1–5 × 2 / (7 − (poziom − 1)),
+    //     • badania:      godziny = (M + K) / (1000 · (1 + laboratoria w sieci) · prędkość) — sieć = IRN + 1 najlepszych laboratoriów,
+    //     • Formy Życia:  sekundy = poziom · baza · mnożnik^poziom / prędkość (budynki FŻ ÷ (1 + roboty) · 2^nanity) — App.Config.lfTime.
+    //   Bez skróceń czasu z Bonusów FŻ, technokraty i klasy (czasy są górnym oszacowaniem). Nic nie jest wysyłane do gry.
+    // ============================================================
+    Object.assign(App.Features.Amort, {
+        PLAN_KEY: 'ogc_plan_cfg', PLAN_ETA_KEY: 'ogc_plan_eta',
+        planCfg: function() { return Object.assign({ days: 7, n: 20, queues: true }, App.Storage.get(this.PLAN_KEY, {}) || {}); },
+        _bld: function(p) { const r = (App.Storage.get('ogc_planet_resources', {}) || {})[p] || {}; return r.bld || {}; },
+        _labNet: function() {
+            const pr = App.Storage.get('ogc_planet_resources', {}) || {}, irn = parseInt((App.Storage.get('ogc_research_levels', {}) || {}).irn, 10) || 0;
+            const labs = Object.keys(pr).filter(k => !/m$/.test(k)).map(k => parseInt(((pr[k] || {}).bld || {})['31'], 10) || 0).filter(x => x > 0).sort((a, b) => b - a);
+            return labs.slice(0, irn + 1).reduce((a, b) => a + b, 0);
+        },
+        // Czas kroku w godzinach + czy przybliżony (≈).
+        stepHours: function(x, sp, labNet) {
+            sp = sp || 1; const L = (x.to || x.from + 1), c = x.cost || { m: 0, c: 0, d: 0 }, mc = (c.m || 0) + (c.c || 0);
+            const fac = () => { const b = this._bld(x.p), r = parseInt(b['14'], 10) || 0, n = parseInt(b['15'], 10) || 0; return (1 + r) * Math.pow(2, n); };
+            if (x.type === 'mine' || x.type === 'anom') { let h = mc / (2500 * fac() * sp); if (L - 1 < 5) h *= 2 / (7 - (L - 1)); return { h: h, approx: x.type === 'anom' }; }
+            if (x.type === 'plasma' || x.type === 'astro') return { h: mc / (1000 * (1 + (labNet || 0)) * sp), approx: !labNet };
+            const T = (App.Config.lfTime || {})[x.id];
+            if ((x.type === 'lfb' || x.type === 'amp') && T) return { h: L * T[0] * Math.pow(T[1], L) / (fac() * sp) / 3600, approx: false };
+            if ((x.type === 'tech' || x.type === 'etech') && T) return { h: L * T[0] * Math.pow(T[1], L) / sp / 3600, approx: false };
+            return { h: 0, approx: true };
+        },
+        _queueOf: function(x) {
+            if (x.type === 'mine' || x.type === 'lfb' || x.type === 'amp' || x.type === 'anom') return 'b|' + x.p;
+            if (x.type === 'tech' || x.type === 'etech') return 'l|' + x.p;
+            if (x.type === 'plasma' || x.type === 'astro') return 'r';
+            return '';
+        },
+        // Kolejki zajęte teraz („W budowie” z czasem końca) → { klucz: godzin do zwolnienia }
+        _busyQueues: function() {
+            const ip = ((App.Storage.get('ogc_in_production_v1', null) || {}).items) || {}, P = App.Features.Passive, now = P && P._srvNowMs ? P._srvNowMs() : Date.now(), q = {};
+            Object.keys(ip).forEach(k => { const it = ip[k]; if (!it || !(it.finishAt > now)) return; const comp = String(it.component || ''); let key = '';
+                if (/^(supplies|facilities|lfbuildings)$/.test(comp)) key = 'b|' + it.coords; else if (comp === 'lfresearch') key = 'l|' + it.coords; else if (comp === 'research') key = 'r';
+                if (key) q[key] = Math.max(q[key] || 0, (it.finishAt - now) / 3.6e6); });
+            return q;
+        },
+        // Surowce konta teraz (planety + księżyce, z produkcją od chwili odczytu).
+        _poolNow: function(st) {
+            const sp = App.Storage.get('ogc_empire_split', null) || {}, pl = sp.planets || {}, mo = sp.moons || {}, h = sp.ts ? Math.max(0, (Date.now() - sp.ts) / 3.6e6) : 0;
+            const C = this.calc; return { m: (pl.m || 0) + (mo.m || 0) + C.prod(st, 'm') * h, c: (pl.c || 0) + (mo.c || 0) + C.prod(st, 'c') * h, d: (pl.d || 0) + (mo.d || 0) + C.prod(st, 'd') * h };
+        },
+        // Symulacja planu. Czas w godzinach od teraz.
+        plan: function(st, o, cfg) {
+            cfg = cfg || this.planCfg(); const C = this.calc, sp = this.speed(), labNet = this._labNet(), H = (cfg.days || 7) * 24, N = cfg.n || 20;
+            const busy = cfg.queues ? this._busyQueues() : {}, qFree = Object.assign({}, busy), R = ['m', 'c', 'd'];
+            let cur = st, P = this._poolNow(st), tp = 0, rate = { m: C.prod(st, 'm'), c: C.prod(st, 'c'), d: C.prod(st, 'd') };
+            const ev = [], out = [];   // ev: { t, d:{m,c,d} } — wzrost produkcji po ukończeniu kroku
+            const advance = (t) => {   // przesuń pulę do czasu t (z wydarzeniami po drodze)
+                ev.sort((a, b) => a.t - b.t);
+                while (ev.length && ev[0].t <= t) { const e = ev.shift(); R.forEach(r => { P[r] += rate[r] * (e.t - tp); rate[r] += e.d[r]; }); tp = e.t; }
+                R.forEach(r => { P[r] += rate[r] * (t - tp); }); tp = t;
+            };
+            const affordAt = (cost) => {   // najwcześniejszy czas ≥ tp, gdy P ≥ koszt
+                const P0 = Object.assign({}, P), r0 = Object.assign({}, rate); let t = tp; const evs = ev.slice().sort((a, b) => a.t - b.t);
+                for (let i = 0; i <= evs.length; i++) {
+                    const tEnd = i < evs.length ? evs[i].t : Infinity; let need = 0;
+                    R.forEach(r => { const lack = (cost[r] || 0) - P0[r]; if (lack > 0) need = Math.max(need, r0[r] > 0 ? lack / r0[r] : Infinity); });
+                    if (t + need <= tEnd) return t + need;
+                    R.forEach(r => { P0[r] += r0[r] * (tEnd - t); r0[r] += evs[i].d[r]; }); t = tEnd;
+                }
+                return Infinity;
+            };
+            for (let i = 0; i < N; i++) {
+                const list = C.rank(cur, o).filter(x => isFinite(x.days) && x.type !== 'crawl'); if (!list.length) break;
+                const x = list[0], ta = affordAt(x.cost); if (!isFinite(ta) || ta > H) break;
+                advance(ta); R.forEach(r => { P[r] -= x.cost[r] || 0; });
+                const q = this._queueOf(x), ts = Math.max(ta, q ? (qFree[q] || 0) : ta), du = this.stepHours(x, sp, labNet), te = ts + du.h;
+                if (q) qFree[q] = te;
+                const after = C.apply(cur, x, o.A), d = {}; R.forEach(r => { d[r] = C.prod(after, r) - C.prod(cur, r); });
+                ev.push({ t: te, d: d }); cur = after;
+                out.push(Object.assign({}, x, { tAfford: ta, tStart: ts, tEnd: te, hours: du.h, approx: du.approx, q: q, waitQ: ts - ta }));
+            }
+            out.busy = busy; out.labNet = labNet; out.speed = sp;
+            // daty do Celów: klucz typ|planeta|id|poziom → czasy (ms)
+            try { const now = Date.now(), eta = {}; out.forEach(s => { eta[[s.type, s.p || '', s.id, s.to || s.from + 1].join('|')] = { a: now + s.tAfford * 3.6e6, s: now + s.tStart * 3.6e6, e: now + s.tEnd * 3.6e6 }; });
+                  App.Storage.set(this.PLAN_ETA_KEY, { ts: now, eta: eta }); } catch (_) {}
+            return out;
+        },
+        // Data celu z ostatniego planu (≤ 24 h) albo null.
+        goalEta: function(g) {
+            const r = g && g.roi; if (!r) return null; const s = App.Storage.get(this.PLAN_ETA_KEY, null); if (!s || !s.eta || Date.now() - s.ts > 864e5) return null;
+            return s.eta[[r.type, r.p || '', r.id, r.to].join('|')] || null;
+        },
+        _dayLbl: function(ms) { const d = new Date(ms), t = new Date(); const same = (a, b) => a.toDateString() === b.toDateString();
+            const wd = ['nd', 'pon', 'wt', 'śr', 'czw', 'pt', 'sob'][d.getDay()], dm = String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0');
+            return (same(d, t) ? 'Dziś · ' : '') + wd + ' ' + dm; },
+        _hm: function(ms) { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); },
+        _when: function(ms) { const d = new Date(ms), t = new Date(); if (d.toDateString() === t.toDateString()) return this._hm(ms);
+            return ['nd', 'pon', 'wt', 'śr', 'czw', 'pt', 'sob'][d.getDay()] + ' ' + this._hm(ms); },
+        _dur: function(h) { if (!(h > 0)) return '—'; if (h < 1) return Math.max(1, Math.round(h * 60)) + ' min'; if (h < 48) return (Math.round(h * 10) / 10).toString().replace('.', ',') + ' h'; return (Math.round(h / 24 * 10) / 10).toString().replace('.', ',') + ' d'; },
+        renderPlan: function(st, o) {
+            const cfg = this.planCfg(), e = this._esc.bind(this), now = Date.now(), pl = this.plan(st, o, cfg), H = cfg.days * 24;
+            const sel = (id, v, opts) => '<select id="' + id + '">' + opts.map(x => '<option value="' + x[0] + '"' + (String(v) === String(x[0]) ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select>';
+            let h = this._warnHtml(st);
+            const cost = pl.reduce((a, x) => a + x.costV, 0), gain = pl.reduce((a, x) => a + x.gainH * 24, 0), end = pl.length ? Math.max.apply(null, pl.map(x => x.tEnd)) : 0;
+            const kpi = (l, v, c) => '<div style="background:#13233a; border:1px solid rgba(96,170,224,.14); border-radius:6px; padding:6px 8px"><div style="font-size:9px; color:#5d7188; text-transform:uppercase; letter-spacing:.05em">' + l + '</div><b style="display:block; color:' + (c || '#dce9f6') + '; font-size:13px">' + v + '</b></div>';
+            h += '<div class="am-sec"><div class="am-sec-t">Plan rozbudowy</div><div style="display:flex; gap:14px; flex-wrap:wrap; align-items:center">'
+               + '<span>Zakres: ' + sel('am-plan-days', cfg.days, [[3, '3 dni'], [7, '7 dni'], [14, '14 dni'], [30, '30 dni']]) + '</span>'
+               + '<span>Kroków: ' + sel('am-plan-n', cfg.n, [[10, '10'], [20, '20'], [40, '40']]) + '</span>'
+               + '<label style="display:flex; gap:5px; align-items:center; cursor:pointer"><input type="checkbox" id="am-plan-q"' + (cfg.queues ? ' checked' : '') + '> licz kolejki budowy i badań</label></div>'
+               + '<div style="display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:8px">' + kpi('Kroków w planie', pl.length) + kpi('Koszt razem', this.fmt(cost)) + kpi('Przyrost produkcji', '+' + this.fmt(gain) + ' / dobę', '#63e0a1')
+               + kpi('Koniec planu', pl.length ? this._dayLbl(now + end * 3.6e6).replace('Dziś · ', '') + ' · ' + this._hm(now + end * 3.6e6) : '—') + '</div></div>';
+            if (!pl.length) return h + '<div class="am-sec"><div class="am-hint">Brak kroków w tym zakresie — przy obecnej produkcji najtańszy krok z rankingu nie uzbiera się w ' + cfg.days + ' dni. Wydłuż zakres.</div></div>';
+            // ── oś czasu
+            const lanes = [], laneOf = {}; pl.forEach(x => { const k = x.q || ('x|' + x.key); if (!laneOf[k]) { laneOf[k] = { k: k, items: [] }; lanes.push(laneOf[k]); } laneOf[k].items.push(x); });
+            Object.keys(pl.busy || {}).forEach(k => { if (!laneOf[k] && pl.busy[k] > 0) { laneOf[k] = { k: k, items: [] }; lanes.push(laneOf[k]); } });
+            const span = Math.max(24, Math.min(H, Math.max.apply(null, pl.map(x => x.tEnd)) || 24)), dayN = Math.max(1, Math.ceil(span / 24)), pct = t => Math.max(0, Math.min(100, t / (dayN * 24) * 100));
+            const col = { mine: '#8298af', lfb: '#a97bff', amp: '#f2c14e', tech: '#3fd8ea', etech: '#5b9dff', plasma: '#63e0a1', astro: '#5b9dff', anom: '#e879f9' };
+            const bar = (l, w, bg, txt, tt) => '<div title="' + e(tt) + '" style="position:absolute; top:2px; height:12px; left:' + l + '%; width:' + Math.max(0.6, w) + '%; border-radius:3px; font-size:8.5px; line-height:12px; font-weight:700; padding:0 3px; white-space:nowrap; overflow:hidden; box-sizing:border-box; ' + bg + '">' + e(txt) + '</div>';
+            const laneName = k => { if (k === 'r') return 'Badania <small style="color:#5d7188">konto</small>'; const m = /^[bl]\|(.*)$/.exec(k); if (!m) return 'inne';
+                const p = m[1], nm = (st.planets[p] && st.planets[p].name) || ''; return e(nm || p) + ' <small style="color:#5d7188">' + e(p.replace(/[[\]]/g, '')) + (k[0] === 'l' ? ' · badania FŻ' : '') + '</small>'; };
+            const showAll = !!this._planAll, shown = showAll ? lanes : lanes.slice(0, 8);
+            const t0 = new Date(); t0.setHours(0, 0, 0, 0); const off = (Date.now() - t0.getTime()) / 3.6e6;   // przesunięcie: siatka dni od północy
+            h += '<div class="am-sec"><div class="am-sec-t">Oś czasu — kolejki</div><div style="display:grid; grid-template-columns:130px 1fr; gap:3px 8px; align-items:center">'
+               + '<div></div><div style="display:grid; grid-template-columns:repeat(' + dayN + ',1fr); color:#5d7188; font-size:9px; border-bottom:1px solid rgba(96,170,224,.14)">'
+               + Array.from({ length: dayN }, (_, i) => '<div style="border-left:1px dashed rgba(96,170,224,.14); padding-left:3px">' + e(this._dayLbl(t0.getTime() + i * 864e5).replace('Dziś · ', '')) + '</div>').join('') + '</div>';
+            shown.forEach(L => {
+                let bars = ''; const b = (pl.busy || {})[L.k];
+                if (b > 0) bars += bar(pct(off), pct(off + b) - pct(off), 'background:repeating-linear-gradient(45deg,rgba(130,152,175,.35) 0 4px,transparent 4px 8px); border:1px solid rgba(130,152,175,.6); color:#cbdcf0', 'trwa', 'W budowie — do ' + this._when(now + b * 3.6e6));
+                L.items.forEach(x => {
+                    if (x.waitQ > 0.05 || x.tStart > x.tAfford + 0.05) { /* czeka na kolejkę */ }
+                    const prevEnd = L.items.indexOf(x) > 0 ? L.items[L.items.indexOf(x) - 1].tEnd : ((pl.busy || {})[L.k] || 0);
+                    if (x.tStart - prevEnd > 0.05) bars += bar(pct(off + prevEnd), pct(off + x.tStart) - pct(off + prevEnd), 'background:repeating-linear-gradient(45deg,rgba(242,193,78,.35) 0 4px,transparent 4px 8px); border:1px solid rgba(242,193,78,.6); color:#f2c14e', '⏳', 'Kolejka czeka na surowce do ' + this._when(now + x.tStart * 3.6e6));
+                    bars += bar(pct(off + x.tStart), pct(off + x.tEnd) - pct(off + x.tStart), 'background:' + (col[x.type] || '#8298af') + '; color:#060c16', this.name(x) + ' ' + (x.to || x.from + 1),
+                        this.name(x) + ' ' + x.from + '→' + (x.to || x.from + 1) + ' · start ' + this._when(now + x.tStart * 3.6e6) + ' · koniec ' + this._when(now + x.tEnd * 3.6e6) + (x.approx ? ' (czas ≈)' : ''));
+                });
+                h += '<div style="color:#dce9f6; font-size:10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">' + laneName(L.k) + '</div><div style="position:relative; height:16px; background:repeating-linear-gradient(90deg,transparent 0,transparent calc(100%/' + dayN + ' - 1px),rgba(96,170,224,.1) calc(100%/' + dayN + ' - 1px),rgba(96,170,224,.1) calc(100%/' + dayN + '))">'
+                   + '<div style="position:absolute; top:0; bottom:0; left:' + pct(off) + '%; border-left:2px solid #ff6b7a"></div>' + bars + '</div>';
+            });
+            if (lanes.length > 8) h += '<div></div><div class="am-hint"><a href="#" data-plan-all="1">' + (showAll ? 'zwiń ▴' : 'pokaż wszystkie (' + lanes.length + ') ▾') + '</a></div>';
+            h += '</div><div class="am-hint" style="margin-top:6px">Kolory jak w rankingu; żółte kreski = kolejka czeka na surowce; szare kreski = to, co już się buduje. Czerwona linia = teraz. Najedź na pasek, by zobaczyć godziny.</div></div>';
+            // ── kroki po dniach
+            this._goalItems = [];
+            h += '<div class="am-sec"><div class="am-sec-t">Kroki po kolei</div>'; let day = '';
+            const th = '<table><tr><th>Start</th><th></th><th>Krok</th><th>Planeta</th><th class="num">Koszt</th><th class="num">Surowce</th><th class="num">Czas</th><th class="num">Gotowe</th><th class="num">Zwrot</th></tr>';
+            pl.slice().sort((a, b) => a.tStart - b.tStart).forEach(x => {
+                const ms = now + x.tStart * 3.6e6, dl = this._dayLbl(ms);
+                if (dl !== day) { h += (day ? '</table>' : '') + '<div style="color:#f2c14e; font-weight:700; font-size:10px; margin:8px 0 4px; text-transform:uppercase; letter-spacing:.06em">' + e(dl) + '</div>' + th; day = dl; }
+                const ready = x.tAfford < 0.02 ? '<span style="color:#63e0a1">już są</span>' : '<span style="color:#f2c14e">' + this._when(now + x.tAfford * 3.6e6) + '</span>';
+                h += '<tr><td class="num">' + this._hm(ms) + '</td><td>' + this._kindChip(x) + '</td><td style="color:#dce9f6">' + e(this.name(x)) + ' ' + x.from + '→' + (x.to || x.from + 1) + this._goalBtn(x) + '</td><td>' + this._pcell(x) + '</td>'
+                   + '<td class="num">' + this.fmt(x.costV) + '</td><td class="num">' + ready + '</td><td class="num">' + (x.approx ? '≈ ' : '') + this._dur(x.hours) + '</td><td class="num">' + this._when(now + x.tEnd * 3.6e6) + '</td>'
+                   + '<td class="num" style="color:' + this.dayColor(x.days) + '; font-weight:700">' + this.fmtDays(x.days) + '</td></tr>';
+            });
+            h += '</table><div class="am-hint" style="margin-top:6px">Kolejność jak w „Kolejnych krokach”. „Surowce” = kiedy konto uzbiera koszt z bieżącej produkcji (wspólna pula wszystkich planet — zakładamy transporty; produkcja rośnie po każdym ukończonym kroku). „Czas” wzorami gry'
+               + ' (roboty, nanity, ' + (pl.labNet ? 'sieć laboratoriów: ' + pl.labNet + ' poz.' : 'laboratoria — brak odczytu, odśwież Imperium') + ', prędkość ' + pl.speed + '×), bez skróceń z Bonusów FŻ, technokraty i klasy — w grze może być krócej. Klik w planetę = karta budynku.</div></div>';
+            return h;
+        }
+    });
     // ============================================================
     // [v54.870] ANOMALIE (Projekt Orion) — osobny moduł z przyciskiem 🌀 na belce.
     //   • Poziomy skanera anomalii (Stacja, id 45) i budynków centrum kontroli (4001–4007) na każdej planecie —
@@ -11611,6 +11784,11 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                             <span ${App.Features.Amort && App.Features.Amort.goalTarget(target) ? `class="ogc-goal-go" data-idx="${target._origIdx}" title="Przejdź do karty z tym celem${target.roi && target.roi.p ? ' (' + target.roi.p + ')' : ''}" ` : ''}style="color:var(--t0,#dce9f6);font-weight:600;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${goalDisplayName}</span>
                             ${goalSubtitle ? `<span style="color:var(--t2,#5d7188);font-size:9px;font-weight:400;flex-shrink:0;">${goalSubtitle}</span>` : ''}
                         </div>
+                        ${(() => { try {   // [v54.872] data z Planu rozbudowy (📈 Zwrot → Plan)
+                            const A = App.Features.Amort, ea = A && A.goalEta ? A.goalEta(target) : null; if (!ea) return '';
+                            const now = Date.now(), sur = ea.a <= now + 60000 ? 'surowce są' : 'surowce ok. ' + A._when(ea.a);
+                            return `<div style="font-size:9px; color:#63e0a1; margin:-2px 0 5px 16px;" title="Z zakładki Plan w 📈 Zwrot (wspólna pula surowców konta, kolejki budowy)">📅 ${sur} · koniec ${A._when(ea.e)}</div>`;
+                        } catch (_) { return ''; } })()}
                         ${isCollapsed ? collapsedView : `
                         <div style="font-size:9px; margin-bottom:6px; display:flex; flex-wrap:wrap; gap:4px 0;">${costLineHtml}</div>
                         ${gravInfoHtml}
