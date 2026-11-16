@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.872
+// @version      54.873
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.872';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.873';
 
     const App = {};
 
@@ -217,8 +217,14 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.872
+        Co nowego — v54.873
     </h3>
+
+    <strong style="color: #fff;">v54.873:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>📅 Plan — tabela mieści się w oknie:</b> stałe kolumny liczb, długie nazwy kroków się zawijają, bez przewijania w bok.</li>
+        <li style="margin-bottom: 5px;"><b>🏷️ Nazwy z gry — poprawka:</b> przy badaniach FŻ zamiast nazwy zapisywał się napis przycisku („Dodaj … do kolejki budowania”). Teraz czytana jest sama nazwa, a już zapisane nazwy i cele są poprawiane automatycznie.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.872:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -1027,10 +1033,12 @@
         GAME_NAMES_KEY: 'ogc_game_names',
         captureGameNames: function(doc) {
             try {
-                const els = (doc || document).querySelectorAll('[data-technology][aria-label]'); if (!els.length) return 0;
+                // [v54.873] tylko element listy (li / .technology), nie przyciski — przycisk ma etykietę akcji („Dodaj X do kolejki budowania”)
+                const els = (doc || document).querySelectorAll('li[data-technology][aria-label], .technology[data-technology][aria-label]'); if (!els.length) return 0;
                 const all = App.Storage.get(this.GAME_NAMES_KEY, {}) || {}; let n = 0;
                 Array.prototype.forEach.call(els, el => {
-                    const id = String(el.getAttribute('data-technology') || ''), nm = String(el.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
+                    if (el.matches('button, a, input')) return;
+                    const id = String(el.getAttribute('data-technology') || ''), nm = this.cleanGameName(el.getAttribute('aria-label'));
                     if (!/^\d{1,5}$/.test(id) || nm.length < 2 || nm.length > 80 || /^\d+$/.test(nm) || all[id] === nm) return;
                     all[id] = nm; n++;
                 });
@@ -1038,12 +1046,18 @@
                 return n;
             } catch (e) { return 0; }
         },
-        gameName: function(id) { const all = App.Storage.get(this.GAME_NAMES_KEY, {}) || {}; return all[String(id)] || ''; },
+        // [v54.873] Etykiety akcji zamiast nazw (zapisane przez 54.870–54.872): „Dodaj X do kolejki budowania”, „Ulepsz X”, „Add X to the build queue” → „X”.
+        cleanGameName: function(t) {
+            let s = String(t == null ? '' : t).replace(/\s+/g, ' ').trim();
+            s = s.replace(/^(dodaj|ulepsz|rozbuduj|zbadaj|buduj|add|upgrade|improve|research|build)\s+/i, '').replace(/\s+(do kolejki( budowania| badań)?|to (the )?(build(ing)? )?queue)\s*$/i, '').replace(/\s*\((poziom|level|poz\.)\s*\d+\)\s*$/i, '').trim();
+            return s;
+        },
+        gameName: function(id) { const all = App.Storage.get(this.GAME_NAMES_KEY, {}) || {}; return this.cleanGameName(all[String(id)] || ''); },
         applyGameNames: function(all) {
             try {
                 all = all || App.Storage.get(this.GAME_NAMES_KEY, {}) || {}; const C = App.Config.costs, map = (App.Features && App.Features.Passive && App.Features.Passive._ipIdToKey) || {};
                 Object.keys(all).forEach(id => {
-                    const nm = all[id]; if (!nm) return;
+                    const nm = this.cleanGameName(all[id]); if (!nm) return;
                     const key = C[id] ? id : map[id]; if (key && C[key]) C[key].name = nm;
                     if (App.Config.lfNames && /^1[1-4][12]\d\d$/.test(id)) App.Config.lfNames[id] = nm;
                     if (App.Config.gameNames) App.Config.gameNames[id] = nm;
@@ -6337,12 +6351,14 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             // ── kroki po dniach
             this._goalItems = [];
             h += '<div class="am-sec"><div class="am-sec-t">Kroki po kolei</div>'; let day = '';
-            const th = '<table><tr><th>Start</th><th></th><th>Krok</th><th>Planeta</th><th class="num">Koszt</th><th class="num">Surowce</th><th class="num">Czas</th><th class="num">Gotowe</th><th class="num">Zwrot</th></tr>';
+            // [v54.873] tabela mieści się w oknie: stałe szerokości kolumn liczbowych, nazwa kroku się zawija
+            const th = '<table style="table-layout:fixed; width:100%"><colgroup><col style="width:40px"><col style="width:74px"><col><col style="width:68px"><col style="width:60px"><col style="width:62px"><col style="width:46px"><col style="width:62px"><col style="width:40px"></colgroup>'
+                     + '<tr><th>Start</th><th></th><th>Krok</th><th>Planeta</th><th class="num">Koszt</th><th class="num">Surowce</th><th class="num">Czas</th><th class="num">Gotowe</th><th class="num">Zwrot</th></tr>';
             pl.slice().sort((a, b) => a.tStart - b.tStart).forEach(x => {
                 const ms = now + x.tStart * 3.6e6, dl = this._dayLbl(ms);
                 if (dl !== day) { h += (day ? '</table>' : '') + '<div style="color:#f2c14e; font-weight:700; font-size:10px; margin:8px 0 4px; text-transform:uppercase; letter-spacing:.06em">' + e(dl) + '</div>' + th; day = dl; }
                 const ready = x.tAfford < 0.02 ? '<span style="color:#63e0a1">już są</span>' : '<span style="color:#f2c14e">' + this._when(now + x.tAfford * 3.6e6) + '</span>';
-                h += '<tr><td class="num">' + this._hm(ms) + '</td><td>' + this._kindChip(x) + '</td><td style="color:#dce9f6">' + e(this.name(x)) + ' ' + x.from + '→' + (x.to || x.from + 1) + this._goalBtn(x) + '</td><td>' + this._pcell(x) + '</td>'
+                h += '<tr><td class="num">' + this._hm(ms) + '</td><td style="overflow:hidden">' + this._kindChip(x) + '</td><td style="color:#dce9f6; white-space:normal; word-break:break-word">' + e(this.name(x)) + ' ' + x.from + '→' + (x.to || x.from + 1) + this._goalBtn(x) + '</td><td style="overflow:hidden; text-overflow:ellipsis">' + this._pcell(x) + '</td>'
                    + '<td class="num">' + this.fmt(x.costV) + '</td><td class="num">' + ready + '</td><td class="num">' + (x.approx ? '≈ ' : '') + this._dur(x.hours) + '</td><td class="num">' + this._when(now + x.tEnd * 3.6e6) + '</td>'
                    + '<td class="num" style="color:' + this.dayColor(x.days) + '; font-weight:700">' + this.fmtDays(x.days) + '</td></tr>';
             });
@@ -13225,6 +13241,11 @@ let groupList = [];
             App.Utils.applyGameNames();                    // [v54.870] nazwy zapamiętane z gry mają pierwszeństwo
             App.Utils.captureGameNames(document);          //   i odczyt z bieżącej strony
             try { App.Features.Passive.rebuildEmpireTotals(); } catch (_) {}   // [v54.871] suma Imperium bez planet spoza listy planet
+            try {   // [v54.873] cele z błędną nazwą z 54.870–54.872 („Dodaj X do kolejki budowania”) → „X”
+                const gl = App.Storage.get('ogc_goals', []); let ch = false;
+                if (Array.isArray(gl)) gl.forEach(g => { if (!g || typeof g.name !== 'string') return; const nm = g.name.replace(/^(Dodaj|Ulepsz|Add|Upgrade)\s+/i, '').replace(/\s+(do kolejki budowania|do kolejki badań|to (the )?build(ing)? queue)(?=\s|$)/i, ''); if (nm !== g.name) { g.name = nm; ch = true; } });
+                if (ch) App.Storage.set('ogc_goals', gl);
+            } catch (_) {}
         } catch (eNm) {}
         // Wymuś panel latający (migracja starego stanu).
         App.Storage.setRaw('ogc_panel_pos', 'floating');

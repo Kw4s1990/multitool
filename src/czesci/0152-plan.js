@@ -140,12 +140,14 @@
             // ── kroki po dniach
             this._goalItems = [];
             h += '<div class="am-sec"><div class="am-sec-t">Kroki po kolei</div>'; let day = '';
-            const th = '<table><tr><th>Start</th><th></th><th>Krok</th><th>Planeta</th><th class="num">Koszt</th><th class="num">Surowce</th><th class="num">Czas</th><th class="num">Gotowe</th><th class="num">Zwrot</th></tr>';
+            // [v54.873] tabela mieści się w oknie: stałe szerokości kolumn liczbowych, nazwa kroku się zawija
+            const th = '<table style="table-layout:fixed; width:100%"><colgroup><col style="width:40px"><col style="width:74px"><col><col style="width:68px"><col style="width:60px"><col style="width:62px"><col style="width:46px"><col style="width:62px"><col style="width:40px"></colgroup>'
+                     + '<tr><th>Start</th><th></th><th>Krok</th><th>Planeta</th><th class="num">Koszt</th><th class="num">Surowce</th><th class="num">Czas</th><th class="num">Gotowe</th><th class="num">Zwrot</th></tr>';
             pl.slice().sort((a, b) => a.tStart - b.tStart).forEach(x => {
                 const ms = now + x.tStart * 3.6e6, dl = this._dayLbl(ms);
                 if (dl !== day) { h += (day ? '</table>' : '') + '<div style="color:#f2c14e; font-weight:700; font-size:10px; margin:8px 0 4px; text-transform:uppercase; letter-spacing:.06em">' + e(dl) + '</div>' + th; day = dl; }
                 const ready = x.tAfford < 0.02 ? '<span style="color:#63e0a1">już są</span>' : '<span style="color:#f2c14e">' + this._when(now + x.tAfford * 3.6e6) + '</span>';
-                h += '<tr><td class="num">' + this._hm(ms) + '</td><td>' + this._kindChip(x) + '</td><td style="color:#dce9f6">' + e(this.name(x)) + ' ' + x.from + '→' + (x.to || x.from + 1) + this._goalBtn(x) + '</td><td>' + this._pcell(x) + '</td>'
+                h += '<tr><td class="num">' + this._hm(ms) + '</td><td style="overflow:hidden">' + this._kindChip(x) + '</td><td style="color:#dce9f6; white-space:normal; word-break:break-word">' + e(this.name(x)) + ' ' + x.from + '→' + (x.to || x.from + 1) + this._goalBtn(x) + '</td><td style="overflow:hidden; text-overflow:ellipsis">' + this._pcell(x) + '</td>'
                    + '<td class="num">' + this.fmt(x.costV) + '</td><td class="num">' + ready + '</td><td class="num">' + (x.approx ? '≈ ' : '') + this._dur(x.hours) + '</td><td class="num">' + this._when(now + x.tEnd * 3.6e6) + '</td>'
                    + '<td class="num" style="color:' + this.dayColor(x.days) + '; font-weight:700">' + this.fmtDays(x.days) + '</td></tr>';
             });

@@ -37,6 +37,14 @@ const rs = { '[1:100:5]': { lvl: { 1: 30, 2: 25, 3: 22 }, mine: { m: 60000, c: 3
     const s0 = pl[0], g = { roi: { type: s0.type, p: s0.p || '', id: s0.id, to: s0.to || s0.from + 1 } }; out.eta = A.goalEta(g);
     // zakładka Plan
     A.open(); A.tab = 'plan'; A.render(); const body = document.querySelector('#am-body'); out.ui = { tab: !!document.querySelector('.am-tab[data-t="plan"]'), kpi: /Kroków w planie/.test(body.textContent), lanes: /Oś czasu/.test(body.textContent), rows: body.querySelectorAll('table tr').length };
+    // 54.873: nazwy — etykieta przycisku nie jest nazwą; stare „Dodaj X do kolejki budowania” czyszczone; tabela bez przewijania w poziomie
+    const U = window.__App.Utils, ul = document.createElement('div');
+    ul.innerHTML = '<li data-technology="11202" aria-label="Wysokowydajne Ekstraktory i bardzo długa nazwa badania do zawijania"><button data-technology="11202" aria-label="Dodaj Wysokowydajne Ekstraktory do kolejki budowania"></button></li>';
+    document.body.appendChild(ul); U.captureGameNames(document); ul.remove();
+    out.nmLi = U.gameName('11202'); localStorage.setItem('ogc_game_names', JSON.stringify({ '3': 'Dodaj Ekstraktor deuteru do kolejki budowania' })); out.nmOld = U.gameName('3');
+    U.applyGameNames(); out.nmCfg = window.__App.Config.costs.d_synth.name;
+    const el = document.getElementById('ogc-amort'); el.style.width = '640px'; A.render(); const bd = document.querySelector('#am-body');
+    out.ovf = { sw: bd.scrollWidth, cw: bd.clientWidth };
     return out; });
   if (shot) { await p.evaluate(() => { const el = document.getElementById('ogc-amort'); el.style.left = '10px'; el.style.top = '10px'; el.style.maxHeight = 'none'; });
     const el = await p.$('#ogc-amort'); await el.screenshot({ path: shot }); }
@@ -51,6 +59,8 @@ const rs = { '[1:100:5]': { lvl: { 1: 30, 2: 25, 3: 22 }, mine: { m: 60000, c: 3
   t(R.mono && R.queueOk && R.qSeq, 'kolejność: surowce rosnąco, zajęta kolejka (5 h) przesuwa start, kroki w kolejce jeden po drugim');
   t(R.eta && R.eta.e > R.eta.s && R.eta.s >= R.eta.a, 'data dla celu zapisana ' + JSON.stringify(R.eta && { a: new Date(R.eta.a).toISOString() }));
   t(R.ui.tab && R.ui.kpi && R.ui.lanes && R.ui.rows > 2, 'zakładka Plan ' + JSON.stringify(R.ui));
+  t(R.nmLi.startsWith('Wysokowydajne Ekstraktory i bardzo') && R.nmOld === 'Ekstraktor deuteru' && R.nmCfg === 'Ekstraktor deuteru', 'nazwy z gry: bez etykiet przycisków ' + JSON.stringify([R.nmOld, R.nmCfg]));
+  t(R.ovf.sw <= R.ovf.cw + 1, 'okno 640 px: bez przewijania w poziomie ' + JSON.stringify(R.ovf));
   t(!errs.length, 'błędy: ' + JSON.stringify(errs.slice(0, 3)));
   console.log(bad ? '✖ niezgodnych: ' + bad : 'OK'); await b.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error('✖', e.message); process.exit(1); });
