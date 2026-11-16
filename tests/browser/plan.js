@@ -41,6 +41,12 @@ const rs = { '[1:100:5]': { lvl: { 1: 30, 2: 25, 3: 22 }, mine: { m: 60000, c: 3
     out.chips = body.querySelectorAll('[data-plan-day]').length; out.hours = (body.textContent.match(/\d\d:00/g) || []).length >= 8;
     A._planDay = 0; A.render(); { const lab = Array.from(document.querySelectorAll('#am-body .am-sec')).find(x => /najbliższe 24 h/.test(x.textContent)); const m = lab && lab.textContent.match(/(\d\d):00/);
       out.roll = !!m && +m[1] === new Date().getHours(); }
+    // 54.877: surowce w locie trafiają do puli w chwili przylotu
+    { const P2 = window.__App.Features.Passive, arr = Math.round(P2._srvNowMs() / 1000) + 7200;
+      localStorage.setItem('ogame_live_flights_v35', JSON.stringify([{ uid: 'x', isOwn: true, isReturn: true, arrival: arr, res: { m: 1e9, c: 1e9, d: 1e9 } }, { uid: 'y', isOwn: true, isReturn: true, arrival: arr - 999999, res: { m: 5e9, c: 0, d: 0 } }]));
+      const pf = A.plan(A.model(), A.opts(), { days: 30, n: 3, queues: false });
+      out.fly = { ta: pf[0] && pf[0].tAfford, sum: pf.flight };
+      localStorage.removeItem('ogame_live_flights_v35'); }
     // 54.874: czas z gry (szczegóły badania FŻ) → poprawka dla planety, średnia dla innych planet
     const box = document.createElement('div'); box.innerHTML = '<div id="technologydetails" data-technology-id="12203"><div class="costs"><p>Wymagane do ulepszenia na poziom 8:</p></div><ul><li class="build_duration"><time class="value" datetime="PT3H26M39S">3g 26min. 39sek.</time></li></ul></div>';
     document.body.appendChild(box); out.capt = A.captureDuration(document); box.remove();
@@ -70,6 +76,7 @@ const rs = { '[1:100:5]': { lvl: { 1: 30, 2: 25, 3: 22 }, mine: { m: 60000, c: 3
   t(R.mono && R.queueOk && R.qSeq, 'kolejność: surowce rosnąco, zajęta kolejka (5 h) przesuwa start, kroki w kolejce jeden po drugim');
   t(R.eta && R.eta.e > R.eta.s && R.eta.s >= R.eta.a, 'data dla celu zapisana ' + JSON.stringify(R.eta && { a: new Date(R.eta.a).toISOString() }));
   t(R.ui.tab && R.ui.kpi && R.ui.lanes && R.ui.rows >= 2, 'zakładka Plan ' + JSON.stringify(R.ui));
+  t(R.fly && Math.abs(R.fly.ta - 2) < 0.01 && R.fly.sum.m === 1e9, 'surowce w locie: pierwszy krok po przylocie floty (2 h) zamiast ' + (R.first && R.first.ta.toFixed(2)) + ' h z samej produkcji · ' + JSON.stringify(R.fly));
   t(R.roll, 'Dziś: oś od bieżącej godziny (okno 24 h)');
   t(R.chips >= 1 && R.hours, 'wybór dnia: ' + R.chips + ' dni, oś 00:00–21:00');
   t(R.capt && R.tf['lft|[1:100:5]'] && Math.abs(R.hA.h - 12399 / 3600) < 0.002 && R.hA.game && Math.abs(R.hB.h - 12399 / 3600) < 0.002 && R.dur === 604800 + 2 * 86400 + 3 * 3600 + 4 * 60 + 5, 'czas z gry: 3 g 26 min 39 s → ' + (R.hA && R.hA.h.toFixed(4)) + ' h (wzór ' + (R.rawA && R.rawA.toFixed(2)) + ' h), inna planeta ' + (R.hB && R.hB.h.toFixed(4)) + ' h');
