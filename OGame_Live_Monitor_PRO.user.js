@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.884
+// @version      54.885
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.884';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.885';
 
     const App = {};
 
@@ -217,8 +217,16 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.884
+        Co nowego — v54.885
     </h3>
+
+    <strong style="color: #fff;">v54.885:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🛰️ Wysyłanie ekspedycji</b> (jak w OGLight): na stronie Flota w mini podsumowaniu przycisk „🛰️ Wypełnij ekspedycję” — skrypt liczy duże transportery z wartości ekspedycji (ładowność z Opcji), dokłada 1 największy dozwolony statek i 1 sondę, ustawia cel: Twoja galaktyka, układ ± losowo, pozycja 16, misja Ekspedycja. „Dalej” i „Wyślij” klikasz <b>sam</b> — skrypt niczego nie wysyła.</li>
+        <li style="margin-bottom: 5px;"><b>➡️ Następna planeta / księżyc:</b> po Twoim „Wyślij” (opcja) — przejście na następną pozycję z listy planet z gotowym wypełnieniem.</li>
+        <li style="margin-bottom: 5px;"><b>⚙ Ustawienia ekspedycji w okienku:</b> zębatka w nagłówku mini podsumowania — wartość znalezionych statków (%), pomijanie strat i paliwa, wartość ekspedycji (puste = auto: największe znalezisko z 30 dni), losowy układ ±N, następna planeta, dozwolone największe statki. Usunięte z Opcji.</li>
+        <li style="margin-bottom: 5px;"><b>📌 Mini podsumowanie przykleja się do strony:</b> po przesunięciu przewija się razem z grą (nie wisi nad innymi rzeczami); położenie pamiętane.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.884:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -1403,6 +1411,7 @@
         setTimeout(() => { try { App.Detach.setup(); } catch (eDt) { App.Logger.error('Detach.setup', eDt); } }, 190);   // [v54.880] odpinanie sekcji panelu
         setTimeout(() => { try { App.GoalPlus.setup(); } catch (eGp) { App.Logger.error('GoalPlus.setup', eGp); } }, 200);   // [v54.882] + cel na kafelkach, transport
         setTimeout(() => { try { App.ExpeMini.setup(); } catch (eEm) { App.Logger.error('ExpeMini.setup', eEm); } }, 210);   // [v54.883] mini podsumowanie ekspedycji
+        setTimeout(() => { try { App.ExpeSend.setup(); } catch (eEs) { App.Logger.error('ExpeSend.setup', eEs); } }, 220);   // [v54.885] wysyłanie ekspedycji
         },
 
         // NOWE: Wrapper asynchroniczny do głębokiego skanowania
@@ -7978,9 +7987,6 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                             <div class="ogc-set-row"><label for="ogc-set-autofade">${App.I18N.t('setFade')}</label><input type="checkbox" id="ogc-set-autofade"></div>
                             <div class="ogc-set-row"><label for="ogc-set-hide-prod">${App.I18N.t('setHideP')}</label><input type="checkbox" id="ogc-set-hide-prod"></div>
                             <div class="ogc-set-row"><label for="ogc-set-hide-expe-mini">Ukryj mini podsumowanie ekspedycji (pod menu gry)</label><input type="checkbox" id="ogc-set-hide-expe-mini"></div>
-                            <div class="ogc-set-row"><label for="ogc-set-expe-shippct">Ekspedycje: wartość znalezionych statków (%)</label><input type="number" min="0" max="100" id="ogc-set-expe-shippct" style="width:60px"></div>
-                            <div class="ogc-set-row"><label for="ogc-set-expe-ignlost">Ekspedycje: pomijaj statki stracone (czarne dziury, walki)</label><input type="checkbox" id="ogc-set-expe-ignlost"></div>
-                            <div class="ogc-set-row"><label for="ogc-set-expe-ignfuel">Ekspedycje: pomijaj zużycie paliwa</label><input type="checkbox" id="ogc-set-expe-ignfuel"></div>
                             <div class="ogc-set-row"><label for="ogc-set-hide-fleet">${App.I18N.t('setHideF')}</label><input type="checkbox" id="ogc-set-hide-fleet"></div>
                             <div class="ogc-set-row"><label for="ogc-set-show-fleet-info">Pokaż statki i surowce we flotach</label><input type="checkbox" id="ogc-set-show-fleet-info"></div>
                             <div class="ogc-set-sublabel">Po minimalizacji — pokaż</div>
@@ -9627,8 +9633,6 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 { id: 'ogc-set-autofade',         key: 'ogc_auto_opacity',       onToggle: () => { let panel = document.getElementById('ogc-panel'); if (panel && App.Storage.getBool('ogc_auto_opacity', true) === false) panel.style.opacity = '1'; } },
                 { id: 'ogc-set-hide-prod',        key: 'ogc_hide_prod',          onToggle: () => App.UI.renderStats() },
                 { id: 'ogc-set-hide-expe-mini',   key: 'ogc_hide_expe_mini',     onToggle: () => { if (App.ExpeMini) App.ExpeMini.render(); } },   // [v54.883]
-                { id: 'ogc-set-expe-ignlost',     key: 'ogc_expe_ign_lost',      onToggle: () => { if (App.ExpeMini) App.ExpeMini.render(); } },   // [v54.884]
-                { id: 'ogc-set-expe-ignfuel',     key: 'ogc_expe_ign_fuel',      onToggle: () => { if (App.ExpeMini) App.ExpeMini.render(); } },
                 { id: 'ogc-set-hide-lf',          key: 'ogc_hide_lf',            onToggle: () => App.Core.engine(true) },
                 { id: 'ogc-set-hide-lf-tooltips', key: 'ogc_hide_lf_tooltips',   onToggle: () => App.Core.engine(true) },
                 { id: 'ogc-set-diag-rec',         key: 'ogc_diag_rec',           onToggle: () => App.Features.Diagnostics.onToggle() }
@@ -10121,9 +10125,6 @@ Object.assign(App.UI, {
                 document.getElementById('ogc-set-autofade').checked   = App.Storage.getBool('ogc_auto_opacity', true);
                 document.getElementById('ogc-set-hide-prod').checked  = App.Storage.getBool('ogc_hide_prod', false);
                 { const em = document.getElementById('ogc-set-hide-expe-mini'); if (em) em.checked = App.Storage.getBool('ogc_hide_expe_mini', false); }
-                [['ogc-set-expe-ignlost', 'ogc_expe_ign_lost'], ['ogc-set-expe-ignfuel', 'ogc_expe_ign_fuel']].forEach(([i, k]) => { const el = document.getElementById(i); if (el) el.checked = App.Storage.getBool(k, false); });
-                { const sp = document.getElementById('ogc-set-expe-shippct'); if (sp) { sp.value = App.ExpeMini ? App.ExpeMini.shipPct() : 81;
-                    if (!sp.dataset.b) { sp.dataset.b = '1'; sp.addEventListener('change', () => { const v = Math.max(0, Math.min(100, parseInt(sp.value, 10) || 0)); sp.value = v; App.Storage.setRaw('ogc_expe_ship_pct', String(v)); if (App.ExpeMini) App.ExpeMini.render(); }); } } }
                 document.getElementById('ogc-set-hide-lf').checked    = App.Storage.getBool('ogc_hide_lf', false);
                 document.getElementById('ogc-set-hide-lf-tooltips').checked = App.Storage.getBool('ogc_hide_lf_tooltips', false);
                 document.getElementById('ogc-set-hide-forum-events').checked = App.Storage.getBool('ogc_hide_forum_events', false);
@@ -13005,6 +13006,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
     // [v54.883] EKSPEDYCJE — MINI PODSUMOWANIE DNIA (jak „miniStats” w OGLight): w lewej kolumnie gry, pod menu.
     //   Dzień (◀ ▶ zmienia), metal, kryształ, deuter, antymateria, wartość znalezionych statków i MSU surowców (3:2:1)
     //   z historii modułu 🛰️ Ekspedycje (raporty). Klik w liczby → okno Ekspedycji. Wyłączenie: Opcje → „Ukryj mini podsumowanie ekspedycji”.
+    //   [v54.885] ⚙ w nagłówku: ustawienia statystyk i wysyłania; na stronie Flota przycisk „🛰️ Wypełnij ekspedycję” (App.ExpeSend).
     // ============================================================
     App.ExpeMini = {
         off: 0,   // 0 = dziś, 1 = wczoraj…
@@ -13042,10 +13044,15 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 el = document.createElement('div'); el.id = 'ogc-expe-mini';
                 el.style.cssText = 'margin:8px 0 0; padding:7px 8px 8px; border-radius:8px; background:linear-gradient(180deg,#0f1c2e,#0b1524); border:1px solid rgba(70,210,235,.30); color:#cbdcf0; font:11px/1.35 Arial,sans-serif; width:auto; box-sizing:border-box;';
                 el.addEventListener('click', e => {
-                    const a = e.target.closest('[data-em]'); if (a) { e.preventDefault(); e.stopPropagation(); const v = a.getAttribute('data-em'); this.off = Math.max(0, this.off + (v === 'prev' ? 1 : -1)); this.render(); return; }
+                    const a = e.target.closest('[data-em]'); if (a) { e.preventDefault(); e.stopPropagation(); const v = a.getAttribute('data-em');
+                        if (v === 'cfg') { this._cfg = !this._cfg; this.render(); return; }
+                        if (v === 'send') { if (App.ExpeSend) App.ExpeSend.fill(); return; }
+                        if (/^big:/.test(v)) { if (App.ExpeSend) App.ExpeSend.toggleBig(v.slice(4)); this.render(); return; }
+                        this.off = Math.max(0, this.off + (v === 'prev' ? 1 : -1)); this.render(); return; }
                     if (e.target.closest('.ogc-em-grid')) { e.stopPropagation(); if (App.UI.openExpePopup) App.UI.openExpePopup(); }
                 });
                 this._drag(el);
+                el.addEventListener('change', e => this._cfgChange(e));
             }
             this._place(el, links);
             return el;
@@ -13055,10 +13062,11 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
         _place: function(el, links) {
             const pos = App.Storage.get(this.POS_KEY, null);
             if (pos && isFinite(pos.l) && isFinite(pos.t)) {
+                // [v54.885] przyklejone do STRONY (position:absolute, współrzędne strony) — przewija się razem z grą, nie zasłania innych rzeczy
                 if (el.parentNode !== document.body) document.body.appendChild(el);
-                el.style.position = 'fixed'; el.style.zIndex = '99990'; el.style.width = (pos.w || 180) + 'px'; el.style.margin = '0';
-                const w = pos.w || 180, h = el.offsetHeight || 140;   // szerokość z zapisu (przed ustawieniem fixed element w body ma szerokość strony)
-                el.style.left = Math.max(0, Math.min(pos.l, window.innerWidth - w)) + 'px'; el.style.top = Math.max(0, Math.min(pos.t, window.innerHeight - h)) + 'px';
+                el.style.position = 'absolute'; el.style.zIndex = '9990'; el.style.width = (pos.w || 180) + 'px'; el.style.margin = '0';
+                const w = pos.w || 180, maxL = Math.max(0, document.documentElement.scrollWidth - w);
+                el.style.left = Math.max(0, Math.min(pos.l, maxL)) + 'px'; el.style.top = Math.max(0, pos.t) + 'px';
             } else {
                 el.style.position = ''; el.style.zIndex = ''; el.style.left = ''; el.style.top = ''; el.style.width = 'auto'; el.style.margin = '8px 0 0';
                 if (el.parentNode !== links) { const ogl = links.querySelector('.ogl_miniStats'); (ogl && ogl.parentNode === links) ? ogl.after(el) : links.appendChild(el); }
@@ -13069,19 +13077,43 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             el.addEventListener('pointerdown', e => {
                 const h = e.target.closest('.ogc-em-head'); if (!h || e.target.closest('[data-em]')) return;
                 e.preventDefault();   // bez zaznaczania tekstu i natywnego przeciągania przeglądarki (przerywało przesuwanie)
-                const r = el.getBoundingClientRect(); st = { x: e.clientX, y: e.clientY, l: r.left, t: r.top, w: r.width, moved: false, id: e.pointerId };
+                const r = el.getBoundingClientRect(); st = { x: e.clientX, y: e.clientY, l: r.left + window.scrollX, t: r.top + window.scrollY, w: r.width, moved: false, id: e.pointerId };
             });
             el.addEventListener('dragstart', e => e.preventDefault());
             document.addEventListener('pointermove', e => {
                 if (!st || e.pointerId !== st.id) return; const dx = e.clientX - st.x, dy = e.clientY - st.y;
                 if (!st.moved && Math.abs(dx) + Math.abs(dy) < 6) return;
-                if (!st.moved) { st.moved = true; if (el.parentNode !== document.body) document.body.appendChild(el); el.style.position = 'fixed'; el.style.zIndex = '99990'; el.style.width = Math.round(st.w) + 'px'; el.style.margin = '0'; document.body.style.userSelect = 'none'; }
+                if (!st.moved) { st.moved = true; if (el.parentNode !== document.body) document.body.appendChild(el); el.style.position = 'absolute'; el.style.zIndex = '9990'; el.style.width = Math.round(st.w) + 'px'; el.style.margin = '0'; document.body.style.userSelect = 'none'; }
                 e.preventDefault();
-                el.style.left = Math.max(0, Math.min(st.l + dx, window.innerWidth - el.offsetWidth)) + 'px'; el.style.top = Math.max(0, Math.min(st.t + dy, window.innerHeight - el.offsetHeight)) + 'px';
+                el.style.left = Math.max(0, Math.min(st.l + dx, document.documentElement.scrollWidth - el.offsetWidth)) + 'px'; el.style.top = Math.max(0, st.t + dy) + 'px';
             }, { passive: false });
             const end = () => { if (!st) return; if (st.moved) { document.body.style.userSelect = ''; App.Storage.set(this.POS_KEY, { l: parseInt(el.style.left, 10) || 0, t: parseInt(el.style.top, 10) || 0, w: Math.round(st.w) }); } st = null; };
             document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
             el.addEventListener('dblclick', e => { if (!e.target.closest('.ogc-em-head') || e.target.closest('[data-em]')) return; App.Storage.set(this.POS_KEY, null); this.render(); });
+        },
+        // [v54.885] ⚙ Ustawienia ekspedycji w okienku: statystyki (jak w OGLight) i wysyłanie.
+        _cfgHtml: function() {
+            const S = App.ExpeSend, c = S ? S.cfg() : {}, auto = S ? S.autoValue() : 0, row = (l, h) => '<div style="display:flex; align-items:center; gap:6px; margin-top:4px"><span style="flex:1">' + l + '</span>' + h + '</div>';
+            const inp = (k, v, ph, w) => '<input type="text" inputmode="numeric" data-ec="' + k + '" value="' + (v != null && v !== '' ? v : '') + '" placeholder="' + ph + '" style="width:' + (w || 70) + 'px; background:#13233a; border:1px solid rgba(70,210,235,.35); color:#dce9f6; border-radius:4px; padding:1px 4px; text-align:right">';
+            const cb = (k, on) => '<input type="checkbox" data-ec="' + k + '"' + (on ? ' checked' : '') + '>';
+            const big = (S ? S.BIG : []).map(id => { const on = c.big.indexOf(id) >= 0, nm = (App.Utils.gameName && App.Utils.gameName(id)) || (App.Config.costs[id] || {}).name || id;
+                return '<span data-em="big:' + id + '" title="' + nm + '" style="cursor:pointer; padding:0 4px; border-radius:4px; font-size:10px; border:1px solid ' + (on ? '#63e0a1' : 'rgba(130,152,175,.4)') + '; color:' + (on ? '#63e0a1' : '#5d7188') + '">' + nm.split(' ')[0] + '</span>'; }).join(' ');
+            return '<div style="margin-top:7px; padding-top:6px; border-top:1px solid rgba(70,210,235,.25); font-size:10.5px">'
+                + '<div style="color:#f2c14e; font-weight:700; font-size:10px; text-transform:uppercase">📊 Statystyki</div>'
+                + row('Wartość znalezionych statków (%)', inp('pct', this.shipPct(), '81', 50)) + row('Pomijaj statki stracone', cb('ignL', App.Storage.getBool('ogc_expe_ign_lost', false))) + row('Pomijaj zużycie paliwa', cb('ignF', App.Storage.getBool('ogc_expe_ign_fuel', false)))
+                + '<div style="color:#f2c14e; font-weight:700; font-size:10px; text-transform:uppercase; margin-top:7px">🛰️ Wysyłanie</div>'
+                + row('Wartość ekspedycji', inp('val', c.val, auto ? 'auto ' + this._short(auto).join('') : 'wpisz', 80))
+                + row('Losowy układ ±', inp('rnd', c.rnd, '0', 40)) + row('Potem następna planeta / księżyc', cb('next', c.next))
+                + '<div style="margin-top:4px">Największy statek (pierwszy dostępny):</div><div style="display:flex; flex-wrap:wrap; gap:3px; margin-top:3px">' + big + '</div>'
+                + '<div style="margin-top:5px; color:#5d7188; font-size:9.5px">Auto = największe znalezisko surowców z ostatnich 30 dni. Statki liczone przy ładowności dużego transportera ' + (S ? S.cap(203).toLocaleString('pl-PL') : '') + '.</div></div>';
+        },
+        _cfgChange: function(e) {
+            const t = e.target, k = t.getAttribute && t.getAttribute('data-ec'); if (!k) return; const S = App.ExpeSend;
+            if (k === 'pct') { const v = Math.max(0, Math.min(100, parseInt(t.value, 10) || 0)); App.Storage.setRaw('ogc_expe_ship_pct', String(v)); }
+            else if (k === 'ignL') App.Storage.setRaw('ogc_expe_ign_lost', !!t.checked);
+            else if (k === 'ignF') App.Storage.setRaw('ogc_expe_ign_fuel', !!t.checked);
+            else if (S) { const c = S.cfg(); if (k === 'val') { const v = parseInt(String(t.value).replace(/\D/g, ''), 10); c.val = v > 0 ? v : null; } else if (k === 'rnd') c.rnd = Math.max(0, Math.min(50, parseInt(t.value, 10) || 0)); else if (k === 'next') c.next = !!t.checked; S.save(c); }
+            this.render();
         },
         render: function() {
             try {
@@ -13095,16 +13127,111 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                         + '<span style="margin-left:auto; color:' + col + '; font-weight:700; font-family:monospace">' + n + '<span style="opacity:.7; font-weight:400">' + u + '</span></span></div>'; };
                 el.innerHTML = '<div class="ogc-em-head" title="Przeciągnij, żeby przesunąć · dwuklik = z powrotem pod menu" style="display:flex; align-items:center; gap:6px; margin-bottom:5px; cursor:move; touch-action:none; user-select:none; -webkit-user-select:none"><span data-em="prev" title="Poprzedni dzień" style="cursor:pointer; color:#8fe9f3">◀</span>'
                     + '<span style="flex:1; text-align:center; color:' + (this.off ? '#f2c14e' : '#dce9f6') + '; font-weight:700; font-size:11px; white-space:nowrap" title="' + rel + ' — ekspedycje, podsumowanie dnia (Multitool)">' + lbl + '</span>'
-                    + '<span data-em="next" title="Następny dzień" style="cursor:pointer; color:' + (this.off ? '#8fe9f3' : '#3a4a5c') + '">▶</span></div>'
+                    + '<span data-em="next" title="Następny dzień" style="cursor:pointer; color:' + (this.off ? '#8fe9f3' : '#3a4a5c') + '">▶</span>'
+                    + '<span data-em="cfg" title="Ustawienia ekspedycji" style="cursor:pointer; color:' + (this._cfg ? '#f2c14e' : '#8298af') + '">⚙</span></div>'
                     + '<div class="ogc-em-grid" title="Otwórz moduł Ekspedycje" style="cursor:pointer; display:grid; grid-template-columns:1fr 1fr; gap:3px">'
                     + ic('metal', s.m, '#cbdcf0', 'Metal') + ic('crystal', s.c, '#5b9dff', 'Kryształ') + ic('deuterium', s.d, '#63e0a1', 'Deuter') + ic('darkmatter', s.dm, '#c084fc', 'Antymateria')
                     + ic('', s.ships, '#ff9f5a', 'Znalezione statki (' + Math.round((s.pct != null ? s.pct : 0.81) * 100) + '% wartości)')
                     + (s.lost ? ic('', -s.lost, '#ff6b7a', 'Stracone statki (MSU)') : '') + (s.fuel ? ic('', -s.fuel, '#f2c14e', 'Paliwo (deuter)') : '')
                     + ic('', s.msu, '#3fd8ea', 'MSU') + '</div>'
-                    + '<div style="margin-top:4px; color:#5d7188; font-size:9.5px; text-align:center">ekspedycji: ' + s.n + '</div>';
+                    + '<div style="margin-top:4px; color:#5d7188; font-size:9.5px; text-align:center">ekspedycji: ' + s.n + '</div>'
+                    + (App.ExpeSend && App.ExpeSend.onDispatch() ? '<div data-em="send" title="Wpisz statki, cel (pozycja 16) i misję Ekspedycja — Wyślij klikasz sam" style="cursor:pointer; margin-top:6px; text-align:center; padding:4px; border-radius:6px; border:1px solid #63e0a1; color:#63e0a1; background:rgba(99,224,161,.1); font-weight:700">🛰️ Wypełnij ekspedycję</div>' : '')
+                    + (this._cfg ? this._cfgHtml() : '');
             } catch (e) { App.Logger.error('ExpeMini.render', e); }
         },
-        setup: function() { try { this._fuelHook(); this.render(); setInterval(() => { if (!document.hidden) this.render(); }, 30000); } catch (e) { App.Logger.error('ExpeMini.setup', e); } }
+        setup: function() { try { this._fuelHook(); this.render(); setInterval(() => { if (!document.hidden && !this._cfg) this.render(); }, 30000); } catch (e) { App.Logger.error('ExpeMini.setup', e); } }
+    };
+    // ============================================================
+    // [v54.885] EKSPEDYCJE — WYSYŁANIE (jak w OGLight): skrypt LICZY statki i WPISUJE je w formularz Floty,
+    //   ustawia cel (bieżąca galaktyka, układ ± losowo, pozycja 16) i misję Ekspedycja. „Dalej” i „Wyślij” klikasz SAM.
+    //   Po Twoim kliknięciu „Wyślij” (pozycja 16) — opcjonalnie przejście na następną planetę / księżyc z listy planet.
+    //   Ustawienia: ⚙ w mini podsumowaniu ekspedycji. Dane: ogc_expe_send_cfg, ogc_expe_send_fill, ogc_expe_send_next.
+    // ============================================================
+    App.ExpeSend = {
+        CFG_KEY: 'ogc_expe_send_cfg', FILL_KEY: 'ogc_expe_send_fill', NEXT_KEY: 'ogc_expe_send_next',
+        BIG: ['218', '213', '211', '215', '207', '206', '219'],   // kolejność wg punktów struktury; Gwiazda Śmierci (214) celowo pominięta
+        PROBE: '210', CARGO: '203',
+        cfg: function() { const c = App.Storage.get(this.CFG_KEY, null) || {};
+            return { val: c.val > 0 ? c.val : null, rnd: Math.max(0, parseInt(c.rnd, 10) || 0), next: !!c.next, big: Array.isArray(c.big) ? c.big.filter(x => this.BIG.indexOf(x) >= 0) : this.BIG.slice() }; },
+        save: function(c) { App.Storage.set(this.CFG_KEY, c); },
+        toggleBig: function(id) { const c = this.cfg(), i = c.big.indexOf(id); if (i >= 0) c.big.splice(i, 1); else { c.big.push(id); c.big.sort((a, b) => this.BIG.indexOf(a) - this.BIG.indexOf(b)); } this.save(c); },
+        cap: function(id) { if (String(id) === this.CARGO) { const v = parseInt(String(localStorage.getItem('ogc_dt_cap') || '').replace(/\D/g, ''), 10); return v > 0 ? v : 25000; } return 0; },
+        onDispatch: function() { return /component=fleetdispatch/i.test(location.href); },
+        // Auto: największe pojedyncze znalezisko surowców z ostatnich 30 dni (m+k+d, w sztukach).
+        autoValue: function() {
+            const h = App.Storage.get('ogc_expe_history', {}) || {}, from = Date.now() - 30 * 86400000; let mx = 0;
+            Object.keys(h).forEach(k => { const e = h[k]; if (!e) return; const ts = (+e.ts || 0) < 1e12 ? (+e.ts || 0) * 1000 : +e.ts; if (ts < from) return; const s = (+e.m || 0) + (+e.c || 0) + (+e.d || 0); if (s > mx) mx = s; });
+            return mx;
+        },
+        value: function() { const c = this.cfg(); return c.val || this.autoValue(); },
+        _avail: function(id) { const a = document.querySelector('li[data-technology="' + id + '"] .amount[data-value], li[data-technology="' + id + '"] [data-value]');
+            return a ? (parseInt(a.getAttribute('data-value'), 10) || 0) : 0; },
+        _meta: function(n) { const m = document.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') : ''; },
+        // Plan floty dla bieżącej planety (z liczb widocznych w formularzu Floty).
+        plan: function() {
+            const val = this.value(), c = this.cfg(), out = { ships: {}, warn: [] };
+            if (!(val > 0)) { out.warn.push('Brak wartości ekspedycji — wpisz ją w ⚙ (albo poczekaj na raporty z ekspedycji).'); return out; }
+            const need = Math.ceil(val / this.cap(this.CARGO)), have = this._avail(this.CARGO), n = Math.min(need, have);
+            if (n > 0) out.ships[this.CARGO] = n;
+            if (have < need) out.warn.push('Za mało dużych transporterów: ' + have + ' / ' + need + '.');
+            const big = c.big.find(id => this._avail(id) > 0); if (big) out.ships[big] = 1;
+            if (this._avail(this.PROBE) > 0) out.ships[this.PROBE] = 1;
+            if (!Object.keys(out.ships).length) out.warn.push('Brak statków na tej planecie.');
+            return out;
+        },
+        _toast: function(t, ok) { if (App.Features.Amort && App.Features.Amort.toast) App.Features.Amort.toast(t, ok, 7000); },
+        // Klik „🛰️ Wypełnij ekspedycję”: zapamiętaj zlecenie i otwórz Flotę z celem (pozycja 16, misja 15) — potem wpisanie statków.
+        fill: function() {
+            const co = /(\d+):(\d+):(\d+)/.exec(this._meta('ogame-planet-coordinates') || ''); if (!co) { this._toast('Nie widzę współrzędnych bieżącej planety.', false); return; }
+            const c = this.cfg(); let sys = +co[2]; if (c.rnd > 0) sys += Math.floor(Math.random() * (2 * c.rnd + 1)) - c.rnd; sys = Math.max(1, Math.min(499, sys));
+            const cp = this._meta('ogame-planet-id');
+            App.Storage.set(this.FILL_KEY, { ts: Date.now(), cp: cp });
+            const base = location.origin + location.pathname.replace(/index\.php.*/, '');
+            location.href = base + 'index.php?page=ingame&component=fleetdispatch' + (cp ? '&cp=' + cp : '') + '&galaxy=' + co[1] + '&system=' + sys + '&position=16&type=1&mission=15';
+        },
+        fillTick: function() {
+            const f = App.Storage.get(this.FILL_KEY, null); if (!f) return true;
+            if (Date.now() - (f.ts || 0) > 5 * 60000) { App.Storage.set(this.FILL_KEY, null); return true; }
+            if (!document.querySelector('li[data-technology="' + this.CARGO + '"]')) return false;   // formularz jeszcze się nie załadował
+            const p = this.plan(), set = App.GoalPlus && App.GoalPlus._setVal ? App.GoalPlus._setVal.bind(App.GoalPlus) : null;
+            Object.keys(p.ships).forEach(id => { const inp = document.querySelector('li[data-technology="' + id + '"] input'); if (inp && set) set(inp, p.ships[id]); });
+            App.Storage.set(this.FILL_KEY, null);
+            const sum = Object.keys(p.ships).map(id => p.ships[id] + '× ' + ((App.Utils.gameName && App.Utils.gameName(id)) || (App.Config.costs[id] || {}).name || id)).join(', ');
+            this._toast(p.warn.length ? '⚠️ ' + p.warn.join(' ') + (sum ? ' Wpisano: ' + sum + '.' : '') : '🛰️ Wpisano: ' + sum + '. Kliknij „Dalej” i „Wyślij”.', !p.warn.length);
+            return true;
+        },
+        // Następna planeta / księżyc wg kolejności w liście planet (z pominięciem bieżącej).
+        nextCp: function(cur) {
+            const ids = []; document.querySelectorAll('#planetList .smallplanet').forEach(sp => {
+                const pid = (sp.id || '').replace(/\D/g, ''); if (pid) ids.push(pid);
+                const ml = sp.querySelector('a.moonlink'); const mm = ml && /cp=(\d+)/.exec(ml.getAttribute('href') || ''); if (mm) ids.push(mm[1]); });
+            const i = ids.indexOf(String(cur)); return ids.length > 1 && i >= 0 ? ids[(i + 1) % ids.length] : null;
+        },
+        _sendHook: function() {
+            document.addEventListener('click', e => {
+                try { if (!e.target.closest || !e.target.closest('#sendFleet, .send_fleet, [data-action="send"]')) return;
+                    const pos = document.querySelector('#position, input[name="position"]'); if (!pos || String(pos.value).trim() !== '16') return;
+                    if (!this.cfg().next) return; const cur = this._meta('ogame-planet-id'), nx = this.nextCp(cur); if (!nx) return;
+                    App.Storage.set(this.NEXT_KEY, { ts: Date.now(), from: cur, cp: nx });
+                } catch (_) { /* tylko zapamiętanie */ }
+            }, true);
+        },
+        // Po wysłaniu (gra przeładowuje stronę): przejście na następną planetę, od razu z wypełnieniem.
+        _doNext: function() {
+            const n = App.Storage.get(this.NEXT_KEY, null); if (!n) return false; App.Storage.set(this.NEXT_KEY, null);
+            if (Date.now() - (n.ts || 0) > 60000 || this._meta('ogame-planet-id') !== String(n.from)) return false;
+            App.Storage.set(this.FILL_KEY, { ts: Date.now(), cp: n.cp, next: true });
+            const base = location.origin + location.pathname.replace(/index\.php.*/, '');
+            location.href = base + 'index.php?page=ingame&component=fleetdispatch&cp=' + n.cp + '&expeNext=1'; return true;
+        },
+        setup: function() {
+            try {
+                this._sendHook(); if (this._doNext()) return;
+                const f = App.Storage.get(this.FILL_KEY, null);
+                if (f && f.next && this.onDispatch() && /expeNext=1/.test(location.href)) { App.Storage.set(this.FILL_KEY, null); this.fill(); return; }   // ustaw cel na nowej planecie
+                if (f && this.onDispatch()) { if (!this.fillTick()) { const iv = setInterval(() => { if (this.fillTick()) clearInterval(iv); }, 400); setTimeout(() => clearInterval(iv), 20000); } }
+            } catch (e) { App.Logger.error('ExpeSend.setup', e); }
+        }
     };
     // ============================================================
     // CORE — główna pętla silnika, kalkulator satelit, garbage collector

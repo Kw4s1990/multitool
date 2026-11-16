@@ -4,8 +4,16 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.884
+        Co nowego — v54.885
     </h3>
+
+    <strong style="color: #fff;">v54.885:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🛰️ Wysyłanie ekspedycji</b> (jak w OGLight): na stronie Flota w mini podsumowaniu przycisk „🛰️ Wypełnij ekspedycję” — skrypt liczy duże transportery z wartości ekspedycji (ładowność z Opcji), dokłada 1 największy dozwolony statek i 1 sondę, ustawia cel: Twoja galaktyka, układ ± losowo, pozycja 16, misja Ekspedycja. „Dalej” i „Wyślij” klikasz <b>sam</b> — skrypt niczego nie wysyła.</li>
+        <li style="margin-bottom: 5px;"><b>➡️ Następna planeta / księżyc:</b> po Twoim „Wyślij” (opcja) — przejście na następną pozycję z listy planet z gotowym wypełnieniem.</li>
+        <li style="margin-bottom: 5px;"><b>⚙ Ustawienia ekspedycji w okienku:</b> zębatka w nagłówku mini podsumowania — wartość znalezionych statków (%), pomijanie strat i paliwa, wartość ekspedycji (puste = auto: największe znalezisko z 30 dni), losowy układ ±N, następna planeta, dozwolone największe statki. Usunięte z Opcji.</li>
+        <li style="margin-bottom: 5px;"><b>📌 Mini podsumowanie przykleja się do strony:</b> po przesunięciu przewija się razem z grą (nie wisi nad innymi rzeczami); położenie pamiętane.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.884:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
