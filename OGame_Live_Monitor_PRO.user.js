@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.877
+// @version      54.878
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.877';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.878';
 
     const App = {};
 
@@ -217,8 +217,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.877
+        Co nowego — v54.878
     </h3>
+
+    <strong style="color: #fff;">v54.878:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🏆 Znaczki Zwrotu na kafelkach</b> (miejsce w rankingu na tej planecie) są teraz w prawym górnym rogu — w lewym zasłaniały przycisk ulepszenia.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.877:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -5869,7 +5874,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                     b.textContent = i === 0 ? '🏆 1' : String(i + 1);
                     b.title = (x.type === 'plasma' ? 'Na koncie' : 'Na tej planecie') + ': miejsce ' + (i + 1) + ' do podniesienia (poz. ' + x.from + '→' + (x.from + 1) + ') · zwrot ' + this.fmtDays(x.days) + ' · w całym koncie: miejsce ' + g + ' (Multitool → Zwrot)';
                     const col = i === 0 ? '#f2c14e' : '#63e0a1';
-                    b.style.cssText = 'position:absolute; top:1px; left:1px; z-index:5; min-width:14px; text-align:center; padding:0 4px; border-radius:6px; font:700 10px/14px Arial,sans-serif; background:rgba(6,12,22,.85); border:1px solid ' + col + '; color:' + col + ';';
+                    b.style.cssText = 'position:absolute; top:1px; right:1px; z-index:5; min-width:14px; text-align:center; padding:0 4px; border-radius:6px; font:700 10px/14px Arial,sans-serif; background:rgba(6,12,22,.85); border:1px solid ' + col + '; color:' + col + ';';
                     li.appendChild(b); n++;
                 });
                 return n;

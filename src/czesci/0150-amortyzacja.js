@@ -1497,7 +1497,7 @@
                     b.textContent = i === 0 ? '🏆 1' : String(i + 1);
                     b.title = (x.type === 'plasma' ? 'Na koncie' : 'Na tej planecie') + ': miejsce ' + (i + 1) + ' do podniesienia (poz. ' + x.from + '→' + (x.from + 1) + ') · zwrot ' + this.fmtDays(x.days) + ' · w całym koncie: miejsce ' + g + ' (Multitool → Zwrot)';
                     const col = i === 0 ? '#f2c14e' : '#63e0a1';
-                    b.style.cssText = 'position:absolute; top:1px; left:1px; z-index:5; min-width:14px; text-align:center; padding:0 4px; border-radius:6px; font:700 10px/14px Arial,sans-serif; background:rgba(6,12,22,.85); border:1px solid ' + col + '; color:' + col + ';';
+                    b.style.cssText = 'position:absolute; top:1px; right:1px; z-index:5; min-width:14px; text-align:center; padding:0 4px; border-radius:6px; font:700 10px/14px Arial,sans-serif; background:rgba(6,12,22,.85); border:1px solid ' + col + '; color:' + col + ';';
                     li.appendChild(b); n++;
                 });
                 return n;
