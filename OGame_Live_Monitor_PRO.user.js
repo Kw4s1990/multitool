@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.882
+// @version      54.883
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.882';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.883';
 
     const App = {};
 
@@ -217,8 +217,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.882
+        Co nowego — v54.883
     </h3>
+
+    <strong style="color: #fff;">v54.883:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🛰️ Mini podsumowanie ekspedycji</b> w lewej kolumnie gry pod menu (jak w OGLight): metal, kryształ, deuter, antymateria, wartość znalezionych statków i MSU z danego dnia; ◀ ▶ zmienia dzień, klik w liczby otwiera moduł Ekspedycje. Ukryjesz je w Opcjach.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.882:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -1390,6 +1395,7 @@
         setTimeout(() => { try { App.WinPin.setup(); } catch (eWp) { App.Logger.error('WinPin.setup', eWp); } }, 180);   // [v54.879] przypinanie okien
         setTimeout(() => { try { App.Detach.setup(); } catch (eDt) { App.Logger.error('Detach.setup', eDt); } }, 190);   // [v54.880] odpinanie sekcji panelu
         setTimeout(() => { try { App.GoalPlus.setup(); } catch (eGp) { App.Logger.error('GoalPlus.setup', eGp); } }, 200);   // [v54.882] + cel na kafelkach, transport
+        setTimeout(() => { try { App.ExpeMini.setup(); } catch (eEm) { App.Logger.error('ExpeMini.setup', eEm); } }, 210);   // [v54.883] mini podsumowanie ekspedycji
         },
 
         // NOWE: Wrapper asynchroniczny do głębokiego skanowania
@@ -7959,6 +7965,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                             <div class="ogc-set-row"><label for="ogc-set-hide-clock">${App.I18N.t('setHideC')}</label><input type="checkbox" id="ogc-set-hide-clock"></div>
                             <div class="ogc-set-row"><label for="ogc-set-autofade">${App.I18N.t('setFade')}</label><input type="checkbox" id="ogc-set-autofade"></div>
                             <div class="ogc-set-row"><label for="ogc-set-hide-prod">${App.I18N.t('setHideP')}</label><input type="checkbox" id="ogc-set-hide-prod"></div>
+                            <div class="ogc-set-row"><label for="ogc-set-hide-expe-mini">Ukryj mini podsumowanie ekspedycji (pod menu gry)</label><input type="checkbox" id="ogc-set-hide-expe-mini"></div>
                             <div class="ogc-set-row"><label for="ogc-set-hide-fleet">${App.I18N.t('setHideF')}</label><input type="checkbox" id="ogc-set-hide-fleet"></div>
                             <div class="ogc-set-row"><label for="ogc-set-show-fleet-info">Pokaż statki i surowce we flotach</label><input type="checkbox" id="ogc-set-show-fleet-info"></div>
                             <div class="ogc-set-sublabel">Po minimalizacji — pokaż</div>
@@ -9604,6 +9611,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 { id: 'ogc-set-hide-clock',       key: 'ogc_hide_clock',         onToggle: () => { let span = document.getElementById('ogc-server-time'); if (span) span.style.display = App.Storage.getBool('ogc_hide_clock', false) ? 'none' : 'inline'; } },
                 { id: 'ogc-set-autofade',         key: 'ogc_auto_opacity',       onToggle: () => { let panel = document.getElementById('ogc-panel'); if (panel && App.Storage.getBool('ogc_auto_opacity', true) === false) panel.style.opacity = '1'; } },
                 { id: 'ogc-set-hide-prod',        key: 'ogc_hide_prod',          onToggle: () => App.UI.renderStats() },
+                { id: 'ogc-set-hide-expe-mini',   key: 'ogc_hide_expe_mini',     onToggle: () => { if (App.ExpeMini) App.ExpeMini.render(); } },   // [v54.883]
                 { id: 'ogc-set-hide-lf',          key: 'ogc_hide_lf',            onToggle: () => App.Core.engine(true) },
                 { id: 'ogc-set-hide-lf-tooltips', key: 'ogc_hide_lf_tooltips',   onToggle: () => App.Core.engine(true) },
                 { id: 'ogc-set-diag-rec',         key: 'ogc_diag_rec',           onToggle: () => App.Features.Diagnostics.onToggle() }
@@ -10095,6 +10103,7 @@ Object.assign(App.UI, {
                 document.getElementById('ogc-set-hide-clock').checked = App.Storage.getBool('ogc_hide_clock', false);
                 document.getElementById('ogc-set-autofade').checked   = App.Storage.getBool('ogc_auto_opacity', true);
                 document.getElementById('ogc-set-hide-prod').checked  = App.Storage.getBool('ogc_hide_prod', false);
+                { const em = document.getElementById('ogc-set-hide-expe-mini'); if (em) em.checked = App.Storage.getBool('ogc_hide_expe_mini', false); }
                 document.getElementById('ogc-set-hide-lf').checked    = App.Storage.getBool('ogc_hide_lf', false);
                 document.getElementById('ogc-set-hide-lf-tooltips').checked = App.Storage.getBool('ogc_hide_lf_tooltips', false);
                 document.getElementById('ogc-set-hide-forum-events').checked = App.Storage.getBool('ogc_hide_forum_events', false);
@@ -12971,6 +12980,57 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 if (/component=fleetdispatch/i.test(location.href) && App.Storage.get(this.FILL_KEY, null)) { this.fillTick(); const iv = setInterval(() => { this.fillTick(); if (!App.Storage.get(this.FILL_KEY, null)) clearInterval(iv); }, 500); setTimeout(() => clearInterval(iv), 120000); }
             } catch (e) { App.Logger.error('GoalPlus.setup', e); }
         }
+    };
+    // ============================================================
+    // [v54.883] EKSPEDYCJE — MINI PODSUMOWANIE DNIA (jak „miniStats” w OGLight): w lewej kolumnie gry, pod menu.
+    //   Dzień (◀ ▶ zmienia), metal, kryształ, deuter, antymateria, wartość znalezionych statków i MSU surowców (3:2:1)
+    //   z historii modułu 🛰️ Ekspedycje (raporty). Klik w liczby → okno Ekspedycji. Wyłączenie: Opcje → „Ukryj mini podsumowanie ekspedycji”.
+    // ============================================================
+    App.ExpeMini = {
+        off: 0,   // 0 = dziś, 1 = wczoraj…
+        KEY: 'ogc_hide_expe_mini',
+        _short: function(v) { const a = Math.abs(v); if (a >= 1e9) return [(v / 1e9).toFixed(1), 'G']; if (a >= 1e6) return [(v / 1e6).toFixed(1), 'M']; if (a >= 1e3) return [(v / 1e3).toFixed(1), 'k']; return [String(Math.round(v)), '']; },
+        _day: function() { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - this.off); return d; },
+        stats: function() {
+            const d = this._day(), from = Math.floor(d.getTime() / 1000), to = from + 86400 - 1, P = App.Features.Passive;
+            const s = P && P.expeStats ? P.expeStats(null, from, to) : null; if (!s) return null;
+            const sc = App.Storage.get('ogc_scrap', {}) || {}, rate = (typeof sc.rate === 'number' && sc.rate > 0 && sc.rate <= 1) ? sc.rate : 0.81;
+            return { n: s.n, m: s.m, c: s.c, d: s.d, dm: s.dm, ships: (s.fleetMSU || 0) * rate, msu: s.resMSU || 0 };
+        },
+        _host: function() {
+            const links = document.getElementById('links') || (document.getElementById('menuTable') || {}).parentElement; if (!links) return null;
+            let el = document.getElementById('ogc-expe-mini');
+            if (!el) {
+                el = document.createElement('div'); el.id = 'ogc-expe-mini';
+                el.style.cssText = 'margin:8px 0 0; padding:7px 8px 8px; border-radius:8px; background:linear-gradient(180deg,#0f1c2e,#0b1524); border:1px solid rgba(70,210,235,.30); color:#cbdcf0; font:11px/1.35 Arial,sans-serif; width:auto; box-sizing:border-box;';
+                el.addEventListener('click', e => {
+                    const a = e.target.closest('[data-em]'); if (a) { e.preventDefault(); e.stopPropagation(); const v = a.getAttribute('data-em'); this.off = Math.max(0, this.off + (v === 'prev' ? 1 : -1)); this.render(); return; }
+                    if (e.target.closest('.ogc-em-grid')) { e.stopPropagation(); if (App.UI.openExpePopup) App.UI.openExpePopup(); }
+                });
+                const ogl = links.querySelector('.ogl_miniStats'); (ogl && ogl.parentNode === links) ? ogl.after(el) : links.appendChild(el);
+            }
+            return el;
+        },
+        render: function() {
+            try {
+                const old = document.getElementById('ogc-expe-mini');
+                if (App.Storage.getBool(this.KEY, false)) { if (old) old.remove(); return; }
+                const el = this._host(); if (!el) return;
+                const s = this.stats() || { n: 0, m: 0, c: 0, d: 0, dm: 0, ships: 0, msu: 0 }, d = this._day();
+                const lbl = d.toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' }), rel = this.off === 0 ? 'Dziś' : this.off === 1 ? 'Wczoraj' : this.off + ' dni temu';
+                const ic = (k, v, col, tt) => { const [n, u] = this._short(v); const icon = k ? (App.Utils.resIcon ? App.Utils.resIcon(k, 14) : '') : '';
+                    return '<div title="' + tt + ': ' + Math.round(v).toLocaleString('pl-PL') + '" style="display:flex; align-items:center; gap:4px; padding:3px 5px; border-radius:5px; background:rgba(255,255,255,.04)">' + (icon || '<span style="font-size:11px">' + (tt === 'MSU' ? '∑' : '🚀') + '</span>')
+                        + '<span style="margin-left:auto; color:' + col + '; font-weight:700; font-family:monospace">' + n + '<span style="opacity:.7; font-weight:400">' + u + '</span></span></div>'; };
+                el.innerHTML = '<div style="display:flex; align-items:center; gap:6px; margin-bottom:5px"><span data-em="prev" title="Poprzedni dzień" style="cursor:pointer; color:#8fe9f3">◀</span>'
+                    + '<span style="flex:1; text-align:center; color:' + (this.off ? '#f2c14e' : '#dce9f6') + '; font-weight:700; font-size:11px; white-space:nowrap" title="' + rel + ' — ekspedycje, podsumowanie dnia (Multitool)">' + lbl + '</span>'
+                    + '<span data-em="next" title="Następny dzień" style="cursor:pointer; color:' + (this.off ? '#8fe9f3' : '#3a4a5c') + '">▶</span></div>'
+                    + '<div class="ogc-em-grid" title="Otwórz moduł Ekspedycje" style="cursor:pointer; display:grid; grid-template-columns:1fr 1fr; gap:3px">'
+                    + ic('metal', s.m, '#cbdcf0', 'Metal') + ic('crystal', s.c, '#5b9dff', 'Kryształ') + ic('deuterium', s.d, '#63e0a1', 'Deuter') + ic('darkmatter', s.dm, '#c084fc', 'Antymateria')
+                    + ic('', s.ships, '#ff9f5a', 'Statki (wartość po stawce złomu)') + ic('', s.msu, '#3fd8ea', 'MSU') + '</div>'
+                    + '<div style="margin-top:4px; color:#5d7188; font-size:9.5px; text-align:center">ekspedycji: ' + s.n + '</div>';
+            } catch (e) { App.Logger.error('ExpeMini.render', e); }
+        },
+        setup: function() { try { this.render(); setInterval(() => { if (!document.hidden) this.render(); }, 30000); } catch (e) { App.Logger.error('ExpeMini.setup', e); } }
     };
     // ============================================================
     // CORE — główna pętla silnika, kalkulator satelit, garbage collector

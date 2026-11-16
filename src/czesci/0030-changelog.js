@@ -4,8 +4,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.882
+        Co nowego — v54.883
     </h3>
+
+    <strong style="color: #fff;">v54.883:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🛰️ Mini podsumowanie ekspedycji</b> w lewej kolumnie gry pod menu (jak w OGLight): metal, kryształ, deuter, antymateria, wartość znalezionych statków i MSU z danego dnia; ◀ ▶ zmienia dzień, klik w liczby otwiera moduł Ekspedycje. Ukryjesz je w Opcjach.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.882:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
