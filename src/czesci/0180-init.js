@@ -44,6 +44,11 @@
             App.Utils.applyGameNames();                    // [v54.870] nazwy zapamiętane z gry mają pierwszeństwo
             App.Utils.captureGameNames(document);          //   i odczyt z bieżącej strony
             try { App.Features.Passive.rebuildEmpireTotals(); } catch (_) {}   // [v54.871] suma Imperium bez planet spoza listy planet
+            try {   // [v54.873] cele z błędną nazwą z 54.870–54.872 („Dodaj X do kolejki budowania”) → „X”
+                const gl = App.Storage.get('ogc_goals', []); let ch = false;
+                if (Array.isArray(gl)) gl.forEach(g => { if (!g || typeof g.name !== 'string') return; const nm = g.name.replace(/^(Dodaj|Ulepsz|Add|Upgrade)\s+/i, '').replace(/\s+(do kolejki budowania|do kolejki badań|to (the )?build(ing)? queue)(?=\s|$)/i, ''); if (nm !== g.name) { g.name = nm; ch = true; } });
+                if (ch) App.Storage.set('ogc_goals', gl);
+            } catch (_) {}
         } catch (eNm) {}
         // Wymuś panel latający (migracja starego stanu).
         App.Storage.setRaw('ogc_panel_pos', 'floating');

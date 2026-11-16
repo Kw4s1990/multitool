@@ -146,10 +146,12 @@
         GAME_NAMES_KEY: 'ogc_game_names',
         captureGameNames: function(doc) {
             try {
-                const els = (doc || document).querySelectorAll('[data-technology][aria-label]'); if (!els.length) return 0;
+                // [v54.873] tylko element listy (li / .technology), nie przyciski — przycisk ma etykietę akcji („Dodaj X do kolejki budowania”)
+                const els = (doc || document).querySelectorAll('li[data-technology][aria-label], .technology[data-technology][aria-label]'); if (!els.length) return 0;
                 const all = App.Storage.get(this.GAME_NAMES_KEY, {}) || {}; let n = 0;
                 Array.prototype.forEach.call(els, el => {
-                    const id = String(el.getAttribute('data-technology') || ''), nm = String(el.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
+                    if (el.matches('button, a, input')) return;
+                    const id = String(el.getAttribute('data-technology') || ''), nm = this.cleanGameName(el.getAttribute('aria-label'));
                     if (!/^\d{1,5}$/.test(id) || nm.length < 2 || nm.length > 80 || /^\d+$/.test(nm) || all[id] === nm) return;
                     all[id] = nm; n++;
                 });
@@ -157,12 +159,18 @@
                 return n;
             } catch (e) { return 0; }
         },
-        gameName: function(id) { const all = App.Storage.get(this.GAME_NAMES_KEY, {}) || {}; return all[String(id)] || ''; },
+        // [v54.873] Etykiety akcji zamiast nazw (zapisane przez 54.870–54.872): „Dodaj X do kolejki budowania”, „Ulepsz X”, „Add X to the build queue” → „X”.
+        cleanGameName: function(t) {
+            let s = String(t == null ? '' : t).replace(/\s+/g, ' ').trim();
+            s = s.replace(/^(dodaj|ulepsz|rozbuduj|zbadaj|buduj|add|upgrade|improve|research|build)\s+/i, '').replace(/\s+(do kolejki( budowania| badań)?|to (the )?(build(ing)? )?queue)\s*$/i, '').replace(/\s*\((poziom|level|poz\.)\s*\d+\)\s*$/i, '').trim();
+            return s;
+        },
+        gameName: function(id) { const all = App.Storage.get(this.GAME_NAMES_KEY, {}) || {}; return this.cleanGameName(all[String(id)] || ''); },
         applyGameNames: function(all) {
             try {
                 all = all || App.Storage.get(this.GAME_NAMES_KEY, {}) || {}; const C = App.Config.costs, map = (App.Features && App.Features.Passive && App.Features.Passive._ipIdToKey) || {};
                 Object.keys(all).forEach(id => {
-                    const nm = all[id]; if (!nm) return;
+                    const nm = this.cleanGameName(all[id]); if (!nm) return;
                     const key = C[id] ? id : map[id]; if (key && C[key]) C[key].name = nm;
                     if (App.Config.lfNames && /^1[1-4][12]\d\d$/.test(id)) App.Config.lfNames[id] = nm;
                     if (App.Config.gameNames) App.Config.gameNames[id] = nm;
