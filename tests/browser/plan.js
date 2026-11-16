@@ -41,6 +41,7 @@ const rs = { '[1:100:5]': { lvl: { 1: 30, 2: 25, 3: 22 }, mine: { m: 60000, c: 3
     out.chips = body.querySelectorAll('[data-plan-day]').length; out.hours = (body.textContent.match(/\d\d:00/g) || []).length >= 8;
     A._planDay = 0; A.render(); { const lab = Array.from(document.querySelectorAll('#am-body .am-sec')).find(x => /najbliższe 24 h/.test(x.textContent)); const m = lab && lab.textContent.match(/(\d\d):00/);
       out.roll = !!m && +m[1] === new Date().getHours(); }
+    A._planDay = Math.floor((Date.now() + pl[0].tStart * 3.6e6 - new Date().setHours(0, 0, 0, 0)) / 864e5); A.render();   // z powrotem dzień pierwszego kroku
     // 54.877: surowce w locie trafiają do puli w chwili przylotu
     { const P2 = window.__App.Features.Passive, arr = Math.round(P2._srvNowMs() / 1000) + 7200;
       localStorage.setItem('ogame_live_flights_v35', JSON.stringify([{ uid: 'x', isOwn: true, isReturn: true, arrival: arr, res: { m: 1e9, c: 1e9, d: 1e9 } }, { uid: 'y', isOwn: true, isReturn: true, arrival: arr - 999999, res: { m: 5e9, c: 0, d: 0 } }]));
