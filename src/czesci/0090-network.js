@@ -93,6 +93,7 @@
         setTimeout(() => { try { App.WinPin.setup(); } catch (eWp) { App.Logger.error('WinPin.setup', eWp); } }, 180);   // [v54.879] przypinanie okien
         setTimeout(() => { try { App.Detach.setup(); } catch (eDt) { App.Logger.error('Detach.setup', eDt); } }, 190);   // [v54.880] odpinanie sekcji panelu
         setTimeout(() => { try { App.GoalPlus.setup(); } catch (eGp) { App.Logger.error('GoalPlus.setup', eGp); } }, 200);   // [v54.882] + cel na kafelkach, transport
+        setTimeout(() => { try { App.ExpeMini.setup(); } catch (eEm) { App.Logger.error('ExpeMini.setup', eEm); } }, 210);   // [v54.883] mini podsumowanie ekspedycji
         },
 
         // NOWE: Wrapper asynchroniczny do głębokiego skanowania
