@@ -534,6 +534,7 @@
                 }
 
                 // Obsługa kliknięcia w nagłówek (zapis i odświeżenie)
+                try { if (App.Detach) App.Detach._decorateNodes(); } catch (_) { /* ⇱ dorysuje się przy następnym takcie */ }   // [v54.880]
                 badge.querySelector('.ogc-event-header').onclick = (e) => {
                     e.stopPropagation();
                     App.Storage.setRaw('ogc_event_badge_collapsed', !isCollapsed);
@@ -3591,6 +3592,8 @@ Object.assign(App.UI, {
             const statsContent = document.createElement('div');
             statsContent.id = 'ogc-stats-content';
             statsContent.style.cssText = 'font-size:10px;';
+            // [v54.880] Zapamiętaj obsługi zdarzeń sekcji statystyk — odpięte okna sekcji (App.Detach) dostają te same.
+            App.UI._statsL = []; { const _a = statsContent.addEventListener.bind(statsContent); statsContent.addEventListener = (t, f, o) => { App.UI._statsL.push([t, f, o]); _a(t, f, o); }; }
             statsContent.addEventListener('click', (e) => {
                 // [v54.674] Otwórz „Flota jako złom" — przed logiką nagłówków sekcji.
                 const scrapBtn = e.target.closest('.ogc-open-scrap');
@@ -3888,11 +3891,11 @@ Object.assign(App.UI, {
 
             // [v54.861] Przeciąganie bloków Imperium Surowce (mysz + długie przytrzymanie na dotyku), jak grupy lotów w zakładce Floty.
             {
-                const marks = () => statsContent.querySelectorAll('.ogc-imp-block').forEach(el => el.classList.remove('drag-over-top', 'drag-over-bottom'));
+                const marks = () => document.querySelectorAll('.ogc-imp-block').forEach(el => el.classList.remove('drag-over-top', 'drag-over-bottom'));
                 const mark = (el, y) => { marks(); const b = el.getBoundingClientRect(), after = y - b.top > b.height / 2; el.classList.add(after ? 'drag-over-bottom' : 'drag-over-top'); return after; };
                 const move = (key, targetKey, after) => {
                     if (!key || !targetKey || key === targetKey) return;
-                    const cur = Array.from(statsContent.querySelectorAll('.ogc-imp-block')).map(el => el.dataset.impKey);
+                    const cur = Array.from(document.querySelectorAll('.ogc-imp-block')).map(el => el.dataset.impKey);
                     let order = App.Storage.get('ogc_imp_order', []); if (!Array.isArray(order)) order = [];
                     cur.forEach(k => { if (order.indexOf(k) < 0) order.push(k); }); ['sum', 'ip', 'buffs'].forEach(k => { if (order.indexOf(k) < 0) order.push(k); });
                     order.splice(order.indexOf(key), 1); order.splice(order.indexOf(targetKey) + (after ? 1 : 0), 0, key);
@@ -5860,7 +5863,8 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 </div>
             `;
 
-            document.getElementById('ogc-stats-content').innerHTML = `${surowceHtml}${celeHtml}${lfHtml}`;
+            const _sc = document.getElementById('ogc-stats-content'); _sc.innerHTML = `${surowceHtml}${celeHtml}${lfHtml}`;
+            if (App.Detach) App.Detach.afterStats(_sc);   // [v54.880] odpięte sekcje → do swoich okien
         },
     });
 
