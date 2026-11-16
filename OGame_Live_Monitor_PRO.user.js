@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.875
+// @version      54.877
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.875';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.877';
 
     const App = {};
 
@@ -217,8 +217,19 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.875
+        Co nowego — v54.877
     </h3>
+
+    <strong style="color: #fff;">v54.877:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>📅 Plan — surowce w locie:</b> ładunek własnych flot (ekspedycje, transporty) trafia do puli w chwili przylotu — wcześniej Plan liczył tylko surowce leżące na planetach i księżycach, więc przy dużym ładunku w locie kroki niepotrzebnie czekały na surowce.</li>
+        <li style="margin-bottom: 5px;"><b>📅 Plan — za drogie kroki pomijane:</b> gdy najlepszy krok z rankingu (np. Astrofizyka z nową planetą) nie mieści się w wybranym zakresie, Plan bierze kolejny zamiast kończyć się na kilku krokach; pominięte są wypisane pod listą.</li>
+    </ul>
+
+    <strong style="color: #fff;">v54.876:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>📈 Zwrot → Klasa — poprawka ekspedycji:</b> porównanie klas zostawiało ekspedycje bez zmian. Teraz przy zmianie na Odkrywcę znaleziska surowców rosną ×1,5 × prędkość ekonomii i dochodzą 2 sloty ekspedycji, a przy zmianie z Odkrywcy — odwrotnie (wcześniej Odkrywca wychodził za słabo, a Zbieracz zamiast Odkrywcy za dobrze). Domyślna liczba slotów u Odkrywcy obejmuje jego +2.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.875:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -4456,6 +4467,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             crawlT: function(st, P, r) { const C = P.crawl; if (!C || !(C.n > 0)) return 0; return Math.min(0.5, Math.min(C.n, C.max > 0 ? C.max : C.n) * ((C.pc && C.pc[r]) || 0) * (st.crawlMul || 1)); },
             // [v54.858] Scenariusz zmiany klasy (na kopii). sc = { lfCol: % bonusu FŻ do klasy Zbieracz, ov: przeciążenie pełzaczy %, noExpe }.
             //   Zbieracz: +25% produkcji kopalń i +50% bonusu pełzaczy — oba × (1 + bonus FŻ do klasy); pełzacze można dobudować do limitu.
+            DISC_RES: 1.5,   // [v54.876] Odkrywca: limit znaleziska surowców na ekspedycji × 1,5 × prędkość ekonomii
             scenario: function(st0, target, sc) {
                 const st = this.clone(st0), cur = st0.cls || '', lf = ((sc && sc.lfCol) || 0) / 100, ov = ((sc && sc.ov) || 100) / 100, colF = 1 + 0.5 * (1 + lf);
                 if (target === cur) return st;
@@ -4463,6 +4475,13 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 const m0 = st0.crawlMul || 1;   // składamy z mnożnikiem wejściowym (model z gry ma 1)
                 if (target === 'collector') { st.crawlMul = m0 * (cur === 'collector' ? 1 : colF) * ov; if (sc && sc.noExpe) st.expe = null; }
                 else st.crawlMul = m0 * (cur === 'collector' ? 1 / colF : 1);
+                // [v54.876] Ekspedycje zależą od klasy: Odkrywca ma limit znaleziska surowców × 1,5 × prędkość ekonomii i +2 sloty ekspedycji.
+                //   Historia ekspedycji jest z OBECNEJ klasy, więc przy zmianie na / z Odkrywcy przeliczamy znaleziska surowców i liczbę slotów.
+                if (st.expe && (target === 'discoverer') !== (cur === 'discoverer')) {
+                    const E = st.expe, DF = this.DISC_RES * (st.speed || 1), into = target === 'discoverer', k = into ? DF : 1 / DF;
+                    E.resBase = { m: (E.resBase.m || 0) * k, c: (E.resBase.c || 0) * k, d: (E.resBase.d || 0) * k };
+                    E.slots = Math.max(1, (E.slots || 1) + (into ? 2 : -2)); E.clsAdj = into ? 'disc+' : 'disc-';
+                }
                 st.cls = target; return st;
             },
             prod: function(st, r) { let s = 0; Object.keys(st.planets).forEach(p => { s += (st.planets[p].base[r] || 0) * this.K(st, p, r); }); return s; },
@@ -4748,7 +4767,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                     if (tot.er == null) st.etech.forEach(t => { bR += t.cur.er; });
                     if (tot.es == null) st.etech.forEach(t => { bS += t.cur.es; });
                     const div = (o, k) => ({ m: (o.m || 0) / k, c: (o.c || 0) / k, d: (o.d || 0) / k });
-                    const slots0 = ex.slots > 0 ? ex.slots : Math.floor(Math.sqrt(ex.astro || 0));
+                    const slots0 = ex.slots > 0 ? ex.slots : Math.floor(Math.sqrt(ex.astro || 0)) + (st.cls === 'discoverer' ? 2 : 0);   // [v54.876] Odkrywca: +2 sloty ekspedycji
                     st.expe = { n: ex.n, astro: ex.astro || 0, slots0: slots0, slots: slots0, bR: bR, bS: bS, bR0: bR, bS0: bS,
                                 resBase: div(ex.res || {}, 1 + bR), shipBase: div(ex.ships || {}, 1 + bS), res: ex.res || {}, ships: ex.ships || {} };
                 }
@@ -5569,7 +5588,8 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             h += '<div class="am-sec"><div class="am-sec-t">Co budować / badać — zostajesz: ' + NM[cur] + '</div>' + this._stepsTable(sA) + '</div>'
                + '<div class="am-sec"><div class="am-sec-t">Co budować / badać — po zmianie: ' + NM[target] + '</div>' + this._stepsTable(sB) + '</div>'
                + '<div class="am-hint">Oba rankingi: 10 kolejnych kroków, zawsze najkrótszy zwrot, po każdym przeliczenie (jak w „Kolejne kroki”). Zbieracz: +25% produkcji kopalń i +50% bonusu pełzaczy, oba × (1 + bonus FŻ do klasy); limit pełzaczy = 8 × suma poziomów kopalń (z geologiem więcej — liczony z gry). '
-               + 'Nie liczymy: energii, czasu budowy, −25% czasu badań Odkrywcy, ładowności i prędkości transporterów Zbieracza ani tego, że ekspedycje Zbieracza dają mniej niż Odkrywcy.</div>';
+               + 'Ekspedycje: historia jest z obecnej klasy; przy zmianie na / z Odkrywcy znaleziska surowców × / ÷ ' + String(this.calc.DISC_RES * (st.speed || 1)).replace('.', ',') + ' (1,5 × prędkość ekonomii ' + (st.speed || 1) + '×) i sloty ± 2 (statki bez zmian). '
+               + 'Nie liczymy: energii (+10% Zbieracza), czasu budowy, −25% czasu badań Odkrywcy, ładowności i prędkości transporterów Zbieracza, mniejszych strat Odkrywcy na ekspedycjach ani bonusu FŻ do klasy Odkrywca.</div>';
             return h;
         },
         // [v54.858] Kolejne kroki: 10 / 50 / 100 / 200 (wybór zapamiętany), liczone w tle z pamięcią wyniku — dłuższe listy nie blokują okna.
@@ -6350,15 +6370,24 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             const sp = App.Storage.get('ogc_empire_split', null) || {}, pl = sp.planets || {}, mo = sp.moons || {}, h = sp.ts ? Math.max(0, (Date.now() - sp.ts) / 3.6e6) : 0;
             const C = this.calc; return { m: (pl.m || 0) + (mo.m || 0) + C.prod(st, 'm') * h, c: (pl.c || 0) + (mo.c || 0) + C.prod(st, 'c') * h, d: (pl.d || 0) + (mo.d || 0) + C.prod(st, 'd') * h };
         },
+        // [v54.877] Przyloty własnych flot z surowcami → [{ t: godzin od teraz, a: {m,c,d} }] (te same loty co „w locie” w panelu).
+        _flightArrivals: function() {
+            const fl = App.Storage.get('ogame_live_flights_v35', []) || [], P = App.Features.Passive, now = P && P._srvNowMs ? P._srvNowMs() : Date.now(), out = [];
+            if (Array.isArray(fl)) fl.forEach(f => { if (!f || !f.isOwn || f._dupLeg || !f.res) return; const ms = (f.arrival || 0) * 1000; if (!(ms > now)) return;
+                const a = { m: f.res.m || 0, c: f.res.c || 0, d: f.res.d || 0 }; if (a.m + a.c + a.d <= 0) return; out.push({ t: (ms - now) / 3.6e6, a: a }); });
+            return out.sort((x, y) => x.t - y.t);
+        },
         // Symulacja planu. Czas w godzinach od teraz.
         plan: function(st, o, cfg) {
             cfg = cfg || this.planCfg(); const C = this.calc, sp = this.speed(), labNet = this._labNet(), H = (cfg.days || 7) * 24, N = cfg.n || 20;
             const busy = cfg.queues ? this._busyQueues() : {}, qFree = Object.assign({}, busy), R = ['m', 'c', 'd'];
             let cur = st, P = this._poolNow(st), tp = 0, rate = { m: C.prod(st, 'm'), c: C.prod(st, 'c'), d: C.prod(st, 'd') };
-            const ev = [], out = [];   // ev: { t, d:{m,c,d} } — wzrost produkcji po ukończeniu kroku
+            const ev = [], out = [];   // ev: { t, d:{m,c,d} } — wzrost produkcji po ukończeniu kroku; { t, a:{m,c,d} } — surowce z przylatującej floty
+            // [v54.877] Surowce w locie (własne floty, bez zdublowanych nóg) trafiają do puli w chwili przylotu.
+            const fl = this._flightArrivals(); fl.forEach(f => ev.push(f)); out.flight = fl.reduce((a, f) => { R.forEach(r => { a[r] += f.a[r]; }); return a; }, { m: 0, c: 0, d: 0 });
             const advance = (t) => {   // przesuń pulę do czasu t (z wydarzeniami po drodze)
                 ev.sort((a, b) => a.t - b.t);
-                while (ev.length && ev[0].t <= t) { const e = ev.shift(); R.forEach(r => { P[r] += rate[r] * (e.t - tp); rate[r] += e.d[r]; }); tp = e.t; }
+                while (ev.length && ev[0].t <= t) { const e = ev.shift(); R.forEach(r => { P[r] += rate[r] * (e.t - tp) + ((e.a && e.a[r]) || 0); rate[r] += (e.d && e.d[r]) || 0; }); tp = e.t; }
                 R.forEach(r => { P[r] += rate[r] * (t - tp); }); tp = t;
             };
             const affordAt = (cost) => {   // najwcześniejszy czas ≥ tp, gdy P ≥ koszt
@@ -6367,13 +6396,15 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                     const tEnd = i < evs.length ? evs[i].t : Infinity; let need = 0;
                     R.forEach(r => { const lack = (cost[r] || 0) - P0[r]; if (lack > 0) need = Math.max(need, r0[r] > 0 ? lack / r0[r] : Infinity); });
                     if (t + need <= tEnd) return t + need;
-                    R.forEach(r => { P0[r] += r0[r] * (tEnd - t); r0[r] += evs[i].d[r]; }); t = tEnd;
+                    R.forEach(r => { P0[r] += r0[r] * (tEnd - t) + ((evs[i].a && evs[i].a[r]) || 0); r0[r] += (evs[i].d && evs[i].d[r]) || 0; }); t = tEnd;
                 }
                 return Infinity;
             };
             for (let i = 0; i < N; i++) {
                 const list = C.rank(cur, o).filter(x => isFinite(x.days) && x.type !== 'crawl'); if (!list.length) break;
-                const x = list[0], ta = affordAt(x.cost); if (!isFinite(ta) || ta > H) break;
+                // [v54.877] najlepszy krok, który da się opłacić w zakresie planu (za drogie — np. Astrofizyka — są pomijane, zamiast kończyć plan)
+                let x = null, ta = Infinity; for (let j = 0; j < Math.min(list.length, 25); j++) { const t2 = affordAt(list[j].cost); if (isFinite(t2) && t2 <= H) { x = list[j]; ta = t2; break; } if (!out.skipped) out.skipped = {}; out.skipped[list[j].key] = list[j]; }
+                if (!x) break;
                 advance(ta); R.forEach(r => { P[r] -= x.cost[r] || 0; });
                 const q = this._queueOf(x), ts = Math.max(ta, q ? (qFree[q] || 0) : ta), du = this.stepHours(x, sp, labNet), te = ts + du.h;
                 if (q) qFree[q] = te;
@@ -6467,7 +6498,9 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                         + '<td class="num" title="' + (x.game ? 'Czas wg wzoru z poprawką z czasu pokazanego przez grę' : x.approx ? 'Czas przybliżony' : 'Czas wg wzoru gry — otwórz w grze szczegóły podobnego budynku / badania na tej planecie, żeby uwzględnić skrócenia') + '">' + (x.approx ? '≈ ' : '') + this._dur(x.hours) + (x.game ? '' : '*') + '</td>'
                         + '<td class="num">' + this._when(now + x.tEnd * 3.6e6) + '</td><td class="num" style="color:' + this.dayColor(x.days) + '; font-weight:700">' + this.fmtDays(x.days) + '</td></tr>'; }).join('') + '</table>';
             const tf = App.Storage.get(this.TF_KEY, {}) || {}, nTf = Object.keys(tf).length;
-            h += '<div class="am-hint" style="margin-top:6px">Kolejność jak w „Kolejnych krokach”. „Surowce” = kiedy konto uzbiera koszt z bieżącej produkcji (wspólna pula wszystkich planet — zakładamy transporty; produkcja rośnie po każdym ukończonym kroku). '
+            const skp = Object.values(pl.skipped || {}).filter(x => !pl.some(y => y.key === x.key)).slice(0, 4);
+            if (skp.length) h += '<div class="am-hint" style="margin-bottom:6px">Pominięte, bo nie uzbierasz na nie w ' + cfg.days + ' dni: ' + skp.map(x => this._esc(this.name(x) + ' ' + x.from + '→' + (x.to || x.from + 1)) + ' (' + this.fmt(x.costV) + ')').join(', ') + '. Wydłuż zakres, żeby je zaplanować.</div>';
+            h += '<div class="am-hint" style="margin-top:6px">Kolejność jak w „Kolejnych krokach”. „Surowce” = kiedy konto uzbiera koszt: surowce na planetach i księżycach teraz + bieżąca produkcja + surowce w locie w chwili przylotu floty' + (pl.flight && (pl.flight.m + pl.flight.c + pl.flight.d) > 0 ? ' (w locie: M ' + this.fmt(pl.flight.m) + ' · K ' + this.fmt(pl.flight.c) + ' · D ' + this.fmt(pl.flight.d) + ')' : '') + ' — wspólna pula wszystkich planet, zakładamy transporty; produkcja rośnie po każdym ukończonym kroku. '
                + '„Czas” wzorami gry (roboty, nanity, ' + (pl.labNet ? 'sieć laboratoriów: ' + pl.labNet + ' poz.' : 'laboratoria — brak odczytu, odśwież Imperium') + ', prędkość ' + pl.speed + '×). '
                + '<b>*</b> = jeszcze bez poprawki z gry: otwórz w grze szczegóły dowolnego budynku / badania (kliknij jego ikonę) — skrypt odczyta czas pokazany przez grę (z Bonusami FŻ, klasą, technokratą) i dopasuje czasy na tej planecie'
                + (nTf ? ' (poprawek: ' + nTf + ')' : '') + '. Klik w planetę = karta budynku.</div></div>';

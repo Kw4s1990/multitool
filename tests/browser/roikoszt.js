@@ -100,6 +100,13 @@ const rs = { '[1:100:5]': { lvl: { 1: 30, 2: 25, 3: 22 }, mine: { m: 60000, c: 3
   const gone = await p.evaluate(() => { localStorage.setItem('ogc_planet_ids', JSON.stringify({ '[1:100:5]': '111' })); return Object.keys(window.__App.Features.Amort.model().planets); });
   const goneOk = JSON.stringify(gone) === JSON.stringify(['[1:100:5]']); console.log(`${goneOk ? '✔' : '✖'} planeta spoza listy planet poza rankingiem: ${JSON.stringify(gone)}`); if (!goneOk) bad++;
   console.log(`${ampOk ? '✔' : '✖'} wzmacniacze: tylko posiadane · ${warnOk ? '✔' : '✖'} ostrzeżenie z linkiem do Ustawień surowców planety [3:300:9]`); if (!ampOk) bad++; if (!warnOk) bad++;
+  // 54.876: Klasa — ekspedycje przy zmianie na / z Odkrywcy: surowce × / ÷ (1,5 × prędkość), sloty ± 2; kopalnie: Zbieracz +25%
+  const K = await p.evaluate(() => { const A = window.__App.Features.Amort, C = A.calc, v = { m: 1, c: 1, d: 1 };
+    const mk = (cls) => { const st = A.model(); st.cls = cls; st.speed = 4; st.expe = { n: 10, resBase: { m: 1e6, c: 0, d: 0 }, shipBase: { m: 2e5, c: 0, d: 0 }, bR: 0, bS: 0, slots0: 5, slots: 5 }; return st; };
+    const c = mk('collector'), d = C.scenario(c, 'discoverer', {}), x = mk('discoverer'), y = C.scenario(x, 'collector', {});
+    return { c: C.expeValue(c, v), d: C.expeValue(d, v), x: C.expeValue(x, v), y: C.expeValue(y, v), mc: C.prod(c, 'm'), my: C.prod(y, 'm'), mx: C.prod(x, 'm'), base: Object.values(x.planets).reduce((a, P) => a + P.base.m, 0) }; });
+  const kOk = Math.abs(K.d - (1e6 * 6 + 2e5) * 7 / 5) < 1 && Math.abs(K.y - (1e6 / 6 + 2e5) * 3 / 5) < 1 && Math.abs(K.c - 1.2e6) < 1 && Math.abs((K.my - K.mx) - K.base * 0.25) < 1;
+  console.log(`${kOk ? '✔' : '✖'} Klasa: ekspedycje Zbieracz→Odkrywca ${Math.round(K.c)}→${Math.round(K.d)}, Odkrywca→Zbieracz ${Math.round(K.x)}→${Math.round(K.y)}, kopalnie Zbieracza +${Math.round(K.my - K.mx)} (25% bazy ${Math.round(K.base * 0.25)})`); if (!kOk) bad++;
   console.log('błędy:', JSON.stringify(errs.slice(0, 3))); if (errs.length) bad++;
   console.log(bad ? `✖ niezgodnych: ${bad}` : 'OK'); await b.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error('✖', e.message); process.exit(1); });
