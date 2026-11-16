@@ -4,8 +4,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.867
+        Co nowego — v54.868
     </h3>
+
+    <strong style="color: #fff;">v54.868:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🎯 Klik w nazwę celu → karta gry:</b> cel dodany z Zwrotu przenosi na swoją planetę i kartę (kopalnie → Surowce, FŻ → Budynki / Badania FŻ, plazma → Badania), a budynek / badanie dostaje złotą ramkę. Cele dodane ręcznie otwierają właściwą kartę (Surowce, Stacja, Badania, Stocznia, Obrona, FŻ) na bieżącej planecie. Działa też na celach z ✅ „osiągnięty”.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.867:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">

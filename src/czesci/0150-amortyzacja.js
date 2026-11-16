@@ -888,6 +888,26 @@
             const href = this._planetLink(p, comp), what = this._esc(this.name(x));
             return '<a class="am-plink" href="' + this._esc(href) + '" data-fid="' + this._esc(x.type === 'astro' ? '124' : x.type === 'crawl' ? '217' : x.id) + '" data-fp="' + this._esc(p) + '" title="Przejdź: ' + what + (p ? ' na ' + this._esc(p) : '') + '">' + this._esc(p || 'konto') + '</a>';
         },
+        // [v54.868] Cel → karta gry: z Zwrotu (roi: typ, planeta, id) albo z ręcznego celu (preset → id i karta; planeta bieżąca). null = nie wiadomo, gdzie.
+        BLD_PAGE: { 1: 'supplies', 2: 'supplies', 3: 'supplies', 4: 'supplies', 12: 'supplies', 22: 'supplies', 23: 'supplies', 24: 'supplies', 14: 'facilities', 15: 'facilities', 21: 'facilities', 31: 'facilities', 33: 'facilities', 44: 'facilities', 34: 'facilities', 36: 'facilities', 41: 'facilities', 42: 'facilities', 43: 'facilities' },
+        goalTarget: function(g) {
+            try {
+                if (!g) return null;
+                if (g.roi && this.PAGE_OF[g.roi.type]) return { comp: this.PAGE_OF[g.roi.type], p: g.roi.type === 'plasma' ? '' : (g.roi.p || ''), id: String(g.roi.id) };
+                const k = String(g.preset || ''); if (!k || k === 'custom') return null;
+                if (/^1[1-4]1\d\d$/.test(k)) return { comp: 'lfbuildings', p: '', id: k };
+                if (/^1[1-4]2\d\d$/.test(k)) return { comp: 'lfresearch', p: '', id: k };
+                const c = App.Config.costs[k]; if (/^\d+$/.test(k) && c) return { comp: c.type === 'defense' ? 'defenses' : 'shipyard', p: '', id: k };
+                const map = (App.Features.Passive && App.Features.Passive._ipIdToKey) || {}, id = Object.keys(map).find(i => map[i] === k); if (!id) return null;
+                return { comp: this.BLD_PAGE[id] || 'research', p: '', id: id };
+            } catch (e) { return null; }
+        },
+        goTo: function(t) {
+            if (!t || !t.comp) return false;
+            App.Storage.set('ogc_amort_focus', { id: t.id, p: t.p || '', ts: Date.now() });
+            const href = this._planetLink(t.p || '', t.comp), base = location.origin + location.pathname.replace(/index\.php.*/, '');
+            location.href = base + href; return true;
+        },
         // Po przejściu z linku: wyróżnij element na stronie gry (ramka na kilka sekund, bez migania) i przewiń do niego. Strony FŻ dorysowują się — próby do 10 s.
         focusOnPage: function() {
             try {
