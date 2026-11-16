@@ -94,6 +94,7 @@
         setTimeout(() => { try { App.Detach.setup(); } catch (eDt) { App.Logger.error('Detach.setup', eDt); } }, 190);   // [v54.880] odpinanie sekcji panelu
         setTimeout(() => { try { App.GoalPlus.setup(); } catch (eGp) { App.Logger.error('GoalPlus.setup', eGp); } }, 200);   // [v54.882] + cel na kafelkach, transport
         setTimeout(() => { try { App.ExpeMini.setup(); } catch (eEm) { App.Logger.error('ExpeMini.setup', eEm); } }, 210);   // [v54.883] mini podsumowanie ekspedycji
+        setTimeout(() => { try { App.ExpeSend.setup(); } catch (eEs) { App.Logger.error('ExpeSend.setup', eEs); } }, 220);   // [v54.885] wysyłanie ekspedycji
         },
 
         // NOWE: Wrapper asynchroniczny do głębokiego skanowania
