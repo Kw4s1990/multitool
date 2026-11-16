@@ -732,6 +732,8 @@
 #ogc-amort .am-up { color:var(--ok); } #ogc-amort .am-down { color:var(--warn); }
 #ogc-amort #am-plan { position:absolute; inset:0; z-index:5; background:rgba(3,8,15,.72); display:flex; align-items:flex-start; justify-content:center; padding:44px 10px 10px; overflow:auto; }
 #ogc-amort .am-plan-in { background:var(--bg0); border:1px solid var(--sep2); border-radius:9px; width:min(680px, 100%); box-shadow:0 12px 40px rgba(0,0,0,.8); overflow:hidden; }
+#ogc-amort a.am-plink { color:var(--acc); font-weight:700; text-decoration:none; border-bottom:1px dotted var(--acc); padding:0 2px; border-radius:3px; }
+#ogc-amort a.am-plink:hover { color:#fff; background:rgba(63,216,234,.15); text-decoration:none; }
 #ogc-amort .am-goalbtn { cursor:pointer; margin-left:6px; padding:1px 6px; border-radius:9px; border:1px solid var(--warn); color:var(--warn); background:rgba(255,159,90,.08); font-size:9px; font-weight:700; }
 #ogc-amort .am-goalbtn.on { border-color:var(--ok); color:var(--ok); background:rgba(99,224,161,.08); cursor:default; }
 #ogc-amort .am-planbtn { cursor:pointer; margin-left:6px; padding:1px 7px; border-radius:9px; border:1px solid var(--acc); color:var(--acc); background:rgba(63,216,234,.08); font-size:9px; font-weight:700; }
@@ -834,6 +836,8 @@
             return 'index.php?page=ingame&component=' + comp + (cp ? '&cp=' + cp : '');
         },
         onClick: function(e) {
+            const pl = e.target.closest('a.am-plink');
+            if (pl) { e.stopPropagation(); App.Storage.set('ogc_amort_focus', { id: pl.getAttribute('data-fid'), p: pl.getAttribute('data-fp') || '', ts: Date.now() }); return; }      // [v54.866] nawigacja jak zwykły link
             if (e.target.closest('[data-deep]')) { e.stopPropagation(); this._deepSearch(); return; }
             const gb = e.target.closest('[data-goal]');
             if (gb) { e.stopPropagation(); const x = (this._goalItems || [])[+gb.getAttribute('data-goal')]; if (x) this.addGoal(x); return; }
@@ -876,13 +880,38 @@
                 App.Storage.set(this.CFG_KEY, cfg); this.render();
             }
         },
+        // [v54.866] Współrzędne jako link: przejście na tę planetę, na kartę z danym budynkiem / badaniem; po wczytaniu element dostaje ramkę (ogc_amort_focus).
+        PAGE_OF: { mine: 'supplies', lfb: 'lfbuildings', amp: 'lfbuildings', tech: 'lfresearch', etech: 'lfresearch', plasma: 'research', astro: 'research', crawl: 'shipyard' },
+        _pcell: function(x) {
+            const comp = this.PAGE_OF[x.type], p = x.p && !/^\[nowa/.test(x.p) ? x.p : '';
+            if (!comp || (!p && x.type !== 'plasma' && x.type !== 'astro')) return this._esc(x.p || 'konto');
+            const href = this._planetLink(p, comp), what = this._esc(this.name(x));
+            return '<a class="am-plink" href="' + this._esc(href) + '" data-fid="' + this._esc(x.type === 'astro' ? '124' : x.type === 'crawl' ? '217' : x.id) + '" data-fp="' + this._esc(p) + '" title="Przejdź: ' + what + (p ? ' na ' + this._esc(p) : '') + '">' + this._esc(p || 'konto') + '</a>';
+        },
+        // Po przejściu z linku: wyróżnij element na stronie gry (ramka na kilka sekund, bez migania) i przewiń do niego. Strony FŻ dorysowują się — próby do 10 s.
+        focusOnPage: function() {
+            try {
+                const f = App.Storage.get('ogc_amort_focus', null); if (!f || Date.now() - (f.ts || 0) > 120000) return;
+                const cp = this._curPlanet(document); if (f.p && (!cp || cp.coords !== f.p)) return;
+                let n = 0; const tryIt = () => {
+                    const li = document.querySelector('li[data-technology="' + f.id + '"]');
+                    if (!li) { if (++n < 20) setTimeout(tryIt, 500); return; }
+                    App.Storage.set('ogc_amort_focus', null);
+                    try { li.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) { li.scrollIntoView(); }
+                    const o = li.style.outline, sh = li.style.boxShadow, oo = li.style.outlineOffset;
+                    li.style.outline = '3px solid #f2c14e'; li.style.outlineOffset = '2px'; li.style.boxShadow = '0 0 14px rgba(242,193,78,.75)'; li.classList.add('ogc-amort-focus');
+                    setTimeout(() => { li.style.outline = o; li.style.outlineOffset = oo; li.style.boxShadow = sh; li.classList.remove('ogc-amort-focus'); }, 8000);
+                };
+                tryIt();
+            } catch (e) { App.Logger.error('Amort.focusOnPage', e); }
+        },
         _kindChip: function(c) { const k = this.kind(c.type); return '<span class="am-kind" style="color:' + k[1] + '">' + k[0] + '</span>'; },
         _row: function(x, i, sel) {
             const e = this._esc, fl = x.flags.indexOf('energy') >= 0 ? ' <span title="Za mało wolnej energii na ten poziom — koszt elektrowni/satelitów NIE jest wliczony w koszt i zwrot" style="color:#f2c14e">⚡</span>' : '';
             const tz = (x.type === 'tech' || x.type === 'etech') && this._st ? (this._st[x.type === 'tech' ? 'tech' : 'etech'] || []).find(t => t.p === x.p && t.id === x.id && t.zero) : null;
             const ap = ((x.type === 'lfb' && this._st && this._st.planets[x.p] && this._st.planets[x.p].lfb[x.id] && this._st.planets[x.p].lfb[x.id].approx) || (tz && tz.approx)) ? ' <span title="Wartość bonusu domyślna (poziom 0 — gra jeszcze go nie pokazuje)" style="color:#5d7188">≈</span>' : '';
             return '<tr class="am-row' + (sel ? ' sel' : '') + '" data-key="' + e(x.key) + '"><td class="num">' + (i + 1) + '</td><td>' + this._kindChip(x) + '</td><td style="color:#dce9f6">' + e(this.name(x)) + ap + fl + this._goalBtn(x) + '</td>'
-                + '<td>' + e(x.p || 'konto') + '</td><td class="num">' + x.from + '→' + (x.to || x.from + 1) + '</td><td class="num">' + this.fmt(x.costV) + '</td><td class="num">+' + this.fmt(x.gainH * 24) + '</td>'
+                + '<td>' + this._pcell(x) + '</td><td class="num">' + x.from + '→' + (x.to || x.from + 1) + '</td><td class="num">' + this.fmt(x.costV) + '</td><td class="num">+' + this.fmt(x.gainH * 24) + '</td>'
                 + '<td class="num" style="color:' + this.dayColor(x.days) + '; font-weight:700">' + this.fmtDays(x.days) + '</td></tr>';
         },
         _thead: function() { return '<tr><th class="num">#</th><th>Typ</th><th>Element</th><th>Planeta</th><th class="num">Poziom</th><th class="num">Koszt</th><th class="num">+ / dobę</th><th class="num">Zwrot</th></tr>'; },
@@ -967,7 +996,7 @@
         _stepsTable: function(steps) {
             if (!steps.length) return '<div class="am-hint">Brak kroków do policzenia.</div>';
             return '<table><tr><th class="num">#</th><th>Typ</th><th>Element</th><th>Planeta</th><th class="num">Poziom</th><th class="num">Koszt</th><th class="num">+ / dobę</th><th class="num">Zwrot</th></tr>'
-                + steps.map((x, i) => '<tr><td class="num">' + (i + 1) + '</td><td>' + this._kindChip(x) + '</td><td style="color:#dce9f6">' + this._esc(this.name(x)) + '</td><td>' + this._esc(x.p || 'konto') + '</td><td class="num">' + x.from + '→' + (x.to || x.from + 1)
+                + steps.map((x, i) => '<tr><td class="num">' + (i + 1) + '</td><td>' + this._kindChip(x) + '</td><td style="color:#dce9f6">' + this._esc(this.name(x)) + '</td><td>' + this._pcell(x) + '</td><td class="num">' + x.from + '→' + (x.to || x.from + 1)
                     + '</td><td class="num">' + this.fmt(x.costV) + '</td><td class="num">+' + this.fmt(x.gainH * 24) + '</td><td class="num" style="color:' + this.dayColor(x.days) + '">' + this.fmtDays(x.days) + '</td></tr>').join('') + '</table>';
         },
         renderClass: function(st, o) {
@@ -1080,7 +1109,7 @@
             h += '<div class="am-sec"><div class="am-sec-t">' + steps.length + ' kolejnych kroków' + (steps.length > N ? ' — aż do Astrofizyki' : '') + chips + '</div>';
             if (!steps.length) return h + '<div class="am-hint">Brak kroków do policzenia.</div></div>';
             h += '<div style="max-height:' + (steps.length > 12 ? '52vh' : 'none') + '; overflow:auto"><table><tr><th class="num">#</th><th>Typ</th><th>Element</th><th>Planeta</th><th class="num">Poziom</th><th class="num">Koszt</th><th class="num">Zwrot</th><th class="num">Suma kosztów</th><th class="num">Czas (dni)</th><th class="num">Produkcja / dobę</th></tr>'
-               + steps.map((x, i) => '<tr class="am-row' + (x.type === 'astro' ? ' sel' : '') + '" data-key="' + this._esc(x.key) + '"><td class="num">' + (i + 1) + '</td><td>' + this._kindChip(x) + '</td><td style="color:#dce9f6">' + this._esc(this.name(x)) + (x.flags.indexOf('energy') >= 0 ? ' ⚡' : '') + planBtn(x) + this._goalBtn(x) + '</td><td>' + this._esc(x.p || 'konto') + '</td><td class="num">' + x.from + '→' + (x.to || x.from + 1) + '</td><td class="num">' + this.fmt(x.costV) + '</td><td class="num" style="color:' + this.dayColor(x.days) + '">' + this.fmtDays(x.days) + '</td><td class="num">' + this.fmt(x.cumCostV) + '</td><td class="num">' + this.fmtDays(x.tDays) + '</td><td class="num">' + this.fmt(x.prodAfter * 24) + ' <span class="am-up">(+' + ((x.prodAfter / p0 - 1) * 100).toFixed(2).replace('.', ',') + '%)</span></td></tr>').join('')
+               + steps.map((x, i) => '<tr class="am-row' + (x.type === 'astro' ? ' sel' : '') + '" data-key="' + this._esc(x.key) + '"><td class="num">' + (i + 1) + '</td><td>' + this._kindChip(x) + '</td><td style="color:#dce9f6">' + this._esc(this.name(x)) + (x.flags.indexOf('energy') >= 0 ? ' ⚡' : '') + planBtn(x) + this._goalBtn(x) + '</td><td>' + this._pcell(x) + '</td><td class="num">' + x.from + '→' + (x.to || x.from + 1) + '</td><td class="num">' + this.fmt(x.costV) + '</td><td class="num" style="color:' + this.dayColor(x.days) + '">' + this.fmtDays(x.days) + '</td><td class="num">' + this.fmt(x.cumCostV) + '</td><td class="num">' + this.fmtDays(x.tDays) + '</td><td class="num">' + this.fmt(x.prodAfter * 24) + ' <span class="am-up">(+' + ((x.prodAfter / p0 - 1) * 100).toFixed(2).replace('.', ',') + '%)</span></td></tr>').join('')
                + '</table></div><div class="am-hint" style="margin-top:6px">' + this._prodSplitHtml(st, o.val, p0) + ' „Czas” = ile dni całej produkcji konta trzeba odłożyć na kroki 1…n. Ten sam element może pojawić się kilka razy (kolejne poziomy). Po Astrofizyce kolejne kroki mogą dotyczyć „[nowa 1]” — to nowa planeta. Filtry typów z zakładki Ranking obowiązują też tutaj.</div></div>';
             return h;
         },
@@ -1181,7 +1210,7 @@
                     mo.observe(document.body, { childList: true, subtree: true });
                     setTimeout(() => mo.disconnect(), 20000);
                 }
-                setTimeout(() => this.pageBadges(), 2500); setTimeout(() => { if (!document.querySelector('.ogc-roi-badge')) this.pageBadges(); }, 7000);
+                setTimeout(() => this.pageBadges(), 2500); setTimeout(() => this.focusOnPage(), 900); setTimeout(() => { if (!document.querySelector('.ogc-roi-badge')) this.pageBadges(); }, 7000);
             } catch (e) { App.Logger.error('Amort.setup', e); }
         },
         // [v54.863] Krótki komunikat po wejściu na Ustawienia surowców: czy rozkład produkcji tej planety się zapisał, a jeśli nie — dlaczego.

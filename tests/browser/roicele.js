@@ -87,7 +87,13 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   console.log('przyciski 🎯:', nBtn, '· 1. wiersz:', firstRow.slice(0, 80), '· nowy cel:', JSON.stringify(g), '· po kliknięciu:', JSON.stringify(after));
   const goalOk = nBtn > 3 && goals.length === 2 && g.roi && g.lT === g.lF + 1 && (g.m + g.c + g.d) > 0 && /\(Poz\. \d+→\d+\)/.test(g.name) && after.on === 1 && /Ranking/i.test(after.tab || '');
   // 4) Strona Surowce na Alfie: znaczki przy kafelkach z czołowej 10 (tylko kopalnie 1–3, nie elektrownia)
-  await p.goto('https://s259-pl.ogame.gameforge.com/game/index.php?page=ingame&component=supplies&cp=111'); await p.waitForTimeout(4500);
+  // 54.866: współrzędne w wierszu to link — klik w 1. wiersz (Ekstraktor Deuteru, [1:100:5]) → Surowce tej planety, element wyróżniony ramką
+  const plink = await p.evaluate(() => { const a = document.querySelector('#ogc-amort tr.am-row a.am-plink'); return a ? { href: a.getAttribute('href'), fid: a.getAttribute('data-fid'), t: a.textContent } : null; });
+  console.log('link współrzędnych:', JSON.stringify(plink));
+  await Promise.all([p.waitForNavigation(), p.evaluate(() => document.querySelector('#ogc-amort tr.am-row a.am-plink').click())]); await p.waitForTimeout(4500);
+  const foc = await p.evaluate(() => ({ url: location.search, focus: Array.from(document.querySelectorAll('li.ogc-amort-focus')).map(li => li.getAttribute('data-technology')), outline: (document.querySelector('li[data-technology="3"]') || {}).style ? document.querySelector('li[data-technology="3"]').style.outline : '' }));
+  console.log('po kliknięciu:', JSON.stringify(foc));
+  const linkOk = plink && /component=supplies&cp=111/.test(plink.href) && plink.fid === '3' && plink.t === '[1:100:5]' && /component=supplies&cp=111/.test(foc.url) && foc.focus.join(',') === '3' && /solid/.test(foc.outline);
   const badges = await p.evaluate(() => Array.from(document.querySelectorAll('.ogc-roi-badge')).map(b => b.closest('li').getAttribute('data-technology') + ':' + b.textContent + ' [' + b.title.slice(0, 40) + ']'));
   console.log('znaczki na Surowcach (Alfa):', JSON.stringify(badges));
   const badgeOk = badges.length >= 1 && badges.every(x => /^[123]:/.test(x)) && badges.every(x => /Zwrot /.test(x));
@@ -101,6 +107,6 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   console.log('cele osiągnięte po wzroście poziomu:', done2, `(${g && g.roi && g.roi.type})`);
   const done2Ok = done2 === 1;
   const posts = net.filter(x => /^POST/.test(x)); console.log('zapytania do gry:', JSON.stringify([...new Set(net)].slice(0, 6)), '· błędy:', JSON.stringify(errs.slice(0, 3)));
-  const ok = ipOk && dndOk && touchOk && colOk && doneOk && goalOk && badgeOk && done2Ok && !posts.length && !errs.length;
-  console.log(ok ? 'OK' : `✖ (W budowie ${ipOk}, przeciąganie ${dndOk}, dotyk ${touchOk}, zwinięcie ${colOk}, odhaczanie ${doneOk}, 🎯 ${goalOk}, znaczki ${badgeOk}, odhaczanie po wzroście ${done2Ok})`); await b.close(); process.exit(ok ? 0 : 1);
+  const ok = ipOk && dndOk && touchOk && colOk && linkOk && doneOk && goalOk && badgeOk && done2Ok && !posts.length && !errs.length;
+  console.log(ok ? 'OK' : `✖ (W budowie ${ipOk}, przeciąganie ${dndOk}, dotyk ${touchOk}, zwinięcie ${colOk}, link ${linkOk}, odhaczanie ${doneOk}, 🎯 ${goalOk}, znaczki ${badgeOk}, odhaczanie po wzroście ${done2Ok})`); await b.close(); process.exit(ok ? 0 : 1);
 })().catch(e => { console.error('✖', e.message); process.exit(1); });
