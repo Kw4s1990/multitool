@@ -30,7 +30,7 @@ const page = (url) => { const u = new URL(url), cp = u.searchParams.get('cp') ||
   await p.evaluate(() => { document.querySelector('#ogc-planets [data-cl="ship:209"]').click(); }); await p.waitForTimeout(150);
   await p.evaluate(() => { document.querySelector('#ogc-planets [data-cl="mis:4"]').click(); }); await p.waitForTimeout(150);
   const o2 = await p.evaluate(() => ({ ship: localStorage.getItem('ogc_gp_ship'), mis: JSON.parse(localStorage.getItem('ogc_collect_cfg') || '{}').mission, on: Array.prototype.map.call(document.querySelectorAll('#ogc-planets .clb.opt .ch.on'), x => x.textContent).join(',') }));
-  t(/209/.test(o2.ship) && o2.mis === 4 && o2.on === 'Recykler,Stacjonuj', 'wybór Recykler + Stacjonuj zapisany (statek wspólny z Celami) · ' + JSON.stringify(o2));
+  t(/209/.test(o2.ship) && o2.mis === 4 && o2.on === 'Recykler,Stacjonuj,Klawiatura wł.,Pasek na Flocie: auto', 'wybór Recykler + Stacjonuj zapisany (statek wspólny z Celami) · ' + JSON.stringify(o2));
   await p.evaluate(() => document.querySelector('#ogc-planets [data-cl="allset"]').click()); await p.waitForTimeout(700);
   t(await p.evaluate(() => { const s = document.getElementById('ogc-settings-popup'); return !!s && getComputedStyle(s).display !== 'none' && !document.querySelector('#ogc-planets .clb.opt'); }), '„Wszystkie ustawienia” otwiera Ustawienia Multitoola, okienko belki się zamyka');
   await p.evaluate(() => { const c = document.getElementById('ogc-settings-close'); if (c) c.click(); document.querySelector('#ogc-planets [data-tb="account"]').click(); }); await p.waitForTimeout(400);
