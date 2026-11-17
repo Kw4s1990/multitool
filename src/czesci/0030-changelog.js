@@ -4,8 +4,14 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.913
+        Co nowego — v54.914
     </h3>
+
+    <strong style="color: #fff;">v54.914:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>Suma pod listą planet MT — nowy układ:</b> Metal / Kryształ / Deuter = planety (z produkcją na dobę), pod nimi „✈ W locie” (metal · kryształ · deuter w jednej linii), na dole <b>MSU całości</b> (planety + w locie).</li>
+        <li style="margin-bottom: 5px;"><b>🪐 Przeniesione planety:</b> gdy ta sama planeta ma nowe współrzędne, jej dane przechodzą pod nowe same (przy zwykłym przeglądaniu gry) — surowce, kolejki, wizyty, ustawienia surowców, flota, cele, „W budowie”, także jej księżyc. „⟳ odśwież” dodatkowo czyta listę planet od nowa i usuwa dane planet, których już nie masz, potem pobiera Imperium i kolejki (poziomy budynków i badań).</li>
+    </ul>
 
     <strong style="color: #fff;">v54.913:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">

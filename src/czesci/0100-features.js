@@ -373,12 +373,33 @@
             //   więc to w pełni pasywne — czyta się samo przy zwykłym przeglądaniu, bez żadnej dedykowanej wizyty.
             //   Struktura potwierdzona na realnym zrzucie: <div class="smallplanet" id="planet-33763019">
             //   ...<span class="planet-koords">[3:214:15]</span>.
+            // [v54.914] Planeta przeniesiona (to samo id, nowe współrzędne): dane zapisane pod współrzędnymi przechodzą pod nowe —
+            //   surowce, kolejki, wizyty, ustawienia surowców, flota, cele (planet / roi.p / tile.p), „W budowie”. Także jej księżyc (klucz +'m').
+            migratePlanet: function(oldC, newC) {
+                if (!oldC || !newC || oldC === newC) return;
+                const keys = [oldC, oldC + 'm'], mv = (store) => { const o = App.Storage.get(store, null); if (!o || typeof o !== 'object') return; let ch = false;
+                    keys.forEach(k => { if (o[k] !== undefined) { const nk = k === oldC ? newC : newC + 'm'; o[nk] = o[k]; delete o[k]; ch = true; } }); if (ch) App.Storage.set(store, o); };
+                ['ogc_planet_resources', 'ogc_pl_queues', 'ogc_planet_visits', 'ogc_amort_rs', 'ogc_fleet_by_planet'].forEach(mv);
+                const goals = App.Storage.get('ogc_goals', []); if (Array.isArray(goals)) { let ch = false; const fx = v => v === oldC ? newC : v === oldC + 'm' ? newC + 'm' : v;
+                    goals.forEach(g => { if (!g) return; ['planet'].forEach(f => { if (g[f] && fx(g[f]) !== g[f]) { g[f] = fx(g[f]); ch = true; } }); if (g.roi && g.roi.p && fx(g.roi.p) !== g.roi.p) { g.roi.p = fx(g.roi.p); ch = true; } if (g.tile && g.tile.p && fx(g.tile.p) !== g.tile.p) { g.tile.p = fx(g.tile.p); ch = true; } });
+                    if (ch) App.Storage.set('ogc_goals', goals); }
+                const ip = App.Storage.get(this.IN_PROD_KEY, null); if (ip && ip.items) { let ch = false; Object.keys(ip.items).forEach(k => { const it = ip.items[k]; if (it && (it.coords === oldC || it.coords === oldC + 'm')) { it.coords = it.coords === oldC ? newC : newC + 'm'; ch = true; } }); if (ch) App.Storage.set(this.IN_PROD_KEY, ip); }
+                App.Logger.info('Planeta przeniesiona: ' + oldC + ' → ' + newC + ' — dane przepisane');
+            },
+            // [v54.914] Dane planet, których już nie masz (porzucone / przeniesione bez śladu) — usuwane przy „⟳ odśwież”.
+            prunePlanets: function() {
+                const ids = App.Storage.get('ogc_planet_ids', {}) || {}; if (!Object.keys(ids).some(k => !/m$/.test(k))) return 0; let n = 0;
+                ['ogc_planet_resources', 'ogc_pl_queues', 'ogc_planet_visits', 'ogc_amort_rs', 'ogc_fleet_by_planet'].forEach(store => { const o = App.Storage.get(store, null); if (!o || typeof o !== 'object') return; let ch = false;
+                    Object.keys(o).forEach(k => { if (!/^\[\d+:\d+:\d+\]m?$/.test(k)) return; if (!ids[k.replace(/m$/, '')]) { delete o[k]; ch = true; n++; } }); if (ch) App.Storage.set(store, o); });
+                return n;
+            },
             readPlanetIdMap: function() {
                 try {
                     let nodes = document.querySelectorAll('.smallplanet[id^="planet-"], .smallplanet[id^="moon-"]');
                     if (!nodes.length) return false;
                     let map = App.Storage.get('ogc_planet_ids', {}) || {};
                     let changed = false, seen = {};
+                    const byId = {}; Object.keys(map).forEach(k => { byId[map[k] + (/m$/.test(k) ? 'm' : '')] = k; });   // [v54.914] id → stare współrzędne (przenosiny planet)
                     nodes.forEach(el => {
                         let idAttr = el.id || '';
                         let isMoon = idAttr.startsWith('moon-');
@@ -388,6 +409,7 @@
                         let coords = koordEl ? koordEl.textContent.replace(/\s+/g, '').trim() : '';
                         if (!/^\[\d+:\d+:\d+\]$/.test(coords)) return;
                         if (isMoon) coords += 'm'; // spójne z konwencją coords+'m' używaną gdzie indziej w skrypcie
+                        const was = byId[planetId + (isMoon ? 'm' : '')]; if (!isMoon && was && was !== coords) { try { App.Features.Passive.migratePlanet(was, coords); } catch (eMg) { App.Logger.error('migratePlanet', eMg); } }
                         if (map[coords] !== planetId) { map[coords] = planetId; changed = true; }
                         seen[coords] = 1;
                     });
