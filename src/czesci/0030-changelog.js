@@ -4,8 +4,14 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.906
+        Co nowego — v54.907
     </h3>
+
+    <strong style="color: #fff;">v54.907:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🎯 / ✈ w liście planet MT obok księżyca</b> — tak jak przy liście OGLight: za prawą krawędzią wiersza, przy dole, na ciemnym tle; ➤ floty nad nimi.</li>
+        <li style="margin-bottom: 5px;"><b>Floty przy planetach (lista MT):</b> dwa wskaźniki jeden pod drugim — <b style="color:#f2c14e">N➤</b> floty z tej planety, które jeszcze lecą do celu, i <b style="color:#63e0a1">◀N</b> floty, które już wracają. Każda flota liczona raz (wcześniej był jeden licznik z wierszy powrotów).</li>
+    </ul>
 
     <strong style="color: #fff;">v54.906:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">

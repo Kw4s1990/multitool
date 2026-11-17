@@ -95,6 +95,7 @@
                 + '#ogc-planets .qs{display:flex;flex-wrap:wrap;align-items:center;gap:0 5px}#ogc-planets .qc{font:600 10px/1.25 monospace;color:#f2c14e;white-space:nowrap}#ogc-planets .qc span{margin-left:0}#ogc-planets .mn .qc{font-size:9px}'
                 + '#ogc-planets .rl{display:flex;align-items:center;justify-content:flex-end;gap:3px}#ogc-planets .vb{width:4px;height:11px;border-radius:2px;background:#22324a;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;flex:none}#ogc-planets .vb i{display:block;width:100%}'
                 + '#ogc-planets .ms{font:600 9px/1.2 monospace;color:#c9d3df;white-space:nowrap}#ogc-planets .rsch{font:600 10.5px Arial;color:#c99bff;margin:0 3px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+                + '#ogc-planets .ogc-gpb-out{position:absolute;left:100%;bottom:2px;margin-left:4px;display:flex;gap:3px;padding:1px 3px;border-radius:4px;background:rgba(13,21,32,.85);white-space:nowrap;z-index:6}#ogc-planets .ogc-gpb-out .ogc-gpb{font-size:11px}#ogc-planets .ev{top:2px!important;right:auto!important;left:100%;margin-left:4px;transform:none!important;display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}#ogc-planets .ev i{font-style:normal}#ogc-planets .ev .evo{color:#f2c14e}#ogc-planets .ev .evb{color:#63e0a1}'
                 + '#ogc-planets .age{color:#5d7188;font:9px Arial;text-align:center;margin-top:2px}';
             document.head.appendChild(st);
         },
@@ -111,12 +112,16 @@
             return out;
         },
         // Floty w locie wg współrzędnych startu (lista zdarzeń gry, jeśli jest na stronie).
+        // [v54.907] Floty z planety (lista zdarzeń gry): out = jeszcze lecą do celu (wylot), back = już wracają (powrót, którego wylot zniknął).
+        //   Każda flota raz — gra daje nogom kolejne id (wylot N, powrót N+1).
         _fleets: function() {
-            // [v54.889] Tylko floty POWRACAJĄCE (data-return-flight="true") — gra pokazuje każdą flotę dwa razy (tam i z powrotem).
-            const n = {}, seen = {}; document.querySelectorAll('#eventContent tr.eventFleet[data-return-flight="true"], #eventContent .eventFleet[data-return-flight="true"]').forEach(r => {
-                const id = r.id || r.getAttribute('data-id') || ''; if (id) { if (seen[id]) return; seen[id] = 1; }
-                const o = r.querySelector('.coordsOrigin'), t = o ? (String(o.textContent).match(/\[\d+:\d+:\d+\]/) || [''])[0] : ''; if (t) n[t] = (n[t] || 0) + 1; });
-            return n;
+            const out = {}, back = {}, rows = Array.prototype.slice.call(document.querySelectorAll('#eventContent tr.eventFleet, #eventContent .eventFleet'));
+            const id = r => parseInt(String(r.id || '').replace(/\D/g, ''), 10) || 0, co = r => { const o = r.querySelector('.coordsOrigin'); return o ? (String(o.textContent).match(/\[\d+:\d+:\d+\]/) || [''])[0] : ''; };
+            const isRet = r => r.getAttribute('data-return-flight') === 'true' || r.getAttribute('data-return-flight') === '1';
+            const outIds = new Set(rows.filter(r => !isRet(r)).map(id).filter(Boolean)), seen = new Set();
+            rows.forEach(r => { const k = id(r); if (k && seen.has(k)) return; if (k) seen.add(k); const c = co(r); if (!c) return;
+                if (!isRet(r)) out[c] = (out[c] || 0) + 1; else if (!(k && outIds.has(k - 1))) back[c] = (back[c] || 0) + 1; });
+            return { out: out, back: back };
         },
         // Stan surowców planety teraz: zapis + produkcja od zapisu, nie ponad magazyn.
         _res: function(r) {
@@ -146,10 +151,11 @@
                         : '<div style="color:#5d7188;font:9.5px Arial;text-align:center">otwórz<br>Imperium</div>';
                     return '<div class="row"><a class="pl' + (p.cur ? ' cur' : '') + '" href="' + esc(p.href) + '" title="' + esc(p.name + ' ' + p.coords) + '">'
                         + (p.img ? '<img class="pi" src="' + esc(p.img) + '" alt="">' : '<span class="pi" style="background:#22324a"></span>')
-                        + '<span class="nm"><b>' + esc(p.name) + (GB[p.coords] ? '<span class="ogc-gpb-in">' + (GB[p.coords].goal || '') + (GB[p.coords].fly || '') + '</span>' : '') + '</b><i>' + esc(p.coords.replace(/[[\]]/g, '')) + '</i>' + '<div class="qs">' + this._chips(Q[p.coords], esc, p.build) + '<span class="vt" data-vk="' + esc(p.coords) + '" title="Ostatnia wizyta na planecie"></span></div></span>'
+                        + '<span class="nm"><b>' + esc(p.name) + '</b><i>' + esc(p.coords.replace(/[[\]]/g, '')) + '</i>' + '<div class="qs">' + this._chips(Q[p.coords], esc, p.build) + '<span class="vt" data-vk="' + esc(p.coords) + '" title="Ostatnia wizyta na planecie"></span></div></span>'
                         + '<span class="rs">' + res + '</span></a>'
                         + (p.moon ? '<a class="mn' + (p.moon.cur ? ' cur' : '') + '" href="' + esc(p.moon.href) + '" title="' + esc('Księżyc ' + p.coords + (rmR ? ' — metal ' + this._f(rmR.m) + ', kryształ ' + this._f(rmR.c) + ', deuter ' + this._f(rmR.d) : '')) + '">' + (p.moon.img ? '<img src="' + esc(p.moon.img) + '" alt="">' : '🌙') + (rmS > 0 ? '<span class="ms">' + this._f(rmS) + '</span>' : '') + (mq ? '<span class="qs">' + mq + '</span>' : '') + '<span class="vt" data-vk="' + esc(p.coords + 'm') + '"></span></a>' : '<span class="mn no"></span>')
-                        + (fl[p.coords] ? '<span class="ev" title="Floty wracające na tę planetę / księżyc">➤' + fl[p.coords] + '</span>' : '') + '</div>';
+                        + (GB[p.coords] ? '<span class="ogc-gpb-out">' + (GB[p.coords].goal || '') + (GB[p.coords].fly || '') + '</span>' : '')   // [v54.907] obok księżyca, jak przy OGL
+                        + (fl.out[p.coords] || fl.back[p.coords] ? '<span class="ev">' + (fl.out[p.coords] ? '<i class="evo" title="Floty z tej planety lecące do celu">' + fl.out[p.coords] + '➤</i>' : '') + (fl.back[p.coords] ? '<i class="evb" title="Floty wracające na tę planetę">◀' + fl.back[p.coords] + '</i>' : '') + '</span>' : '') + '</div>';
                 }).join('');
                 const msu = (m, c, d) => m + c * 1.5 + d * 3;
                 const last = App.Storage.get('ogc_last_empire_fetch', 0);
