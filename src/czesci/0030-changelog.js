@@ -4,8 +4,14 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.925
+        Co nowego — v54.926
     </h3>
+
+    <strong style="color: #fff;">v54.926:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>OGLight „Zbieranie surowców” — naprawa:</b> na telefonie kliknięcie planety w trybie zbierania nic nie robiło. Teraz kliknięcie planety lub księżyca w liście MT od razu otwiera Flotę w trybie OGL (cel = kliknięta planeta, źródło = bieżąca planeta) — dalej formularz wypełnia OGL, nic nie jest wysyłane. Inne wybory celu OGL (np. na stronie Floty) dostają listę gry w postaci, którą OGL umie odczytać.</li>
+        <li style="margin-bottom: 5px;">Lista lotów: lot bez nazwy misji nie przerywa już startu skryptu.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.925:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
