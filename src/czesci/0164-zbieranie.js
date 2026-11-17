@@ -25,7 +25,7 @@
                 + '<label>pomiń poniżej <input type="number" data-cl="min" min="0" step="1" value="' + (c.min || 0) + '"> mln</label><span class="x" data-cl="stop" title="Anuluj">✖</span></div>';
             if (!s) return '';
             const cur = s.queue[s.i], tot = s.sent.reduce((a, x) => { a.m += x.m; a.c += x.c; a.d += x.d; return a; }, { m: 0, c: 0, d: 0 });
-            return '<div class="clb run">📦 → <b>' + E(s.tname || s.target) + '</b> · ' + Math.min(s.i + 1, s.queue.length) + ' / ' + s.queue.length + (cur ? ' · teraz: <b>' + E(cur.name || cur.coords) + (cur.moon ? ' 🌙' : '') + '</b>' : '')
+            return '<div class="clb run">' + (s.link ? '🔗' : '📦') + ' → <b>' + E(s.tname || s.target) + '</b> · ' + Math.min(s.i + 1, s.queue.length) + ' / ' + s.queue.length + (cur ? ' · teraz: <b>' + E(cur.name || cur.coords) + (cur.moon ? ' 🌙' : '') + '</b>' : '')
                 + (s.sent.length ? '<div class="sm">wysłano z ' + s.sent.length + ': M ' + this._f(tot.m) + ' · K ' + this._f(tot.c) + ' · D ' + this._f(tot.d) + '</div>' : '')
                 + '<div class="bt">' + (cur ? '<span data-cl="go" title="Otwórz Flotę tej planety">➜ Flota</span><span data-cl="skip" title="Pomiń tę planetę">⏭ pomiń</span>' : '') + '<span data-cl="stop" title="Zakończ zbieranie">✖ koniec</span></div></div>';
         },
@@ -37,15 +37,16 @@
         // Kliknięcia w panelu (zwraca true, gdy obsłużone).
         onClick: function(e) {
             const t = e.target; if (!t || !t.closest) return false;
-            const b = t.closest('[data-pl="collect"], [data-cl]');
+            const b = t.closest('[data-pl="collect"], [data-pl="link"], [data-cl]');
             if (b) {
-                const act = b.getAttribute('data-cl') || 'toggle';
+                const act = b.getAttribute('data-cl') || (b.getAttribute('data-pl') === 'link' ? 'link' : 'toggle');
                 if (act === 'moons' || act === 'min') return true;   // pola formularza — zmiana w onChange
                 e.preventDefault();
                 if (act === 'toggle') { if (this.st()) { this.go(); return true; } this.picking = !this.picking; document.body.classList.toggle('ogc-collect-pick', this.picking); this._rerender(); }
                 else if (act === 'stop') this.stop();
                 else if (act === 'skip') this.skip();
                 else if (act === 'go') this.go();
+                else if (act === 'link') { if (this.st()) this.go(); else this.startLink(); }
                 return true;
             }
             if (this.picking) { const a = t.closest('#ogc-planets a.pl, #ogc-planets a.mn'); if (a) { e.preventDefault(); e.stopPropagation(); this.pick(a); return true; } }
@@ -68,19 +69,33 @@
             this.save({ target: tp.coords, tmoon: moon, tcp: cp, tname: tp.name + (moon ? ' 🌙' : ''), queue: queue, i: 0, sent: [], ship: S[0], min: c.min || 0, started: Date.now() });
             this.go();
         },
+        // [v54.929] 🔗 Planeta ↔ księżyc (jak „Sibling planet / moon” w OGL): z każdej planety na jej księżyc — albo z księżyców na planety,
+        //   gdy startujesz z księżyca. Tylko planety z księżycem; ta sama Flota po kolei, Wyślij klikasz Ty.
+        startLink: function() {
+            const P = App.PlanetList.planets().filter(p => p.moon), meta = (document.querySelector('meta[name="ogame-planet-id"]') || {}).content || '';
+            const fromMoon = ((document.querySelector('meta[name="ogame-planet-type"]') || {}).content || '') === 'moon';
+            const q0 = P.map(p => ({ coords: p.coords, name: p.name, cp: this._cp(fromMoon ? p.moon.href : p.href), moon: fromMoon, tgt: { coords: p.coords, moon: !fromMoon } })).filter(x => x.cp);
+            if (!q0.length) { try { App.Features.Amort.toast('🔗 Żadna planeta nie ma księżyca'); } catch (e) { /* ignore */ } return; }
+            const k = Math.max(0, q0.findIndex(x => x.cp === meta)), queue = q0.slice(k).concat(q0.slice(0, k));
+            this.picking = false; document.body.classList.remove('ogc-collect-pick');
+            const S = App.GoalPlus && App.GoalPlus.ship ? App.GoalPlus.ship() : ['203'];
+            this.save({ link: true, target: '', tmoon: !fromMoon, tname: fromMoon ? 'planety (z księżyców)' : 'księżyce (z planet)', queue: queue, i: 0, sent: [], ship: S[0], min: this.cfg().min || 0, started: Date.now() });
+            this.go();
+        },
         go: function() {
             const s = this.st(); if (!s) return; const cur = s.queue[s.i]; if (!cur) { this.finish(); return; }
-            const m = /\[(\d+):(\d+):(\d+)\]/.exec(s.target); if (!m) return;
+            const tc = cur.tgt ? cur.tgt.coords : s.target, tm = cur.tgt ? cur.tgt.moon : s.tmoon;
+            const m = /\[(\d+):(\d+):(\d+)\]/.exec(tc); if (!m) return;
             s.filled = null; s.sentLoad = null; this.save(s);
             const base = location.origin + location.pathname.replace(/index\.php.*/, '');
-            location.href = base + 'index.php?page=ingame&component=fleetdispatch&cp=' + cur.cp + '&galaxy=' + m[1] + '&system=' + m[2] + '&position=' + m[3] + '&type=' + (s.tmoon ? 3 : 1) + '&mission=3';
+            location.href = base + 'index.php?page=ingame&component=fleetdispatch&cp=' + cur.cp + '&galaxy=' + m[1] + '&system=' + m[2] + '&position=' + m[3] + '&type=' + (tm ? 3 : 1) + '&mission=3';
         },
         skip: function() { const s = this.st(); if (!s) return; s.i++; this.save(s); if (s.i >= s.queue.length) this.finish(); else this.go(); },
         stop: function() { this.picking = false; document.body.classList.remove('ogc-collect-pick'); App.Storage.set(this.KEY, null); this._rerender(); },
         finish: function() {
             const s = this.st(); App.Storage.set(this.KEY, null); this._rerender(); if (!s) return;
             const t = s.sent.reduce((a, x) => { a.m += x.m; a.c += x.c; a.d += x.d; return a; }, { m: 0, c: 0, d: 0 });
-            const msg = '📦 Zbieranie zakończone → ' + (s.tname || s.target) + ': wysłano z ' + s.sent.length + ' planet · M ' + this._f(t.m) + ' · K ' + this._f(t.c) + ' · D ' + this._f(t.d);
+            const msg = (s.link ? '🔗 Przenoszenie zakończone → ' : '📦 Zbieranie zakończone → ') + (s.tname || s.target) + ': wysłano z ' + s.sent.length + ' planet · M ' + this._f(t.m) + ' · K ' + this._f(t.c) + ' · D ' + this._f(t.d);
             try { if (App.Features.Amort && App.Features.Amort.toast) App.Features.Amort.toast(msg); else App.Logger.info(msg); } catch (e) { /* ignore */ }
         },
         _num: el => { if (!el) return 0; const r = el.getAttribute('data-raw'); return Math.floor(parseFloat(r != null ? r : String(el.textContent).replace(/\D/g, '')) || 0); },
@@ -112,8 +127,9 @@
             const v = sel => { const el = document.querySelector(sel); return el ? (parseInt(String(el.value).replace(/\D/g, ''), 10) || 0) : 0; };
             const load = { from: cur.coords, moon: cur.moon, m: v('#metal'), c: v('#crystal'), d: v('#deuterium'), ts: Date.now() };
             s.sent = s.sent.filter(x => !(x.from === load.from && x.moon === load.moon)); s.sent.push(load); s.sentLoad = this.LOAD; this.save(s);
-            if (!s.tmoon && (load.m || load.c || load.d) && App.GoalPlus && App.GoalPlus.SENT_KEY) {
-                const K = App.GoalPlus.SENT_KEY, S = (App.Storage.get(K, []) || []).filter(x => x && Date.now() - x.ts < 30 * 60000); S.push({ to: s.target, m: load.m, c: load.c, d: load.d, ts: Date.now() }); App.Storage.set(K, S);
+            const tTo = cur.tgt ? cur.tgt.coords : s.target, tMoon = cur.tgt ? cur.tgt.moon : s.tmoon;
+            if (!tMoon && tTo && (load.m || load.c || load.d) && App.GoalPlus && App.GoalPlus.SENT_KEY) {
+                const K = App.GoalPlus.SENT_KEY, S = (App.Storage.get(K, []) || []).filter(x => x && Date.now() - x.ts < 30 * 60000); S.push({ to: tTo, m: load.m, c: load.c, d: load.d, ts: Date.now() }); App.Storage.set(K, S);
             }
         },
         setup: function() {
