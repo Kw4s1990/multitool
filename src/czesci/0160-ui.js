@@ -4937,7 +4937,8 @@ Object.assign(App.UI, {
                     const poolOk = effM >= (target.m || 0) && effC >= (target.c || 0) && effD >= (target.d || 0);
                     effM = Math.max(0, _pr.m - sp.m); effC = Math.max(0, _pr.c - sp.c); effD = Math.max(0, _pr.d - sp.d);
                     sp.m += target.m || 0; sp.c += target.c || 0; sp.d += target.d || 0;
-                    _onPl[target._origIdx] = { ok: effM >= (target.m || 0) && effC >= (target.c || 0) && effD >= (target.d || 0), poolOk: poolOk, pl: _pr.pl }; }
+                    const ib = App.GoalPlus && App.GoalPlus.inbound ? App.GoalPlus.inbound(_pr.pl) : null, ok0 = effM >= (target.m || 0) && effC >= (target.c || 0) && effD >= (target.d || 0);
+                    _onPl[target._origIdx] = { ok: ok0, poolOk: poolOk, pl: _pr.pl, fly: !ok0 && ib && ib.n && effM + ib.m >= (target.m || 0) && effC + ib.c >= (target.c || 0) && effD + ib.d >= (target.d || 0) ? ib : null }; }
 
                 cumulativeSpentM += target.m || 0;
                 cumulativeSpentC += target.c || 0;
@@ -5213,8 +5214,8 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                             const now = Date.now(), sur = ea.a <= now + 60000 ? 'surowce są' : 'surowce ok. ' + A._when(ea.a);
                             const op = _onPl[target._origIdx], notHere = op && !op.ok && ea.a <= now + 60000;   // [v54.903] pula konta wystarcza, ale na planecie celu brakuje
                             const go = A.goalTarget(target) && ea.a <= now + 60000 && !notHere;   // [v54.901] „surowce są” → klik = przejście do budynku / badania
-                            const txt = notHere ? 'surowce na koncie — dowieź na ' + op.pl : sur;
-                            return `<div ${go ? `class="ogc-goal-go" data-idx="${target._origIdx}" ` : ''}style="font-size:9px; color:${notHere ? '#ff9f5a' : '#63e0a1'}; margin:-2px 0 5px 16px;" title="${go ? 'Surowce są na planecie celu — klik: przejdź do budynku / badania' : notHere ? 'Na planecie celu brakuje surowców — dowieź je (podsumowanie nad listą: 📦 Wyślij surowce)' : 'Z zakładki Plan w 📈 Zwrot (wspólna pula surowców konta, kolejki budowy)'}">📅 ${txt} · koniec ${A._when(ea.e)}</div>`;
+                            const txt = notHere ? (op.fly ? 'surowce w drodze ✈' + (op.fly.arr ? ' — przylot ' + new Date(op.fly.arr * 1000).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) : '') : 'surowce na koncie — dowieź na ' + op.pl) : sur;
+                            return `<div ${go ? `class="ogc-goal-go" data-idx="${target._origIdx}" ` : ''}style="font-size:9px; color:${notHere ? (op.fly ? '#7fb4ff' : '#ff9f5a') : '#63e0a1'}; margin:-2px 0 5px 16px;" title="${go ? 'Surowce są na planecie celu — klik: przejdź do budynku / badania' : notHere ? 'Na planecie celu brakuje surowców — dowieź je (podsumowanie nad listą: 📦 Wyślij surowce)' : 'Z zakładki Plan w 📈 Zwrot (wspólna pula surowców konta, kolejki budowy)'}">📅 ${txt} · koniec ${A._when(ea.e)}</div>`;
                         } catch (_) { return ''; } })()}
                         ${isCollapsed ? collapsedView : `
                         <div style="font-size:9px; margin-bottom:6px; display:flex; flex-wrap:wrap; gap:4px 0;">${costLineHtml}</div>

@@ -4,8 +4,14 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.903
+        Co nowego — v54.904
     </h3>
+
+    <strong style="color: #fff;">v54.904:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>✈ Surowce w drodze w Celach:</b> surowce lecące na planetę celu (Transport / Stacjonuj z listy zdarzeń gry, z ładunkiem z dymka floty, oraz powroty na planetę) liczą się do celu. Wiersz pokazuje „✈ w drodze: … · przylot hh:mm”; gdy to pokrywa braki — „surowce w drodze ✈” zamiast „Dowieź” i bez przycisku, więc nie wyślesz drugi raz.</li>
+        <li style="margin-bottom: 5px;">Zaraz po Twoim „Wyślij” (po „📦 Wyślij surowce”) wysyłka liczy się od razu jako „wysłane przed chwilą” — do czasu, aż lot pojawi się na liście zdarzeń (max 30 min). Karta celu: „📅 surowce w drodze ✈ — przylot …”.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.903:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
