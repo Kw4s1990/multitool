@@ -9,10 +9,10 @@
     // ============================================================
     App.Features.AccountExport = {
         CFG_KEY: 'ogc_export_cfg',
-        SECTIONS: [['planets', 'Planety i kopalnie'], ['prod', 'Produkcja na dobę'], ['points', 'Punkty i miejsca'], ['research', 'Najważniejsze badania'], ['steps', 'Zwrot: 10 najlepszych kroków']],
+        SECTIONS: [['planets', 'Planety i kopalnie'], ['prod', 'Produkcja na dobę'], ['points', 'Punkty i miejsca'], ['research', 'Badania (wszystkie)'], ['lf', 'Formy życia: wzmocnienia (bonusy %)'], ['lfdet', 'Formy życia: budynki i badania planet'], ['steps', 'Zwrot: 10 najlepszych kroków']],
         cfg: function() {
             const c = Object.assign({ fmt: 'discord' }, App.Storage.get(this.CFG_KEY, {}) || {}); c.sec = Object.assign({}, c.sec || {});
-            this.SECTIONS.forEach(s => { if (c.sec[s[0]] == null) c.sec[s[0]] = true; }); return c;
+            this.SECTIONS.forEach(s => { if (c.sec[s[0]] == null) c.sec[s[0]] = s[0] !== 'lfdet'; }); return c;   // szczegóły FŻ są długie — domyślnie wyłączone
         },
         saveCfg: function(c) { App.Storage.set(this.CFG_KEY, c); },
         _n: function(v) { return Math.round(+v || 0).toLocaleString('pl-PL'); },
@@ -33,6 +33,10 @@
             keys.sort((a, b) => { const ia = order.indexOf(a), ib = order.indexOf(b); if (ia >= 0 || ib >= 0) return (ia < 0 ? 1e3 : ia) - (ib < 0 ? 1e3 : ib); return num(a) < num(b) ? -1 : 1; });
             return keys.map(k => { const r = pr[k] || {}, b = r.bld || {}; return { coords: k, name: r.name || '', m: +b['1'] || 0, c: +b['2'] || 0, d: +b['3'] || 0, temp: r.temp, pm: (+r.prodM || 0) * 24, pc: (+r.prodC || 0) * 24, pd: (+r.prodD || 0) * 24, crawl: +r.crawlers || 0 }; });
         },
+        _pct: function(v) { v = +v || 0; return (v > 0 ? '+' : '') + (Math.round(v * 100) / 100).toString().replace('.', ',') + '%'; },
+        _lfName: function(id) { return (App.Config.lfNames && App.Config.lfNames[id]) || (App.Utils.gameName && App.Utils.gameName(id)) || ((App.Config.costs && App.Config.costs[id] || {}).name || '').replace(/\s*\([LRMK]\)$/, '') || ('#' + id); },
+        RESEARCH: [['energy_tech', 'Energia'], ['laser_tech', 'Laser'], ['ion_tech', 'Jony'], ['hyper_tech', 'Hiperprzestrzeń'], ['plasma_tech', 'Plazma'], ['espionage', 'Szpiegostwo'], ['computer', 'Komputery'], ['astro', 'Astrofizyka'], ['irn', 'SMBI'], ['gravity', 'Grawitony'],
+            ['comb_drive', 'Napęd spalinowy'], ['imp_drive', 'Napęd impulsowy'], ['hyper_drive', 'Napęd nadprzestrzenny'], ['weapons', 'Bojowa'], ['shields', 'Ochrona'], ['armor', 'Opancerzenie'], ['expedition', 'Ekspedycje']],
         steps: function() {
             const A = App.Features.Amort; if (!A || !A.model || !A.calc) return null;
             const st = A.model(); if (!st || !st.planets || !Object.keys(st.planets).length) return null;
@@ -48,7 +52,8 @@
             const out = [B('Konto' + (who ? ' — ' + who : '')) + ' (' + today + ')'];
             const add = (title, lines) => { if (!lines.length) return; out.push(''); out.push(B(title)); if (bb) { out.push('[list]'); lines.forEach(l => out.push('[*]' + l)); out.push('[/list]'); } else lines.forEach(l => out.push(l)); };
             const pl = this.planets();
-            if (sec.planets) add('Planety (' + pl.length + ')', pl.map(p => C(p.coords) + ' ' + (p.name || '') + ' — kopalnie M ' + p.m + ' · K ' + p.c + ' · D ' + p.d + (p.temp != null ? ' · ' + p.temp + '°C' : '') + (p.crawl ? ' · pełzacze ' + this._n(p.crawl) : '')));
+            const avg = k => pl.length ? (pl.reduce((a, p) => a + p[k], 0) / pl.length).toFixed(1).replace('.', ',') : '0';
+            if (sec.planets) add('Planety (' + pl.length + ')' + (pl.length ? ' — kopalnie średnio M ' + avg('m') + ' · K ' + avg('c') + ' · D ' + avg('d') : ''), pl.map(p => C(p.coords) + ' ' + (p.name || '') + ' — kopalnie M ' + p.m + ' · K ' + p.c + ' · D ' + p.d + (p.temp != null ? ' · ' + p.temp + '°C' : '') + (p.crawl ? ' · pełzacze ' + this._n(p.crawl) : '')));
             if (sec.prod) {
                 const t = pl.reduce((a, p) => { a.m += p.pm; a.c += p.pc; a.d += p.pd; return a; }, { m: 0, c: 0, d: 0 });
                 const known = pl.filter(p => p.pm || p.pc || p.pd).length;
@@ -61,9 +66,27 @@
             }
             if (sec.research) {
                 const rl = App.Storage.get('ogc_research_levels', {}) || {};
-                const R = [['plasma_tech', 'Plazma'], ['astro', 'Astrofizyka'], ['energy_tech', 'Energia'], ['irn', 'SMBI'], ['hyper_tech', 'Hiperprzestrzeń'], ['hyper_drive', 'Napęd nadprzestrzenny'], ['espionage', 'Szpiegostwo'], ['computer', 'Komputery']];
-                const items = R.filter(x => rl[x[0]] != null).map(x => x[1] + ' ' + rl[x[0]]);
-                add('Badania', items.length ? [items.join(' · ')] : ['brak danych — otwórz stronę Badania']);
+                const items = this.RESEARCH.filter(x => rl[x[0]] != null).map(x => x[1] + ' ' + rl[x[0]]);
+                const lines = []; for (let i = 0; i < items.length; i += 6) lines.push(items.slice(i, i + 6).join(' · '));
+                add('Badania', lines.length ? lines : ['brak danych — otwórz stronę Badania']);
+            }
+            if (sec.lf) {
+                const L = App.Storage.get('ogc_amort_lft', null) || {}, T = L.totals || {}, ph = L.ph || {}, lines = [];
+                const has = k => T[k] != null;
+                if (has('m') || has('c') || has('d')) lines.push('Konto (suma z gry): Metal ' + this._pct(T.m) + ' · Kryształ ' + this._pct(T.c) + ' · Deuter ' + this._pct(T.d));
+                if (has('er') || has('es')) lines.push('Ekspedycje: surowce ' + this._pct(T.er) + ' · statki ' + this._pct(T.es));
+                const CL = { collector: 'Zbieracz', general: 'Generał', discoverer: 'Odkrywca' }, cl = Object.keys(L.cls || {}).filter(k => CL[k]).map(k => CL[k] + ' ' + this._pct(L.cls[k]));
+                if (cl.length) lines.push('Klasy: ' + cl.join(' · '));
+                pl.forEach(p => { const v = k => (ph[k] || {})[p.coords]; if (v('m') == null && v('c') == null && v('d') == null) return;
+                    lines.push(C(p.coords) + ' ' + (p.name || '') + ' — M ' + this._pct(v('m')) + ' · K ' + this._pct(v('c')) + ' · D ' + this._pct(v('d'))); });
+                add('Formy życia — wzmocnienia' + (L.ts ? ' (' + new Date(L.ts).toLocaleDateString('pl-PL') + ')' : ''), lines.length ? lines : ['brak danych — otwórz Formy życia → Bonusy']);
+            }
+            if (sec.lfdet) {
+                const pr = App.Storage.get('ogc_planet_resources', {}) || {}, fr = App.Storage.get('ogc_amort_fresh', {}) || {}, lines = [];
+                const lv = o => Object.keys(o || {}).filter(id => (+o[id] || 0) > 0).sort().map(id => this._lfName(id) + ' ' + o[id]).join(', ');
+                pl.forEach(p => { const b = lv((pr[p.coords] || {}).lfb), r = lv((fr[p.coords] || {}).lft); if (!b && !r) return;
+                    lines.push(C(p.coords) + ' ' + (p.name || '') + (b ? ' — budynki: ' + b : '') + (r ? (b ? '; ' : ' — ') + 'badania: ' + r : '')); });
+                add('Formy życia — budynki i badania', lines.length ? lines : ['brak danych — kliknij „odśwież” nad listą planet albo otwórz Imperium']);
             }
             if (sec.steps) {
                 let s = null; try { s = this.steps(); } catch (e) { App.Logger.error('AccountExport.steps', e); }
