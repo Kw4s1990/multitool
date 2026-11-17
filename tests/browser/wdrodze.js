@@ -7,9 +7,10 @@ const row = '<tr class="eventFleet" id="eventRow-431770" data-mission-type="3" d
   + '<td class="originFleet"><figure class="planetIcon planet"></figure>Mysteryland</td><td class="coordsOrigin"><a>[5:125:8]</a></td><td class="detailsFleet"><span>768</span></td>'
   + '<td class="icon_movement"><span class="tooltip tooltipRight" data-tooltip-title="' + tip + '">&nbsp;</span></td><td class="destFleet"><figure class="planetIcon planet"></figure>Chivas</td><td class="destCoords"><a>[4:253:8]</a></td>'
   + '<td class="sendMail"><span class="reversal reversal_time" ref="179546"><a class="icon_link recallFleet" data-fleet-id="179546" data-tooltip-title="Zawróć:| 17.11.2026&lt;br&gt;09:36:37"></a></span></td></tr>';
+const retRow = '<tr class="eventFleet" id="eventRow-431771" data-mission-type="3" data-return-flight="true" data-arrival-time="' + (ARR + 1200) + '"><td class="countDown"><span class="friendly">17min.</span></td><td class="missionFleet"><img data-tooltip-title="Własna flota | Transport (R)"></td><td class="originFleet">Mysteryland</td><td class="coordsOrigin"><a>[5:125:8]</a></td><td class="detailsFleet"><span>768</span></td><td class="icon_movement"><span class="tooltip" data-tooltip-title="Statki: 768">&nbsp;</span></td><td class="destFleet">Chivas</td><td class="destCoords"><a>[4:253:8]</a></td><td class="sendMail"></td></tr>';
 const page = (comp, cp, ev) => { const co = cp === '222' ? '4:253:8' : '5:125:8';
   return '<!doctype html><html><head><meta name="ogame-planet-id" content="' + cp + '"><meta name="ogame-player-id" content="900"><meta name="ogame-planet-coordinates" content="' + co + '"><meta name="ogame-planet-type" content="planet"></head><body style="background:#111"><div id="planetList"><div class="smallplanet" id="planet-111"><a class="planetlink" href="?cp=111"><span class="planet-koords">[5:125:8]</span></a></div><div class="smallplanet" id="planet-222"><a class="planetlink" href="?cp=222"><span class="planet-koords">[4:253:8]</span></a><div class="ogl_planetStats" style="width:150px;height:40px">OGL</div></div></div>'
-    + '<div id="eventboxContent"><table id="eventContent"><tbody>' + (ev ? row : '') + '</tbody></table></div>'
+    + '<div id="eventboxContent"><table id="eventContent"><tbody>' + (ev === 'ret' ? retRow : ev ? row : '') + '</tbody></table></div>'
     + (comp === 'fleetdispatch' ? '<ul id="technologies"><li class="technology" data-technology="203"><input type="text" value=""></li></ul><div id="fleet2" style="display:none"><input id="metal"><input id="crystal"><input id="deuterium"></div><a id="continueToFleet2" href="#" onclick="document.getElementById(\'fleet2\').style.display=\'block\';return false">Dalej</a><a id="sendFleet" href="#" onclick="return false">Wyślij</a>' : '') + '</body></html>'; };
 (async () => {
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1400, height: 950 } }); let EV = false;
@@ -40,6 +41,13 @@ const page = (comp, cp, ev) => { const co = cp === '222' ? '4:253:8' : '5:125:8'
   EV = true; await p.goto(base + 'overview&cp=111'); await p.waitForTimeout(2500);
   const fl = await p.evaluate(() => (JSON.parse(localStorage.getItem('ogame_live_flights_v35') || '[]')).map(f => f.coordsOnly + ' ' + f.missionType + ' ' + JSON.stringify(f.res)));
   const s2 = await sum(); t(/✈ w drodze: M 17\.052\.722 · K 15\.037\.118 · D 7\.316\.136/.test(s2.txt) && /surowce w drodze ✈/.test(s2.txt) && !s2.fill && /przylot/.test(s2.txt), 'z listy zdarzeń: ładunek z dymka floty, przylot · ' + s2.txt.slice(0, 220) + ' · ' + JSON.stringify(fl));
+  // 3) transport doleciał — na liście zdarzeń tylko noga powrotna (do Mysteryland): „w drodze” na Chivas znika (także zapis „wysłane przed chwilą”)
+  const keepSent = await p.evaluate(() => localStorage.getItem('ogc_gp_sent'));
+  EV = 'ret'; await p.goto(base + 'overview&cp=111'); await p.waitForTimeout(2500);
+  await p.evaluate((k) => { localStorage.setItem('ogc_gp_sent', k); }, keepSent);
+  const ib3 = await p.evaluate(() => window.__App.GoalPlus.inbound('[4:253:8]'));
+  t(!ib3.n, 'po dolocie (tylko powrót na liście): brak „w drodze” na Chivas, zapis „wysłane przed chwilą” pominięty · ' + JSON.stringify(ib3));
+  EV = true; await p.goto(base + 'overview&cp=111'); await p.waitForTimeout(2500);
   await p.evaluate(() => window.__App.GoalPlus.decoratePlanetList());
   const b2 = await p.evaluate(() => { const x = document.querySelector('#planet-222 .ogc-gpb-box'); return x ? { t: x.textContent, tip: Array.from(x.querySelectorAll('.ogc-gpb')).map(e => e.getAttribute('title')).join(' | ') } : null; });
   t(b2 && b2.t === '🎯1✈' && /Transport w drodze: M 17\.052\.722/.test(b2.tip) && /przylot/.test(b2.tip), 'znaczki po wysyłce: 🎯1 (niebieski) + ✈ z ładunkiem i przylotem · ' + JSON.stringify(b2));
