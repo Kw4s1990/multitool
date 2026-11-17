@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.916
+// @version      54.917
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.916';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.917';
 
     const App = {};
 
@@ -217,8 +217,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.916
+        Co nowego — v54.917
     </h3>
+
+    <strong style="color: #fff;">v54.917:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🌙 Szerszy kafelek księżyca</b> (×2) w liście planet MT: obrazek, budowa i kropka wizyty u góry, pod spodem surowce księżyca w trzech kolorowych liniach (metal / kryształ / deuter), gdy są znane. Lista szersza o tyle, by wiersze planet się nie zwęziły.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.916:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -13393,7 +13398,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             if (document.getElementById('ogc-pl-css')) return; const st = document.createElement('style'); st.id = 'ogc-pl-css';
             st.textContent = 'body.ogc-pl-mt #planetList,body.ogc-pl-mt #planetbarcomponent>[class*="ogl_"]{display:none!important}'
                 + '#ogc-planets .hd{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 2px 5px;font-size:10px;color:#5d7188}#ogc-planets .rf{cursor:pointer;color:#8fe9f3;border:1px solid rgba(70,210,235,.35);border-radius:5px;padding:1px 6px;font-size:11px;background:#13233a}#ogc-planets .rf:hover{background:#1d4a7a}'
-                + '#ogc-planets{width:226px;background:#0d1520;border:1px solid #1c3450;border-radius:8px;padding:5px;font:12px Arial,sans-serif;color:#cbdcf0;box-sizing:border-box;position:relative;z-index:5}'
+                + '#ogc-planets{width:254px;background:#0d1520;border:1px solid #1c3450;border-radius:8px;padding:5px;font:12px Arial,sans-serif;color:#cbdcf0;box-sizing:border-box;position:relative;z-index:5}'
                 + '#ogc-planets .row{display:flex;gap:2px;margin-bottom:2px;position:relative}#ogc-planets .pl{flex:1;min-width:0;display:flex;align-items:center;gap:4px;padding:2px 3px;border-radius:6px;background:#111c2a;position:relative;text-decoration:none!important;color:inherit}'
                 + '#ogc-planets .pl:hover{background:#16263a}#ogc-planets .pl.cur{background:linear-gradient(90deg,#1d4a7a,#13243a)}'
                 + '#ogc-planets .pi{width:34px;height:34px;border-radius:50%;flex:none;object-fit:cover}'
@@ -13420,6 +13425,8 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 + '#ogc-planets .qs{display:flex;align-items:center;gap:4px;margin-top:2px;min-height:6px}#ogc-planets .qc.lts{background:none!important;padding:0!important;display:inline-flex;align-items:center;gap:2px;cursor:help}'
                 + '#ogc-planets .lt{display:inline-block;width:10px;height:3px;border-radius:2px}#ogc-planets .lt-b{background:#ff9f5a}#ogc-planets .lt-lb{background:#63e0a1}#ogc-planets .lt-lr{background:#c99bff}#ogc-planets .lt-s{background:#7fb4ff}#ogc-planets .ltt{font:600 9px monospace;color:#8298af;margin-left:2px}'
                 + '#ogc-planets .vt{display:inline-block;width:6px;height:6px;border-radius:50%;padding:0!important;background:#3a4a5c;cursor:help;flex:none}#ogc-planets .mn .vt{width:5px;height:5px}'
+                + '#ogc-planets .mn{width:56px!important;padding:3px 2px;gap:2px!important;justify-content:center}#ogc-planets .mn .mt{display:flex;align-items:center;gap:3px}#ogc-planets .mn .mt img{width:24px!important;height:24px!important}'
+                + '#ogc-planets .mn .mx{display:flex;flex-direction:column;align-items:center;gap:3px}#ogc-planets .mn .mr{display:flex;flex-direction:column;align-items:center;font:600 9px/1.15 monospace}#ogc-planets .mn .mr b{font-weight:600}'
                 + '#ogc-planets .age{color:#5d7188;font:9px Arial;text-align:center;margin-top:2px}';
             document.head.appendChild(st);
         },
@@ -13480,7 +13487,8 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                         + '<span class="nm"><b>' + esc(p.name) + '</b><i>' + esc(p.coords.replace(/[[\]]/g, '')) + '</i>'
                         + '<div class="qs">' + this._chips(Q[p.coords], esc, p.build) + '<span class="vt" data-vk="' + esc(p.coords) + '"></span></div></span></div>' + res
                         + '</a>'
-                        + (p.moon ? '<a class="mn' + (p.moon.cur ? ' cur' : '') + '" href="' + esc(p.moon.href) + '" title="' + esc('Księżyc ' + p.coords + (rmR ? ' — metal ' + this._f(rmR.m) + ', kryształ ' + this._f(rmR.c) + ', deuter ' + this._f(rmR.d) : '')) + '">' + (p.moon.img ? '<img src="' + esc(p.moon.img) + '" alt="">' : '🌙') + (rmS > 0 ? '<span class="ms">' + this._f(rmS) + '</span>' : '') + (mq ? '<span class="qs">' + mq + '</span>' : '') + '<span class="vt" data-vk="' + esc(p.coords + 'm') + '"></span></a>' : '<span class="mn no"></span>')
+                        + (p.moon ? '<a class="mn' + (p.moon.cur ? ' cur' : '') + '" href="' + esc(p.moon.href) + '" title="' + esc('Księżyc ' + p.coords + (rmR ? ' — metal ' + this._f(rmR.m) + ', kryształ ' + this._f(rmR.c) + ', deuter ' + this._f(rmR.d) : '')) + '">' + '<span class="mt">' + (p.moon.img ? '<img src="' + esc(p.moon.img) + '" alt="">' : '🌙') + '<span class="mx">' + (mq ? '<span class="qs">' + mq + '</span>' : '') + '<span class="vt" data-vk="' + esc(p.coords + 'm') + '"></span></span></span>'   // [v54.917] szerszy kafelek: obrazek + budowa + wizyta, pod spodem surowce księżyca
+                            + (rmR && rmS > 0 ? '<span class="mr"><b class="m">' + this._f(rmR.m) + '</b><b class="c">' + this._f(rmR.c) + '</b><b class="d">' + this._f(rmR.d) + '</b></span>' : '') + '</a>' : '<span class="mn no"></span>')
                         + (GB[p.coords] ? '<span class="ogc-gpb-out">' + (GB[p.coords].goal || '') + (GB[p.coords].fly || '') + '</span>' : '')   // [v54.907] obok księżyca, jak przy OGL
                         + (fl.out[p.coords] || fl.back[p.coords] ? '<span class="ev">' + (fl.out[p.coords] ? '<i class="evo" title="Floty z tej planety lecące do celu">' + fl.out[p.coords] + '➤</i>' : '') + (fl.back[p.coords] ? '<i class="evb" title="Floty wracające na tę planetę">◀' + fl.back[p.coords] + '</i>' : '') + '</span>' : '') + '</div>';
                 }).join('');
