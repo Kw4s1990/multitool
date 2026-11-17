@@ -28,7 +28,7 @@ const html = '<!doctype html><html><head><meta name="ogame-planet-id" content="1
   t(/`\[1:100:5\]` Alfa — kopalnie M 40 · K 33 · D 38 · 67°C/.test(d.v), 'wiersz planety: kopalnie i temperatura');
   t(/Metal 5,0 mln · Kryształ 2,5 mln · Deuter 1,2 mln/.test(d.v), 'produkcja na dobę (suma × 24) · ' + (d.v.match(/Metal [^\n]*/) || [''])[0]);
   t(/Ogółem 123\s?456\s?789 \(#45\)/.test(d.v.replace(/ /g, ' ')), 'punkty z miejscem');
-  t(/Zwrot — 10 najlepszych kroków/.test(d.v) && d.st.length > 0, 'sekcja Zwrot i komunikat o kopiowaniu · ' + d.st);
+  t(!/Zwrot|→/.test(d.v) && d.st.length > 0, 'bez kroków Zwrotu; komunikat o kopiowaniu · ' + d.st);
   t(/Plazma 20/.test(d.v) && /Energia 18 · Plazma 20 · Astrofizyka 23 · SMBI 9 · Bojowa 22 · Ochrona 21\nOpancerzenie 23/.test(d.v), 'wszystkie znane badania');
   t(/\*\*Formy życia — wzmocnienia[^\n]*\*\*\nKonto \(suma z gry\): Metal \+12,34% · Kryształ \+10,5% · Deuter \+8%\nEkspedycje: surowce \+4,2% · statki \+1,1%\nKlasy: Zbieracz \+9,5%\n`\[1:100:5\]` Alfa — M \+6,2% · K \+5% · D \+4%/.test(d.v), 'FŻ: suma konta, ekspedycje, klasa, planeta · ' + (d.v.split('Formy życia')[1] || '').slice(0, 200).replace(/\n/g, ' | '));
   t(!/budynki i badania/.test(d.v), 'szczegóły FŻ domyślnie wyłączone');
@@ -36,11 +36,10 @@ const html = '<!doctype html><html><head><meta name="ogame-planet-id" content="1
   const det = await p.evaluate(() => document.getElementById('ogc-exp-out').value);
   t(/\*\*Formy życia — budynki i badania\*\*\n`\[1:100:5\]` Alfa — budynki: \S[^\n]* 40, \S[^\n]* 12; badania: \S[^\n]* 15$/m.test(det) && !/ 0(,|$)/m.test(det.split('budynki i badania')[1] || ''), 'szczegóły FŻ: budynki i badania planety (bez poziomów 0) · ' + ((det.split('budynki i badania**')[1] || '').split('\n')[1] || ''));
   await p.evaluate(() => { const s = document.getElementById('ogc-exp-fmt'); s.value = 'bbcode'; s.dispatchEvent(new Event('change', { bubbles: true }));
-    const c = document.getElementById('ogc-exp-s-steps'); c.checked = false; c.dispatchEvent(new Event('change', { bubbles: true })); });
+    const c = document.getElementById('ogc-exp-s-lf'); c.checked = false; c.dispatchEvent(new Event('change', { bubbles: true })); });
   await p.waitForTimeout(200);
   const bb = await p.evaluate(() => ({ v: document.getElementById('ogc-exp-out').value, cfg: JSON.parse(localStorage.getItem('ogc_export_cfg')) }));
-  t(/^\[b\]Konto/.test(bb.v) && /\[list\]\n\[\*\]\[2:200:8\] Beta/.test(bb.v) && /\[\/list\]/.test(bb.v) && !/Zwrot/.test(bb.v) && bb.cfg.fmt === 'bbcode' && bb.cfg.sec.steps === false, 'BBCode, wyłączona sekcja znika, wybór zapamiętany');
-  t(/1\. \S.* \d+→\d+ `\[/.test(d.v) && !/undefined|NaN/.test(d.v), 'kroki Zwrotu z poziomami „z→do” i planetą · ' + (d.v.match(/1\. [^\n]*/) || [''])[0]);
+  t(/^\[b\]Konto/.test(bb.v) && /\[list\]\n\[\*\]\[2:200:8\] Beta/.test(bb.v) && /\[\/list\]/.test(bb.v) && !/wzmocnienia/.test(bb.v) && bb.cfg.fmt === 'bbcode' && bb.cfg.sec.lf === false, 'BBCode, wyłączona sekcja znika, wybór zapamiętany');
   t(!errs.length, 'błędy: ' + JSON.stringify(errs.slice(0, 3)));
   console.log(bad ? '✖ niezgodnych: ' + bad : 'OK'); await b.close(); process.exit(bad ? 1 : 0);
 })();

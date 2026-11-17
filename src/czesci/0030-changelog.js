@@ -9,7 +9,7 @@
 
     <strong style="color: #fff;">v54.922:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>Eksport konta (Ustawienia → 📋 Eksport konta):</b> gotowy tekst o koncie do wklejenia na Discord albo forum (BBCode): planety z kopalniami (i średnią) i temperaturą, produkcja na dobę, punkty z miejscami, wszystkie badania, wzmocnienia form życia (suma konta z Bonusów FŻ, ekspedycje, klasy, bonus każdej planety), opcjonalnie budynki i badania FŻ każdej planety oraz 10 najlepszych kroków ze Zwrotu. Sekcje do wyboru, przycisk „Kopiuj do schowka” i podgląd tekstu (na telefonie można skopiować ręcznie). Tylko dane, które skrypt już zebrał — nic nie jest pobierane ani wysyłane.</li>
+        <li style="margin-bottom: 5px;"><b>Eksport konta (Ustawienia → 📋 Eksport konta):</b> gotowy tekst o koncie do wklejenia na Discord albo forum (BBCode): planety z kopalniami (i średnią) i temperaturą, produkcja na dobę, punkty z miejscami, wszystkie badania, wzmocnienia form życia (suma konta z Bonusów FŻ, ekspedycje, klasy, bonus każdej planety), opcjonalnie budynki i badania FŻ każdej planety. Sekcje do wyboru, przycisk „Kopiuj do schowka” i podgląd tekstu (na telefonie można skopiować ręcznie). Tylko dane, które skrypt już zebrał — nic nie jest pobierane ani wysyłane.</li>
     </ul>
 
     <strong style="color: #fff;">v54.921:</strong>

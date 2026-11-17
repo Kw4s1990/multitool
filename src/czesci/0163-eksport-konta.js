@@ -4,12 +4,12 @@
     //     • planety: ogc_planet_resources (Imperium / odwiedzone planety) — kopalnie, temperatura, produkcja,
     //     • punkty: ogc_points_log (migawka z Analizy konta),
     //     • badania: ogc_research_levels,
-    //     • kroki: 📈 Zwrot (Kolejne kroki, te same filtry co w module).
+    //     • formy życia: ogc_amort_lft (Bonusy FŻ), ogc_planet_resources.lfb i ogc_amort_fresh.lft (poziomy).
     //   Tekst trafia do pola podglądu i do schowka po kliknięciu „Kopiuj”.
     // ============================================================
     App.Features.AccountExport = {
         CFG_KEY: 'ogc_export_cfg',
-        SECTIONS: [['planets', 'Planety i kopalnie'], ['prod', 'Produkcja na dobę'], ['points', 'Punkty i miejsca'], ['research', 'Badania (wszystkie)'], ['lf', 'Formy życia: wzmocnienia (bonusy %)'], ['lfdet', 'Formy życia: budynki i badania planet'], ['steps', 'Zwrot: 10 najlepszych kroków']],
+        SECTIONS: [['planets', 'Planety i kopalnie'], ['prod', 'Produkcja na dobę'], ['points', 'Punkty i miejsca'], ['research', 'Badania (wszystkie)'], ['lf', 'Formy życia: wzmocnienia (bonusy %)'], ['lfdet', 'Formy życia: budynki i badania planet']],
         cfg: function() {
             const c = Object.assign({ fmt: 'discord' }, App.Storage.get(this.CFG_KEY, {}) || {}); c.sec = Object.assign({}, c.sec || {});
             this.SECTIONS.forEach(s => { if (c.sec[s[0]] == null) c.sec[s[0]] = s[0] !== 'lfdet'; }); return c;   // szczegóły FŻ są długie — domyślnie wyłączone
@@ -37,12 +37,6 @@
         _lfName: function(id) { return (App.Config.lfNames && App.Config.lfNames[id]) || (App.Utils.gameName && App.Utils.gameName(id)) || ((App.Config.costs && App.Config.costs[id] || {}).name || '').replace(/\s*\([LRMK]\)$/, '') || ('#' + id); },
         RESEARCH: [['energy_tech', 'Energia'], ['laser_tech', 'Laser'], ['ion_tech', 'Jony'], ['hyper_tech', 'Hiperprzestrzeń'], ['plasma_tech', 'Plazma'], ['espionage', 'Szpiegostwo'], ['computer', 'Komputery'], ['astro', 'Astrofizyka'], ['irn', 'SMBI'], ['gravity', 'Grawitony'],
             ['comb_drive', 'Napęd spalinowy'], ['imp_drive', 'Napęd impulsowy'], ['hyper_drive', 'Napęd nadprzestrzenny'], ['weapons', 'Bojowa'], ['shields', 'Ochrona'], ['armor', 'Opancerzenie'], ['expedition', 'Ekspedycje']],
-        steps: function() {
-            const A = App.Features.Amort; if (!A || !A.model || !A.calc) return null;
-            const st = A.model(); if (!st || !st.planets || !Object.keys(st.planets).length) return null;
-            const o = A.opts(), f = A._filters(), flt = x => !!f.types[x.type] || x.type === 'astro';
-            return (A.calc.steps(st, o, 10, flt) || []).slice(0, 10).map(x => ({ name: A.name(x), from: x.from, to: x.to || (x.from + 1), p: x.p || '', cost: A.fmt(x.costV), days: A.fmtDays(x.days) }));
-        },
         build: function(fmt, sec) {
             const c = this.cfg(); fmt = fmt || c.fmt; sec = sec || c.sec;
             const bb = fmt === 'bbcode', B = s => bb ? '[b]' + s + '[/b]' : '**' + s + '**', C = s => bb ? s : '`' + s + '`';
@@ -87,10 +81,6 @@
                 pl.forEach(p => { const b = lv((pr[p.coords] || {}).lfb), r = lv((fr[p.coords] || {}).lft); if (!b && !r) return;
                     lines.push(C(p.coords) + ' ' + (p.name || '') + (b ? ' — budynki: ' + b : '') + (r ? (b ? '; ' : ' — ') + 'badania: ' + r : '')); });
                 add('Formy życia — budynki i badania', lines.length ? lines : ['brak danych — kliknij „odśwież” nad listą planet albo otwórz Imperium']);
-            }
-            if (sec.steps) {
-                let s = null; try { s = this.steps(); } catch (e) { App.Logger.error('AccountExport.steps', e); }
-                add('Zwrot — 10 najlepszych kroków', s && s.length ? s.map((x, i) => (i + 1) + '. ' + x.name + ' ' + x.from + '→' + x.to + (x.p ? ' ' + C(x.p) : '') + ' — ' + x.cost + ', zwrot ' + x.days) : ['brak danych — otwórz 📈 Zwrot']);
             }
             out.push(''); out.push(bb ? '[size=9]OGame Multitool[/size]' : '-# OGame Multitool');
             return out.join('\n');
