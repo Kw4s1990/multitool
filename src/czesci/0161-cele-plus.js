@@ -163,8 +163,10 @@
             try {
                 const B = this.planetBadges();
                 if (!document.getElementById('ogc-gpb-css')) { const st = document.createElement('style'); st.id = 'ogc-gpb-css';
-                    st.textContent = '.ogc-gpb{font:700 10px/1 Arial,sans-serif;cursor:help;text-shadow:0 0 2px #000,0 0 3px #000}#planetList .smallplanet{position:relative}#planetList .ogc-gpb-box{position:absolute;left:1px;bottom:1px;z-index:5;display:flex;gap:2px;pointer-events:auto}#ogc-planets .ogc-gpb-in{display:inline-flex;gap:3px;margin-left:4px;vertical-align:1px}';
+                    st.textContent = '.ogc-gpb{font:700 10px/1 Arial,sans-serif;cursor:help;text-shadow:0 0 2px #000,0 0 3px #000}#planetList .smallplanet{position:relative}#planetList .ogc-gpb-box{position:absolute;left:1px;bottom:1px;z-index:5;display:flex;gap:2px;pointer-events:auto}#planetList.ogc-gpb-ogl .ogc-gpb-box{left:100%;bottom:3px;margin-left:4px;padding:1px 3px;border-radius:4px;background:rgba(13,21,32,.85);white-space:nowrap}#planetList.ogc-gpb-ogl .ogc-gpb{font-size:11px}#ogc-planets .ogc-gpb-in{display:inline-flex;gap:3px;margin-left:4px;vertical-align:1px}';
                     document.head.appendChild(st); }
+                const pl = document.getElementById('planetList');   // [v54.906] OGLight przerobił listę → znaczki obok księżyca, za prawą krawędzią (jak wskaźniki OGL)
+                if (pl) pl.classList.toggle('ogc-gpb-ogl', !!pl.querySelector('[class*="ogl_"]'));
                 document.querySelectorAll('#planetList .smallplanet').forEach(sp => {
                     const ko = sp.querySelector('.planet-koords'), co = ko ? (String(ko.textContent).match(/\d+:\d+:\d+/) || [''])[0] : ''; let box = sp.querySelector('.ogc-gpb-box');
                     const b = co && B['[' + co + ']'], h = b ? (b.goal || '') + (b.fly || '') : '';

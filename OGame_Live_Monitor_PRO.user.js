@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.905
+// @version      54.906
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.905';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.906';
 
     const App = {};
 
@@ -217,8 +217,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.905
+        Co nowego — v54.906
     </h3>
+
+    <strong style="color: #fff;">v54.906:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🎯 / ✈ przy liście OGLight:</b> gdy lista planet jest przerobiona przez OGLight, znaczki stoją obok księżyca — za prawą krawędzią wiersza, przy dole (jak wskaźniki OGL), na ciemnym tle, zamiast w rogu kafelka, gdzie zasłaniały je liczby OGL. Bez OGL — bez zmian.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.905:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -13114,8 +13119,10 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             try {
                 const B = this.planetBadges();
                 if (!document.getElementById('ogc-gpb-css')) { const st = document.createElement('style'); st.id = 'ogc-gpb-css';
-                    st.textContent = '.ogc-gpb{font:700 10px/1 Arial,sans-serif;cursor:help;text-shadow:0 0 2px #000,0 0 3px #000}#planetList .smallplanet{position:relative}#planetList .ogc-gpb-box{position:absolute;left:1px;bottom:1px;z-index:5;display:flex;gap:2px;pointer-events:auto}#ogc-planets .ogc-gpb-in{display:inline-flex;gap:3px;margin-left:4px;vertical-align:1px}';
+                    st.textContent = '.ogc-gpb{font:700 10px/1 Arial,sans-serif;cursor:help;text-shadow:0 0 2px #000,0 0 3px #000}#planetList .smallplanet{position:relative}#planetList .ogc-gpb-box{position:absolute;left:1px;bottom:1px;z-index:5;display:flex;gap:2px;pointer-events:auto}#planetList.ogc-gpb-ogl .ogc-gpb-box{left:100%;bottom:3px;margin-left:4px;padding:1px 3px;border-radius:4px;background:rgba(13,21,32,.85);white-space:nowrap}#planetList.ogc-gpb-ogl .ogc-gpb{font-size:11px}#ogc-planets .ogc-gpb-in{display:inline-flex;gap:3px;margin-left:4px;vertical-align:1px}';
                     document.head.appendChild(st); }
+                const pl = document.getElementById('planetList');   // [v54.906] OGLight przerobił listę → znaczki obok księżyca, za prawą krawędzią (jak wskaźniki OGL)
+                if (pl) pl.classList.toggle('ogc-gpb-ogl', !!pl.querySelector('[class*="ogl_"]'));
                 document.querySelectorAll('#planetList .smallplanet').forEach(sp => {
                     const ko = sp.querySelector('.planet-koords'), co = ko ? (String(ko.textContent).match(/\d+:\d+:\d+/) || [''])[0] : ''; let box = sp.querySelector('.ogc-gpb-box');
                     const b = co && B['[' + co + ']'], h = b ? (b.goal || '') + (b.fly || '') : '';
