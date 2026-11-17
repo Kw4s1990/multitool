@@ -4,41 +4,12 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.898
+        Co nowego — v54.900
     </h3>
 
-    <strong style="color: #fff;">v54.898:</strong>
+    <strong style="color: #fff;">v54.900:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>🎯 Zbiórka surowców na jedną planetę</b> (nad listą planet MT): klik „🎯 Zbiórka: wybierz cel”, potem klik planety albo księżyca = cel (żółta ramka). „📦 zbierz stąd” otwiera Flotę bieżącej planety z celem i misją Transport, wpisuje domyślny transporter (na wszystkie surowce, po limitach z ⚙ Floty) i po „Dalej” ładunek. Ten sam przycisk „🎯 Zbiórka →” jest na pasku na stronie Floty.</li>
-        <li style="margin-bottom: 5px;"><b>➡ po kolei:</b> po Twoim „Wyślij” przejście na następną planetę z listy (z pominięciem celu) i wpisanie od nowa. Skrypt niczego nie wysyła sam — każde „Wyślij” klikasz Ty.</li>
-    </ul>
-
-    <strong style="color: #fff;">v54.897:</strong>
-    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>⌨️ Skróty a Galaktyka:</b> w Galaktyce strzałki znów zmieniają układ / galaktykę jak w grze (skróty Multitoola ich tam nie przejmują). Nad listą planet MT ikonka ⌨ — w dymku lista skrótów (gdy są włączone).</li>
-    </ul>
-
-    <strong style="color: #fff;">v54.896:</strong>
-    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>⭐ Tryb Pro</b> (Opcje): jednym kliknięciem włącza / wyłącza wszystkie dodatki naraz — listę planet MT, skróty klawiszowe, tabelę raportów szpiegowskich i Galaktykę plus. Każdy można potem przestawić osobno.</li>
-        <li style="margin-bottom: 5px;"><b>⏱ Historia aktywności graczy</b> (Galaktyka plus): przy każdym obejrzeniu układu zapisuje się zegarek aktywności planet i księżyców; przy nazwie gracza „ostatnio aktywny … temu” (czerwony ≤ 15 min, żółty ≤ 1 g), w dymku ostatnie odczyty z godzinami i pozycjami. Tylko odczyt strony.</li>
-    </ul>
-
-    <strong style="color: #fff;">v54.895:</strong>
-    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>🕵️ Tabela raportów szpiegowskich MT</b> (Opcje, domyślnie wyłączone; Wiadomości → Szpieguj): wiek raportu (licznik), aktywność, współrzędne (🌙 księżyc), gracz ze statusem (ph / i / I…), łup, MT / DT na łup (liczby z gry), flota, obrona; sortowanie klikiem w nagłówek, suma łupu. Liczby MT / DT i ⚔ to zwykłe linki gry do Floty — gra sama wpisuje statki, „Wyślij” klikasz sam. Tabela OGLight jest wtedy ukryta.</li>
-        <li style="margin-bottom: 5px;"><b>🌌 Galaktyka plus</b> (Opcje, domyślnie wyłączone): 👁 z wiekiem raportu przy planetach / księżycach szpiegowanych w ostatnich 24 g, wartość pól zniszczeń wprost w kolumnie PZ (żółte od 1M), pole zniszczeń pozycji 16 (metal / kryształ / deuter + Pioniery), przyciemnieni nieaktywni, ☆ przypinanie graczy (★ podświetla wszystkie ich planety). Tylko odczyt strony.</li>
-    </ul>
-
-    <strong style="color: #fff;">v54.894:</strong>
-    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>⌨️ Skróty klawiszowe</b> (Opcje → „Skróty klawiszowe”, domyślnie wyłączone): ← / → poprzednia / następna planeta na tej samej stronie gry (na księżycu — następny księżyc), ↑ księżyc tej planety, ↓ z powrotem na planetę, <b>A</b> na stronie Floty = „📦 Zabierz wszystko” domyślnym transporterem. Nie działają w polach tekstowych; zmiana planety to zwykły link gry.</li>
-    </ul>
-
-    <strong style="color: #fff;">v54.893:</strong>
-    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>🚚 Flota plus</b> (strona Flota, nad listą statków): „📦 Zabierz wszystko” — ile MT / DT / Pionierów potrzeba na wszystkie surowce planety (ładowność z danych strony gry); klik wpisuje statki, a po „Dalej” ładunek. Czerwona liczba = ile by trzeba, gdy statków jest za mało.</li>
-        <li style="margin-bottom: 5px;"><b>⚙ Limity:</b> ile metalu / kryształu / deuteru i ile MT / DT / Pionierów zostaje na planecie; domyślny transporter (pierwszy na pasku). Skrypt niczego nie wysyła — „Dalej” i „Wyślij” klikasz sam.</li>
+        <li style="margin-bottom: 5px;"><b>↩️ Powrót do wersji 54.892</b> (nowy numer, żeby Tampermonkey zaktualizował): usunięte dodatki z 54.893–54.899 — Flota plus (zabierz wszystko, limity), skróty klawiszowe, tabela raportów szpiegowskich MT, Galaktyka plus, Tryb Pro, historia aktywności, zbiórka surowców. Reszta działa jak w 54.892.</li>
     </ul>
 
     <strong style="color: #fff;">v54.892:</strong>
