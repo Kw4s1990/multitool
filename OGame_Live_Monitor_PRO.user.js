@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.910
+// @version      54.911
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.910';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.911';
 
     const App = {};
 
@@ -217,8 +217,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.910
+        Co nowego — v54.911
     </h3>
+
+    <strong style="color: #fff;">v54.911:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🎯 Cel znika, gdy rusza budowa:</b> gdy budowa / badanie ostatniego poziomu celu wystartowała, cel sam znika z listy Celów, z podsumowania i znaczek 🎯 przy planecie (komunikat „Budowa ruszyła — cel usunięty z listy”). Cel budowany częściowo (np. poziom 28 z 30) zostaje — z kosztem tylko pozostałych poziomów. Wyłączane tym samym przełącznikiem co usuwanie osiągniętych celów (Zwrot → Dane → Cele).</li>
+    </ul>
 
     <strong style="color: #fff;">v54.910:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -11951,9 +11956,10 @@ Object.assign(App.UI, {
             let goalsHtmlCombined = '', goals = App.Storage.get('ogc_goals', []);
             // [v54.869] Osiągnięte cele (poziom już jest albo budowa / badanie właśnie ruszyło) znikają same — z komunikatem. Wyłączane: Zwrot → Dane → Cele.
             if (App.Features.Amort && App.Storage.get('ogc_goal_autoremove', true) !== false && Array.isArray(goals) && goals.length) {
-                const doneG = goals.filter(g => App.Features.Amort.goalDone(g));
+                const _bldG = g => { try { return !!(App.GoalPlus && App.GoalPlus.remaining && App.GoalPlus.remaining(g).building); } catch (_) { return false; } };   // [v54.911] ruszyła budowa ostatniego poziomu
+                const doneG = goals.filter(g => App.Features.Amort.goalDone(g) || _bldG(g)), nB = doneG.filter(g => !App.Features.Amort.goalDone(g)).length;
                 if (doneG.length) { goals = goals.filter(g => doneG.indexOf(g) < 0); App.Storage.set('ogc_goals', goals); App.Storage.set('ogc_goals_collapsed', App.Storage.get('ogc_goals_collapsed', {}) || {});
-                    App.Features.Amort.toast('🎯 ' + (doneG.length === 1 ? 'Cel osiągnięty i usunięty z listy: ' : 'Cele osiągnięte i usunięte z listy: ') + doneG.map(g => String(g.name || 'cel').replace(/\s*\(Poz\.\s*\d+\s*→\s*\d+\)/, '')).join(', '), true); }
+                    App.Features.Amort.toast('🎯 ' + (nB === doneG.length ? (doneG.length === 1 ? 'Budowa ruszyła — cel usunięty z listy: ' : 'Budowa ruszyła — cele usunięte z listy: ') : doneG.length === 1 ? 'Cel osiągnięty i usunięty z listy: ' : 'Cele osiągnięte i usunięte z listy: ') + doneG.map(g => String(g.name || 'cel').replace(/\s*\(Poz\.\s*\d+\s*→\s*\d+\)/, '')).join(', '), true); }
             }
             let sumTargetM = 0, sumTargetC = 0, sumTargetD = 0;
             // Czytamy rezerwę FS raz — używana w forEach i bloku handlu
@@ -13126,7 +13132,8 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             const goals = this._goals(), pr = App.Storage.get('ogc_planet_resources', {}) || {}, groups = {};
             goals.forEach((g, gi) => { if (!g) return; const p = this.planetOf(g); const k = p || '(konto)'; const G = groups[k] = groups[k] || { p: p, n: 0, need: { m: 0, c: 0, d: 0 } };
                 try { if (App.Features.Amort && App.Features.Amort.goalDone(g)) return; } catch (_) { /* brak modelu */ }
-                const rm = this.remaining(g); if (G.gi == null) G.gi = gi; G.n++; if (rm.building) { G.bld = (G.bld || 0) + 1; return; }   // [v54.910] w budowie — opłacone
+                const rm = this.remaining(g); if (rm.building && App.Storage.get('ogc_goal_autoremove', true) !== false) return;   // [v54.911] ostatni poziom w budowie — cel znika (także znaczek)
+                if (G.gi == null) G.gi = gi; G.n++; if (rm.building) { G.bld = (G.bld || 0) + 1; return; }   // [v54.910] w budowie — opłacone
                 G.need.m += rm.m; G.need.c += rm.c; G.need.d += rm.d; });
             const R = ['m', 'c', 'd'], out = [];
             Object.keys(groups).forEach(k => { const G = groups[k]; if (!G.n) return;

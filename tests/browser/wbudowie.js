@@ -1,4 +1,4 @@
-// v54.910: cel w budowie = opłacony (🏗️ w budowie, bez dowozu); liczony tylko koszt pozostałych poziomów. (bazowo: v54.901 klikalne „surowce są” / „Cel osiągnięty!” / wiersze podsumowania Celów → budynek na planecie celu albo wypełnienie wysyłki.
+// v54.911: budowa ostatniego poziomu ruszyła → cel znika (lista, podsumowanie, znaczek); w trakcie — tylko koszt pozostałych poziomów. (bazowo: v54.901 klikalne „surowce są” / „Cel osiągnięty!” / wiersze podsumowania Celów → budynek na planecie celu albo wypełnienie wysyłki.
 const { chromium } = require('playwright'); const fs = require('fs');
 const script = fs.readFileSync(process.argv[2], 'utf8').replace('const App = {};', 'const App = window.__App = {};');
 const page = (comp, cp) => {
@@ -28,11 +28,8 @@ const page = (comp, cp) => {
   const part = await p.evaluate(() => { const P = window.__App.Features.Passive, G = window.__App.GoalPlus.summary().find(x => x.p === '[1:100:5]'), x = P.ipCostLevels('c_mine', 28, 30); return { need: G.need.c, exp: Math.round(x.c) }; });
   t(part.need === part.exp && part.need < full, 'w budowie poz. 28 z 30: liczone tylko 28→30 (' + part.need + ' z ' + full + ')');
   await setIp(30); await p.evaluate(() => window.__App.UI._renderStatsImpl()); await p.waitForTimeout(200);
-  const r = await p.evaluate(() => { const row = Array.from(document.querySelectorAll('.ogc-gp-row')).find(x => /1:100:5/.test(x.textContent)); const card = document.querySelector('.ogc-goal-item[data-goal-idx="0"]');
-    return { row: row ? row.textContent.replace(/\s+/g, ' ') : '', tr: !!document.querySelector('.ogc-gp-tr'), card: card ? card.textContent.replace(/\s+/g, ' ') : '', badge: (window.__App.GoalPlus.planetBadges()['[1:100:5]'] || {}).goal || '' }; });
-  t(/🏗️ w budowie/.test(r.row) && !/brak/.test(r.row) && !r.tr, 'w budowie ostatni poziom: „🏗️ w budowie”, bez braków i dowozu · ' + r.row);
-  t(/🏗️ W budowie/.test(r.card), 'karta celu: „🏗️ W budowie” · ' + r.card.slice(0, 140));
-  t(/f2c14e/.test(r.badge) && /w budowie/.test(r.badge), 'znaczek przy planecie żółty „w budowie” · ' + r.badge);
+  const r = await p.evaluate(() => ({ goals: JSON.parse(localStorage.getItem('ogc_goals') || '[]').length, row: Array.from(document.querySelectorAll('.ogc-gp-row')).some(x => /1:100:5/.test(x.textContent)), badge: !!window.__App.GoalPlus.planetBadges()['[1:100:5]'], toast: Array.from(document.querySelectorAll('.ogc-rs-toast')).map(x => x.textContent).join(' ') }));
+  t(r.goals === 0 && !r.row && !r.badge && /Budowa ruszyła — cel usunięty/.test(r.toast), 'ruszyła budowa ostatniego poziomu: cel znika z listy, z podsumowania i znaczek przy planecie, komunikat · ' + JSON.stringify(r));
   t(!errs.length, 'błędy: ' + JSON.stringify(errs.slice(0, 3)));
   console.log(bad ? '✖ niezgodnych: ' + bad : 'OK'); await b.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error('✖', e.message); process.exit(1); });
