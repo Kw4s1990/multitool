@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.901
+// @version      54.902
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.901';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.902';
 
     const App = {};
 
@@ -217,8 +217,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.901
+        Co nowego — v54.902
     </h3>
+
+    <strong style="color: #fff;">v54.902:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🚚 Dowieź — cały pasek klikalny:</b> klik w pasek „Dowieź …” otwiera Flotę na planecie-dawcy z celem, misją Transport, statkami i ładunkiem. Przycisk ma nazwę <b>„📦 Wyślij surowce”</b> i stoi zawsze w prawym dolnym rogu paska. „Wyślij” w grze klikasz sam.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.901:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -13031,8 +13036,10 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 let h = '<div style="border:1px solid rgba(70,210,235,.22); border-radius:7px; margin-bottom:6px; overflow:hidden"><div class="ogc-gp-row' + (act ? ' act' : '') + '" data-act="' + act + '" data-gi="' + (G.gi != null ? G.gi : '') + '"' + (G.tr ? ' data-to="' + e(G.p) + '" data-from="' + e(G.tr.from) + '" data-m="' + G.tr.amt.m + '" data-c="' + G.tr.amt.c + '" data-d="' + G.tr.amt.d + '" data-n="' + G.tr.ships + '"' : '')
                     + ' title="' + (act === 'go' ? 'Surowce są — klik: przejdź do budynku / badania na planecie' : act === 'fill' ? 'Klik: wypełnij wysyłkę brakujących surowców' : '') + '" style="display:flex; align-items:center; gap:6px; padding:5px 8px; background:#0b1524; font-size:10px' + (act ? '; cursor:pointer' : '') + '">'
                     + '<b style="color:#dce9f6">' + e(nm || G.p) + '</b><span style="color:#5d7188">' + e(G.p ? G.p : '(badania)') + ' · celów: ' + G.n + '</span><span style="margin-left:auto; font-family:monospace">' + miss(G) + '</span></div>';
-                if (G.tr) h += '<div style="padding:5px 8px; font-size:10px; color:#dce9f6; background:rgba(255,159,90,.06); border-top:1px dashed rgba(255,159,90,.35)">🚚 Dowieź <b style="color:#ff9f5a">' + ['m', 'c', 'd'].filter(r => G.tr.amt[r] > 0).map(r => ({ m: 'M', c: 'K', d: 'D' })[r] + ' ' + f(G.tr.amt[r])).join(' · ') + '</b> z <b style="color:#ff9f5a">' + e(this._planetName(G.tr.from) || G.tr.from) + ' ' + e(G.tr.from) + '</b> — ' + G.tr.ships + ' × Duży transp.'
-                    + ' <span class="ogc-gp-fill" data-to="' + e(G.p) + '" data-from="' + e(G.tr.from) + '" data-m="' + G.tr.amt.m + '" data-c="' + G.tr.amt.c + '" data-d="' + G.tr.amt.d + '" data-n="' + G.tr.ships + '" style="cursor:pointer; margin-left:6px; border:1px solid #ff9f5a; color:#ff9f5a; border-radius:5px; padding:0 6px" title="Otwiera Flotę na planecie-dawcy z celem, misją Transport, statkami i ładunkiem — wysyłasz sam">📦 wypełnij wysyłkę</span></div>';
+                if (G.tr) { const da = ' data-to="' + e(G.p) + '" data-from="' + e(G.tr.from) + '" data-m="' + G.tr.amt.m + '" data-c="' + G.tr.amt.c + '" data-d="' + G.tr.amt.d + '" data-n="' + G.tr.ships + '"';   // [v54.902] cały pasek klikalny, przycisk w prawym dolnym rogu
+                    h += '<div class="ogc-gp-fill ogc-gp-tr"' + da + ' title="Klik: Flota na planecie-dawcy z celem, misją Transport, statkami i ładunkiem — „Wyślij” w grze klikasz sam" style="cursor:pointer; display:flex; flex-wrap:wrap; align-items:flex-end; gap:4px 8px; padding:5px 8px; font-size:10px; color:#dce9f6; background:rgba(255,159,90,.06); border-top:1px dashed rgba(255,159,90,.35)">'
+                    + '<span style="flex:1 1 auto; min-width:0">🚚 Dowieź <b style="color:#ff9f5a">' + ['m', 'c', 'd'].filter(r => G.tr.amt[r] > 0).map(r => ({ m: 'M', c: 'K', d: 'D' })[r] + ' ' + f(G.tr.amt[r])).join(' · ') + '</b> z <b style="color:#ff9f5a">' + e(this._planetName(G.tr.from) || G.tr.from) + ' ' + e(G.tr.from) + '</b> — ' + G.tr.ships + ' × Duży transp.</span>'
+                    + '<span style="margin-left:auto; flex:0 0 auto; white-space:nowrap; border:1px solid #ff9f5a; color:#ff9f5a; background:rgba(255,159,90,.12); border-radius:5px; padding:1px 8px; font-weight:600">📦 Wyślij surowce</span></div>'; }
                 return h + '</div>'; }).join('') + '</div>';
         },
         // Po każdym przerysowaniu Celów (przed odpięciem sekcji): podsumowanie nad listą.
