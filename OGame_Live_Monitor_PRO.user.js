@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.904
+// @version      54.905
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.904';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.905';
 
     const App = {};
 
@@ -217,8 +217,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.904
+        Co nowego — v54.905
     </h3>
+
+    <strong style="color: #fff;">v54.905:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🎯 / ✈ znaczki przy planetach</b> (lista planet gry, także z OGLight, i lista MT): <b>🎯 N</b> — cele „to do” tej planety (zielony: surowce są, pomarańczowy: brak, niebieski: brakujące lecą; w dymku nazwy celów), <b>✈</b> — transport z surowcami w drodze na planetę (w dymku ładunek i przylot). Tylko informacja.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.904:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -13092,9 +13097,36 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 return h + '</div>'; }).join('') + '</div>';
         },
         // Po każdym przerysowaniu Celów (przed odpięciem sekcji): podsumowanie nad listą.
+        // [v54.905] Znaczki przy planetach (lista gry / OGLight i lista MT): 🎯 N = cele „to do” tej planety (zielony — surowce są,
+        //   pomarańczowy — brak, niebieski — brakujące lecą), ✈ = transport z surowcami w drodze na planetę. Tylko informacja (dymek).
+        planetBadges: function() {
+            const out = {}, goals = this._goals(), f = this._fmt.bind(this), hm = t => new Date(t * 1000).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+            let S = []; try { S = this.summary(); } catch (_) { S = []; }
+            S.forEach(G => { if (!G.p) return; const names = goals.filter(g => g && this.planetOf(g) === G.p && !(App.Features.Amort && App.Features.Amort.goalDone(g))).map(g => '• ' + String(g.name || 'cel'));
+                const miss = G.miss.m + G.miss.c + G.miss.d > 0, col = G.byFlight ? '#7fb4ff' : miss ? '#ff9f5a' : '#63e0a1';
+                out[G.p] = { goal: '<span class="ogc-gpb" style="color:' + col + '" title="' + this._esc('Cele (' + G.n + '): ' + (G.byFlight ? 'surowce w drodze' : miss ? 'brakuje surowców' : 'surowce są') + '\n' + names.join('\n')) + '">🎯' + G.n + '</span>' }; });
+            const pr = App.Storage.get('ogc_planet_ids', {}) || {};
+            Object.keys(pr).filter(c => !/m$/.test(c)).forEach(c => { const ib = this.inbound(c); if (!ib.n) return; const o = out[c] = out[c] || {};
+                o.fly = '<span class="ogc-gpb" style="color:#7fb4ff" title="' + this._esc('Transport w drodze: ' + ['m', 'c', 'd'].filter(r => ib[r] > 0).map(r => ({ m: 'M', c: 'K', d: 'D' })[r] + ' ' + f(ib[r])).join(' · ') + (ib.arr ? '\nprzylot ' + hm(ib.arr) : '') + (ib.pending ? '\n(wysłane przed chwilą)' : '')) + '">✈</span>'; });
+            return out;
+        },
+        decoratePlanetList: function() {
+            try {
+                const B = this.planetBadges();
+                if (!document.getElementById('ogc-gpb-css')) { const st = document.createElement('style'); st.id = 'ogc-gpb-css';
+                    st.textContent = '.ogc-gpb{font:700 10px/1 Arial,sans-serif;cursor:help;text-shadow:0 0 2px #000,0 0 3px #000}#planetList .smallplanet{position:relative}#planetList .ogc-gpb-box{position:absolute;left:1px;bottom:1px;z-index:5;display:flex;gap:2px;pointer-events:auto}#ogc-planets .ogc-gpb-in{display:inline-flex;gap:3px;margin-left:4px;vertical-align:1px}';
+                    document.head.appendChild(st); }
+                document.querySelectorAll('#planetList .smallplanet').forEach(sp => {
+                    const ko = sp.querySelector('.planet-koords'), co = ko ? (String(ko.textContent).match(/\d+:\d+:\d+/) || [''])[0] : ''; let box = sp.querySelector('.ogc-gpb-box');
+                    const b = co && B['[' + co + ']'], h = b ? (b.goal || '') + (b.fly || '') : '';
+                    if (!h) { if (box) box.remove(); return; } if (!box) { box = document.createElement('span'); box.className = 'ogc-gpb-box'; sp.appendChild(box); } if (box.innerHTML !== h) box.innerHTML = h; });
+                return B;
+            } catch (e) { App.Logger.error('GoalPlus.planetBadges', e); return {}; }
+        },
         decorateGoals: function(sc) {
             try { const hd = sc.querySelector('.ogc-section-header[data-section="cele"]'), body = hd && hd.nextElementSibling; if (!body) return;
                 const h = this.summaryHtml(); if (h) body.insertAdjacentHTML('afterbegin', h); } catch (e) { App.Logger.error('GoalPlus.goals', e); }
+            this.decoratePlanetList();
         },
         // ── 4. wypełnij wysyłkę ──
         startFill: function(o) {
@@ -13116,6 +13148,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
         },
         setup: function() {
             try {
+                setTimeout(() => this.decoratePlanetList(), 1500); setInterval(() => { if (!document.hidden) this.decoratePlanetList(); }, 20000);   // [v54.905] znaczki przy planetach
                 document.addEventListener('click', ev => { if (this._sentCand && ev.target.closest && ev.target.closest('#sendFleet, .send_fleet, [data-action="send"]')) this._noteSent(); }, true);   // [v54.904] Twoje „Wyślij” po wypełnieniu
                 document.addEventListener('click', ev => { const r = ev.target.closest && !ev.target.closest('.ogc-gp-fill') && ev.target.closest('.ogc-gp-row.act');   // [v54.901] klikalne wiersze podsumowania
                     if (r) { ev.preventDefault(); ev.stopPropagation(); if (r.dataset.act === 'go') { const g = this._goals()[+r.dataset.gi]; if (g) this.goGoal(g); }
@@ -13262,6 +13295,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 this._css(); document.body.classList.add('ogc-pl-mt');
                 if (!el) { el = document.createElement('div'); el.id = 'ogc-planets'; el.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-pl="refresh"]'); if (b) { e.preventDefault(); this.refresh(); } }); }
                 if (el.previousElementSibling !== host) host.parentNode.insertBefore(el, host.nextSibling);
+                const GB = App.GoalPlus && App.GoalPlus.planetBadges ? App.GoalPlus.planetBadges() : {};   // [v54.905] 🎯 cele / ✈ transport
                 const Q = App.Storage.get(this.QKEY, {}) || {}, R = App.Storage.get('ogc_planet_resources', {}) || {}, fl = this._fleets(), W = this.WARN; let tm = 0, tc = 0, td = 0, pm = 0, pc = 0, pd = 0, oldest = 0;
                 const add = (r, raw) => { if (!r) return; tm += r.m; tc += r.c; td += r.d; pm += +raw.prodM || 0; pc += +raw.prodC || 0; pd += +raw.prodD || 0; if (raw.ts && (!oldest || raw.ts < oldest)) oldest = raw.ts; };
                 const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
@@ -13274,7 +13308,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                         : '<div style="color:#5d7188;font:9.5px Arial;text-align:center">otwórz<br>Imperium</div>';
                     return '<div class="row"><a class="pl' + (p.cur ? ' cur' : '') + '" href="' + esc(p.href) + '" title="' + esc(p.name + ' ' + p.coords) + '">'
                         + (p.img ? '<img class="pi" src="' + esc(p.img) + '" alt="">' : '<span class="pi" style="background:#22324a"></span>')
-                        + '<span class="nm"><b>' + esc(p.name) + '</b><i>' + esc(p.coords.replace(/[[\]]/g, '')) + '</i>' + '<div class="qs">' + this._chips(Q[p.coords], esc, p.build) + '<span class="vt" data-vk="' + esc(p.coords) + '" title="Ostatnia wizyta na planecie"></span></div></span>'
+                        + '<span class="nm"><b>' + esc(p.name) + (GB[p.coords] ? '<span class="ogc-gpb-in">' + (GB[p.coords].goal || '') + (GB[p.coords].fly || '') + '</span>' : '') + '</b><i>' + esc(p.coords.replace(/[[\]]/g, '')) + '</i>' + '<div class="qs">' + this._chips(Q[p.coords], esc, p.build) + '<span class="vt" data-vk="' + esc(p.coords) + '" title="Ostatnia wizyta na planecie"></span></div></span>'
                         + '<span class="rs">' + res + '</span></a>'
                         + (p.moon ? '<a class="mn' + (p.moon.cur ? ' cur' : '') + '" href="' + esc(p.moon.href) + '" title="' + esc('Księżyc ' + p.coords + (rmR ? ' — metal ' + this._f(rmR.m) + ', kryształ ' + this._f(rmR.c) + ', deuter ' + this._f(rmR.d) : '')) + '">' + (p.moon.img ? '<img src="' + esc(p.moon.img) + '" alt="">' : '🌙') + (rmS > 0 ? '<span class="ms">' + this._f(rmS) + '</span>' : '') + (mq ? '<span class="qs">' + mq + '</span>' : '') + '<span class="vt" data-vk="' + esc(p.coords + 'm') + '"></span></a>' : '<span class="mn no"></span>')
                         + (fl[p.coords] ? '<span class="ev" title="Floty wracające na tę planetę / księżyc">➤' + fl[p.coords] + '</span>' : '') + '</div>';

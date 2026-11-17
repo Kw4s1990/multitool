@@ -25,6 +25,8 @@ const page = (comp, cp, ev) => { const co = cp === '222' ? '4:253:8' : '5:125:8'
   const sum = async () => { await p.evaluate(() => { const b = document.getElementById('ogc-stats-btn-tb'); if (b && !window.__App.State.isStatsOpen) b.click(); }); await p.waitForTimeout(900); await p.evaluate(() => window.__App.UI._renderStatsImpl()); await p.waitForTimeout(200);
     return p.evaluate(() => ({ txt: ((document.querySelector('.ogc-gp-sum') || {}).textContent || '').replace(/\s+/g, ' '), fill: !!document.querySelector('.ogc-gp-sum .ogc-gp-fill') })); };
   await p.goto(base + 'overview&cp=111'); await p.waitForTimeout(1500);
+  await p.waitForTimeout(800); const b0 = await p.evaluate(() => { const x = document.querySelector('#planet-222 .ogc-gpb-box'); return x ? { t: x.textContent, col: x.querySelector('.ogc-gpb').style.color, tip: x.querySelector('.ogc-gpb').getAttribute('title') } : null; });
+  t(b0 && b0.t === '🎯1' && /255, 159, 90|ff9f5a/.test(b0.col) && /Cel/.test(b0.tip) && !(await p.evaluate(() => !!document.querySelector('#planet-111 .ogc-gpb-box'))), 'znaczek przy planecie Chivas: 🎯1 (pomarańczowy — brak), Mysteryland bez znaczka · ' + JSON.stringify(b0));
   const s0 = await sum(); t(/Dowieź/.test(s0.txt) && s0.fill, 'przed wysyłką: „Dowieź” + „Wyślij surowce” · ' + s0.txt.slice(0, 120));
   // 1) zaraz po Twoim „Wyślij” (lista zdarzeń jeszcze bez lotu)
   await p.evaluate(() => document.querySelector('.ogc-gp-sum .ogc-gp-fill').click()); await p.waitForTimeout(2500);
@@ -36,6 +38,12 @@ const page = (comp, cp, ev) => { const co = cp === '222' ? '4:253:8' : '5:125:8'
   EV = true; await p.goto(base + 'overview&cp=111'); await p.waitForTimeout(2500);
   const fl = await p.evaluate(() => (JSON.parse(localStorage.getItem('ogame_live_flights_v35') || '[]')).map(f => f.coordsOnly + ' ' + f.missionType + ' ' + JSON.stringify(f.res)));
   const s2 = await sum(); t(/✈ w drodze: M 17\.052\.722 · K 15\.037\.118 · D 7\.316\.136/.test(s2.txt) && /surowce w drodze ✈/.test(s2.txt) && !s2.fill && /przylot/.test(s2.txt), 'z listy zdarzeń: ładunek z dymka floty, przylot · ' + s2.txt.slice(0, 220) + ' · ' + JSON.stringify(fl));
+  await p.evaluate(() => window.__App.GoalPlus.decoratePlanetList());
+  const b2 = await p.evaluate(() => { const x = document.querySelector('#planet-222 .ogc-gpb-box'); return x ? { t: x.textContent, tip: Array.from(x.querySelectorAll('.ogc-gpb')).map(e => e.getAttribute('title')).join(' | ') } : null; });
+  t(b2 && b2.t === '🎯1✈' && /Transport w drodze: M 17\.052\.722/.test(b2.tip) && /przylot/.test(b2.tip), 'znaczki po wysyłce: 🎯1 (niebieski) + ✈ z ładunkiem i przylotem · ' + JSON.stringify(b2));
+  await p.evaluate(() => { localStorage.setItem('ogc_planet_style_mt', 'true'); window.__App.PlanetList.render(); });
+  const mt = await p.evaluate(() => { const r = document.querySelector('#ogc-planets .row[data-co="[4:253:8]"], #ogc-planets a.pl[title*="4:253:8"]'); const x = document.querySelector('#ogc-planets .ogc-gpb-in'); return x ? x.textContent : null; });
+  t(mt === '🎯1✈', 'lista planet MT: te same znaczki · ' + mt);
   t(!errs.length, 'błędy: ' + JSON.stringify(errs.slice(0, 3)));
   console.log(bad ? '✖ niezgodnych: ' + bad : 'OK'); await b.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error('✖', e.message); process.exit(1); });
