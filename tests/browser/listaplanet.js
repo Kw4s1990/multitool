@@ -54,7 +54,16 @@ const html = '<!doctype html><html><head><meta charset="utf-8"><style>#customOga
   const fly = await p.evaluate(() => { const before = document.querySelector('#ogc-planets .tot').textContent;
     localStorage.setItem('ogame_live_flights_v35', JSON.stringify([{ uid: '1_O', isOwn: true, isReturn: false, missionType: '3', arrival: Math.floor(Date.now() / 1000) + 600, coordsOnly: '[1:200:7]', res: { m: 2000000, c: 1000000, d: 0 } }, { uid: '1_R', isOwn: true, isReturn: true, _dupLeg: true, missionType: '3', arrival: Math.floor(Date.now() / 1000) + 1200, coordsOnly: '[1:100:5]', res: { m: 2000000, c: 1000000, d: 0 } }]));
     window.__App.PlanetList.render(); return { before: before, after: document.querySelector('#ogc-planets .tot').textContent }; });
-  t(/✈ w locie\s*M 2\.0M · K 1\.0M/.test(fly.after) && /Metal\s*80\.4M/.test(fly.after) && /Metal\s*78\.4M/.test(fly.before), 'suma z surowcami w locie (+M 2.0M, K 1.0M; druga noga floty nie liczona) · ' + fly.after.replace(/\s+/g, ' ').slice(0, 110));
+  t(/✈ W locie\s*2\.0M 1\.0M 0/.test(fly.after) && /Metal\s*78\.4M/.test(fly.after) && /MSU\s*170\.9M/.test(fly.after) && /MSU\s*167\.4M/.test(fly.before) && fly.after.indexOf('W locie') > fly.after.indexOf('Deuter') && fly.after.indexOf('W locie') < fly.after.indexOf('MSU'), 'suma: M/K/D planety, „✈ W locie” pod nimi, MSU całość (+2.0M + 1.0M×1.5) · ' + fly.after.replace(/\s+/g, ' ').slice(0, 140));
+  // 54.914: przeniesienie planety (to samo id, nowe współrzędne) → dane i cele przepisane; odśwież czyści porzucone
+  const mg = await p.evaluate(() => { const P = window.__App.Features.Passive;
+    localStorage.setItem('ogc_goals', JSON.stringify([{ name: 'X', planet: '[1:200:7]', roi: { type: 'mine', id: 1, p: '[1:200:7]', to: 5 } }]));
+    localStorage.setItem('ogc_planet_visits', JSON.stringify({ '[1:200:7]': 123, '[9:9:9]': 1 }));
+    localStorage.setItem('ogc_amort_lft', JSON.stringify({ ts: 1, byPlanet: { '[1:100:5]': { a: 1 }, '[7:7:7]': { a: 2 } } })); localStorage.setItem('ogc_cudze', JSON.stringify({ '[4:4:4]': 1, '[5:5:5]': 2 }));
+    document.querySelector('#planet-222 .planet-koords').textContent = '[3:333:3]'; P.readPlanetIdMap();
+    const R = JSON.parse(localStorage.getItem('ogc_planet_resources')), G = JSON.parse(localStorage.getItem('ogc_goals'))[0], V = JSON.parse(localStorage.getItem('ogc_planet_visits')), I = JSON.parse(localStorage.getItem('ogc_planet_ids'));
+    return { res: !!R['[3:333:3]'] && !R['[1:200:7]'], goal: G.planet + ' ' + G.roi.p, vis: V['[3:333:3]'], ids: I['[3:333:3]'] === '222' && !I['[1:200:7]'], pr: P.prunePlanets(), vis2: JSON.parse(localStorage.getItem('ogc_planet_visits')), lft: Object.keys(JSON.parse(localStorage.getItem('ogc_amort_lft')).byPlanet).join(','), cudze: localStorage.getItem('ogc_cudze') }; });
+  t(mg.res && mg.goal === '[3:333:3] [3:333:3]' && mg.vis === 123 && mg.ids && !mg.vis2['[9:9:9]'] && mg.lft === '[1:100:5]' && /4:4:4/.test(mg.cudze), 'przeniesiona planeta: surowce, cel, wizyty pod nowymi współrzędnymi; porzucone usunięte same (także w zapisach zagnieżdżonych, np. Zwrot), zapisy o cudzych planetach nietknięte · ' + JSON.stringify(mg));
   await p.evaluate(() => { localStorage.setItem('ogc_planet_style_mt', 'false'); window.__App.PlanetList.render(); });
   const back = await p.evaluate(() => ({ ours: !!document.getElementById('ogc-planets'), game: getComputedStyle(document.getElementById('planetList')).display }));
   t(!back.ours && back.game !== 'none', 'wyłączenie przywraca listę gry / OGL');

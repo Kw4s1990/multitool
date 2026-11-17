@@ -61,8 +61,9 @@
         // [v54.889] ⟳ Odśwież: to samo co ⟳ w panelu (eksport konta, kolejki, strona Imperium) — jedno kliknięcie = jedno odświeżenie.
         refresh: async function() {
             if (this._busy) return; this._busy = true; this._msg = '⏳ pobieram…'; this.render();
+            let pruned = 0; try { const P = App.Features.Passive; P.readPlanetIdMap(); pruned = P.prunePlanets(); } catch (e) { App.Logger.error('PlanetList.prune', e); }   // [v54.914] lista planet od nowa
             let ok = false; try { ok = await App.Features.Passive.fetchEmpireResources(true); } catch (e) { App.Logger.error('PlanetList.refresh', e); }
-            this._busy = false; this._msg = ok ? '✔ ' + new Date().toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) : '✖ nie udało się — otwórz Imperium'; this.render();
+            this._busy = false; this._msg = (ok ? '✔ ' + new Date().toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) : '✖ nie udało się — otwórz Imperium') + (pruned ? ' · usunięto dane ' + pruned + ' starych pozycji' : ''); this.render();
             try { if (App.UI && App.UI.renderStats) App.UI.renderStats(); } catch (_) { /* dodatek */ }
         },
         _ago: function(ts) {
@@ -90,7 +91,7 @@
                 + '#ogc-planets .rs{text-align:right;font:600 12px/1.2 monospace;flex:none;margin-left:auto}#ogc-planets .m{color:#c9d3df}#ogc-planets .c{color:#7fb4ff}#ogc-planets .d{color:#63e0a1}#ogc-planets .full{color:#ff6b6b!important}#ogc-planets .warn{color:#f2c14e!important}'
                 + '#ogc-planets .mn{width:34px;flex:none;text-decoration:none!important;display:flex;align-items:center;justify-content:center;border-radius:6px;background:#111c2a}#ogc-planets .mn.no{background:transparent}#ogc-planets .mn img{width:28px;height:28px;border-radius:50%;object-fit:cover}#ogc-planets .mn.cur{background:#1d4a7a}'
                 + '#ogc-planets .ev{position:absolute;right:-24px;top:50%;transform:translateY(-50%);font-size:11px;font-weight:700;color:#f2c14e}'
-                + '#ogc-planets .tot{border-top:1px solid #1c3450;margin-top:5px;padding:5px 3px 1px;font:600 11.5px/1.6 monospace}#ogc-planets .tot div{display:flex;justify-content:space-between;gap:4px}#ogc-planets .tot em{font-style:normal;color:#63e0a1}'
+                + '#ogc-planets .tot{border-top:1px solid #1c3450;margin-top:5px;padding:5px 3px 1px;font:600 11.5px/1.6 monospace}#ogc-planets .tot div{display:flex;justify-content:space-between;gap:4px}#ogc-planets .tot em{font-style:normal;color:#63e0a1}#ogc-planets .tot .fly{color:#7fb4ff;border-top:1px dashed rgba(127,180,255,.25);margin-top:2px;padding-top:2px}#ogc-planets .tot .fly b{font-weight:600;font-size:10px;margin-left:3px}#ogc-planets .tot .fly b.m{color:#c9d3df}#ogc-planets .tot .fly b.c{color:#7fb4ff}#ogc-planets .tot .fly b.d{color:#63e0a1}'
                 + '#ogc-planets .vt{font:600 10.5px/1.25 monospace;white-space:nowrap}#ogc-planets .mn{flex-direction:column;gap:1px}#ogc-planets .mn .vt{font-size:9.5px}'
                 + '#ogc-planets .qs{display:flex;flex-wrap:wrap;align-items:center;gap:0 5px}#ogc-planets .qc{font:600 10px/1.25 monospace;color:#f2c14e;white-space:nowrap}#ogc-planets .qc span{margin-left:0}#ogc-planets .mn .qc{font-size:9px}'
                 + '#ogc-planets .rl{display:flex;align-items:center;justify-content:flex-end;gap:3px}#ogc-planets .vb{width:4px;height:11px;border-radius:2px;background:#22324a;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;flex:none}#ogc-planets .vb i{display:block;width:100%}'
@@ -158,15 +159,15 @@
                         + (fl.out[p.coords] || fl.back[p.coords] ? '<span class="ev">' + (fl.out[p.coords] ? '<i class="evo" title="Floty z tej planety lecące do celu">' + fl.out[p.coords] + '➤</i>' : '') + (fl.back[p.coords] ? '<i class="evb" title="Floty wracające na tę planetę">◀' + fl.back[p.coords] + '</i>' : '') + '</span>' : '') + '</div>';
                 }).join('');
                 const msu = (m, c, d) => m + c * 1.5 + d * 3;
-                // [v54.912] Surowce w locie (własne floty z listy zdarzeń, bez podwójnych nóg) — doliczane do sumy jak w „Stanie konta”.
+                // [v54.914] Metal / Kryształ / Deuter = planety (i księżyce); „✈ W locie” osobno pod nimi; MSU = całość (planety + w locie).
                 let fr = { m: 0, c: 0, d: 0 }; try { fr = App.Features.Passive.sumFlightResources() || fr; } catch (_) { /* brak lotów */ }
-                const frS = (fr.m || 0) + (fr.c || 0) + (fr.d || 0); tm += fr.m || 0; tc += fr.c || 0; td += fr.d || 0;
-                const flyRow = frS > 0 ? '<div style="color:#7fb4ff" title="Surowce na pokładach Twoich flot (lista zdarzeń gry) — wliczone w sumę poniżej"><span>✈ w locie</span><span>' + ['m', 'c', 'd'].filter(k => fr[k] > 0).map(k => ({ m: 'M', c: 'K', d: 'D' })[k] + ' ' + this._f(fr[k])).join(' · ') + '</span></div>' : '';
+                const frS = (fr.m || 0) + (fr.c || 0) + (fr.d || 0);
+                const flyRow = '<div class="fly" title="Surowce na pokładach Twoich flot (lista zdarzeń gry): metal · kryształ · deuter — wliczone do MSU"><span>✈ W locie</span><span>' + (frS > 0 ? '<b class="m">' + this._f(fr.m) + '</b> <b class="c">' + this._f(fr.c) + '</b> <b class="d">' + this._f(fr.d) + '</b>' : '<b style="color:#5d7188">—</b>') + '</span></div>';
                 const last = App.Storage.get('ogc_last_empire_fetch', 0);
                 const head = '<div class="hd"><span class="rf" data-pl="refresh" title="Pobierz surowce, magazyny i kolejki wszystkich planet (eksport konta + strona Imperium)">' + (this._busy ? '⏳' : '⟳') + ' odśwież</span>' + '<span>' + (this._msg || (last ? 'dane: ' + this._ago(last).t + ' temu' : 'dane z odwiedzonych planet')) + '</span></div>';
                 const rq = Q._research && Q._research.end > Date.now() ? '<div class="rsch" title="Badanie (wspólne dla konta)">🔬 ' + esc(Q._research.name || 'Badanie') + ' · <span data-qend="' + Q._research.end + '">' + this._left(Q._research.end) + '</span></div>' : '';
-                el.innerHTML = head + rq + rows + '<div class="tot">' + flyRow + '<div><span class="m">Metal</span><span>' + this._f(tm) + ' <em>+' + this._f(pm * 24) + '</em></span></div><div><span class="c">Kryształ</span><span>' + this._f(tc) + ' <em>+' + this._f(pc * 24) + '</em></span></div>'
-                    + '<div><span class="d">Deuter</span><span>' + this._f(td) + ' <em>+' + this._f(pd * 24) + '</em></span></div><div><b>MSU</b><span>' + this._f(msu(tm, tc, td)) + ' <em>+' + this._f(msu(pm, pc, pd) * 24) + '</em></span></div></div>'
+                el.innerHTML = head + rq + rows + '<div class="tot"><div><span class="m">Metal</span><span>' + this._f(tm) + ' <em>+' + this._f(pm * 24) + '</em></span></div><div><span class="c">Kryształ</span><span>' + this._f(tc) + ' <em>+' + this._f(pc * 24) + '</em></span></div>'
+                    + '<div><span class="d">Deuter</span><span>' + this._f(td) + ' <em>+' + this._f(pd * 24) + '</em></span></div>' + flyRow + '<div><b>MSU</b><span>' + this._f(msu(tm + (fr.m || 0), tc + (fr.c || 0), td + (fr.d || 0))) + ' <em>+' + this._f(msu(pm, pc, pd) * 24) + '</em></span></div></div>'
                     + '<div class="age">⏱ ostatnia wizyta: <span style="color:#63e0a1">&lt;15 min</span> · <span style="color:#f2c14e">&lt;1 g</span></div>'
                     + (oldest ? '<div class="age">najstarszy odczyt: ' + new Date(oldest).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' · produkcja na dobę</div>' : '');
                 this._tick();

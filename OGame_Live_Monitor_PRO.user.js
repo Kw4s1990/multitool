@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.913
+// @version      54.914
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.913';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.914';
 
     const App = {};
 
@@ -217,8 +217,14 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.913
+        Co nowego — v54.914
     </h3>
+
+    <strong style="color: #fff;">v54.914:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>Suma pod listą planet MT — nowy układ:</b> Metal / Kryształ / Deuter = planety (z produkcją na dobę), pod nimi „✈ W locie” (metal · kryształ · deuter w jednej linii), na dole <b>MSU całości</b> (planety + w locie).</li>
+        <li style="margin-bottom: 5px;"><b>🪐 Przeniesione planety:</b> gdy ta sama planeta ma nowe współrzędne, jej dane przechodzą pod nowe same (przy zwykłym przeglądaniu gry) — surowce, kolejki, wizyty, ustawienia surowców, flota, cele, „W budowie”, także jej księżyc. Dane współrzędnych, których już nie masz (np. po relokacji sprzed tej wersji — „15 planet zamiast 12”), są usuwane same przy przeglądaniu gry (raz na 10 min) ze wszystkich zapisów o Twoich planetach; „⟳ odśwież” robi to od razu, potem pobiera Imperium i kolejki (poziomy budynków i badań).</li>
+    </ul>
 
     <strong style="color: #fff;">v54.913:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -2232,12 +2238,50 @@
             //   więc to w pełni pasywne — czyta się samo przy zwykłym przeglądaniu, bez żadnej dedykowanej wizyty.
             //   Struktura potwierdzona na realnym zrzucie: <div class="smallplanet" id="planet-33763019">
             //   ...<span class="planet-koords">[3:214:15]</span>.
+            // [v54.914] Zapisy skryptu trzymane POD WSPÓŁRZĘDNYMI Twoich planet (klucze „[g:s:p]” / „[g:s:p]m”, na wierzchu albo o jeden poziom niżej,
+            //   np. ogc_amort_lft.byPlanet). Za „zapis o Twoich planetach” uznajemy tylko taki, w którym choć jeden klucz to Twoja OBECNA planeta
+            //   (żeby nie ruszać zapisów o cudzych planetach). Cele i „W budowie” — osobno (współrzędne w polach, nie w kluczach).
+            _CO_RX: /^\[\d+:\d+:\d+\]m?$/,
+            _coordStores: function(ownSet) {
+                const out = [], SKIP = { ogc_planet_ids: 1, ogc_goals: 1, ogc_in_production_v1: 1 };
+                for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k || k.indexOf('ogc_') !== 0 || SKIP[k]) continue;
+                    let o; try { const raw = localStorage.getItem(k); if (!raw || raw.charAt(0) !== '{') continue; o = JSON.parse(raw); } catch (_) { continue; } if (!o || typeof o !== 'object') continue;
+                    const holders = []; const look = (h, path) => { const ks = Object.keys(h); if (ks.some(x => this._CO_RX.test(x)) && ks.some(x => ownSet[x.replace(/m$/, '')])) holders.push(path); };
+                    look(o, null); Object.keys(o).forEach(sub => { const v = o[sub]; if (v && typeof v === 'object' && !Array.isArray(v) && !this._CO_RX.test(sub)) look(v, sub); });
+                    if (holders.length) out.push({ key: k, obj: o, holders: holders }); }
+                return out;
+            },
+            // Planeta przeniesiona (to samo id, nowe współrzędne): dane przechodzą pod nowe współrzędne — w każdym zapisie o Twoich planetach, w celach i „W budowie”; także jej księżyc (+'m').
+            migratePlanet: function(oldC, newC) {
+                if (!oldC || !newC || oldC === newC) return;
+                const own = {}; own[oldC] = 1; own[newC] = 1; Object.keys(App.Storage.get('ogc_planet_ids', {}) || {}).forEach(k => { own[k.replace(/m$/, '')] = 1; });
+                this._coordStores(own).forEach(st => { let ch = false; st.holders.forEach(path => { const h = path ? st.obj[path] : st.obj;
+                    [oldC, oldC + 'm'].forEach(k => { if (h[k] !== undefined) { h[k === oldC ? newC : newC + 'm'] = h[k]; delete h[k]; ch = true; } }); });
+                    if (ch) App.Storage.set(st.key, st.obj); });
+                const goals = App.Storage.get('ogc_goals', []); if (Array.isArray(goals)) { let ch = false; const fx = v => v === oldC ? newC : v === oldC + 'm' ? newC + 'm' : v;
+                    goals.forEach(g => { if (!g) return; if (g.planet && fx(g.planet) !== g.planet) { g.planet = fx(g.planet); ch = true; } if (g.roi && g.roi.p && fx(g.roi.p) !== g.roi.p) { g.roi.p = fx(g.roi.p); ch = true; } if (g.tile && g.tile.p && fx(g.tile.p) !== g.tile.p) { g.tile.p = fx(g.tile.p); ch = true; } });
+                    if (ch) App.Storage.set('ogc_goals', goals); }
+                const ip = App.Storage.get(this.IN_PROD_KEY, null); if (ip && ip.items) { let ch = false; Object.keys(ip.items).forEach(k => { const it = ip.items[k]; if (it && (it.coords === oldC || it.coords === oldC + 'm')) { it.coords = it.coords === oldC ? newC : newC + 'm'; ch = true; } }); if (ch) App.Storage.set(this.IN_PROD_KEY, ip); }
+                App.Logger.info('Planeta przeniesiona: ' + oldC + ' → ' + newC + ' — dane przepisane');
+            },
+            // Dane współrzędnych, których już nie masz (relokacja sprzed tej wersji, porzucenie) — usuwane ze wszystkich zapisów o Twoich planetach.
+            //   Woła się samo po odczycie listy planet (najwyżej raz na 10 min) i przy „⟳ odśwież”.
+            prunePlanets: function() {
+                const ids = App.Storage.get('ogc_planet_ids', {}) || {}, own = {}; Object.keys(ids).forEach(k => { own[k.replace(/m$/, '')] = 1; }); if (!Object.keys(own).length) return 0; let n = 0;
+                this._coordStores(own).forEach(st => { let ch = false; st.holders.forEach(path => { const h = path ? st.obj[path] : st.obj;
+                    Object.keys(h).forEach(k => { if (this._CO_RX.test(k) && !own[k.replace(/m$/, '')]) { delete h[k]; ch = true; n++; } }); });
+                    if (ch) App.Storage.set(st.key, st.obj); });
+                const ip = App.Storage.get(this.IN_PROD_KEY, null); if (ip && ip.items) { let ch = false; Object.keys(ip.items).forEach(k => { const it = ip.items[k]; if (it && it.coords && this._CO_RX.test(it.coords) && !own[it.coords.replace(/m$/, '')]) { delete ip.items[k]; ch = true; n++; } }); if (ch) App.Storage.set(this.IN_PROD_KEY, ip); }
+                if (n) { App.Logger.info('Usunięto dane ' + n + ' starych pozycji planet'); try { this.rebuildEmpireTotals(); } catch (_) { /* sumy */ } }
+                return n;
+            },
             readPlanetIdMap: function() {
                 try {
                     let nodes = document.querySelectorAll('.smallplanet[id^="planet-"], .smallplanet[id^="moon-"]');
                     if (!nodes.length) return false;
                     let map = App.Storage.get('ogc_planet_ids', {}) || {};
                     let changed = false, seen = {};
+                    const byId = {}; Object.keys(map).forEach(k => { byId[map[k] + (/m$/.test(k) ? 'm' : '')] = k; });   // [v54.914] id → stare współrzędne (przenosiny planet)
                     nodes.forEach(el => {
                         let idAttr = el.id || '';
                         let isMoon = idAttr.startsWith('moon-');
@@ -2247,6 +2291,7 @@
                         let coords = koordEl ? koordEl.textContent.replace(/\s+/g, '').trim() : '';
                         if (!/^\[\d+:\d+:\d+\]$/.test(coords)) return;
                         if (isMoon) coords += 'm'; // spójne z konwencją coords+'m' używaną gdzie indziej w skrypcie
+                        const was = byId[planetId + (isMoon ? 'm' : '')]; if (!isMoon && was && was !== coords) { try { App.Features.Passive.migratePlanet(was, coords); } catch (eMg) { App.Logger.error('migratePlanet', eMg); } }
                         if (map[coords] !== planetId) { map[coords] = planetId; changed = true; }
                         seen[coords] = 1;
                     });
@@ -2255,6 +2300,7 @@
                     //   (pasek nie zawsze ma osobne węzły księżyców, więc księżyc istniejącej planety zostaje).
                     if (Object.keys(seen).some(k => !/m$/.test(k))) Object.keys(map).forEach(k => { const base = k.replace(/m$/, ''); if (!seen[base]) { delete map[k]; changed = true; } });
                     if (changed) App.Storage.set('ogc_planet_ids', map);
+                    try { const last = parseInt(App.Storage.getRaw('ogc_prune_ts', '0'), 10) || 0; if (changed || Date.now() - last > 600000) { App.Storage.setRaw('ogc_prune_ts', String(Date.now())); this.prunePlanets(); } } catch (ePr) { App.Logger.error('prunePlanets', ePr); }   // [v54.914]
                     return changed;
                 } catch (e) { App.Logger.error('readPlanetIdMap', e); return false; }
             },
@@ -13313,8 +13359,9 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
         // [v54.889] ⟳ Odśwież: to samo co ⟳ w panelu (eksport konta, kolejki, strona Imperium) — jedno kliknięcie = jedno odświeżenie.
         refresh: async function() {
             if (this._busy) return; this._busy = true; this._msg = '⏳ pobieram…'; this.render();
+            let pruned = 0; try { const P = App.Features.Passive; P.readPlanetIdMap(); pruned = P.prunePlanets(); } catch (e) { App.Logger.error('PlanetList.prune', e); }   // [v54.914] lista planet od nowa
             let ok = false; try { ok = await App.Features.Passive.fetchEmpireResources(true); } catch (e) { App.Logger.error('PlanetList.refresh', e); }
-            this._busy = false; this._msg = ok ? '✔ ' + new Date().toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) : '✖ nie udało się — otwórz Imperium'; this.render();
+            this._busy = false; this._msg = (ok ? '✔ ' + new Date().toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) : '✖ nie udało się — otwórz Imperium') + (pruned ? ' · usunięto dane ' + pruned + ' starych pozycji' : ''); this.render();
             try { if (App.UI && App.UI.renderStats) App.UI.renderStats(); } catch (_) { /* dodatek */ }
         },
         _ago: function(ts) {
@@ -13342,7 +13389,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 + '#ogc-planets .rs{text-align:right;font:600 12px/1.2 monospace;flex:none;margin-left:auto}#ogc-planets .m{color:#c9d3df}#ogc-planets .c{color:#7fb4ff}#ogc-planets .d{color:#63e0a1}#ogc-planets .full{color:#ff6b6b!important}#ogc-planets .warn{color:#f2c14e!important}'
                 + '#ogc-planets .mn{width:34px;flex:none;text-decoration:none!important;display:flex;align-items:center;justify-content:center;border-radius:6px;background:#111c2a}#ogc-planets .mn.no{background:transparent}#ogc-planets .mn img{width:28px;height:28px;border-radius:50%;object-fit:cover}#ogc-planets .mn.cur{background:#1d4a7a}'
                 + '#ogc-planets .ev{position:absolute;right:-24px;top:50%;transform:translateY(-50%);font-size:11px;font-weight:700;color:#f2c14e}'
-                + '#ogc-planets .tot{border-top:1px solid #1c3450;margin-top:5px;padding:5px 3px 1px;font:600 11.5px/1.6 monospace}#ogc-planets .tot div{display:flex;justify-content:space-between;gap:4px}#ogc-planets .tot em{font-style:normal;color:#63e0a1}'
+                + '#ogc-planets .tot{border-top:1px solid #1c3450;margin-top:5px;padding:5px 3px 1px;font:600 11.5px/1.6 monospace}#ogc-planets .tot div{display:flex;justify-content:space-between;gap:4px}#ogc-planets .tot em{font-style:normal;color:#63e0a1}#ogc-planets .tot .fly{color:#7fb4ff;border-top:1px dashed rgba(127,180,255,.25);margin-top:2px;padding-top:2px}#ogc-planets .tot .fly b{font-weight:600;font-size:10px;margin-left:3px}#ogc-planets .tot .fly b.m{color:#c9d3df}#ogc-planets .tot .fly b.c{color:#7fb4ff}#ogc-planets .tot .fly b.d{color:#63e0a1}'
                 + '#ogc-planets .vt{font:600 10.5px/1.25 monospace;white-space:nowrap}#ogc-planets .mn{flex-direction:column;gap:1px}#ogc-planets .mn .vt{font-size:9.5px}'
                 + '#ogc-planets .qs{display:flex;flex-wrap:wrap;align-items:center;gap:0 5px}#ogc-planets .qc{font:600 10px/1.25 monospace;color:#f2c14e;white-space:nowrap}#ogc-planets .qc span{margin-left:0}#ogc-planets .mn .qc{font-size:9px}'
                 + '#ogc-planets .rl{display:flex;align-items:center;justify-content:flex-end;gap:3px}#ogc-planets .vb{width:4px;height:11px;border-radius:2px;background:#22324a;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;flex:none}#ogc-planets .vb i{display:block;width:100%}'
@@ -13410,15 +13457,15 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                         + (fl.out[p.coords] || fl.back[p.coords] ? '<span class="ev">' + (fl.out[p.coords] ? '<i class="evo" title="Floty z tej planety lecące do celu">' + fl.out[p.coords] + '➤</i>' : '') + (fl.back[p.coords] ? '<i class="evb" title="Floty wracające na tę planetę">◀' + fl.back[p.coords] + '</i>' : '') + '</span>' : '') + '</div>';
                 }).join('');
                 const msu = (m, c, d) => m + c * 1.5 + d * 3;
-                // [v54.912] Surowce w locie (własne floty z listy zdarzeń, bez podwójnych nóg) — doliczane do sumy jak w „Stanie konta”.
+                // [v54.914] Metal / Kryształ / Deuter = planety (i księżyce); „✈ W locie” osobno pod nimi; MSU = całość (planety + w locie).
                 let fr = { m: 0, c: 0, d: 0 }; try { fr = App.Features.Passive.sumFlightResources() || fr; } catch (_) { /* brak lotów */ }
-                const frS = (fr.m || 0) + (fr.c || 0) + (fr.d || 0); tm += fr.m || 0; tc += fr.c || 0; td += fr.d || 0;
-                const flyRow = frS > 0 ? '<div style="color:#7fb4ff" title="Surowce na pokładach Twoich flot (lista zdarzeń gry) — wliczone w sumę poniżej"><span>✈ w locie</span><span>' + ['m', 'c', 'd'].filter(k => fr[k] > 0).map(k => ({ m: 'M', c: 'K', d: 'D' })[k] + ' ' + this._f(fr[k])).join(' · ') + '</span></div>' : '';
+                const frS = (fr.m || 0) + (fr.c || 0) + (fr.d || 0);
+                const flyRow = '<div class="fly" title="Surowce na pokładach Twoich flot (lista zdarzeń gry): metal · kryształ · deuter — wliczone do MSU"><span>✈ W locie</span><span>' + (frS > 0 ? '<b class="m">' + this._f(fr.m) + '</b> <b class="c">' + this._f(fr.c) + '</b> <b class="d">' + this._f(fr.d) + '</b>' : '<b style="color:#5d7188">—</b>') + '</span></div>';
                 const last = App.Storage.get('ogc_last_empire_fetch', 0);
                 const head = '<div class="hd"><span class="rf" data-pl="refresh" title="Pobierz surowce, magazyny i kolejki wszystkich planet (eksport konta + strona Imperium)">' + (this._busy ? '⏳' : '⟳') + ' odśwież</span>' + '<span>' + (this._msg || (last ? 'dane: ' + this._ago(last).t + ' temu' : 'dane z odwiedzonych planet')) + '</span></div>';
                 const rq = Q._research && Q._research.end > Date.now() ? '<div class="rsch" title="Badanie (wspólne dla konta)">🔬 ' + esc(Q._research.name || 'Badanie') + ' · <span data-qend="' + Q._research.end + '">' + this._left(Q._research.end) + '</span></div>' : '';
-                el.innerHTML = head + rq + rows + '<div class="tot">' + flyRow + '<div><span class="m">Metal</span><span>' + this._f(tm) + ' <em>+' + this._f(pm * 24) + '</em></span></div><div><span class="c">Kryształ</span><span>' + this._f(tc) + ' <em>+' + this._f(pc * 24) + '</em></span></div>'
-                    + '<div><span class="d">Deuter</span><span>' + this._f(td) + ' <em>+' + this._f(pd * 24) + '</em></span></div><div><b>MSU</b><span>' + this._f(msu(tm, tc, td)) + ' <em>+' + this._f(msu(pm, pc, pd) * 24) + '</em></span></div></div>'
+                el.innerHTML = head + rq + rows + '<div class="tot"><div><span class="m">Metal</span><span>' + this._f(tm) + ' <em>+' + this._f(pm * 24) + '</em></span></div><div><span class="c">Kryształ</span><span>' + this._f(tc) + ' <em>+' + this._f(pc * 24) + '</em></span></div>'
+                    + '<div><span class="d">Deuter</span><span>' + this._f(td) + ' <em>+' + this._f(pd * 24) + '</em></span></div>' + flyRow + '<div><b>MSU</b><span>' + this._f(msu(tm + (fr.m || 0), tc + (fr.c || 0), td + (fr.d || 0))) + ' <em>+' + this._f(msu(pm, pc, pd) * 24) + '</em></span></div></div>'
                     + '<div class="age">⏱ ostatnia wizyta: <span style="color:#63e0a1">&lt;15 min</span> · <span style="color:#f2c14e">&lt;1 g</span></div>'
                     + (oldest ? '<div class="age">najstarszy odczyt: ' + new Date(oldest).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' · produkcja na dobę</div>' : '');
                 this._tick();

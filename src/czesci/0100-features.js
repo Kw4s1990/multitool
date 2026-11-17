@@ -373,12 +373,50 @@
             //   więc to w pełni pasywne — czyta się samo przy zwykłym przeglądaniu, bez żadnej dedykowanej wizyty.
             //   Struktura potwierdzona na realnym zrzucie: <div class="smallplanet" id="planet-33763019">
             //   ...<span class="planet-koords">[3:214:15]</span>.
+            // [v54.914] Zapisy skryptu trzymane POD WSPÓŁRZĘDNYMI Twoich planet (klucze „[g:s:p]” / „[g:s:p]m”, na wierzchu albo o jeden poziom niżej,
+            //   np. ogc_amort_lft.byPlanet). Za „zapis o Twoich planetach” uznajemy tylko taki, w którym choć jeden klucz to Twoja OBECNA planeta
+            //   (żeby nie ruszać zapisów o cudzych planetach). Cele i „W budowie” — osobno (współrzędne w polach, nie w kluczach).
+            _CO_RX: /^\[\d+:\d+:\d+\]m?$/,
+            _coordStores: function(ownSet) {
+                const out = [], SKIP = { ogc_planet_ids: 1, ogc_goals: 1, ogc_in_production_v1: 1 };
+                for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k || k.indexOf('ogc_') !== 0 || SKIP[k]) continue;
+                    let o; try { const raw = localStorage.getItem(k); if (!raw || raw.charAt(0) !== '{') continue; o = JSON.parse(raw); } catch (_) { continue; } if (!o || typeof o !== 'object') continue;
+                    const holders = []; const look = (h, path) => { const ks = Object.keys(h); if (ks.some(x => this._CO_RX.test(x)) && ks.some(x => ownSet[x.replace(/m$/, '')])) holders.push(path); };
+                    look(o, null); Object.keys(o).forEach(sub => { const v = o[sub]; if (v && typeof v === 'object' && !Array.isArray(v) && !this._CO_RX.test(sub)) look(v, sub); });
+                    if (holders.length) out.push({ key: k, obj: o, holders: holders }); }
+                return out;
+            },
+            // Planeta przeniesiona (to samo id, nowe współrzędne): dane przechodzą pod nowe współrzędne — w każdym zapisie o Twoich planetach, w celach i „W budowie”; także jej księżyc (+'m').
+            migratePlanet: function(oldC, newC) {
+                if (!oldC || !newC || oldC === newC) return;
+                const own = {}; own[oldC] = 1; own[newC] = 1; Object.keys(App.Storage.get('ogc_planet_ids', {}) || {}).forEach(k => { own[k.replace(/m$/, '')] = 1; });
+                this._coordStores(own).forEach(st => { let ch = false; st.holders.forEach(path => { const h = path ? st.obj[path] : st.obj;
+                    [oldC, oldC + 'm'].forEach(k => { if (h[k] !== undefined) { h[k === oldC ? newC : newC + 'm'] = h[k]; delete h[k]; ch = true; } }); });
+                    if (ch) App.Storage.set(st.key, st.obj); });
+                const goals = App.Storage.get('ogc_goals', []); if (Array.isArray(goals)) { let ch = false; const fx = v => v === oldC ? newC : v === oldC + 'm' ? newC + 'm' : v;
+                    goals.forEach(g => { if (!g) return; if (g.planet && fx(g.planet) !== g.planet) { g.planet = fx(g.planet); ch = true; } if (g.roi && g.roi.p && fx(g.roi.p) !== g.roi.p) { g.roi.p = fx(g.roi.p); ch = true; } if (g.tile && g.tile.p && fx(g.tile.p) !== g.tile.p) { g.tile.p = fx(g.tile.p); ch = true; } });
+                    if (ch) App.Storage.set('ogc_goals', goals); }
+                const ip = App.Storage.get(this.IN_PROD_KEY, null); if (ip && ip.items) { let ch = false; Object.keys(ip.items).forEach(k => { const it = ip.items[k]; if (it && (it.coords === oldC || it.coords === oldC + 'm')) { it.coords = it.coords === oldC ? newC : newC + 'm'; ch = true; } }); if (ch) App.Storage.set(this.IN_PROD_KEY, ip); }
+                App.Logger.info('Planeta przeniesiona: ' + oldC + ' → ' + newC + ' — dane przepisane');
+            },
+            // Dane współrzędnych, których już nie masz (relokacja sprzed tej wersji, porzucenie) — usuwane ze wszystkich zapisów o Twoich planetach.
+            //   Woła się samo po odczycie listy planet (najwyżej raz na 10 min) i przy „⟳ odśwież”.
+            prunePlanets: function() {
+                const ids = App.Storage.get('ogc_planet_ids', {}) || {}, own = {}; Object.keys(ids).forEach(k => { own[k.replace(/m$/, '')] = 1; }); if (!Object.keys(own).length) return 0; let n = 0;
+                this._coordStores(own).forEach(st => { let ch = false; st.holders.forEach(path => { const h = path ? st.obj[path] : st.obj;
+                    Object.keys(h).forEach(k => { if (this._CO_RX.test(k) && !own[k.replace(/m$/, '')]) { delete h[k]; ch = true; n++; } }); });
+                    if (ch) App.Storage.set(st.key, st.obj); });
+                const ip = App.Storage.get(this.IN_PROD_KEY, null); if (ip && ip.items) { let ch = false; Object.keys(ip.items).forEach(k => { const it = ip.items[k]; if (it && it.coords && this._CO_RX.test(it.coords) && !own[it.coords.replace(/m$/, '')]) { delete ip.items[k]; ch = true; n++; } }); if (ch) App.Storage.set(this.IN_PROD_KEY, ip); }
+                if (n) { App.Logger.info('Usunięto dane ' + n + ' starych pozycji planet'); try { this.rebuildEmpireTotals(); } catch (_) { /* sumy */ } }
+                return n;
+            },
             readPlanetIdMap: function() {
                 try {
                     let nodes = document.querySelectorAll('.smallplanet[id^="planet-"], .smallplanet[id^="moon-"]');
                     if (!nodes.length) return false;
                     let map = App.Storage.get('ogc_planet_ids', {}) || {};
                     let changed = false, seen = {};
+                    const byId = {}; Object.keys(map).forEach(k => { byId[map[k] + (/m$/.test(k) ? 'm' : '')] = k; });   // [v54.914] id → stare współrzędne (przenosiny planet)
                     nodes.forEach(el => {
                         let idAttr = el.id || '';
                         let isMoon = idAttr.startsWith('moon-');
@@ -388,6 +426,7 @@
                         let coords = koordEl ? koordEl.textContent.replace(/\s+/g, '').trim() : '';
                         if (!/^\[\d+:\d+:\d+\]$/.test(coords)) return;
                         if (isMoon) coords += 'm'; // spójne z konwencją coords+'m' używaną gdzie indziej w skrypcie
+                        const was = byId[planetId + (isMoon ? 'm' : '')]; if (!isMoon && was && was !== coords) { try { App.Features.Passive.migratePlanet(was, coords); } catch (eMg) { App.Logger.error('migratePlanet', eMg); } }
                         if (map[coords] !== planetId) { map[coords] = planetId; changed = true; }
                         seen[coords] = 1;
                     });
@@ -396,6 +435,7 @@
                     //   (pasek nie zawsze ma osobne węzły księżyców, więc księżyc istniejącej planety zostaje).
                     if (Object.keys(seen).some(k => !/m$/.test(k))) Object.keys(map).forEach(k => { const base = k.replace(/m$/, ''); if (!seen[base]) { delete map[k]; changed = true; } });
                     if (changed) App.Storage.set('ogc_planet_ids', map);
+                    try { const last = parseInt(App.Storage.getRaw('ogc_prune_ts', '0'), 10) || 0; if (changed || Date.now() - last > 600000) { App.Storage.setRaw('ogc_prune_ts', String(Date.now())); this.prunePlanets(); } } catch (ePr) { App.Logger.error('prunePlanets', ePr); }   // [v54.914]
                     return changed;
                 } catch (e) { App.Logger.error('readPlanetIdMap', e); return false; }
             },
