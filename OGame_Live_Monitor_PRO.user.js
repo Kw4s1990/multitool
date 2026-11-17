@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.917
+// @version      54.918
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.917';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.918';
 
     const App = {};
 
@@ -217,8 +217,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.917
+        Co nowego — v54.918
     </h3>
+
+    <strong style="color: #fff;">v54.918:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🚀 Flota na księżycu</b> w kafelku księżyca (lista planet MT): znaczek „🚀 N” — liczba statków stojących na księżycu (bez satelitów i pełzaczy), pełny skład w dymku. Dane z wizyty na stronie Flota księżyca i z ⟳ odśwież.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.917:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -13381,6 +13386,13 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             this._busy = false; this._msg = (ok ? '✔ ' + new Date().toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) : '✖ nie udało się — otwórz Imperium') + (pruned ? ' · usunięto dane ' + pruned + ' starych pozycji' : ''); this.render();
             try { if (App.UI && App.UI.renderStats) App.UI.renderStats(); } catch (_) { /* dodatek */ }
         },
+        // [v54.918] 🚀 N — statki stojące na księżycu (łącznie, bez satelitów i pełzaczy), skład w dymku.
+        _moonFleet: function(ships, esc) {
+            if (!ships) return ''; const ids = Object.keys(ships).filter(id => +ships[id] > 0 && id !== '212' && id !== '217'); if (!ids.length) return '';
+            const n = ids.reduce((a, id) => a + (+ships[id] || 0), 0), nm = id => (App.Utils.gameName && App.Utils.gameName(id)) || ((App.Config.costs[id] || {}).name) || id;
+            const tip = 'Flota na księżycu (' + n.toLocaleString('pl-PL') + '):\n' + ids.sort((a, b) => ships[b] - ships[a]).map(id => (+ships[id]).toLocaleString('pl-PL') + ' × ' + nm(id)).join('\n');
+            return '<span class="mfl" title="' + esc(tip) + '">🚀 ' + (n >= 1e4 ? this._f(n) : n) + '</span>';
+        },
         _ago: function(ts) {
             if (!ts) return { t: '—', c: '#3a4a5c' }; const m = Math.max(0, Math.floor((Date.now() - ts) / 60000));
             const t = m < 60 ? m + 'm' : m < 1440 ? Math.floor(m / 60) + 'g ' + String(m % 60).padStart(2, '0') + 'm' : Math.floor(m / 1440) + 'd ' + Math.floor((m % 1440) / 60) + 'g';
@@ -13427,6 +13439,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 + '#ogc-planets .vt{display:inline-block;width:6px;height:6px;border-radius:50%;padding:0!important;background:#3a4a5c;cursor:help;flex:none}#ogc-planets .mn .vt{width:5px;height:5px}'
                 + '#ogc-planets .mn{width:56px!important;padding:3px 2px;gap:2px!important;justify-content:center}#ogc-planets .mn .mt{display:flex;align-items:center;gap:3px}#ogc-planets .mn .mt img{width:24px!important;height:24px!important}'
                 + '#ogc-planets .mn .mx{display:flex;flex-direction:column;align-items:center;gap:3px}#ogc-planets .mn .mr{display:flex;flex-direction:column;align-items:center;font:600 9px/1.15 monospace}#ogc-planets .mn .mr b{font-weight:600}'
+                + '#ogc-planets .mn .mfl{margin-top:2px;font:600 9.5px/14px monospace;color:#ff9f5a;background:rgba(255,159,90,.12);border-radius:4px;padding:0 4px;white-space:nowrap;cursor:help}'
                 + '#ogc-planets .age{color:#5d7188;font:9px Arial;text-align:center;margin-top:2px}';
             document.head.appendChild(st);
         },
@@ -13469,6 +13482,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 this._css(); document.body.classList.add('ogc-pl-mt');
                 if (!el) { el = document.createElement('div'); el.id = 'ogc-planets'; el.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-pl="refresh"]'); if (b) { e.preventDefault(); this.refresh(); } }); }
                 if (el.previousElementSibling !== host) host.parentNode.insertBefore(el, host.nextSibling);
+                const FB = App.Storage.get('ogc_fleet_by_planet', {}) || {};   // [v54.918] flota stacjonująca (Flota księżyca / ⟳)
                 const GB = App.GoalPlus && App.GoalPlus.planetBadges ? App.GoalPlus.planetBadges() : {};   // [v54.905] 🎯 cele / ✈ transport
                 const Q = App.Storage.get(this.QKEY, {}) || {}, R = App.Storage.get('ogc_planet_resources', {}) || {}, fl = this._fleets(), W = this.WARN; let tm = 0, tc = 0, td = 0, pm = 0, pc = 0, pd = 0, oldest = 0;
                 const add = (r, raw) => { if (!r) return; tm += r.m; tc += r.c; td += r.d; pm += +raw.prodM || 0; pc += +raw.prodC || 0; pd += +raw.prodD || 0; if (raw.ts && (!oldest || raw.ts < oldest)) oldest = raw.ts; };
@@ -13488,7 +13502,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                         + '<div class="qs">' + this._chips(Q[p.coords], esc, p.build) + '<span class="vt" data-vk="' + esc(p.coords) + '"></span></div></span></div>' + res
                         + '</a>'
                         + (p.moon ? '<a class="mn' + (p.moon.cur ? ' cur' : '') + '" href="' + esc(p.moon.href) + '" title="' + esc('Księżyc ' + p.coords + (rmR ? ' — metal ' + this._f(rmR.m) + ', kryształ ' + this._f(rmR.c) + ', deuter ' + this._f(rmR.d) : '')) + '">' + '<span class="mt">' + (p.moon.img ? '<img src="' + esc(p.moon.img) + '" alt="">' : '🌙') + '<span class="mx">' + (mq ? '<span class="qs">' + mq + '</span>' : '') + '<span class="vt" data-vk="' + esc(p.coords + 'm') + '"></span></span></span>'   // [v54.917] szerszy kafelek: obrazek + budowa + wizyta, pod spodem surowce księżyca
-                            + (rmR && rmS > 0 ? '<span class="mr"><b class="m">' + this._f(rmR.m) + '</b><b class="c">' + this._f(rmR.c) + '</b><b class="d">' + this._f(rmR.d) + '</b></span>' : '') + '</a>' : '<span class="mn no"></span>')
+                            + (rmR && rmS > 0 ? '<span class="mr"><b class="m">' + this._f(rmR.m) + '</b><b class="c">' + this._f(rmR.c) + '</b><b class="d">' + this._f(rmR.d) + '</b></span>' : '') + this._moonFleet(FB[p.coords + 'm'], esc) + '</a>' : '<span class="mn no"></span>')
                         + (GB[p.coords] ? '<span class="ogc-gpb-out">' + (GB[p.coords].goal || '') + (GB[p.coords].fly || '') + '</span>' : '')   // [v54.907] obok księżyca, jak przy OGL
                         + (fl.out[p.coords] || fl.back[p.coords] ? '<span class="ev">' + (fl.out[p.coords] ? '<i class="evo" title="Floty z tej planety lecące do celu">' + fl.out[p.coords] + '➤</i>' : '') + (fl.back[p.coords] ? '<i class="evb" title="Floty wracające na tę planetę">◀' + fl.back[p.coords] + '</i>' : '') + '</span>' : '') + '</div>';
                 }).join('');

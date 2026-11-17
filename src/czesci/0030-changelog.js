@@ -4,8 +4,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.917
+        Co nowego — v54.918
     </h3>
+
+    <strong style="color: #fff;">v54.918:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🚀 Flota na księżycu</b> w kafelku księżyca (lista planet MT): znaczek „🚀 N” — liczba statków stojących na księżycu (bez satelitów i pełzaczy), pełny skład w dymku. Dane z wizyty na stronie Flota księżyca i z ⟳ odśwież.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.917:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
