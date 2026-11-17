@@ -10,6 +10,7 @@
     <strong style="color: #fff;">v54.907:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
         <li style="margin-bottom: 5px;"><b>🎯 / ✈ w liście planet MT obok księżyca</b> — tak jak przy liście OGLight: za prawą krawędzią wiersza, przy dole, na ciemnym tle; ➤ floty nad nimi.</li>
+        <li style="margin-bottom: 5px;"><b>Floty przy planetach (lista MT):</b> dwa wskaźniki jeden pod drugim — <b style="color:#f2c14e">N➤</b> floty z tej planety, które jeszcze lecą do celu, i <b style="color:#63e0a1">◀N</b> floty, które już wracają. Każda flota liczona raz (wcześniej był jeden licznik z wierszy powrotów).</li>
     </ul>
 
     <strong style="color: #fff;">v54.906:</strong>
