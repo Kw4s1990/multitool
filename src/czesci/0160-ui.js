@@ -4923,6 +4923,9 @@ Object.assign(App.UI, {
                     </div>`;
                     return;
                 }
+                // [v54.910] Koszt POZOSTAŁY (bez poziomów zbudowanych i tego w budowie) — kopia celu tylko do tego wyliczenia, zapis bez zmian.
+                const _rem = App.GoalPlus && App.GoalPlus.remaining ? App.GoalPlus.remaining(target) : null;
+                if (_rem && (_rem.partial || _rem.building)) { target = Object.assign({}, target, { m: _rem.m, c: _rem.c, d: _rem.d, _bld: _rem.building }); }
                 // Sumowanie całkowitych kosztów do połączonego ETA
                 sumTargetM += target.m || 0;
                 sumTargetC += target.c || 0;
@@ -5017,7 +5020,7 @@ Object.assign(App.UI, {
                 } else if (maxHours === Infinity) {
                     localEtaHtml = `<div style="padding-top:5px; border-top:1px solid rgba(255,107,122,0.15); margin-top:6px; font-size:9px; display:flex; justify-content:space-between; align-items:center;"><span class="ogc-inc-btn" style="cursor:pointer; font-size:10px; opacity:0.5; transition:0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.5'">+⚙️</span><span style="color:var(--danger,#ff6b7a); font-weight:600;">${App.I18N.t('pEtaFail')}</span></div>`;
                 } else if (reqM === 0 && reqC === 0 && reqD === 0) {
-                    localEtaHtml = `<div style="padding-top:5px; border-top:1px solid rgba(99,224,161,0.15); margin-top:6px; font-size:9px; display:flex; justify-content:space-between; align-items:center;"><span class="ogc-inc-btn" style="cursor:pointer; font-size:10px; opacity:0.5; transition:0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.5'">+⚙️</span><span ${App.Features.Amort && App.Features.Amort.goalTarget(target) ? `class="ogc-goal-go" data-idx="${target._origIdx}" title="Przejdź do budynku / badania na planecie celu" ` : ''}style="color:var(--ok,#63e0a1); font-weight:600;">${App.I18N.t('pEtaDone')}</span></div>`;
+                    localEtaHtml = `<div style="padding-top:5px; border-top:1px solid rgba(99,224,161,0.15); margin-top:6px; font-size:9px; display:flex; justify-content:space-between; align-items:center;"><span class="ogc-inc-btn" style="cursor:pointer; font-size:10px; opacity:0.5; transition:0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.5'">+⚙️</span><span ${App.Features.Amort && App.Features.Amort.goalTarget(target) ? `class="ogc-goal-go" data-idx="${target._origIdx}" title="Przejdź do budynku / badania na planecie celu" ` : ''}style="color:${target._bld ? '#f2c14e' : 'var(--ok,#63e0a1)'}; font-weight:600;">${target._bld ? '🏗️ W budowie' : App.I18N.t('pEtaDone')}</span></div>`;
                 }
 
                 let collapsed = App.Storage.get('ogc_goals_collapsed', {}) || {};
