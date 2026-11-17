@@ -15,6 +15,7 @@ const TESTS = [
     ['start na 5 stronach gry: panel, bez błędów, pasywny (bez POST do gry)', 'browser/smoke.js', [SRC], [/OK: wszystkie strony bez błędów/], 200],
     ['kwadracik stanu na belce, bez animacji bez końca', 'browser/kwadracik.js', [SRC], [/^OK$/m], 90],
     ['Zwrot: dokładność kosztów, przyrostów i dni zwrotu (wzory gry, zniżka CBM raz)', 'browser/roikoszt.js', [SRC], [/^OK$/m], 60],
+    ['Cele w budowie: opłacone, tylko pozostałe poziomy, bez dowozu', 'browser/wbudowie.js', [SRC], [/^OK$/m], 90],
     ['Transport: wybór statku (DT/MT/Pionier/Sonda), ładowność z gry', 'browser/transport.js', [SRC], [/^OK$/m], 90],
     ['Cele: surowce w drodze (lista zdarzeń i zaraz po Wyślij), bez ponownego Dowieź', 'browser/wdrodze.js', [SRC], [/^OK$/m], 90],
     ['Cele: klikalne surowce są / cel osiągnięty / wiersze podsumowania', 'browser/celeklik.js', [SRC], [/^OK$/m], 90],

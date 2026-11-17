@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.909
+// @version      54.910
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.909';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.910';
 
     const App = {};
 
@@ -217,8 +217,14 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.909
+        Co nowego — v54.910
     </h3>
+
+    <strong style="color: #fff;">v54.910:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🎯 Cele w budowie:</b> poziom, który się buduje, jest już opłacony — cel liczy tylko koszt POZOSTAŁYCH poziomów (od obecnego / budowanego do docelowego). Gdy w budowie jest ostatni poziom celu: „🏗️ w budowie” (podsumowanie, karta, żółty znaczek przy planecie) — bez braków i bez propozycji dowozu. Wcześniej po starcie budowy cel liczył pełny koszt jeszcze raz i proponował ogromne dowozy.</li>
+        <li style="margin-bottom: 5px;">„🚚 Transport” tylko w Celach (usunięty znad listy planet MT).</li>
+    </ul>
 
     <strong style="color: #fff;">v54.909:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -12007,6 +12013,9 @@ Object.assign(App.UI, {
                     </div>`;
                     return;
                 }
+                // [v54.910] Koszt POZOSTAŁY (bez poziomów zbudowanych i tego w budowie) — kopia celu tylko do tego wyliczenia, zapis bez zmian.
+                const _rem = App.GoalPlus && App.GoalPlus.remaining ? App.GoalPlus.remaining(target) : null;
+                if (_rem && (_rem.partial || _rem.building)) { target = Object.assign({}, target, { m: _rem.m, c: _rem.c, d: _rem.d, _bld: _rem.building }); }
                 // Sumowanie całkowitych kosztów do połączonego ETA
                 sumTargetM += target.m || 0;
                 sumTargetC += target.c || 0;
@@ -12101,7 +12110,7 @@ Object.assign(App.UI, {
                 } else if (maxHours === Infinity) {
                     localEtaHtml = `<div style="padding-top:5px; border-top:1px solid rgba(255,107,122,0.15); margin-top:6px; font-size:9px; display:flex; justify-content:space-between; align-items:center;"><span class="ogc-inc-btn" style="cursor:pointer; font-size:10px; opacity:0.5; transition:0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.5'">+⚙️</span><span style="color:var(--danger,#ff6b7a); font-weight:600;">${App.I18N.t('pEtaFail')}</span></div>`;
                 } else if (reqM === 0 && reqC === 0 && reqD === 0) {
-                    localEtaHtml = `<div style="padding-top:5px; border-top:1px solid rgba(99,224,161,0.15); margin-top:6px; font-size:9px; display:flex; justify-content:space-between; align-items:center;"><span class="ogc-inc-btn" style="cursor:pointer; font-size:10px; opacity:0.5; transition:0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.5'">+⚙️</span><span ${App.Features.Amort && App.Features.Amort.goalTarget(target) ? `class="ogc-goal-go" data-idx="${target._origIdx}" title="Przejdź do budynku / badania na planecie celu" ` : ''}style="color:var(--ok,#63e0a1); font-weight:600;">${App.I18N.t('pEtaDone')}</span></div>`;
+                    localEtaHtml = `<div style="padding-top:5px; border-top:1px solid rgba(99,224,161,0.15); margin-top:6px; font-size:9px; display:flex; justify-content:space-between; align-items:center;"><span class="ogc-inc-btn" style="cursor:pointer; font-size:10px; opacity:0.5; transition:0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.5'">+⚙️</span><span ${App.Features.Amort && App.Features.Amort.goalTarget(target) ? `class="ogc-goal-go" data-idx="${target._origIdx}" title="Przejdź do budynku / badania na planecie celu" ` : ''}style="color:${target._bld ? '#f2c14e' : 'var(--ok,#63e0a1)'}; font-weight:600;">${target._bld ? '🏗️ W budowie' : App.I18N.t('pEtaDone')}</span></div>`;
                 }
 
                 let collapsed = App.Storage.get('ogc_goals_collapsed', {}) || {};
@@ -13094,13 +13103,31 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 + (this._shipOpen ? this.SHIPS.map(x => { const cap = this.shipCap(x[0]), off = !(cap > 0), known = (App.Storage.get('ogc_ship_caps', {}) || {})[x[0]] != null || x[0] === '203';
                     return '<span ' + (off ? '' : 'data-gpship="' + x[0] + '" ') + 'title="' + e(off ? x[2] + ' — ładowność 0 (' + (known ? 'odczyt z gry' : 'nieznana — otwórz szczegóły statku w grze') + '): nie przewiezie surowców' : x[2] + ' — ładowność ' + cap.toLocaleString('pl-PL') + ' / szt.' + (known ? ' (z gry)' : ' (szacunek z DT — otwórz szczegóły statku w grze, by odczytać)')) + '" style="' + (off ? 'cursor:not-allowed; opacity:.4; ' : 'cursor:pointer; ') + 'border:1px solid ' + (x[0] === cur[0] ? '#ff9f5a' : 'rgba(70,210,235,.35)') + '; color:' + (x[0] === cur[0] ? '#ff9f5a' : '#8fe9f3') + '; border-radius:5px; padding:1px 6px">' + x[1] + '</span>'; }).join('') : '') + '</span>';
         },
+        // [v54.910] Ile ZOSTAŁO do zapłacenia za cel: poziomy od max(obecny, budowany) do docelowego. Poziom w budowie jest już opłacony
+        //   (surowce zeszły z planety). Gdy w budowie jest ostatni poziom celu → building: true, koszt 0 („🏗️ w budowie”).
+        //   Cele „sztuk” (statki / obrona) i bez znanych poziomów — pełny zapisany koszt jak dotąd.
+        remaining: function(g) {
+            const full = { m: g.m || 0, c: g.c || 0, d: g.d || 0, building: false, partial: false };
+            try {
+                const A = App.Features.Amort, P = App.Features.Passive; if (!A || !P || g.units) return full;
+                const to = (g.roi && g.roi.to) || g.lT, from = g.lF || 0; if (!(to > from)) return full;
+                const t = A.goalTarget(g), id = t && t.id, key = (g.preset && g.preset !== 'custom' && App.Config.costs[g.preset]) ? g.preset : (id && P._ipResolveKey ? P._ipResolveKey(id) : null); if (!key) return full;
+                let cur = A.goalLevel(g); cur = cur == null ? from : Math.max(from, cur);
+                const pl = this.planetOf(g), ip = ((App.Storage.get('ogc_in_production_v1', null) || {}).items) || {}; let bld = 0;
+                Object.keys(ip).forEach(k => { const it = ip[k]; if (it && it.toLevel > 0 && id && String(it.id) === String(id) && (!pl || it.coords === pl || it.component === 'research')) bld = Math.max(bld, it.toLevel); });
+                const start = Math.max(cur, bld); if (start >= to) return { m: 0, c: 0, d: 0, building: bld >= to, partial: true, bld: bld };
+                if (start <= from) return full;
+                const x = P.ipCostLevels(key, start, to) || {}; return { m: Math.round(x.m || 0), c: Math.round(x.c || 0), d: Math.round(x.d || 0), building: false, partial: true, bld: bld };
+            } catch (e) { return full; }
+        },
         // ── 2 + 4. braki według planet i transport ──
         _planetName: function(c) { const r = (App.Storage.get('ogc_planet_resources', {}) || {})[c] || {}; return r.name || ''; },
         summary: function() {
             const goals = this._goals(), pr = App.Storage.get('ogc_planet_resources', {}) || {}, groups = {};
             goals.forEach((g, gi) => { if (!g) return; const p = this.planetOf(g); const k = p || '(konto)'; const G = groups[k] = groups[k] || { p: p, n: 0, need: { m: 0, c: 0, d: 0 } };
                 try { if (App.Features.Amort && App.Features.Amort.goalDone(g)) return; } catch (_) { /* brak modelu */ }
-                if (G.gi == null) G.gi = gi; G.n++; G.need.m += g.m || 0; G.need.c += g.c || 0; G.need.d += g.d || 0; });
+                const rm = this.remaining(g); if (G.gi == null) G.gi = gi; G.n++; if (rm.building) { G.bld = (G.bld || 0) + 1; return; }   // [v54.910] w budowie — opłacone
+                G.need.m += rm.m; G.need.c += rm.c; G.need.d += rm.d; });
             const R = ['m', 'c', 'd'], out = [];
             Object.keys(groups).forEach(k => { const G = groups[k]; if (!G.n) return;
                 const have = G.p ? (pr[G.p] || {}) : (() => { const s = App.Storage.get('ogc_empire_split', null) || {}; const a = s.planets || {}, b = s.moons || {}; return { m: (a.m || 0) + (b.m || 0), c: (a.c || 0) + (b.c || 0), d: (a.d || 0) + (b.d || 0) }; })();
@@ -13119,7 +13146,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
         },
         summaryHtml: function() {
             const S = this.summary(); if (!S.length) return ''; const e = this._esc.bind(this), f = this._fmt.bind(this);
-            const miss = G => { const t = G.miss.m + G.miss.c + G.miss.d; return t > 0 ? '<span style="color:#ff6b7a">brak: ' + ['m', 'c', 'd'].filter(r => G.miss[r] > 0).map(r => ({ m: 'M', c: 'K', d: 'D' })[r] + ' ' + f(G.miss[r])).join(' · ') + '</span>' : (G.byFlight ? '<span style="color:#7fb4ff">surowce w drodze ✈</span>' : '<span style="color:#63e0a1">surowce są ✔</span>'); };
+            const miss = G => { const t = G.miss.m + G.miss.c + G.miss.d; return t > 0 ? '<span style="color:#ff6b7a">brak: ' + ['m', 'c', 'd'].filter(r => G.miss[r] > 0).map(r => ({ m: 'M', c: 'K', d: 'D' })[r] + ' ' + f(G.miss[r])).join(' · ') + '</span>' : (G.byFlight ? '<span style="color:#7fb4ff">surowce w drodze ✈</span>' : G.bld && G.bld === G.n ? '<span style="color:#f2c14e">🏗️ w budowie</span>' : '<span style="color:#63e0a1">surowce są ✔</span>' + (G.bld ? ' <span style="color:#f2c14e">· 🏗️ ' + G.bld + '</span>' : '')); };
             return '<div class="ogc-gp-sum" style="margin:4px 0 8px"><div style="margin-bottom:5px">' + this.shipPickerHtml() + '</div>' + S.map(G => {
                 const nm = G.p ? (this._planetName(G.p) || '') : 'Konto';
                 const ok = !(G.miss.m + G.miss.c + G.miss.d > 0) && !G.byFlight, act = G.tr ? 'fill' : (ok && G.gi != null ? 'go' : '');   // [v54.901] klik w wiersz: surowce są → cel; brak + dowóz → wypełnij wysyłkę
@@ -13141,8 +13168,8 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             const out = {}, goals = this._goals(), f = this._fmt.bind(this), hm = t => new Date(t * 1000).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
             let S = []; try { S = this.summary(); } catch (_) { S = []; }
             S.forEach(G => { if (!G.p) return; const names = goals.filter(g => g && this.planetOf(g) === G.p && !(App.Features.Amort && App.Features.Amort.goalDone(g))).map(g => '• ' + String(g.name || 'cel'));
-                const miss = G.miss.m + G.miss.c + G.miss.d > 0, col = G.byFlight ? '#7fb4ff' : miss ? '#ff9f5a' : '#63e0a1';
-                out[G.p] = { goal: '<span class="ogc-gpb" style="color:' + col + '" title="' + this._esc('Cele (' + G.n + '): ' + (G.byFlight ? 'surowce w drodze' : miss ? 'brakuje surowców' : 'surowce są') + '\n' + names.join('\n')) + '">🎯' + G.n + '</span>' }; });
+                const miss = G.miss.m + G.miss.c + G.miss.d > 0, allB = G.bld && G.bld === G.n, col = G.byFlight ? '#7fb4ff' : miss ? '#ff9f5a' : allB ? '#f2c14e' : '#63e0a1';
+                out[G.p] = { goal: '<span class="ogc-gpb" style="color:' + col + '" title="' + this._esc('Cele (' + G.n + '): ' + (G.byFlight ? 'surowce w drodze' : miss ? 'brakuje surowców' : allB ? 'w budowie' : 'surowce są' + (G.bld ? ', w budowie: ' + G.bld : '')) + '\n' + names.join('\n')) + '">🎯' + G.n + '</span>' }; });
             const pr = App.Storage.get('ogc_planet_ids', {}) || {};
             Object.keys(pr).filter(c => !/m$/.test(c)).forEach(c => { const ib = this.inbound(c); if (!ib.n) return; const o = out[c] = out[c] || {};
                 o.fly = '<span class="ogc-gpb" style="color:#7fb4ff" title="' + this._esc('Transport w drodze: ' + ['m', 'c', 'd'].filter(r => ib[r] > 0).map(r => ({ m: 'M', c: 'K', d: 'D' })[r] + ' ' + f(ib[r])).join(' · ') + (ib.arr ? '\nprzylot ' + hm(ib.arr) : '') + (ib.pending ? '\n(wysłane przed chwilą)' : '')) + '">✈</span>'; });
@@ -13363,7 +13390,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 }).join('');
                 const msu = (m, c, d) => m + c * 1.5 + d * 3;
                 const last = App.Storage.get('ogc_last_empire_fetch', 0);
-                const head = '<div class="hd"><span class="rf" data-pl="refresh" title="Pobierz surowce, magazyny i kolejki wszystkich planet (eksport konta + strona Imperium)">' + (this._busy ? '⏳' : '⟳') + ' odśwież</span>' + (App.GoalPlus && App.GoalPlus.shipPickerHtml ? App.GoalPlus.shipPickerHtml() : '') + '<span>' + (this._msg || (last ? 'dane: ' + this._ago(last).t + ' temu' : 'dane z odwiedzonych planet')) + '</span></div>';
+                const head = '<div class="hd"><span class="rf" data-pl="refresh" title="Pobierz surowce, magazyny i kolejki wszystkich planet (eksport konta + strona Imperium)">' + (this._busy ? '⏳' : '⟳') + ' odśwież</span>' + '<span>' + (this._msg || (last ? 'dane: ' + this._ago(last).t + ' temu' : 'dane z odwiedzonych planet')) + '</span></div>';
                 const rq = Q._research && Q._research.end > Date.now() ? '<div class="rsch" title="Badanie (wspólne dla konta)">🔬 ' + esc(Q._research.name || 'Badanie') + ' · <span data-qend="' + Q._research.end + '">' + this._left(Q._research.end) + '</span></div>' : '';
                 el.innerHTML = head + rq + rows + '<div class="tot"><div><span class="m">Metal</span><span>' + this._f(tm) + ' <em>+' + this._f(pm * 24) + '</em></span></div><div><span class="c">Kryształ</span><span>' + this._f(tc) + ' <em>+' + this._f(pc * 24) + '</em></span></div>'
                     + '<div><span class="d">Deuter</span><span>' + this._f(td) + ' <em>+' + this._f(pd * 24) + '</em></span></div><div><b>MSU</b><span>' + this._f(msu(tm, tc, td)) + ' <em>+' + this._f(msu(pm, pc, pd) * 24) + '</em></span></div></div>'

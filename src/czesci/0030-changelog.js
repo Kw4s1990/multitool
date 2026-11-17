@@ -4,8 +4,14 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.909
+        Co nowego — v54.910
     </h3>
+
+    <strong style="color: #fff;">v54.910:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🎯 Cele w budowie:</b> poziom, który się buduje, jest już opłacony — cel liczy tylko koszt POZOSTAŁYCH poziomów (od obecnego / budowanego do docelowego). Gdy w budowie jest ostatni poziom celu: „🏗️ w budowie” (podsumowanie, karta, żółty znaczek przy planecie) — bez braków i bez propozycji dowozu. Wcześniej po starcie budowy cel liczył pełny koszt jeszcze raz i proponował ogromne dowozy.</li>
+        <li style="margin-bottom: 5px;">„🚚 Transport” tylko w Celach (usunięty znad listy planet MT).</li>
+    </ul>
 
     <strong style="color: #fff;">v54.909:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
