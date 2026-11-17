@@ -4,8 +4,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.915
+        Co nowego — v54.916
     </h3>
+
+    <strong style="color: #fff;">v54.916:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🪐 Lista planet MT — zwarciej (jak w OGLight):</b> pigułki metal / kryształ / deuter (liczba + tło magazynu) jedna pod drugą po prawej; pod nazwą i współrzędnymi <b>światełka</b> — cienkie kreski kolejek (pomarańczowa: budynek, zielona: budynek FŻ, fioletowa: badanie FŻ, niebieska: stocznia) z czasem do najbliższego końca; ostatnia wizyta jako <b>kropka</b> (zielona do 15 min, żółta do 1 g, szara dawniej). Szczegóły w dymkach. Wiersz wyraźnie niższy.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.915:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
