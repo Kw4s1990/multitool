@@ -96,6 +96,8 @@
         setTimeout(() => { try { App.PlanetList.setup(); } catch (ePl) { App.Logger.error('PlanetList.setup', ePl); } }, 210);   // [v54.888] lista planet w stylu MT
         setTimeout(() => { try { App.FleetPlus.setup(); } catch (eFp) { App.Logger.error('FleetPlus.setup', eFp); } }, 220);   // [v54.893] Flota plus: zabierz wszystko, limity
         setTimeout(() => { try { App.Keys.setup(); } catch (eK) { App.Logger.error('Keys.setup', eK); } }, 230);   // [v54.894] skróty klawiszowe
+        setTimeout(() => { try { App.SpyTable.setup(); } catch (eSp) { App.Logger.error('SpyTable.setup', eSp); } }, 240);   // [v54.895] tabela raportów szpiegowskich
+        setTimeout(() => { try { App.GalaxyPlus.setup(); } catch (eGx) { App.Logger.error('GalaxyPlus.setup', eGx); } }, 250);   // [v54.895] Galaktyka plus
         try { ['ogc_hide_expe_mini', 'ogc_expe_mini_pos', 'ogc_expe_ship_pct', 'ogc_expe_ign_lost', 'ogc_expe_ign_fuel', 'ogc_expe_fuel', 'ogc_expe_send_cfg', 'ogc_expe_send_fill', 'ogc_expe_send_next', 'ogc_expe_cls', 'ogc_expe_items', 'ogc_top1'].forEach(k => localStorage.removeItem(k)); } catch (_) { /* [v54.887] sprzątanie po usuniętym mini podsumowaniu / wysyłaniu ekspedycji */ }
         },
 

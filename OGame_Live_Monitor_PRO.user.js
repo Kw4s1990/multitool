@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.894
+// @version      54.895
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.894';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.895';
 
     const App = {};
 
@@ -217,8 +217,14 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.894
+        Co nowego — v54.895
     </h3>
+
+    <strong style="color: #fff;">v54.895:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🕵️ Tabela raportów szpiegowskich MT</b> (Opcje, domyślnie wyłączone; Wiadomości → Szpieguj): wiek raportu (licznik), aktywność, współrzędne (🌙 księżyc), gracz ze statusem (ph / i / I…), łup, MT / DT na łup (liczby z gry), flota, obrona; sortowanie klikiem w nagłówek, suma łupu. Liczby MT / DT i ⚔ to zwykłe linki gry do Floty — gra sama wpisuje statki, „Wyślij” klikasz sam. Tabela OGLight jest wtedy ukryta.</li>
+        <li style="margin-bottom: 5px;"><b>🌌 Galaktyka plus</b> (Opcje, domyślnie wyłączone): 👁 z wiekiem raportu przy planetach / księżycach szpiegowanych w ostatnich 24 g, wartość pól zniszczeń wprost w kolumnie PZ (żółte od 1M), pole zniszczeń pozycji 16 (metal / kryształ / deuter + Pioniery), przyciemnieni nieaktywni, ☆ przypinanie graczy (★ podświetla wszystkie ich planety). Tylko odczyt strony.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.894:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -1468,6 +1474,8 @@
         setTimeout(() => { try { App.PlanetList.setup(); } catch (ePl) { App.Logger.error('PlanetList.setup', ePl); } }, 210);   // [v54.888] lista planet w stylu MT
         setTimeout(() => { try { App.FleetPlus.setup(); } catch (eFp) { App.Logger.error('FleetPlus.setup', eFp); } }, 220);   // [v54.893] Flota plus: zabierz wszystko, limity
         setTimeout(() => { try { App.Keys.setup(); } catch (eK) { App.Logger.error('Keys.setup', eK); } }, 230);   // [v54.894] skróty klawiszowe
+        setTimeout(() => { try { App.SpyTable.setup(); } catch (eSp) { App.Logger.error('SpyTable.setup', eSp); } }, 240);   // [v54.895] tabela raportów szpiegowskich
+        setTimeout(() => { try { App.GalaxyPlus.setup(); } catch (eGx) { App.Logger.error('GalaxyPlus.setup', eGx); } }, 250);   // [v54.895] Galaktyka plus
         try { ['ogc_hide_expe_mini', 'ogc_expe_mini_pos', 'ogc_expe_ship_pct', 'ogc_expe_ign_lost', 'ogc_expe_ign_fuel', 'ogc_expe_fuel', 'ogc_expe_send_cfg', 'ogc_expe_send_fill', 'ogc_expe_send_next', 'ogc_expe_cls', 'ogc_expe_items', 'ogc_top1'].forEach(k => localStorage.removeItem(k)); } catch (_) { /* [v54.887] sprzątanie po usuniętym mini podsumowaniu / wysyłaniu ekspedycji */ }
         },
 
@@ -8052,6 +8060,8 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                             <div class="ogc-set-row"><label for="ogc-set-show-fleet-info">Pokaż statki i surowce we flotach</label><input type="checkbox" id="ogc-set-show-fleet-info"></div>
                             <div class="ogc-set-row"><label for="ogc-set-planet-mt" title="Wyłączone = lista planet gry (albo OGLight). Włączone = lista Multitoola: surowce z paskami magazynów, budowa, księżyce, floty, suma.">🪐 Lista planet w stylu MT (zamiast gry / OGL)</label><input type="checkbox" id="ogc-set-planet-mt"></div>
                             <div class="ogc-set-row"><label for="ogc-set-keys" title="← → poprzednia / następna planeta (ta sama strona), ↑ ↓ księżyc / planeta, A na stronie Floty = Zabierz wszystko. Nie działa w polach tekstowych.">⌨️ Skróty klawiszowe (← → planety, ↑ ↓ księżyc, A = zabierz wszystko)</label><input type="checkbox" id="ogc-set-keys"></div>
+                            <div class="ogc-set-row"><label for="ogc-set-spy-mt" title="Wiadomości → Szpieguj: tabela nad raportami (wiek, aktywność, łup, MT/DT, flota, obrona, sortowanie). Zastępuje tabelę OGLight.">🕵️ Tabela raportów szpiegowskich MT (zamiast OGL)</label><input type="checkbox" id="ogc-set-spy-mt"></div>
+                            <div class="ogc-set-row"><label for="ogc-set-gal-mt" title="Galaktyka: 👁 przy szpiegowanych w ostatnich 24 g, wartość pól zniszczeń (także poz. 16), przyciemnieni nieaktywni, ☆ przypinanie graczy.">🌌 Galaktyka plus (👁 szpiegowane, PZ, ☆ przypięci)</label><input type="checkbox" id="ogc-set-gal-mt"></div>
                             <div class="ogc-set-sublabel">Po minimalizacji — pokaż</div>
                             <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:6px;">
                                 <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:11px;color:var(--t1);">
@@ -9677,6 +9687,8 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             const _settingsCheckboxMap = [
                 { id: 'ogc-set-hide-fleet',       key: 'ogc_hide_fleet',        onToggle: () => { App.UI.applyFleetVisibility(); App.UI.syncFleetToolbarBtn(); App.Core.engine(true); } },
                 { id: 'ogc-set-show-fleet-info',  key: 'ogc_show_fleet_info',   onToggle: () => App.Core.engine(true) },
+                { id: 'ogc-set-gal-mt',           key: 'ogc_gal_mt',            onToggle: () => { if (App.GalaxyPlus) App.GalaxyPlus.apply(); } },   // [v54.895]
+                { id: 'ogc-set-spy-mt',           key: 'ogc_spy_mt',            onToggle: () => { if (App.SpyTable) App.SpyTable.render(); } },   // [v54.895]
                 { id: 'ogc-set-keys',             key: 'ogc_keys_on',           onToggle: () => {} },   // [v54.894]
                 { id: 'ogc-set-planet-mt',        key: 'ogc_planet_style_mt',   onToggle: () => { if (App.PlanetList) App.PlanetList.render(); } },   // [v54.888]
                 { id: 'ogc-set-hide-forum-events', key: 'ogc_hide_forum_events', onToggle: () => App.UI.updateEventBadge() },
@@ -10185,6 +10197,8 @@ Object.assign(App.UI, {
 
                 document.getElementById('ogc-set-hide-fleet').checked = App.Storage.getBool('ogc_hide_fleet', false);
                 document.getElementById('ogc-set-show-fleet-info').checked = App.Storage.getBool('ogc_show_fleet_info', true);
+                { const gx = document.getElementById('ogc-set-gal-mt'); if (gx) gx.checked = App.Storage.getBool('ogc_gal_mt', false); }
+                { const sy = document.getElementById('ogc-set-spy-mt'); if (sy) sy.checked = App.Storage.getBool('ogc_spy_mt', false); }
                 { const ky = document.getElementById('ogc-set-keys'); if (ky) ky.checked = App.Storage.getBool('ogc_keys_on', false); }
                 { const pm = document.getElementById('ogc-set-planet-mt'); if (pm) pm.checked = App.Storage.getBool('ogc_planet_style_mt', false); }
                 document.getElementById('ogc-set-hide-clock').checked = App.Storage.getBool('ogc_hide_clock', false);
@@ -13357,6 +13371,154 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                     const cp = this.target(e.key, cur, moon); if (!cp || cp === cur) return; e.preventDefault(); location.href = this.url(cp);
                 } catch (err) { App.Logger.error('Keys', err); }
             });
+        }
+    };
+    // ============================================================
+    // [v54.895] TABELA RAPORTÓW SZPIEGOWSKICH (Tryb Pro, etap 3 — własne wykonanie w stylu MT, bez kodu OGLight):
+    //   Wiadomości → Szpieguj: nad listą raportów tabela — wiek (licznik), aktywność, współrzędne (🌙 księżyc), gracz ze statusem,
+    //   łup, MT / DT potrzebne na łup (liczby z dymka gry, zapas: ładowność z Opcji), flota, obrona; sortowanie klikiem w nagłówek; suma łupu.
+    //   Dane wyłącznie z raportów na stronie (div.rawMessageData). Linki: „⚔” i liczby MT / DT = zwykłe linki gry do Floty
+    //   (gra sama wpisuje statki z am202 / am203) — skrypt niczego nie wysyła. Zapis „kiedy szpiegowano” (ogc_spy_seen) do Galaktyki.
+    //   Włączenie: Opcje → „Tabela raportów szpiegowskich MT” (zastępuje tabelę OGLight, jeśli jest).
+    // ============================================================
+    App.SpyTable = {
+        KEY: 'ogc_spy_mt', SEEN_KEY: 'ogc_spy_seen', SORT_KEY: 'ogc_spy_sort',
+        on: function() { return App.Storage.getBool(this.KEY, false); },
+        _json: function(s, d) { try { return s ? JSON.parse(s) : d; } catch (_) { return d; } },
+        _now: function() { const P = App.Features && App.Features.Passive; return (P && P._srvNowMs && P._srvNowMs()) || Date.now(); },
+        // Raporty z bieżącej strony wiadomości.
+        reports: function() {
+            const out = []; document.querySelectorAll('.messagesHolder .msg[data-msg-id], #messages .msg[data-msg-id]').forEach(m => {
+                const r = m.querySelector('.rawMessageData'); if (!r || !r.hasAttribute('data-raw-resources') || !r.hasAttribute('data-raw-loot')) return;
+                const g = k => r.getAttribute('data-raw-' + k), n = k => parseFloat(g(k)) || 0, co = String(g('coordinates') || ''), moon = g('targetplanettype') === '3';
+                const res = n('resources'), lootPct = n('loot'), loot = Math.floor(res * lootPct / 100);
+                const tip = String((m.querySelector('.resourcesTotal') || { getAttribute: () => '' }).getAttribute('data-tooltip-title') || '');
+                const am = k => { const x = new RegExp('am' + k + '=(\\d+)').exec(tip); return x ? +x[1] : null; };
+                const st = this._json(g('playerstatus'), []);
+                out.push({ id: m.getAttribute('data-msg-id'), coords: co, moon: moon, name: g('playername') || '', st: Array.isArray(st) ? st : [], ts: n('timestamp') * 1000, act: n('activity'),
+                    res: res, lootPct: lootPct, loot: loot, m: n('metal'), c: n('crystal'), d: n('deuterium'), fleet: n('fleetvalue'), def: n('defensevalue'), counter: n('counterespionagechance'),
+                    mt: am(202), dt: am(203), hidden: g('hiddenships') === '1' || g('hiddendef') === '1' });
+            });
+            return out;
+        },
+        // MT / DT na łup: z dymka gry, a gdy go brak — z ładowności (DT z Opcji, MT = DT / 5).
+        ships: function(r) {
+            const dt = parseInt(String(localStorage.getItem('ogc_dt_cap') || '').replace(/\D/g, ''), 10) || 25000;
+            return { mt: r.mt != null ? r.mt : Math.ceil(r.loot / Math.round(dt / 5)), dt: r.dt != null ? r.dt : Math.ceil(r.loot / dt) };
+        },
+        _remember: function(list) {
+            try { const S = App.Storage.get(this.SEEN_KEY, {}) || {}; let ch = false; const old = Date.now() - 7 * 86400000;
+                list.forEach(r => { const k = r.coords + (r.moon ? 'm' : ''); if (!S[k] || S[k] < r.ts) { S[k] = r.ts; ch = true; } });
+                Object.keys(S).forEach(k => { if (S[k] < old) { delete S[k]; ch = true; } }); if (ch) App.Storage.set(this.SEEN_KEY, S); } catch (_) { /* dodatek */ }
+        },
+        _f: function(v) { v = Math.max(0, v || 0); return v >= 1e9 ? (v / 1e9).toFixed(2) + 'G' : v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(1) + 'k' : String(Math.floor(v)); },
+        _age: function(ts) { const s = Math.max(0, Math.floor((this._now() - ts) / 1000)), m = Math.floor(s / 60); return m >= 1440 ? Math.floor(m / 1440) + 'd' : m >= 60 ? Math.floor(m / 60) + 'g ' + (m % 60) + 'm' : m >= 1 ? m + 'm' : s + 's'; },
+        _sort: function() { const s = App.Storage.get(this.SORT_KEY, null); return s && s.k ? s : { k: 'loot', dir: -1 }; },
+        render: function() {
+            try {
+                const holder = document.querySelector('.messagesHolder'); let el = document.getElementById('ogc-spy');
+                const list = holder ? this.reports() : [];
+                if (!this.on() || !list.length) { if (el) el.remove(); document.body.classList.remove('ogc-spy-mt'); return; }
+                this._remember(list); document.body.classList.add('ogc-spy-mt');
+                if (!el) { el = document.createElement('div'); el.id = 'ogc-spy'; el.addEventListener('click', e => { const h = e.target.closest && e.target.closest('[data-sk]'); if (!h) return; const s = this._sort(), k = h.getAttribute('data-sk');
+                    App.Storage.set(this.SORT_KEY, { k: k, dir: s.k === k ? -s.dir : (k === 'coords' || k === 'name' ? 1 : -1) }); this.render(); }); }
+                if (el.nextElementSibling !== holder) holder.parentNode.insertBefore(el, holder);
+                const S = this._sort(), key = { loot: r => r.loot, age: r => -r.ts, fleet: r => r.fleet, def: r => r.def, coords: r => r.coords.split(':').map(x => String(x).padStart(3, '0')).join(''), name: r => r.name.toLowerCase(), act: r => r.act < 0 ? 999 : r.act }[S.k] || (r => r.loot);
+                list.sort((a, b) => { const x = key(a), y = key(b); return (x > y ? 1 : x < y ? -1 : 0) * S.dir; });
+                const base = location.origin + location.pathname.replace(/index\.php.*/, ''), esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+                const ST = { longinactive: ['I', '#7d8b99', 'nieaktywny 28+ dni'], inactive: ['i', '#a9b6c3', 'nieaktywny 7+ dni'], honorableTarget: ['ph', '#f2c14e', 'zacny cel (+50% łupu)'], vacation: ['u', '#7fb4ff', 'urlop'], noob: ['n', '#63e0a1', 'słaby gracz'], strong: ['s', '#ff6b6b', 'silny gracz'], outlaw: ['o', '#ff6b6b', 'wyjęty spod prawa'], banned: ['b', '#ff6b6b', 'zbanowany'] };
+                const H = (k, t, cls) => '<th data-sk="' + k + '" class="' + (cls || '') + '">' + t + (S.k === k ? (S.dir > 0 ? ' ▲' : ' ▼') : '') + '</th>';
+                let sum = 0;
+                const rows = list.map((r, i) => { sum += r.loot; const [g, s, p] = r.coords.split(':'), sh = this.ships(r), t = r.moon ? 3 : 1;
+                    const fl = 'index.php?page=ingame&component=fleetdispatch&galaxy=' + g + '&system=' + s + '&position=' + p + '&type=' + t + '&mission=1';
+                    const stH = r.st.map(x => ST[x] ? '<span title="' + ST[x][2] + '" style="color:' + ST[x][1] + '">' + ST[x][0] + '</span>' : '').join(' ');
+                    const nmCol = r.st.indexOf('longinactive') >= 0 ? '#7d8b99' : r.st.indexOf('inactive') >= 0 ? '#a9b6c3' : '#dce9f6';
+                    return '<tr><td class="n">' + (i + 1) + '</td><td data-ts="' + r.ts + '" title="' + esc(new Date(r.ts).toLocaleString('pl-PL')) + '">' + this._age(r.ts) + '</td>'
+                        + '<td style="color:' + (r.act >= 0 && r.act <= 15 ? '#ff6b6b' : r.act > 15 ? '#f2c14e' : '#5d7188') + '">' + (r.act >= 0 ? (r.act <= 15 ? '*' : r.act + 'm') : '—') + '</td>'
+                        + '<td><a href="' + base + 'index.php?page=ingame&component=galaxy&galaxy=' + g + '&system=' + s + '&position=' + p + '">' + esc(r.coords) + '</a>' + (r.moon ? ' 🌙' : '') + '</td>'
+                        + '<td><span style="color:' + nmCol + '">' + esc(r.name) + '</span> ' + stH + '</td>'
+                        + '<td class="r lo" title="' + esc('Surowce ' + this._f(r.res) + ' × ' + r.lootPct + '% — metal ' + this._f(r.m) + ', kryształ ' + this._f(r.c) + ', deuter ' + this._f(r.d)) + '">' + this._f(r.loot) + '</td>'
+                        + '<td class="r"><a href="' + base + fl + '&am202=' + sh.mt + '" title="Flota z ' + sh.mt + ' MT (gra wpisze statki)">' + sh.mt + '</a> / <a href="' + base + fl + '&am203=' + sh.dt + '" title="Flota z ' + sh.dt + ' DT (gra wpisze statki)">' + sh.dt + '</a></td>'
+                        + '<td class="r" style="color:' + (r.fleet > 0 ? '#ff9f6b' : '#5d7188') + '">' + this._f(r.fleet) + '</td><td class="r" style="color:' + (r.def > 0 ? '#ff9f6b' : '#5d7188') + '">' + this._f(r.def) + '</td>'
+                        + '<td class="c"><a href="' + base + fl + '" title="Atakuj (Flota z celem)">⚔</a></td></tr>'; }).join('');
+                el.innerHTML = '<style>body.ogc-spy-mt .ogl_spytable{display:none!important}#ogc-spy{margin:6px 0 8px;border:1px solid #1c3450;border-radius:8px;background:#0d1520;color:#cbdcf0;font:12px Arial,sans-serif;overflow-x:auto}'
+                    + '#ogc-spy table{width:100%;border-collapse:collapse}#ogc-spy th{color:#8298af;font-weight:600;font-size:11px;padding:5px 6px;text-align:left;cursor:pointer;white-space:nowrap;border-bottom:1px solid #1c3450}#ogc-spy th.r,#ogc-spy td.r{text-align:right}#ogc-spy td.c,#ogc-spy th.c{text-align:center}'
+                    + '#ogc-spy td{padding:3px 6px;border-bottom:1px solid #132235;white-space:nowrap;font-variant-numeric:tabular-nums}#ogc-spy tr:hover td{background:#13233a}#ogc-spy td.n{color:#5d7188}#ogc-spy td.lo{color:#63e0a1;font-weight:700}#ogc-spy a{color:#8fe9f3;text-decoration:none}#ogc-spy a:hover{text-decoration:underline}'
+                    + '#ogc-spy .sum td{border:0;color:#f2c14e;font-weight:700}</style>'
+                    + '<table><tr><th>#</th>' + H('age', '⏱ wiek') + H('act', 'akt.') + H('coords', 'współrzędne') + H('name', 'gracz') + H('loot', 'łup', 'r') + '<th class="r" title="Ile MT / DT na łup — klik otwiera Flotę z wpisanymi statkami">MT / DT</th>' + H('fleet', 'flota', 'r') + H('def', 'obrona', 'r') + '<th class="c"></th></tr>'
+                    + rows + '<tr class="sum"><td></td><td colspan="4">Suma łupu (' + list.length + ' raportów)</td><td class="r">' + this._f(sum) + '</td><td colspan="4"></td></tr></table>';
+            } catch (e) { App.Logger.error('SpyTable.render', e); }
+        },
+        _tick: function() { const el = document.getElementById('ogc-spy'); if (!el) return; el.querySelectorAll('[data-ts]').forEach(x => { x.textContent = this._age(+x.getAttribute('data-ts')); }); },
+        setup: function() {
+            try { if (!/component=messages/i.test(location.href)) return;
+                const box = document.getElementById('messagescomponent') || document.body; let busy = false;
+                new MutationObserver(App.Utils.debounce(() => { if (busy) return; busy = true; try { this.render(); } finally { setTimeout(() => { busy = false; }, 50); } }, 300)).observe(box, { childList: true, subtree: true });
+                this.render(); setInterval(() => { if (!document.hidden) this._tick(); }, 15000);
+            } catch (e) { App.Logger.error('SpyTable.setup', e); }
+        }
+    };
+    // ============================================================
+    // [v54.895] GALAKTYKA PLUS (Tryb Pro, etap 4 — własne wykonanie w stylu MT, bez kodu OGLight). Tylko odczyt strony:
+    //   • 👁 przy planecie / księżycu szpiegowanym w ostatnich 24 g (z raportów — ogc_spy_seen), z wiekiem raportu;
+    //   • pola zniszczeń: suma surowców wprost w kolumnie PZ (żółte od 1M), pozycja 16: metal / kryształ / deuter + Pioniery;
+    //   • nieaktywni (i / I) przyciemnieni; ☆ przypinanie graczy (★ = przypięty, wiersz podświetlony) — ogc_pinned_players.
+    //   Włączenie: Opcje → „Galaktyka plus”. Dodatki OGLight w kolumnie PZ i pod pozycją 16 są wtedy chowane (żeby nie było dubli).
+    // ============================================================
+    App.GalaxyPlus = {
+        KEY: 'ogc_gal_mt', PIN_KEY: 'ogc_pinned_players', DF_WARN: 1e6,
+        on: function() { return App.Storage.getBool(this.KEY, false); },
+        _f: function(v) { v = Math.max(0, v || 0); return v >= 1e9 ? (v / 1e9).toFixed(2) + 'G' : v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(1) + 'k' : String(Math.floor(v)); },
+        _num: function(t) { return parseInt(String(t || '').replace(/[^\d]/g, ''), 10) || 0; },
+        _ago: function(ts) { const m = Math.max(0, Math.floor((Date.now() - ts) / 60000)); return m >= 60 ? Math.floor(m / 60) + 'g' : m + 'm'; },
+        // Pole zniszczeń z ukrytego dymka gry: [metal, kryształ, deuter], potrzebne recyklery / Pioniery.
+        debris: function(tip) {
+            if (!tip) return null; const v = Array.prototype.map.call(tip.querySelectorAll('.debris-content'), li => this._num(li.textContent)); if (!v.length) return null;
+            const rc = tip.querySelector('.debris-recyclers'); return { m: v[0] || 0, c: v[1] || 0, d: v[2] || 0, sum: (v[0] || 0) + (v[1] || 0) + (v[2] || 0), need: rc ? this._num(rc.textContent) : 0, needTxt: rc ? rc.textContent.trim() : '' };
+        },
+        apply: function() {
+            const root = document.getElementById('galaxyContent'); if (!root) return;
+            this._busy = true;
+            try {
+                root.querySelectorAll('.ogc-gx').forEach(x => x.remove()); root.querySelectorAll('.ogc-gx-row').forEach(x => x.classList.remove('ogc-gx-row', 'ogc-gx-inact', 'ogc-gx-pin'));
+                if (!this.on()) { document.body.classList.remove('ogc-gx-mt'); return; }
+                document.body.classList.add('ogc-gx-mt'); this._css();
+                const g = (document.getElementById('galaxy_input') || {}).value, s = (document.getElementById('system_input') || {}).value; if (!g || !s) return;
+                const seen = App.Storage.get('ogc_spy_seen', {}) || {}, pins = App.Storage.get(this.PIN_KEY, {}) || {}, day = Date.now() - 86400000;
+                root.querySelectorAll('.galaxyRow.ctContentRow').forEach(row => {
+                    const pos = this._num((row.querySelector('.cellPosition') || {}).textContent); if (!pos) return; const co = g + ':' + s + ':' + pos;
+                    row.classList.add('ogc-gx-row');
+                    [['', '.cellPlanet'], ['m', '.cellMoon']].forEach(([suf, sel]) => { const ts = seen[co + suf], cell = row.querySelector(sel);
+                        if (ts && ts > day && cell && cell.children.length) cell.insertAdjacentHTML('beforeend', '<span class="ogc-gx ogc-gx-spy" title="Raport szpiegowski ' + this._ago(ts) + ' temu">👁' + this._ago(ts) + '</span>'); });
+                    const dc = row.querySelector('.cellDebris'), df = this.debris(row.querySelector('[id^="debris"].htmlTooltip, #debris' + pos));
+                    if (dc && df && df.sum > 0) dc.insertAdjacentHTML('beforeend', '<span class="ogc-gx ogc-gx-df' + (df.sum >= this.DF_WARN ? ' big' : '') + '" title="Metal ' + this._f(df.m) + ', kryształ ' + this._f(df.c) + ', deuter ' + this._f(df.d) + (df.needTxt ? ' — ' + df.needTxt : '') + '">' + this._f(df.sum) + '</span>');
+                    const pn = row.querySelector('.cellPlayerName .playerName[rel^="player"], .cellPlayerName [rel^="player"]');
+                    if (pn) { const pid = String(pn.getAttribute('rel')).replace(/\D/g, ''), nm = (pn.childNodes[0] && pn.childNodes[0].textContent || '').trim();
+                        if (/status_abbr_(longinactive|inactive)/.test(pn.className)) row.classList.add('ogc-gx-inact');
+                        if (pins[pid]) row.classList.add('ogc-gx-pin');
+                        pn.parentNode.insertAdjacentHTML('beforeend', '<span class="ogc-gx ogc-gx-star" data-pid="' + pid + '" data-pname="' + nm.replace(/"/g, '') + '" title="' + (pins[pid] ? 'Odepnij gracza' : 'Przypnij gracza (podświetlenie w Galaktyce)') + '">' + (pins[pid] ? '★' : '☆') + '</span>'); }
+                });
+                const d16 = this.debris(document.getElementById('debris16')), box = document.getElementById('expeditionDebrisSlotDebrisContainer');
+                if (d16 && box && d16.sum > 0) box.insertAdjacentHTML('beforeend', '<div class="ogc-gx ogc-gx-d16">PZ 16: <b class="m">' + this._f(d16.m) + '</b> <b class="c">' + this._f(d16.c) + '</b> <b class="d">' + this._f(d16.d) + '</b> · ' + (d16.needTxt || '') + '</div>');
+            } catch (e) { App.Logger.error('GalaxyPlus.apply', e); }
+            finally { setTimeout(() => { this._busy = false; }, 0); }
+        },
+        _css: function() {
+            if (document.getElementById('ogc-gx-css')) return; const st = document.createElement('style'); st.id = 'ogc-gx-css';
+            st.textContent = 'body.ogc-gx-mt #galaxyContent .cellDebris .ogl_addedElement,body.ogc-gx-mt #galaxyContent .ogl_expeditionRow{display:none!important}'
+                + '.ogc-gx-spy{font:600 9px Arial;color:#63e0a1;margin-left:2px;vertical-align:top}.ogc-gx-df{display:block;font:600 10px monospace;color:#8fe9f3;text-align:center}.ogc-gx-df.big{color:#f2c14e}'
+                + '.ogc-gx-row.ogc-gx-inact .cellPlanetName,.ogc-gx-row.ogc-gx-inact .cellPlayerName{opacity:.55}.ogc-gx-row.ogc-gx-pin{box-shadow:inset 3px 0 0 #f2c14e;background:rgba(242,193,78,.07)}'
+                + '.ogc-gx-star{cursor:pointer;color:#f2c14e;margin-left:4px;font-size:12px}.ogc-gx-d16{font:600 11px Arial;color:#cbdcf0;margin-top:4px}.ogc-gx-d16 .m{color:#c9d3df}.ogc-gx-d16 .c{color:#7fb4ff}.ogc-gx-d16 .d{color:#63e0a1}';
+            document.head.appendChild(st);
+        },
+        togglePin: function(pid, name) { const P = App.Storage.get(this.PIN_KEY, {}) || {}; if (P[pid]) delete P[pid]; else P[pid] = { name: name || '', ts: Date.now() }; App.Storage.set(this.PIN_KEY, P); this.apply(); },
+        setup: function() {
+            try { if (!/component=galaxy/i.test(location.href)) return;
+                document.addEventListener('click', e => { const st = e.target.closest && e.target.closest('.ogc-gx-star'); if (!st) return; e.preventDefault(); e.stopPropagation(); this.togglePin(st.getAttribute('data-pid'), st.getAttribute('data-pname')); }, true);
+                const root = document.getElementById('galaxyContent') || document.body;
+                new MutationObserver(App.Utils.debounce(() => { if (!this._busy) this.apply(); }, 250)).observe(root, { childList: true, subtree: true });
+                this.apply();
+            } catch (e) { App.Logger.error('GalaxyPlus.setup', e); }
         }
     };
     // ============================================================

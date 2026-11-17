@@ -4,8 +4,14 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.894
+        Co nowego — v54.895
     </h3>
+
+    <strong style="color: #fff;">v54.895:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🕵️ Tabela raportów szpiegowskich MT</b> (Opcje, domyślnie wyłączone; Wiadomości → Szpieguj): wiek raportu (licznik), aktywność, współrzędne (🌙 księżyc), gracz ze statusem (ph / i / I…), łup, MT / DT na łup (liczby z gry), flota, obrona; sortowanie klikiem w nagłówek, suma łupu. Liczby MT / DT i ⚔ to zwykłe linki gry do Floty — gra sama wpisuje statki, „Wyślij” klikasz sam. Tabela OGLight jest wtedy ukryta.</li>
+        <li style="margin-bottom: 5px;"><b>🌌 Galaktyka plus</b> (Opcje, domyślnie wyłączone): 👁 z wiekiem raportu przy planetach / księżycach szpiegowanych w ostatnich 24 g, wartość pól zniszczeń wprost w kolumnie PZ (żółte od 1M), pole zniszczeń pozycji 16 (metal / kryształ / deuter + Pioniery), przyciemnieni nieaktywni, ☆ przypinanie graczy (★ podświetla wszystkie ich planety). Tylko odczyt strony.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.894:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
