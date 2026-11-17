@@ -43,7 +43,7 @@
                     + '#ogc-fp .ogc-fp-b{cursor:pointer;padding:2px 8px;border-radius:6px;border:1px solid rgba(70,210,235,.35);background:#13233a;color:#8fe9f3}#ogc-fp .ogc-fp-b.def{border-color:#63e0a1;color:#63e0a1}#ogc-fp .ogc-fp-b.off{opacity:.45;cursor:default}#ogc-fp .ogc-fp-b i{font-style:normal;color:#ff6b6b}'
                     + '#ogc-fp .g{margin-left:auto;cursor:pointer;color:' + (this._cfgOpen ? '#f2c14e' : '#8298af') + '}#ogc-fp .s{color:#5d7188;font-size:11px}#ogc-fp input{width:80px;background:#13233a;border:1px solid rgba(70,210,235,.35);color:#dce9f6;border-radius:4px;padding:1px 4px;text-align:right}#ogc-fp select{background:#13233a;color:#dce9f6;border:1px solid rgba(70,210,235,.35);border-radius:4px}'
                     + '#ogc-fp .cf{display:grid;grid-template-columns:auto auto auto auto;gap:4px 10px;margin-top:6px;padding-top:6px;border-top:1px solid #1c3450;align-items:center;font-size:11px}</style>'
-                    + '<div class="r"><b style="color:#63e0a1">📦 Zabierz wszystko</b>' + order.map(btn).join('') + '<span class="s">' + f(P.tot) + ' surowców' + (P.cfg.keep.m || P.cfg.keep.c || P.cfg.keep.d ? ' (po limitach)' : '') + '</span><span class="g" data-fp="cfg" title="Limity i domyślny transporter">⚙</span></div>'
+                    + '<div class="r"><b style="color:#63e0a1">📦 Zabierz wszystko</b>' + order.map(btn).join('') + '<span class="s">' + f(P.tot) + ' surowców' + (P.cfg.keep.m || P.cfg.keep.c || P.cfg.keep.d ? ' (po limitach)' : '') + '</span>' + (App.Collect && App.Collect.cfg().target && String(App.Collect.cfg().target.id) !== App.Collect._meta('ogame-planet-id') ? '<span class="ogc-fp-b" data-fp="collect" style="border-color:#f2c14e;color:#f2c14e" title="Cel zbiórki, misja Transport, statki i ładunek — Wyślij klikasz sam">🎯 Zbiórka → ' + App.Collect.label(App.Collect.cfg().target) + '</span>' : '') + '<span class="g" data-fp="cfg" title="Limity i domyślny transporter">⚙</span></div>'
                     + (this._msg ? '<div class="s" style="margin-top:4px;color:#f2c14e">' + this._msg + '</div>' : '')
                     + (this._cfgOpen ? '<div class="cf"><span>Zostaw metal</span><input data-fk="keep.m" value="' + (P.cfg.keep.m || '') + '" placeholder="0"><span>Zostaw MT</span><input data-fk="keepShips.202" value="' + (P.cfg.keepShips[202] || '') + '" placeholder="0">'
                         + '<span>Zostaw kryształ</span><input data-fk="keep.c" value="' + (P.cfg.keep.c || '') + '" placeholder="0"><span>Zostaw DT</span><input data-fk="keepShips.203" value="' + (P.cfg.keepShips[203] || '') + '" placeholder="0">'
@@ -60,6 +60,7 @@
         _click: function(e) {
             const b = e.target.closest && e.target.closest('[data-fp]'); if (!b) return; e.preventDefault(); e.stopPropagation(); const v = b.getAttribute('data-fp');
             if (v === 'cfg') { this._cfgOpen = !this._cfgOpen; this.render(); return; }
+            if (v === 'collect') { if (App.Collect) App.Collect.start(); return; }
             if (/^all:/.test(v)) { const id = v.slice(4), P = this.plan(), s = P.ships[id], n = Math.min(s.need, s.have); if (!(n > 0)) return;
                 const inp = document.querySelector('li[data-technology="' + id + '"] input'); if (!inp) return; this._set(inp, n);
                 this._pending = { m: P.res.m, c: P.res.c, d: P.res.d, ts: Date.now() };
