@@ -9,7 +9,7 @@
     // ============================================================
     App.Features.AccountExport = {
         CFG_KEY: 'ogc_export_cfg',
-        SECTIONS: [['planets', 'Planety i kopalnie'], ['prod', 'Produkcja na dobę'], ['points', 'Punkty i miejsca'], ['research', 'Badania (wszystkie)'], ['lf', 'Formy życia: wzmocnienia (bonusy %)'], ['lfdet', 'Formy życia: budynki i badania planet']],
+        SECTIONS: [['planets', 'Kopalnie'], ['prod', 'Produkcja na dobę'], ['points', 'Punkty i miejsca'], ['research', 'Badania (wszystkie)'], ['lf', 'Formy życia: wzmocnienia (bonusy %)'], ['lfdet', 'Formy życia: budynki i badania']],
         cfg: function() {
             const c = Object.assign({ fmt: 'discord' }, App.Storage.get(this.CFG_KEY, {}) || {}); c.sec = Object.assign({}, c.sec || {});
             this.SECTIONS.forEach(s => { if (c.sec[s[0]] == null) c.sec[s[0]] = s[0] !== 'lfdet'; }); return c;   // szczegóły FŻ są długie — domyślnie wyłączone
@@ -27,27 +27,43 @@
         planets: function() {
             const pr = App.Storage.get('ogc_planet_resources', {}) || {};
             const keys = Object.keys(pr).filter(k => /^\[\d+:\d+:\d+\]$/.test(k) && !(pr[k] || {}).isMoon);
-            let order = [];
-            try { order = (App.PlanetList && App.PlanetList.planets ? App.PlanetList.planets() : []).map(p => p.coords); } catch (e) { order = []; }
+            // [v54.923] Uzupełnianie z innych źródeł (jak w 📈 Zwrot): poziomy kopalń ze stron budowy (ogc_amort_fresh), temperatura z pamięci
+            //   temperatur, nazwy z listy planet gry / Ustawień surowców. Planeta bez znanych kopalń nie zaniża średniej.
+            const fr = App.Storage.get('ogc_amort_fresh', {}) || {}, tc = App.Storage.get('ogc_planet_temp_cache', {}) || {}, rs = App.Storage.get('ogc_amort_rs', {}) || {};
+            let dom = []; try { dom = App.PlanetList && App.PlanetList.planets ? App.PlanetList.planets() : []; } catch (e) { dom = []; }
+            const order = dom.map(p => p.coords), names = {}; dom.forEach(p => { if (p.name && p.name !== p.coords) names[p.coords] = p.name; });
             const num = k => k.replace(/\D+/g, ' ').trim().split(' ').map(x => ('000' + x).slice(-3)).join('');
             keys.sort((a, b) => { const ia = order.indexOf(a), ib = order.indexOf(b); if (ia >= 0 || ib >= 0) return (ia < 0 ? 1e3 : ia) - (ib < 0 ? 1e3 : ib); return num(a) < num(b) ? -1 : 1; });
-            return keys.map(k => { const r = pr[k] || {}, b = r.bld || {}; return { coords: k, name: r.name || '', m: +b['1'] || 0, c: +b['2'] || 0, d: +b['3'] || 0, temp: r.temp, pm: (+r.prodM || 0) * 24, pc: (+r.prodC || 0) * 24, pd: (+r.prodD || 0) * 24, crawl: +r.crawlers || 0 }; });
+            return keys.map(k => {
+                const r = pr[k] || {}, b = r.bld || {}, F = fr[k] || {}, R = rs[k] || {}, lv = id => { const v = F.mines && F.mines[id] != null ? F.mines[id] : (b[id] != null ? b[id] : (R.lvl || {})[id]); return parseInt(v, 10) || 0; };
+                let T = r.temp != null ? Number(r.temp) : NaN; if (!isFinite(T)) { const t = tc[k]; T = Number(t && typeof t === 'object' ? (t.max != null ? t.max : t.temp) : t); }
+                const m = lv('1'), c = lv('2'), d = lv('3');
+                return { coords: k, name: names[k] || r.name || R.name || '', m: m, c: c, d: d, known: !!(m || c || d), temp: isFinite(T) ? Math.round(T) : null,
+                    pm: (+r.prodM || 0) * 24, pc: (+r.prodC || 0) * 24, pd: (+r.prodD || 0) * 24, crawl: +r.crawlers || +F.crawl || 0,
+                    lfb: Object.assign({}, r.lfb || {}, F.lfb || {}), lft: F.lft || {} };
+            });
         },
         _pct: function(v) { v = +v || 0; return (v > 0 ? '+' : '') + (Math.round(v * 100) / 100).toString().replace('.', ',') + '%'; },
-        _lfName: function(id) { return (App.Config.lfNames && App.Config.lfNames[id]) || (App.Utils.gameName && App.Utils.gameName(id)) || ((App.Config.costs && App.Config.costs[id] || {}).name || '').replace(/\s*\([LRMK]\)$/, '') || ('#' + id); },
-        RESEARCH: [['energy_tech', 'Energia'], ['laser_tech', 'Laser'], ['ion_tech', 'Jony'], ['hyper_tech', 'Hiperprzestrzeń'], ['plasma_tech', 'Plazma'], ['espionage', 'Szpiegostwo'], ['computer', 'Komputery'], ['astro', 'Astrofizyka'], ['irn', 'SMBI'], ['gravity', 'Grawitony'],
-            ['comb_drive', 'Napęd spalinowy'], ['imp_drive', 'Napęd impulsowy'], ['hyper_drive', 'Napęd nadprzestrzenny'], ['weapons', 'Bojowa'], ['shields', 'Ochrona'], ['armor', 'Opancerzenie'], ['expedition', 'Ekspedycje']],
+        _lfName: function(id) { return (App.Utils.gameName && App.Utils.gameName(id)) || (App.Config.lfNames && App.Config.lfNames[id]) || ((App.Config.costs && App.Config.costs[id] || {}).name || '').replace(/\s*\([LRMK]\)$/, '') || ('#' + id); },
+        // [v54.923] [klucz w ogc_research_levels, id w grze, nazwa zapasowa] — nazwa z gry (zapamiętana ze stron), gdy jest.
+        RESEARCH: [['energy_tech', 113, 'Energia'], ['laser_tech', 120, 'Laser'], ['ion_tech', 121, 'Jony'], ['hyper_tech', 114, 'Hiperprzestrzeń'], ['plasma_tech', 122, 'Plazma'], ['espionage', 106, 'Szpiegostwo'],
+            ['computer', 108, 'Komputery'], ['astro', 124, 'Astrofizyka'], ['irn', 123, 'SMBI'], ['gravity', 199, 'Grawitony'], ['comb_drive', 115, 'Napęd spalinowy'], ['imp_drive', 117, 'Napęd impulsowy'],
+            ['hyper_drive', 118, 'Napęd nadprzestrzenny'], ['weapons', 109, 'Bojowa'], ['shields', 110, 'Ochrona'], ['armor', 111, 'Opancerzenie'], ['expedition', 125, 'Ekspedycje']],
+        _gn: function(id, fb) { return (App.Utils.gameName && App.Utils.gameName(id)) || fb; },
         build: function(fmt, sec) {
             const c = this.cfg(); fmt = fmt || c.fmt; sec = sec || c.sec;
-            const bb = fmt === 'bbcode', B = s => bb ? '[b]' + s + '[/b]' : '**' + s + '**', C = s => bb ? s : '`' + s + '`';
+            const bb = fmt === 'bbcode', B = s => bb ? '[b]' + s + '[/b]' : '**' + s + '**';
             const meta = n => (document.querySelector('meta[name="' + n + '"]') || {}).content || '';
             const who = [meta('ogame-player-name'), meta('ogame-universe-name') || (location.host.split('.')[0] || '')].filter(Boolean).join(' · ');
             const today = new Date().toLocaleDateString('pl-PL');
             const out = [B('Konto' + (who ? ' — ' + who : '')) + ' (' + today + ')'];
             const add = (title, lines) => { if (!lines.length) return; out.push(''); out.push(B(title)); if (bb) { out.push('[list]'); lines.forEach(l => out.push('[*]' + l)); out.push('[/list]'); } else lines.forEach(l => out.push(l)); };
             const pl = this.planets();
-            const avg = k => pl.length ? (pl.reduce((a, p) => a + p[k], 0) / pl.length).toFixed(1).replace('.', ',') : '0';
-            if (sec.planets) add('Planety (' + pl.length + ')' + (pl.length ? ' — kopalnie średnio M ' + avg('m') + ' · K ' + avg('c') + ' · D ' + avg('d') : ''), pl.map(p => C(p.coords) + ' ' + (p.name || '') + ' — kopalnie M ' + p.m + ' · K ' + p.c + ' · D ' + p.d + (p.temp != null ? ' · ' + p.temp + '°C' : '') + (p.crawl ? ' · pełzacze ' + this._n(p.crawl) : '')));
+            const kn = pl.filter(p => p.known), avg = k => kn.length ? (kn.reduce((a, p) => a + p[k], 0) / kn.length).toFixed(1).replace('.', ',') : '0';
+            // [v54.923] Tylko całe konto (bez rozbijania na planety).
+            const sum = k => kn.reduce((a, p) => a + p[k], 0), crawl = pl.reduce((a, p) => a + p.crawl, 0);
+            if (sec.planets) add('Kopalnie (' + kn.length + (kn.length < pl.length ? ' z ' + pl.length : '') + ' planet)', kn.length ? ['Średnio: Metal ' + avg('m') + ' · Kryształ ' + avg('c') + ' · Deuter ' + avg('d'),
+                'Razem poziomów: Metal ' + sum('m') + ' · Kryształ ' + sum('c') + ' · Deuter ' + sum('d') + (crawl ? ' · pełzacze ' + this._n(crawl) : '')] : ['brak danych — kliknij „odśwież” nad listą planet albo otwórz Imperium']);
             if (sec.prod) {
                 const t = pl.reduce((a, p) => { a.m += p.pm; a.c += p.pc; a.d += p.pd; return a; }, { m: 0, c: 0, d: 0 });
                 const known = pl.filter(p => p.pm || p.pc || p.pd).length;
@@ -60,27 +76,26 @@
             }
             if (sec.research) {
                 const rl = App.Storage.get('ogc_research_levels', {}) || {};
-                const items = this.RESEARCH.filter(x => rl[x[0]] != null).map(x => x[1] + ' ' + rl[x[0]]);
+                const items = this.RESEARCH.filter(x => rl[x[0]] != null).map(x => this._gn(x[1], x[2]) + ' ' + rl[x[0]]);
                 const lines = []; for (let i = 0; i < items.length; i += 6) lines.push(items.slice(i, i + 6).join(' · '));
                 add('Badania', lines.length ? lines : ['brak danych — otwórz stronę Badania']);
             }
             if (sec.lf) {
-                const L = App.Storage.get('ogc_amort_lft', null) || {}, T = L.totals || {}, ph = L.ph || {}, lines = [];
+                const L = App.Storage.get('ogc_amort_lft', null) || {}, T = L.totals || {}, lines = [];
                 const has = k => T[k] != null;
                 if (has('m') || has('c') || has('d')) lines.push('Konto (suma z gry): Metal ' + this._pct(T.m) + ' · Kryształ ' + this._pct(T.c) + ' · Deuter ' + this._pct(T.d));
                 if (has('er') || has('es')) lines.push('Ekspedycje: surowce ' + this._pct(T.er) + ' · statki ' + this._pct(T.es));
                 const CL = { collector: 'Zbieracz', general: 'Generał', discoverer: 'Odkrywca' }, cl = Object.keys(L.cls || {}).filter(k => CL[k]).map(k => CL[k] + ' ' + this._pct(L.cls[k]));
                 if (cl.length) lines.push('Klasy: ' + cl.join(' · '));
-                pl.forEach(p => { const v = k => (ph[k] || {})[p.coords]; if (v('m') == null && v('c') == null && v('d') == null) return;
-                    lines.push(C(p.coords) + ' ' + (p.name || '') + ' — M ' + this._pct(v('m')) + ' · K ' + this._pct(v('c')) + ' · D ' + this._pct(v('d'))); });
                 add('Formy życia — wzmocnienia' + (L.ts ? ' (' + new Date(L.ts).toLocaleDateString('pl-PL') + ')' : ''), lines.length ? lines : ['brak danych — otwórz Formy życia → Bonusy']);
             }
             if (sec.lfdet) {
-                const pr = App.Storage.get('ogc_planet_resources', {}) || {}, fr = App.Storage.get('ogc_amort_fresh', {}) || {}, lines = [];
-                const lv = o => Object.keys(o || {}).filter(id => (+o[id] || 0) > 0).sort().map(id => this._lfName(id) + ' ' + o[id]).join(', ');
-                pl.forEach(p => { const b = lv((pr[p.coords] || {}).lfb), r = lv((fr[p.coords] || {}).lft); if (!b && !r) return;
-                    lines.push(C(p.coords) + ' ' + (p.name || '') + (b ? ' — budynki: ' + b : '') + (r ? (b ? '; ' : ' — ') + 'badania: ' + r : '')); });
-                add('Formy życia — budynki i badania', lines.length ? lines : ['brak danych — kliknij „odśwież” nad listą planet albo otwórz Imperium']);
+                // [v54.923] Całe konto: dla każdego budynku / badania FŻ średni i najwyższy poziom oraz na ilu planetach jest.
+                const agg = key => { const A = {}; pl.forEach(p => Object.keys(p[key] || {}).forEach(id => { const v = +p[key][id] || 0; if (v <= 0) return; const a = A[id] = A[id] || { s: 0, n: 0, mx: 0 }; a.s += v; a.n++; a.mx = Math.max(a.mx, v); })); return A; };
+                const fmtA = A => Object.keys(A).sort().map(id => { const a = A[id], av = Math.round(a.s / a.n * 10) / 10; return this._lfName(id) + ' — śr. ' + String(av).replace('.', ',') + (a.mx !== av ? ' · max ' + a.mx : '') + ' (' + a.n + ' pl.)'; });
+                const Bl = fmtA(agg('lfb')), Rl = fmtA(agg('lft'));
+                add('Formy życia — budynki', Bl.length ? Bl : ['brak danych — kliknij „odśwież” nad listą planet albo otwórz Imperium']);
+                add('Formy życia — badania', Rl.length ? Rl : ['brak danych — otwórz Badania FŻ na planetach']);
             }
             out.push(''); out.push(bb ? '[size=9]OGame Multitool[/size]' : '-# OGame Multitool');
             return out.join('\n');

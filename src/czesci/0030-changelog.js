@@ -4,8 +4,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.922
+        Co nowego — v54.923
     </h3>
+
+    <strong style="color: #fff;">v54.923:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>Eksport konta — tylko całe konto:</b> bez rozbijania na planety. Kopalnie: średni poziom i suma poziomów (planeta bez danych, np. po relokacji, nie zaniża średniej), pełzacze razem. Wzmocnienia FŻ: suma konta, ekspedycje, klasy. Budynki i badania FŻ: dla każdego średni i najwyższy poziom oraz na ilu planetach. Nazwy badań i form życia jak w grze (zapamiętane ze stron gry), gdy skrypt je zna. Poziomy kopalń także ze stron budowy, gdy Imperium ich nie podało.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.922:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
