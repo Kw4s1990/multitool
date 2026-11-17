@@ -684,7 +684,7 @@ let groupList = [];
         //   MT także po samej bazie 5000. Zapis: ogc_ship_caps { '202': 11524, '219': 18000, '210': 0 }; DT dodatkowo do ogc_dt_cap (gdy nie ręczny).
         scanShipCaps: function() {
             try {
-                const CLS = { explorer: '219', transporterSmall: '202', transporterLarge: '203', espionageProbe: '210' }, caps = App.Storage.get('ogc_ship_caps', {}) || {}; let ch = false;
+                const CLS = { explorer: '219', transporterSmall: '202', transporterLarge: '203', espionageProbe: '210', recycler: '209' }, caps = App.Storage.get('ogc_ship_caps', {}) || {}; let ch = false;
                 document.querySelectorAll('.cargo_capacity span[data-value][data-base-value]').forEach(sp => {
                     let tid = ''; const box = sp.closest('[data-technology-id]'); if (box) tid = String(box.getAttribute('data-technology-id'));
                     if (!tid) { const tt = sp.closest('#technologytree, .ui-dialog, .overlayDiv'); if (tt) { const a = tt.querySelector('a[href*="technologyId="]'), m = a && /technologyId=(\d+)/.exec(a.getAttribute('href') || ''); if (m) tid = m[1];
