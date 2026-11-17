@@ -97,6 +97,13 @@
                 + '#ogc-planets .rl{display:flex;align-items:center;justify-content:flex-end;gap:3px}#ogc-planets .vb{width:4px;height:11px;border-radius:2px;background:#22324a;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;flex:none}#ogc-planets .vb i{display:block;width:100%}'
                 + '#ogc-planets .ms{font:600 9px/1.2 monospace;color:#c9d3df;white-space:nowrap}#ogc-planets .rsch{font:600 10.5px Arial;color:#c99bff;margin:0 3px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
                 + '#ogc-planets .ogc-gpb-out{position:absolute;left:100%;bottom:2px;margin-left:4px;display:flex;gap:3px;padding:1px 3px;border-radius:4px;background:rgba(13,21,32,.85);white-space:nowrap;z-index:6}#ogc-planets .ogc-gpb-out .ogc-gpb{font-size:11px}#ogc-planets .ev{top:2px!important;right:auto!important;left:100%;margin-left:4px;transform:none!important;display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}#ogc-planets .ev i{font-style:normal}#ogc-planets .ev .evo{color:#f2c14e}#ogc-planets .ev .evb{color:#63e0a1}'
+                + '#ogc-planets .pl{flex-direction:column;align-items:stretch;gap:4px;padding:5px 6px;border-radius:8px}#ogc-planets .row{margin-bottom:4px}#ogc-planets .top{display:flex;align-items:center;gap:6px;min-width:0}'
+                + '#ogc-planets .pi{width:26px;height:26px}#ogc-planets .nm{display:flex;align-items:baseline;gap:6px;min-width:0}#ogc-planets .nm b{display:inline;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ogc-planets .nm i{font:600 11px monospace;white-space:nowrap}'
+                + '#ogc-planets .pills{display:flex;gap:3px}#ogc-planets .pill{flex:1;min-width:0;position:relative;height:16px;border-radius:4px;background:#1a2738;overflow:hidden;justify-content:center}'
+                + '#ogc-planets .pill .vb{position:absolute;left:0;top:0;bottom:0;right:0;width:auto;height:auto;background:transparent;display:block;border-radius:0}#ogc-planets .pill .vb i{display:block;height:100%}'
+                + '#ogc-planets .pill .v{position:relative;font:600 10.5px/16px monospace;white-space:nowrap}#ogc-planets .pills .none{flex:1;text-align:center;color:#5d7188;font:9.5px/16px Arial}'
+                + '#ogc-planets .qs{gap:3px 4px}#ogc-planets .qc,#ogc-planets .pl .vt{font:600 9.5px/14px monospace;border-radius:4px;padding:0 4px}#ogc-planets .qc{background:rgba(242,193,78,.12)}#ogc-planets .pl .vt{background:rgba(99,224,161,.1)}'
+                + '#ogc-planets .mn{width:28px;border-radius:8px}#ogc-planets .mn img{width:22px;height:22px}'
                 + '#ogc-planets .age{color:#5d7188;font:9px Arial;text-align:center;margin-top:2px}';
             document.head.appendChild(st);
         },
@@ -147,13 +154,16 @@
                     const raw = R[p.coords], r = this._res(raw), rm = p.moon ? R[p.coords + 'm'] : null, rmR = rm ? this._res(rm) : null, rmS = rmR ? rmR.m + rmR.c + rmR.d : 0; add(r, raw || {}); if (rm) add(rmR, rm);
                     const mq = p.moon ? this._chips(Q[p.coords + 'm'], esc, p.moon.build, true) : '';
                     const cls = f => f == null ? '' : f >= 0.999 ? ' full' : f >= W ? ' warn' : '';
-                    const res = r ? ['m', 'c', 'd'].map((k, j) => { const f = r[k + 'f'];
-                        return '<div class="rl ' + k + cls(f) + '">' + this._f(r[k]) + '<span class="vb" title="' + (f != null ? 'Magazyn: ' + Math.round(f * 100) + '%' : 'Pojemność magazynu nieznana — wejdź na planetę albo ⟳') + '">' + (f != null ? '<i style="height:' + Math.round(Math.min(1, f) * 100) + '%;background:' + (f >= 0.999 ? '#ff6b6b' : f >= W ? '#f2c14e' : ['#c9d3df', '#7fb4ff', '#63e0a1'][j]) + '"></i>' : '') + '</span></div>'; }).join('')
-                        : '<div style="color:#5d7188;font:9.5px Arial;text-align:center">otwórz<br>Imperium</div>';
+                    // [v54.915] Wariant D: pigułki = liczba + zapełnienie magazynu (tło), kolejki i ⏱ jako plakietki.
+                    const FILL = ['rgba(201,211,223,.22)', 'rgba(127,180,255,.25)', 'rgba(99,224,161,.22)'];
+                    const res = r ? '<div class="pills">' + ['m', 'c', 'd'].map((k, j) => { const f = r[k + 'f'], bg = f == null ? 'transparent' : f >= 0.999 ? 'rgba(255,107,107,.35)' : f >= W ? 'rgba(242,193,78,.32)' : FILL[j];
+                        return '<div class="rl pill ' + k + cls(f) + '" title="' + ({ m: 'Metal', c: 'Kryształ', d: 'Deuter' })[k] + (f != null ? ' — magazyn ' + Math.round(f * 100) + '%' : ' — pojemność magazynu nieznana (wejdź na planetę albo ⟳)') + '"><span class="vb"><i style="width:' + (f != null ? Math.round(Math.min(1, f) * 100) : 0) + '%;background:' + bg + '"></i></span><span class="v">' + this._f(r[k]) + '</span></div>'; }).join('') + '</div>'
+                        : '<div class="pills"><div class="none">brak odczytu — otwórz Imperium albo ⟳</div></div>';
                     return '<div class="row"><a class="pl' + (p.cur ? ' cur' : '') + '" href="' + esc(p.href) + '" title="' + esc(p.name + ' ' + p.coords) + '">'
-                        + (p.img ? '<img class="pi" src="' + esc(p.img) + '" alt="">' : '<span class="pi" style="background:#22324a"></span>')
-                        + '<span class="nm"><b>' + esc(p.name) + '</b><i>' + esc(p.coords.replace(/[[\]]/g, '')) + '</i>' + '<div class="qs">' + this._chips(Q[p.coords], esc, p.build) + '<span class="vt" data-vk="' + esc(p.coords) + '" title="Ostatnia wizyta na planecie"></span></div></span>'
-                        + '<span class="rs">' + res + '</span></a>'
+                        + '<div class="top">' + (p.img ? '<img class="pi" src="' + esc(p.img) + '" alt="">' : '<span class="pi" style="background:#22324a"></span>')
+                        + '<span class="nm"><b>' + esc(p.name) + '</b><i>' + esc(p.coords.replace(/[[\]]/g, '')) + '</i></span></div>'
+                        + res + '<div class="qs">' + this._chips(Q[p.coords], esc, p.build) + '<span class="vt" data-vk="' + esc(p.coords) + '" title="Ostatnia wizyta na planecie"></span></div>'
+                        + '</a>'
                         + (p.moon ? '<a class="mn' + (p.moon.cur ? ' cur' : '') + '" href="' + esc(p.moon.href) + '" title="' + esc('Księżyc ' + p.coords + (rmR ? ' — metal ' + this._f(rmR.m) + ', kryształ ' + this._f(rmR.c) + ', deuter ' + this._f(rmR.d) : '')) + '">' + (p.moon.img ? '<img src="' + esc(p.moon.img) + '" alt="">' : '🌙') + (rmS > 0 ? '<span class="ms">' + this._f(rmS) + '</span>' : '') + (mq ? '<span class="qs">' + mq + '</span>' : '') + '<span class="vt" data-vk="' + esc(p.coords + 'm') + '"></span></a>' : '<span class="mn no"></span>')
                         + (GB[p.coords] ? '<span class="ogc-gpb-out">' + (GB[p.coords].goal || '') + (GB[p.coords].fly || '') + '</span>' : '')   // [v54.907] obok księżyca, jak przy OGL
                         + (fl.out[p.coords] || fl.back[p.coords] ? '<span class="ev">' + (fl.out[p.coords] ? '<i class="evo" title="Floty z tej planety lecące do celu">' + fl.out[p.coords] + '➤</i>' : '') + (fl.back[p.coords] ? '<i class="evb" title="Floty wracające na tę planetę">◀' + fl.back[p.coords] + '</i>' : '') + '</span>' : '') + '</div>';
