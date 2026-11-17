@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.919
+// @version      54.920
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.919';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.920';
 
     const App = {};
 
@@ -217,8 +217,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.919
+        Co nowego — v54.920
     </h3>
+
+    <strong style="color: #fff;">v54.920:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>Menu OGLight nad listą planet — szersze szukanie:</b> pasek ikon OGL jest szukany w całej stronie (element OGL z co najmniej 4 ikonami, stojący przed listą planet; najbliższy liście), a nie tylko tuż obok listy.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.919:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -13407,11 +13412,15 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 if (!slot) { const m = this._oglM; if (m && m.el && m.parent && m.el.parentNode !== m.parent) { m.parent.insertBefore(m.el, m.next && m.next.parentNode === m.parent ? m.next : null); m.el.classList.remove('ogc-oglm-in'); } return; }
                 if (this._oglM && this._oglM.el && document.contains(this._oglM.el)) { if (this._oglM.el.parentNode !== slot) slot.appendChild(this._oglM.el); slot.style.display = ''; return; }
                 const pl = document.getElementById('planetList'); if (!pl) return;
-                const roots = [document.getElementById('planetbarcomponent'), document.getElementById('rechts')].filter(Boolean);
-                let cand = null; roots.forEach(r => { if (cand) return; Array.prototype.forEach.call(r.children, ch => { if (cand || ch === pl || ch.id === 'ogc-planets' || ch.contains(pl)) return;
-                    if (!/(^|\s)ogl_/.test(ch.className || '') && !ch.querySelector('[class*="ogl_"]')) return;
-                    if (!(ch.compareDocumentPosition(pl) & Node.DOCUMENT_POSITION_FOLLOWING)) return;
-                    const icons = ch.querySelectorAll('.material-icons, [class*="ogl_button"], a, button, i, span[data-tooltip-title], div[data-tooltip-title]').length; if (icons >= 3) cand = ch; }); });
+                // [v54.920] Szukanie w całej stronie: element z klasą „ogl_…” (nie w liście planet, nie w naszym panelu), z co najmniej 4 ikonami,
+                //   stojący PRZED listą planet — bierzemy najbliższy liście (ostatni przed nią). Pierwszeństwo: bezpośrednio obok listy.
+                const icoSel = '.material-icons, [class*="material-icons"], [class*="ogl_button"], [class*="ogl_icon"], [data-tooltip-title]';
+                const ok = ch => ch && ch !== pl && !ch.contains(pl) && !pl.contains(ch) && !ch.closest('#ogc-planets') && (ch.compareDocumentPosition(pl) & Node.DOCUMENT_POSITION_FOLLOWING)
+                    && ch.querySelectorAll(icoSel).length >= 4 && ch.querySelectorAll(icoSel).length <= 14 && !ch.querySelector('.smallplanet, #planetList, table');
+                let cand = null; const sib = Array.prototype.filter.call((pl.parentNode && pl.parentNode.children) || [], ch => /(^|\s)ogl_/.test(ch.className || '') && ok(ch)); if (sib.length) cand = sib[sib.length - 1];
+                if (!cand) { const all = Array.prototype.filter.call(document.querySelectorAll('[class*="ogl_"]'), ch => /(^|\s)ogl_/.test(typeof ch.className === 'string' ? ch.className : '') && ok(ch));
+                    const top = all.filter(x => !all.some(y => y !== x && y.contains(x)));   // najszerszy pojemnik paska, nie pojedyncza ikona
+                    if (top.length) cand = top[top.length - 1]; }
                 if (!cand) { slot.style.display = 'none'; return; }
                 this._oglM = { el: cand, parent: cand.parentNode, next: cand.nextSibling }; cand.classList.add('ogc-oglm-in'); slot.appendChild(cand); slot.style.display = '';
             } catch (e) { App.Logger.error('PlanetList.oglMenu', e); }
