@@ -10,6 +10,7 @@
     <strong style="color: #fff;">v54.919:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
         <li style="margin-bottom: 5px;"><b>Menu OGLight nad listą planet MT:</b> pasek ikon OGLight (stojący nad jego listą planet) jest przenoszony do naszego panelu, nad „⟳ odśwież” — to oryginalny element OGL, działa tak samo. Po wyłączeniu listy MT wraca na swoje miejsce. Bez OGLight — nic się nie zmienia.</li>
+        <li style="margin-bottom: 5px;">Pod MSU listy planet bez legendy i „najstarszego odczytu” — opisy kropek i kresek są w dymkach.</li>
     </ul>
 
     <strong style="color: #fff;">v54.918:</strong>

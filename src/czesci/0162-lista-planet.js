@@ -218,8 +218,7 @@
                 this._oglMenu(el.querySelector(':scope > .oglm'));
                 body.innerHTML = head + rq + rows + '<div class="tot"><div><span class="m">Metal</span><span>' + this._f(tm) + ' <em>+' + this._f(pm * 24) + '</em></span></div><div><span class="c">Kryształ</span><span>' + this._f(tc) + ' <em>+' + this._f(pc * 24) + '</em></span></div>'
                     + '<div><span class="d">Deuter</span><span>' + this._f(td) + ' <em>+' + this._f(pd * 24) + '</em></span></div>' + flyRow + '<div><b>MSU</b><span>' + this._f(msu(tm + (fr.m || 0), tc + (fr.c || 0), td + (fr.d || 0))) + ' <em>+' + this._f(msu(pm, pc, pd) * 24) + '</em></span></div></div>'
-                    + '<div class="age">ostatnia wizyta: <span style="color:#63e0a1">●</span> &lt;15 min · <span style="color:#f2c14e">●</span> &lt;1 g · <span style="color:#5d7188">●</span> dawniej · kreski: <span style="color:#ff9f5a">▬</span> budynek <span style="color:#63e0a1">▬</span> bud. FŻ <span style="color:#c99bff">▬</span> bad. FŻ <span style="color:#7fb4ff">▬</span> stocznia</div>'
-                    + (oldest ? '<div class="age">najstarszy odczyt: ' + new Date(oldest).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' · produkcja na dobę</div>' : '');
+                    ;   // [v54.919] bez legendy i „najstarszego odczytu” pod MSU (opisy w dymkach)
                 this._tick();
             } catch (e) { App.Logger.error('PlanetList.render', e); }
         },
