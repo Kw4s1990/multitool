@@ -14,7 +14,7 @@
             gcExists: 'Ten cel jest już na liście! Usuń poprzedni wpis z tym budynkiem/badaniem.', gcExistsTitle: '⚠️ Cel już istnieje',
             gcZero: 'Koszt celu wynosi 0. Sprawdź wartości.', costM: 'Koszt MET 💎', costC: 'Koszt KRY 💎', costD: 'Koszt DEU 💎',
             pProd: '📈 Wydobycie Konta (Planety)', pHour: 'Na godzinę:', pDay: 'Na dobę (24h):', pExp: '+ Ekspedycje/Farma (24h):',
-            pLf: '🧬 Formy Życia (Bonus Globalny)', pMiss: 'Brakuje:', pEta: '📅 ETA do celu:', pEtaFail: '⚠️ Zbyt niskie wydobycie!', pEtaDone: '✅ Cel osiągnięty!', pIn: 'za', pDays: 'dni',
+            pLf: '🧬 Formy Życia (Bonus Globalny)', pMiss: 'Brakuje:', pEta: '📅 ETA do celu:', pEtaFail: '⚠️ Zbyt niskie wydobycie!', pEtaDone: '✅ Surowce są', pIn: 'za', pDays: 'dni',
             warnPass: '📡 PASYWNY ODCZYT<br>Odwiedź każdą planetę — dane zbierane automatycznie.', warnStale: '⚠️ DANE STARSZE NIŻ 1H<br>Odwiedź planety — skrypt zaktualizuje automatycznie.',
             warnEmpty: '⚠️ BRAK ZESKANOWANYCH FLOT<br>Rozwiń Zdarzenia w grze.',
             gDone: 'Zakończone',

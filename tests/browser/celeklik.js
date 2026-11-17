@@ -34,9 +34,11 @@ const page = (comp, cp) => {
   await p.goto(base + 'overview&cp=111'); await p.waitForTimeout(1500);
   await p.evaluate(() => { const R = JSON.parse(localStorage.getItem('ogc_planet_resources')); Object.keys(R).forEach(k => { R[k].ts = Date.now(); }); localStorage.setItem('ogc_planet_resources', JSON.stringify(R)); window.__App.Features.Passive.rebuildEmpireTotals(); });
   await p.evaluate(() => { const b = document.getElementById('ogc-stats-btn-tb'); if (b && !window.__App.State.isStatsOpen) b.click(); }); await p.waitForTimeout(1200); await p.evaluate(() => window.__App.UI._renderStatsImpl()); await p.waitForTimeout(300);
-  const card = await p.evaluate(() => { const el = Array.from(document.querySelectorAll('.ogc-goal-go')).find(x => /osiągnięty|surowce są/.test(x.textContent)); return el ? el.textContent.trim() : ''; });
-  t(/osiągnięty|surowce są/.test(card), 'na karcie celu „Cel osiągnięty!” / „surowce są” klikalne · ' + card);
-  if (card) { navs.length = 0; await Promise.all([p.waitForNavigation(), p.evaluate(() => Array.from(document.querySelectorAll('.ogc-goal-go')).find(x => /osiągnięty|surowce są/.test(x.textContent)).click())]); await p.waitForTimeout(600);
+  const card = await p.evaluate(() => { const el = Array.from(document.querySelectorAll('.ogc-goal-go')).find(x => /Surowce są|surowce są/.test(x.textContent)); return el ? el.textContent.trim() : ''; });
+  const pc = await p.evaluate(() => { const c = i => { const el = document.querySelector('.ogc-goal-item[data-goal-idx="' + i + '"]'); return el ? el.textContent.replace(/\s+/g, ' ') : ''; }; return { a: c(0), b: c(1) }; });
+  t(!/✅ Surowce są/.test(pc.a) && /M 1\.0%/.test(pc.a) && /✅ Surowce są/.test(pc.b), 'karta liczy surowce PLANETY celu: Alfa (pula konta wystarcza, planeta nie) bez „Surowce są”, Beta ✅ · A: ' + pc.a.slice(0, 160) + ' | B: ' + pc.b.slice(0, 120));
+  t(/Surowce są|surowce są/.test(card), 'na karcie celu „Cel osiągnięty!” / „surowce są” klikalne · ' + card);
+  if (card) { navs.length = 0; await Promise.all([p.waitForNavigation(), p.evaluate(() => Array.from(document.querySelectorAll('.ogc-goal-go')).find(x => /Surowce są|surowce są/.test(x.textContent)).click())]); await p.waitForTimeout(600);
     t(navs.some(u => /component=supplies/.test(u) && /cp=(111|222)/.test(u)), 'klik na karcie → Surowce na planecie celu · ' + navs.join(' ')); }
   t(!posts.length, 'bez POST do gry'); t(!errs.length, 'błędy: ' + JSON.stringify(errs.slice(0, 3)));
   console.log(bad ? '✖ niezgodnych: ' + bad : 'OK'); await b.close(); process.exit(bad ? 1 : 0);
