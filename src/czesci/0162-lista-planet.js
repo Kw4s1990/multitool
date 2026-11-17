@@ -83,11 +83,15 @@
                 if (!slot) { const m = this._oglM; if (m && m.el && m.parent && m.el.parentNode !== m.parent) { m.parent.insertBefore(m.el, m.next && m.next.parentNode === m.parent ? m.next : null); m.el.classList.remove('ogc-oglm-in'); } return; }
                 if (this._oglM && this._oglM.el && document.contains(this._oglM.el)) { if (this._oglM.el.parentNode !== slot) slot.appendChild(this._oglM.el); slot.style.display = ''; return; }
                 const pl = document.getElementById('planetList'); if (!pl) return;
-                const roots = [document.getElementById('planetbarcomponent'), document.getElementById('rechts')].filter(Boolean);
-                let cand = null; roots.forEach(r => { if (cand) return; Array.prototype.forEach.call(r.children, ch => { if (cand || ch === pl || ch.id === 'ogc-planets' || ch.contains(pl)) return;
-                    if (!/(^|\s)ogl_/.test(ch.className || '') && !ch.querySelector('[class*="ogl_"]')) return;
-                    if (!(ch.compareDocumentPosition(pl) & Node.DOCUMENT_POSITION_FOLLOWING)) return;
-                    const icons = ch.querySelectorAll('.material-icons, [class*="ogl_button"], a, button, i, span[data-tooltip-title], div[data-tooltip-title]').length; if (icons >= 3) cand = ch; }); });
+                // [v54.920] Szukanie w całej stronie: element z klasą „ogl_…” (nie w liście planet, nie w naszym panelu), z co najmniej 4 ikonami,
+                //   stojący PRZED listą planet — bierzemy najbliższy liście (ostatni przed nią). Pierwszeństwo: bezpośrednio obok listy.
+                const icoSel = '.material-icons, [class*="material-icons"], [class*="ogl_button"], [class*="ogl_icon"], [data-tooltip-title]';
+                const ok = ch => ch && ch !== pl && !ch.contains(pl) && !pl.contains(ch) && !ch.closest('#ogc-planets') && (ch.compareDocumentPosition(pl) & Node.DOCUMENT_POSITION_FOLLOWING)
+                    && ch.querySelectorAll(icoSel).length >= 4 && ch.querySelectorAll(icoSel).length <= 14 && !ch.querySelector('.smallplanet, #planetList, table');
+                let cand = null; const sib = Array.prototype.filter.call((pl.parentNode && pl.parentNode.children) || [], ch => /(^|\s)ogl_/.test(ch.className || '') && ok(ch)); if (sib.length) cand = sib[sib.length - 1];
+                if (!cand) { const all = Array.prototype.filter.call(document.querySelectorAll('[class*="ogl_"]'), ch => /(^|\s)ogl_/.test(typeof ch.className === 'string' ? ch.className : '') && ok(ch));
+                    const top = all.filter(x => !all.some(y => y !== x && y.contains(x)));   // najszerszy pojemnik paska, nie pojedyncza ikona
+                    if (top.length) cand = top[top.length - 1]; }
                 if (!cand) { slot.style.display = 'none'; return; }
                 this._oglM = { el: cand, parent: cand.parentNode, next: cand.nextSibling }; cand.classList.add('ogc-oglm-in'); slot.appendChild(cand); slot.style.display = '';
             } catch (e) { App.Logger.error('PlanetList.oglMenu', e); }
