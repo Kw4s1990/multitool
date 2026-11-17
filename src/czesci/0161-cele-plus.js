@@ -143,7 +143,8 @@
             const goals = this._goals(), pr = App.Storage.get('ogc_planet_resources', {}) || {}, groups = {};
             goals.forEach((g, gi) => { if (!g) return; const p = this.planetOf(g); const k = p || '(konto)'; const G = groups[k] = groups[k] || { p: p, n: 0, need: { m: 0, c: 0, d: 0 } };
                 try { if (App.Features.Amort && App.Features.Amort.goalDone(g)) return; } catch (_) { /* brak modelu */ }
-                const rm = this.remaining(g); if (G.gi == null) G.gi = gi; G.n++; if (rm.building) { G.bld = (G.bld || 0) + 1; return; }   // [v54.910] w budowie — opłacone
+                const rm = this.remaining(g); if (rm.building && App.Storage.get('ogc_goal_autoremove', true) !== false) return;   // [v54.911] ostatni poziom w budowie — cel znika (także znaczek)
+                if (G.gi == null) G.gi = gi; G.n++; if (rm.building) { G.bld = (G.bld || 0) + 1; return; }   // [v54.910] w budowie — opłacone
                 G.need.m += rm.m; G.need.c += rm.c; G.need.d += rm.d; });
             const R = ['m', 'c', 'd'], out = [];
             Object.keys(groups).forEach(k => { const G = groups[k]; if (!G.n) return;
