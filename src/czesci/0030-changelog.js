@@ -9,7 +9,7 @@
 
     <strong style="color: #fff;">v54.923:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>Eksport konta — pełniejsze dane:</b> nazwy planet z listy planet gry (wcześniej puste), poziomy kopalń także ze stron budowy (Zaopatrzenie), temperatura z pamięci temperatur. Planeta bez znanych kopalń (np. po relokacji) ma dopisek „brak danych” i nie zaniża średniej.</li>
+        <li style="margin-bottom: 5px;"><b>Eksport konta — tylko całe konto:</b> bez rozbijania na planety. Kopalnie: średni poziom i suma poziomów (planeta bez danych, np. po relokacji, nie zaniża średniej), pełzacze razem. Wzmocnienia FŻ: suma konta, ekspedycje, klasy. Budynki i badania FŻ: dla każdego średni i najwyższy poziom oraz na ilu planetach. Nazwy badań i form życia jak w grze (zapamiętane ze stron gry), gdy skrypt je zna. Poziomy kopalń także ze stron budowy, gdy Imperium ich nie podało.</li>
     </ul>
 
     <strong style="color: #fff;">v54.922:</strong>
