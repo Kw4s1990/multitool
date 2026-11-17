@@ -4,8 +4,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.905
+        Co nowego — v54.906
     </h3>
+
+    <strong style="color: #fff;">v54.906:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🎯 / ✈ przy liście OGLight:</b> gdy lista planet jest przerobiona przez OGLight, znaczki stoją obok księżyca — za prawą krawędzią wiersza, przy dole (jak wskaźniki OGL), na ciemnym tle, zamiast w rogu kafelka, gdzie zasłaniały je liczby OGL. Bez OGL — bez zmian.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.905:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
