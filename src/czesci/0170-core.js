@@ -657,6 +657,7 @@ let groupList = [];
                 if (now - this._dtLastScan < 800) return; // lekki throttle (mouseover)
                 this._dtLastScan = now;
 
+                this.scanShipCaps();   // [v54.909]
                 let el = document.querySelector('tr.cargo_capacity span[data-base-value="25000"][data-value]');
                 if (!el) {
                     el = Array.prototype.slice.call(document.querySelectorAll('.cargo_capacity span[data-value]'))
@@ -677,6 +678,24 @@ let groupList = [];
                     App.Logger.info('DT auto: pojemność =', val);
                 }
             } catch (e) { App.Logger.error('scanDtCap', e); }
+        },
+        // [v54.909] Ładowność statków transportowych z okienek gry: szczegóły w Stoczni i okienko „Technika” (drzewo technologii, na każdej stronie).
+        //   Statek po numerze z linków okienka (technologyId=…) albo z klasy (explorer / transporterSmall / transporterLarge / espionageProbe);
+        //   MT także po samej bazie 5000. Zapis: ogc_ship_caps { '202': 11524, '219': 18000, '210': 0 }; DT dodatkowo do ogc_dt_cap (gdy nie ręczny).
+        scanShipCaps: function() {
+            try {
+                const CLS = { explorer: '219', transporterSmall: '202', transporterLarge: '203', espionageProbe: '210' }, caps = App.Storage.get('ogc_ship_caps', {}) || {}; let ch = false;
+                document.querySelectorAll('.cargo_capacity span[data-value][data-base-value]').forEach(sp => {
+                    let tid = ''; const box = sp.closest('[data-technology-id]'); if (box) tid = String(box.getAttribute('data-technology-id'));
+                    if (!tid) { const tt = sp.closest('#technologytree, .ui-dialog, .overlayDiv'); if (tt) { const a = tt.querySelector('a[href*="technologyId="]'), m = a && /technologyId=(\d+)/.exec(a.getAttribute('href') || ''); if (m) tid = m[1];
+                        if (!tid) { const c = tt.querySelector('.content.technologyinformation'); if (c) { const k = Object.keys(CLS).find(x => c.classList.contains(x)); if (k) tid = CLS[k]; } } } }
+                    if (!tid && sp.getAttribute('data-base-value') === '5000') tid = '202';
+                    if (['202', '203', '219', '210'].indexOf(tid) < 0) return; const v = parseInt((sp.getAttribute('data-value') || '').replace(/[^0-9]/g, ''), 10); if (!(v >= 0)) return;
+                    if (caps[tid] !== v) { caps[tid] = v; ch = true; }
+                    if (tid === '203' && v > 0 && localStorage.getItem('ogc_dt_cap_manual') !== '1' && String(v) !== localStorage.getItem('ogc_dt_cap')) { localStorage.setItem('ogc_dt_cap', String(v)); localStorage.setItem('ogc_dt_cap_set', '1'); localStorage.setItem('ogc_dt_cap_auto', '1'); }
+                });
+                if (ch) App.Storage.set('ogc_ship_caps', caps);
+            } catch (e) { App.Logger.error('scanShipCaps', e); }
         },
         garbageCollector: function() {
             let absoluteNowUnix = Math.floor(Date.now() / 1000) + App.State.serverUnixOffset;
