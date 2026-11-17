@@ -81,13 +81,27 @@
         _oglMenu: function(slot) {
             try {
                 if (!slot) { const m = this._oglM; if (m && m.el && m.parent && m.el.parentNode !== m.parent) { m.parent.insertBefore(m.el, m.next && m.next.parentNode === m.parent ? m.next : null); m.el.classList.remove('ogc-oglm-in'); } return; }
-                if (this._oglM && this._oglM.el && document.contains(this._oglM.el)) { if (this._oglM.el.parentNode !== slot) slot.appendChild(this._oglM.el); slot.style.display = ''; return; }
+                if (this._oglM && this._oglM.el && document.contains(this._oglM.el)) { if (this._oglM.el.parentNode !== slot) slot.appendChild(this._oglM.el); slot.style.display = ''; if (!this._oglCover) setTimeout(() => this._oglHit(), 400); return; }
                 const pl = document.getElementById('planetList'); if (!pl) return;
                 // [v54.921] Pasek ikon OGLight to „.ogl_topbar”, który OGL wstawia na początek #planetList (dlatego znikał razem z listą gry).
                 const cand = pl.querySelector(':scope > .ogl_topbar');
                 if (!cand) { slot.style.display = 'none'; return; }
                 this._oglM = { el: cand, parent: cand.parentNode, next: cand.nextSibling }; cand.classList.add('ogc-oglm-in'); slot.appendChild(cand); slot.style.display = '';
+                setTimeout(() => this._oglHit(), 400);
             } catch (e) { App.Logger.error('PlanetList.oglMenu', e); }
+        },
+        // [v54.924] Przyciski paska OGL w naszym panelu nie reagowały: sprawdzamy, czy coś z gry / OGL nie leży NAD nimi (przejmuje kliknięcia).
+        //   Jeśli tak — podnosimy nasz panel nad tę warstwę i zapisujemy, co zasłaniało (Diagnostyka).
+        _oglHit: function() {
+            try {
+                const m = this._oglM && this._oglM.el, panel = document.getElementById('ogc-planets'); if (!m || !panel || !panel.contains(m)) return;
+                const ic = Array.prototype.filter.call(m.children, x => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
+                const cover = []; ic.forEach(x => { const r = x.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (h && !x.contains(h)) cover.push(h); });
+                if (!cover.length) return;
+                const h = cover[0], d = (h.id ? '#' + h.id : h.tagName.toLowerCase()) + (typeof h.className === 'string' && h.className ? '.' + h.className.trim().split(/\s+/).slice(0, 3).join('.') : '');
+                panel.style.zIndex = '10000'; this._oglCover = d;
+                App.Logger.warn('PlanetList.oglMenu: pasek OGL zasłonięty przez ' + d + ' — panel podniesiony');
+            } catch (e) { App.Logger.error('PlanetList.oglHit', e); }
         },
         _ago: function(ts) {
             if (!ts) return { t: '—', c: '#3a4a5c' }; const m = Math.max(0, Math.floor((Date.now() - ts) / 60000));
@@ -146,9 +160,13 @@
                 const a = sp.querySelector('a.planetlink'), ko = sp.querySelector('.planet-koords'), nm = sp.querySelector('.planet-name'), img = sp.querySelector('img.planetPic, .planetPic'), ml = sp.querySelector('a.moonlink');
                 const co = ko ? (String(ko.textContent).match(/\[?\d+:\d+:\d+\]?/) || [''])[0].replace(/^\[?/, '[').replace(/\]?$/, ']') : ''; if (!a || !co) return;
                 const mi = ml && ml.querySelector('img');
+                // [v54.924] Ikona budowy: gra stawia ikonę PLANETY za linkiem księżyca, więc „następna po księżycu” to nie znaczy „księżyc”.
+                //   Księżyc = ikona z klasą „moon” albo prowadząca do księżyca (cp = id księżyca); każda inna = planeta.
+                const cpOf = h => (String(h || '').match(/[?&]cp=(\d+)/) || [])[1] || '', mcp = ml ? cpOf(ml.getAttribute('href')) : '', bld = { p: false, m: false };
+                sp.querySelectorAll('.constructionIcon').forEach(ci => { if (ml && (ci.classList.contains('moon') || ml.contains(ci) || (mcp && cpOf(ci.getAttribute('href')) === mcp))) bld.m = true; else bld.p = true; });
                 out.push({ id: (sp.id || '').replace(/\D/g, ''), coords: co, name: nm ? nm.textContent.trim() : co, href: a.getAttribute('href'), img: img ? img.getAttribute('src') : '',
-                    cur: sp.classList.contains('hightlightPlanet'), build: !!sp.querySelector('.constructionIcon'),
-                    moon: ml ? { href: ml.getAttribute('href'), img: mi ? mi.getAttribute('src') : '', cur: sp.classList.contains('hightlightMoon'), build: !!(ml.querySelector('.constructionIcon') || sp.querySelector('.moonlink + .constructionIcon')) } : null });
+                    cur: sp.classList.contains('hightlightPlanet'), build: bld.p,
+                    moon: ml ? { href: ml.getAttribute('href'), img: mi ? mi.getAttribute('src') : '', cur: sp.classList.contains('hightlightMoon'), build: bld.m } : null });
             });
             return out;
         },

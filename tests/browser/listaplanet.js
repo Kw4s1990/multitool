@@ -69,6 +69,18 @@ const html = '<!doctype html><html><head><meta charset="utf-8"><style>#customOga
   const om = await p.evaluate(() => { const m = document.querySelector('.ogl_topbar'); const inPanel = !!m.closest('#ogc-planets .oglm'), vis = getComputedStyle(m).display !== 'none' && m.getBoundingClientRect().height > 0; m.querySelector('i').click();
     const top = !!(m.compareDocumentPosition(document.querySelector('#ogc-planets .rf')) & Node.DOCUMENT_POSITION_FOLLOWING); return { inPanel: inPanel, vis: vis, click: window.__oglm === 1, top: top, decoy: document.querySelector('.ogl_side').parentNode.id }; });
   t(om.inPanel && om.vis && om.click && om.top && om.decoy === 'rechts', 'v54.921: pasek OGL (.ogl_topbar z #planetList) w naszym panelu nad „odśwież”, widoczny i klikalny; inne elementy OGL nietknięte · ' + JSON.stringify(om));
+  // v54.924: coś z gry / OGL leży nad paskiem OGL → panel podniesiony, prawdziwe kliknięcie myszą trafia w przycisk OGL
+  const cov = await p.evaluate(async () => { window.__oglm = 0; const m = document.querySelector('.ogl_topbar'), r = m.getBoundingClientRect();
+    const ov = document.createElement('div'); ov.id = 'zaslona'; ov.style.cssText = 'position:fixed;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;z-index:50'; document.body.appendChild(ov);
+    window.__App.PlanetList._oglHit(); const i = m.querySelector('i').getBoundingClientRect(); return { z: document.getElementById('ogc-planets').style.zIndex, x: i.left + i.width / 2, y: i.top + i.height / 2, d: window.__App.PlanetList._oglCover }; });
+  await p.mouse.click(cov.x, cov.y); const clk = await p.evaluate(() => { document.getElementById('zaslona').remove(); return window.__oglm; });
+  t(cov.z === '10000' && clk === 1 && /zaslona/.test(cov.d || ''), 'pasek OGL zasłonięty → panel podniesiony, kliknięcie myszą działa · ' + JSON.stringify({ z: cov.z, d: cov.d, clk: clk }));
+  // v54.924: ikona budowy planety stoi w grze ZA linkiem księżyca — to budowa planety, nie księżyca; ikona z klasą „moon” = księżyc
+  const ci = await p.evaluate(() => { const L = document.getElementById('planetList'), mk = (id, html) => { const d = document.createElement('div'); d.className = 'smallplanet'; d.id = 'planet-' + id; d.innerHTML = html; L.appendChild(d); return d; };
+    const a = mk('901', '<a class="planetlink" href="?cp=901"><span class="planet-name">A</span><span class="planet-koords">[9:9:1]</span></a><a class="moonlink" href="?cp=951"><img class="icon-moon"></a><a class="constructionIcon" href="?page=ingame&component=supplies&cp=901"></a>');
+    const b = mk('902', '<a class="planetlink" href="?cp=902"><span class="planet-name">B</span><span class="planet-koords">[9:9:2]</span></a><a class="moonlink" href="?cp=952"><img class="icon-moon"></a><a class="constructionIcon moon" href="?cp=952"></a>');
+    const P = window.__App.PlanetList.planets(), f = c => P.find(x => x.coords === c); const r = { a: [f('[9:9:1]').build, f('[9:9:1]').moon.build], b: [f('[9:9:2]').build, f('[9:9:2]').moon.build] }; a.remove(); b.remove(); return r; });
+  t(ci.a[0] === true && ci.a[1] === false && ci.b[0] === false && ci.b[1] === true, 'ikona budowy za księżycem = planeta; ikona „moon” = księżyc · ' + JSON.stringify(ci));
   await p.evaluate(() => { localStorage.setItem('ogc_planet_style_mt', 'false'); window.__App.PlanetList.render(); });
   const back = await p.evaluate(() => ({ ours: !!document.getElementById('ogc-planets'), game: getComputedStyle(document.getElementById('planetList')).display, menu: document.querySelector('#planetList').firstElementChild.className }));
   t(!back.ours && back.game !== 'none' && back.menu === 'ogl_topbar', 'wyłączenie przywraca listę gry / OGL i menu OGL na swoje miejsce');
