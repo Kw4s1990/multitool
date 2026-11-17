@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.906
+// @version      54.907
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.906';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.907';
 
     const App = {};
 
@@ -217,8 +217,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.906
+        Co nowego — v54.907
     </h3>
+
+    <strong style="color: #fff;">v54.907:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🎯 / ✈ w liście planet MT obok księżyca</b> — tak jak przy liście OGLight: za prawą krawędzią wiersza, przy dole, na ciemnym tle; ➤ floty nad nimi.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.906:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -13264,6 +13269,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 + '#ogc-planets .qs{display:flex;flex-wrap:wrap;align-items:center;gap:0 5px}#ogc-planets .qc{font:600 10px/1.25 monospace;color:#f2c14e;white-space:nowrap}#ogc-planets .qc span{margin-left:0}#ogc-planets .mn .qc{font-size:9px}'
                 + '#ogc-planets .rl{display:flex;align-items:center;justify-content:flex-end;gap:3px}#ogc-planets .vb{width:4px;height:11px;border-radius:2px;background:#22324a;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;flex:none}#ogc-planets .vb i{display:block;width:100%}'
                 + '#ogc-planets .ms{font:600 9px/1.2 monospace;color:#c9d3df;white-space:nowrap}#ogc-planets .rsch{font:600 10.5px Arial;color:#c99bff;margin:0 3px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+                + '#ogc-planets .ogc-gpb-out{position:absolute;left:100%;bottom:2px;margin-left:4px;display:flex;gap:3px;padding:1px 3px;border-radius:4px;background:rgba(13,21,32,.85);white-space:nowrap;z-index:6}#ogc-planets .ogc-gpb-out .ogc-gpb{font-size:11px}#ogc-planets .ev{top:35%!important}'
                 + '#ogc-planets .age{color:#5d7188;font:9px Arial;text-align:center;margin-top:2px}';
             document.head.appendChild(st);
         },
@@ -13315,9 +13321,10 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                         : '<div style="color:#5d7188;font:9.5px Arial;text-align:center">otwórz<br>Imperium</div>';
                     return '<div class="row"><a class="pl' + (p.cur ? ' cur' : '') + '" href="' + esc(p.href) + '" title="' + esc(p.name + ' ' + p.coords) + '">'
                         + (p.img ? '<img class="pi" src="' + esc(p.img) + '" alt="">' : '<span class="pi" style="background:#22324a"></span>')
-                        + '<span class="nm"><b>' + esc(p.name) + (GB[p.coords] ? '<span class="ogc-gpb-in">' + (GB[p.coords].goal || '') + (GB[p.coords].fly || '') + '</span>' : '') + '</b><i>' + esc(p.coords.replace(/[[\]]/g, '')) + '</i>' + '<div class="qs">' + this._chips(Q[p.coords], esc, p.build) + '<span class="vt" data-vk="' + esc(p.coords) + '" title="Ostatnia wizyta na planecie"></span></div></span>'
+                        + '<span class="nm"><b>' + esc(p.name) + '</b><i>' + esc(p.coords.replace(/[[\]]/g, '')) + '</i>' + '<div class="qs">' + this._chips(Q[p.coords], esc, p.build) + '<span class="vt" data-vk="' + esc(p.coords) + '" title="Ostatnia wizyta na planecie"></span></div></span>'
                         + '<span class="rs">' + res + '</span></a>'
                         + (p.moon ? '<a class="mn' + (p.moon.cur ? ' cur' : '') + '" href="' + esc(p.moon.href) + '" title="' + esc('Księżyc ' + p.coords + (rmR ? ' — metal ' + this._f(rmR.m) + ', kryształ ' + this._f(rmR.c) + ', deuter ' + this._f(rmR.d) : '')) + '">' + (p.moon.img ? '<img src="' + esc(p.moon.img) + '" alt="">' : '🌙') + (rmS > 0 ? '<span class="ms">' + this._f(rmS) + '</span>' : '') + (mq ? '<span class="qs">' + mq + '</span>' : '') + '<span class="vt" data-vk="' + esc(p.coords + 'm') + '"></span></a>' : '<span class="mn no"></span>')
+                        + (GB[p.coords] ? '<span class="ogc-gpb-out">' + (GB[p.coords].goal || '') + (GB[p.coords].fly || '') + '</span>' : '')   // [v54.907] obok księżyca, jak przy OGL
                         + (fl[p.coords] ? '<span class="ev" title="Floty wracające na tę planetę / księżyc">➤' + fl[p.coords] + '</span>' : '') + '</div>';
                 }).join('');
                 const msu = (m, c, d) => m + c * 1.5 + d * 3;

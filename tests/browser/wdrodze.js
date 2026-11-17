@@ -44,8 +44,8 @@ const page = (comp, cp, ev) => { const co = cp === '222' ? '4:253:8' : '5:125:8'
   const b2 = await p.evaluate(() => { const x = document.querySelector('#planet-222 .ogc-gpb-box'); return x ? { t: x.textContent, tip: Array.from(x.querySelectorAll('.ogc-gpb')).map(e => e.getAttribute('title')).join(' | ') } : null; });
   t(b2 && b2.t === '🎯1✈' && /Transport w drodze: M 17\.052\.722/.test(b2.tip) && /przylot/.test(b2.tip), 'znaczki po wysyłce: 🎯1 (niebieski) + ✈ z ładunkiem i przylotem · ' + JSON.stringify(b2));
   await p.evaluate(() => { localStorage.setItem('ogc_planet_style_mt', 'true'); window.__App.PlanetList.render(); });
-  const mt = await p.evaluate(() => { const r = document.querySelector('#ogc-planets .row[data-co="[4:253:8]"], #ogc-planets a.pl[title*="4:253:8"]'); const x = document.querySelector('#ogc-planets .ogc-gpb-in'); return x ? x.textContent : null; });
-  t(mt === '🎯1✈', 'lista planet MT: te same znaczki · ' + mt);
+  const mt = await p.evaluate(() => { const r = document.querySelector('#ogc-planets .row[data-co="[4:253:8]"], #ogc-planets a.pl[title*="4:253:8"]'); const x = document.querySelector('#ogc-planets .ogc-gpb-out'); if (!x) return null; const row = x.closest('.row').getBoundingClientRect(), b = x.getBoundingClientRect(); return x.textContent + (b.left >= row.right ? ' poza' : ' w środku'); });
+  t(mt === '🎯1✈ poza', 'lista planet MT: te same znaczki, obok księżyca za prawą krawędzią · ' + mt);
   t(!errs.length, 'błędy: ' + JSON.stringify(errs.slice(0, 3)));
   console.log(bad ? '✖ niezgodnych: ' + bad : 'OK'); await b.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error('✖', e.message); process.exit(1); });
