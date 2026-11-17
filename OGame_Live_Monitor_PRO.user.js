@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.922
+// @version      54.923
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.922';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.923';
 
     const App = {};
 
@@ -217,8 +217,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.922
+        Co nowego — v54.923
     </h3>
+
+    <strong style="color: #fff;">v54.923:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>Eksport konta — pełniejsze dane:</b> nazwy planet z listy planet gry (wcześniej puste), poziomy kopalń także ze stron budowy (Zaopatrzenie), temperatura z pamięci temperatur. Planeta bez znanych kopalń (np. po relokacji) ma dopisek „brak danych” i nie zaniża średniej.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.922:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -13600,11 +13605,21 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
         planets: function() {
             const pr = App.Storage.get('ogc_planet_resources', {}) || {};
             const keys = Object.keys(pr).filter(k => /^\[\d+:\d+:\d+\]$/.test(k) && !(pr[k] || {}).isMoon);
-            let order = [];
-            try { order = (App.PlanetList && App.PlanetList.planets ? App.PlanetList.planets() : []).map(p => p.coords); } catch (e) { order = []; }
+            // [v54.923] Uzupełnianie z innych źródeł (jak w 📈 Zwrot): poziomy kopalń ze stron budowy (ogc_amort_fresh), temperatura z pamięci
+            //   temperatur, nazwy z listy planet gry / Ustawień surowców. Planeta bez znanych kopalń nie zaniża średniej.
+            const fr = App.Storage.get('ogc_amort_fresh', {}) || {}, tc = App.Storage.get('ogc_planet_temp_cache', {}) || {}, rs = App.Storage.get('ogc_amort_rs', {}) || {};
+            let dom = []; try { dom = App.PlanetList && App.PlanetList.planets ? App.PlanetList.planets() : []; } catch (e) { dom = []; }
+            const order = dom.map(p => p.coords), names = {}; dom.forEach(p => { if (p.name && p.name !== p.coords) names[p.coords] = p.name; });
             const num = k => k.replace(/\D+/g, ' ').trim().split(' ').map(x => ('000' + x).slice(-3)).join('');
             keys.sort((a, b) => { const ia = order.indexOf(a), ib = order.indexOf(b); if (ia >= 0 || ib >= 0) return (ia < 0 ? 1e3 : ia) - (ib < 0 ? 1e3 : ib); return num(a) < num(b) ? -1 : 1; });
-            return keys.map(k => { const r = pr[k] || {}, b = r.bld || {}; return { coords: k, name: r.name || '', m: +b['1'] || 0, c: +b['2'] || 0, d: +b['3'] || 0, temp: r.temp, pm: (+r.prodM || 0) * 24, pc: (+r.prodC || 0) * 24, pd: (+r.prodD || 0) * 24, crawl: +r.crawlers || 0 }; });
+            return keys.map(k => {
+                const r = pr[k] || {}, b = r.bld || {}, F = fr[k] || {}, R = rs[k] || {}, lv = id => { const v = F.mines && F.mines[id] != null ? F.mines[id] : (b[id] != null ? b[id] : (R.lvl || {})[id]); return parseInt(v, 10) || 0; };
+                let T = r.temp != null ? Number(r.temp) : NaN; if (!isFinite(T)) { const t = tc[k]; T = Number(t && typeof t === 'object' ? (t.max != null ? t.max : t.temp) : t); }
+                const m = lv('1'), c = lv('2'), d = lv('3');
+                return { coords: k, name: names[k] || r.name || R.name || '', m: m, c: c, d: d, known: !!(m || c || d), temp: isFinite(T) ? Math.round(T) : null,
+                    pm: (+r.prodM || 0) * 24, pc: (+r.prodC || 0) * 24, pd: (+r.prodD || 0) * 24, crawl: +r.crawlers || +F.crawl || 0,
+                    lfb: Object.assign({}, r.lfb || {}, F.lfb || {}), lft: F.lft || {} };
+            });
         },
         _pct: function(v) { v = +v || 0; return (v > 0 ? '+' : '') + (Math.round(v * 100) / 100).toString().replace('.', ',') + '%'; },
         _lfName: function(id) { return (App.Config.lfNames && App.Config.lfNames[id]) || (App.Utils.gameName && App.Utils.gameName(id)) || ((App.Config.costs && App.Config.costs[id] || {}).name || '').replace(/\s*\([LRMK]\)$/, '') || ('#' + id); },
@@ -13619,8 +13634,9 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             const out = [B('Konto' + (who ? ' — ' + who : '')) + ' (' + today + ')'];
             const add = (title, lines) => { if (!lines.length) return; out.push(''); out.push(B(title)); if (bb) { out.push('[list]'); lines.forEach(l => out.push('[*]' + l)); out.push('[/list]'); } else lines.forEach(l => out.push(l)); };
             const pl = this.planets();
-            const avg = k => pl.length ? (pl.reduce((a, p) => a + p[k], 0) / pl.length).toFixed(1).replace('.', ',') : '0';
-            if (sec.planets) add('Planety (' + pl.length + ')' + (pl.length ? ' — kopalnie średnio M ' + avg('m') + ' · K ' + avg('c') + ' · D ' + avg('d') : ''), pl.map(p => C(p.coords) + ' ' + (p.name || '') + ' — kopalnie M ' + p.m + ' · K ' + p.c + ' · D ' + p.d + (p.temp != null ? ' · ' + p.temp + '°C' : '') + (p.crawl ? ' · pełzacze ' + this._n(p.crawl) : '')));
+            const kn = pl.filter(p => p.known), avg = k => kn.length ? (kn.reduce((a, p) => a + p[k], 0) / kn.length).toFixed(1).replace('.', ',') : '0';
+            const nm = p => p.name ? ' ' + p.name : '';
+            if (sec.planets) add('Planety (' + pl.length + ')' + (pl.length ? ' — kopalnie średnio M ' + avg('m') + ' · K ' + avg('c') + ' · D ' + avg('d') : ''), pl.map(p => C(p.coords) + nm(p) + ' — ' + (p.known ? 'kopalnie M ' + p.m + ' · K ' + p.c + ' · D ' + p.d : 'kopalnie: brak danych (otwórz Zaopatrzenie tej planety)') + (p.temp != null ? ' · ' + p.temp + '°C' : '') + (p.crawl ? ' · pełzacze ' + this._n(p.crawl) : '')));
             if (sec.prod) {
                 const t = pl.reduce((a, p) => { a.m += p.pm; a.c += p.pc; a.d += p.pd; return a; }, { m: 0, c: 0, d: 0 });
                 const known = pl.filter(p => p.pm || p.pc || p.pd).length;
@@ -13645,14 +13661,14 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 const CL = { collector: 'Zbieracz', general: 'Generał', discoverer: 'Odkrywca' }, cl = Object.keys(L.cls || {}).filter(k => CL[k]).map(k => CL[k] + ' ' + this._pct(L.cls[k]));
                 if (cl.length) lines.push('Klasy: ' + cl.join(' · '));
                 pl.forEach(p => { const v = k => (ph[k] || {})[p.coords]; if (v('m') == null && v('c') == null && v('d') == null) return;
-                    lines.push(C(p.coords) + ' ' + (p.name || '') + ' — M ' + this._pct(v('m')) + ' · K ' + this._pct(v('c')) + ' · D ' + this._pct(v('d'))); });
+                    lines.push(C(p.coords) + nm(p) + ' — M ' + this._pct(v('m')) + ' · K ' + this._pct(v('c')) + ' · D ' + this._pct(v('d'))); });
                 add('Formy życia — wzmocnienia' + (L.ts ? ' (' + new Date(L.ts).toLocaleDateString('pl-PL') + ')' : ''), lines.length ? lines : ['brak danych — otwórz Formy życia → Bonusy']);
             }
             if (sec.lfdet) {
-                const pr = App.Storage.get('ogc_planet_resources', {}) || {}, fr = App.Storage.get('ogc_amort_fresh', {}) || {}, lines = [];
+                const lines = [];
                 const lv = o => Object.keys(o || {}).filter(id => (+o[id] || 0) > 0).sort().map(id => this._lfName(id) + ' ' + o[id]).join(', ');
-                pl.forEach(p => { const b = lv((pr[p.coords] || {}).lfb), r = lv((fr[p.coords] || {}).lft); if (!b && !r) return;
-                    lines.push(C(p.coords) + ' ' + (p.name || '') + (b ? ' — budynki: ' + b : '') + (r ? (b ? '; ' : ' — ') + 'badania: ' + r : '')); });
+                pl.forEach(p => { const b = lv(p.lfb), r = lv(p.lft); if (!b && !r) return;
+                    lines.push(C(p.coords) + nm(p) + (b ? ' — budynki: ' + b : '') + (r ? (b ? '; ' : ' — ') + 'badania: ' + r : '')); });
                 add('Formy życia — budynki i badania', lines.length ? lines : ['brak danych — kliknij „odśwież” nad listą planet albo otwórz Imperium']);
             }
             out.push(''); out.push(bb ? '[size=9]OGame Multitool[/size]' : '-# OGame Multitool');

@@ -4,8 +4,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.922
+        Co nowego — v54.923
     </h3>
+
+    <strong style="color: #fff;">v54.923:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>Eksport konta — pełniejsze dane:</b> nazwy planet z listy planet gry (wcześniej puste), poziomy kopalń także ze stron budowy (Zaopatrzenie), temperatura z pamięci temperatur. Planeta bez znanych kopalń (np. po relokacji) ma dopisek „brak danych” i nie zaniża średniej.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.922:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
