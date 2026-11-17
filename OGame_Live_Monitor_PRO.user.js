@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.893
+// @version      54.894
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.893';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.894';
 
     const App = {};
 
@@ -217,8 +217,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.893
+        Co nowego — v54.894
     </h3>
+
+    <strong style="color: #fff;">v54.894:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>⌨️ Skróty klawiszowe</b> (Opcje → „Skróty klawiszowe”, domyślnie wyłączone): ← / → poprzednia / następna planeta na tej samej stronie gry (na księżycu — następny księżyc), ↑ księżyc tej planety, ↓ z powrotem na planetę, <b>A</b> na stronie Floty = „📦 Zabierz wszystko” domyślnym transporterem. Nie działają w polach tekstowych; zmiana planety to zwykły link gry.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.893:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -1462,6 +1467,7 @@
         setTimeout(() => { try { App.GoalPlus.setup(); } catch (eGp) { App.Logger.error('GoalPlus.setup', eGp); } }, 200);   // [v54.882] + cel na kafelkach, transport
         setTimeout(() => { try { App.PlanetList.setup(); } catch (ePl) { App.Logger.error('PlanetList.setup', ePl); } }, 210);   // [v54.888] lista planet w stylu MT
         setTimeout(() => { try { App.FleetPlus.setup(); } catch (eFp) { App.Logger.error('FleetPlus.setup', eFp); } }, 220);   // [v54.893] Flota plus: zabierz wszystko, limity
+        setTimeout(() => { try { App.Keys.setup(); } catch (eK) { App.Logger.error('Keys.setup', eK); } }, 230);   // [v54.894] skróty klawiszowe
         try { ['ogc_hide_expe_mini', 'ogc_expe_mini_pos', 'ogc_expe_ship_pct', 'ogc_expe_ign_lost', 'ogc_expe_ign_fuel', 'ogc_expe_fuel', 'ogc_expe_send_cfg', 'ogc_expe_send_fill', 'ogc_expe_send_next', 'ogc_expe_cls', 'ogc_expe_items', 'ogc_top1'].forEach(k => localStorage.removeItem(k)); } catch (_) { /* [v54.887] sprzątanie po usuniętym mini podsumowaniu / wysyłaniu ekspedycji */ }
         },
 
@@ -8045,6 +8051,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                             <div class="ogc-set-row"><label for="ogc-set-hide-fleet">${App.I18N.t('setHideF')}</label><input type="checkbox" id="ogc-set-hide-fleet"></div>
                             <div class="ogc-set-row"><label for="ogc-set-show-fleet-info">Pokaż statki i surowce we flotach</label><input type="checkbox" id="ogc-set-show-fleet-info"></div>
                             <div class="ogc-set-row"><label for="ogc-set-planet-mt" title="Wyłączone = lista planet gry (albo OGLight). Włączone = lista Multitoola: surowce z paskami magazynów, budowa, księżyce, floty, suma.">🪐 Lista planet w stylu MT (zamiast gry / OGL)</label><input type="checkbox" id="ogc-set-planet-mt"></div>
+                            <div class="ogc-set-row"><label for="ogc-set-keys" title="← → poprzednia / następna planeta (ta sama strona), ↑ ↓ księżyc / planeta, A na stronie Floty = Zabierz wszystko. Nie działa w polach tekstowych.">⌨️ Skróty klawiszowe (← → planety, ↑ ↓ księżyc, A = zabierz wszystko)</label><input type="checkbox" id="ogc-set-keys"></div>
                             <div class="ogc-set-sublabel">Po minimalizacji — pokaż</div>
                             <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:6px;">
                                 <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:11px;color:var(--t1);">
@@ -9670,6 +9677,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             const _settingsCheckboxMap = [
                 { id: 'ogc-set-hide-fleet',       key: 'ogc_hide_fleet',        onToggle: () => { App.UI.applyFleetVisibility(); App.UI.syncFleetToolbarBtn(); App.Core.engine(true); } },
                 { id: 'ogc-set-show-fleet-info',  key: 'ogc_show_fleet_info',   onToggle: () => App.Core.engine(true) },
+                { id: 'ogc-set-keys',             key: 'ogc_keys_on',           onToggle: () => {} },   // [v54.894]
                 { id: 'ogc-set-planet-mt',        key: 'ogc_planet_style_mt',   onToggle: () => { if (App.PlanetList) App.PlanetList.render(); } },   // [v54.888]
                 { id: 'ogc-set-hide-forum-events', key: 'ogc_hide_forum_events', onToggle: () => App.UI.updateEventBadge() },
                 { id: 'ogc-set-hide-news',         key: 'ogc_hide_news',         onToggle: () => App.UI.updateEventBadge() },
@@ -10177,6 +10185,7 @@ Object.assign(App.UI, {
 
                 document.getElementById('ogc-set-hide-fleet').checked = App.Storage.getBool('ogc_hide_fleet', false);
                 document.getElementById('ogc-set-show-fleet-info').checked = App.Storage.getBool('ogc_show_fleet_info', true);
+                { const ky = document.getElementById('ogc-set-keys'); if (ky) ky.checked = App.Storage.getBool('ogc_keys_on', false); }
                 { const pm = document.getElementById('ogc-set-planet-mt'); if (pm) pm.checked = App.Storage.getBool('ogc_planet_style_mt', false); }
                 document.getElementById('ogc-set-hide-clock').checked = App.Storage.getBool('ogc_hide_clock', false);
                 document.getElementById('ogc-set-autofade').checked   = App.Storage.getBool('ogc_auto_opacity', true);
@@ -13310,6 +13319,44 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
         setup: function() {
             try { if (!/component=fleetdispatch/i.test(location.href)) return; this.render(); let n = 0; const iv = setInterval(() => { if (document.getElementById('ogc-fp') || ++n > 20) clearInterval(iv); else this.render(); }, 500); }
             catch (e) { App.Logger.error('FleetPlus.setup', e); }
+        }
+    };
+    // ============================================================
+    // [v54.894] SKRÓTY KLAWISZOWE (Tryb Pro, etap 5 — własne wykonanie): ← / → poprzednia / następna planeta (ta sama strona gry),
+    //   ↑ / ↓ księżyc / planeta, na stronie Floty „A” = „📦 Zabierz wszystko” domyślnym transporterem.
+    //   Nie działa w polach tekstowych. Włączenie: Opcje → „Skróty klawiszowe”. Zmiana planety = zwykły link gry.
+    // ============================================================
+    App.Keys = {
+        KEY: 'ogc_keys_on',
+        on: function() { return App.Storage.getBool(this.KEY, false); },
+        // Kolejność pozycji z listy planet gry (działa też, gdy lista jest ukryta przez styl MT): [{ id, moonId }]
+        list: function() {
+            return Array.prototype.map.call(document.querySelectorAll('#planetList .smallplanet'), sp => {
+                const ml = sp.querySelector('a.moonlink'), mm = ml && /cp=(\d+)/.exec(ml.getAttribute('href') || '');
+                return { id: (sp.id || '').replace(/\D/g, ''), moonId: mm ? mm[1] : null };
+            }).filter(x => x.id);
+        },
+        // Docelowe cp dla klawisza; null = brak ruchu.
+        target: function(key, curId, isMoon) {
+            const L = this.list(), i = L.findIndex(x => x.id === String(curId) || x.moonId === String(curId)); if (i < 0 || !L.length) return null;
+            if (key === 'ArrowLeft' || key === 'ArrowRight') { const d = key === 'ArrowRight' ? 1 : -1;
+                for (let n = 1; n <= L.length; n++) { const t = L[(i + d * n + L.length * n) % L.length]; if (!isMoon) return t.id; if (t.moonId) return t.moonId; }   // na księżycu: następny KSIĘŻYC
+                return null; }
+            if (key === 'ArrowUp') return L[i].moonId && !isMoon ? L[i].moonId : null;
+            if (key === 'ArrowDown') return isMoon ? L[i].id : null;
+            return null;
+        },
+        url: function(cp) { const u = new URL(location.href); u.searchParams.set('cp', cp); ['galaxy', 'system', 'position', 'type', 'mission'].forEach(k => u.searchParams.delete(k)); return u.toString(); },
+        setup: function() {
+            document.addEventListener('keydown', e => {
+                try { if (!this.on() || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+                    const t = e.target, tag = t && t.tagName; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
+                    if ((e.key === 'a' || e.key === 'A') && App.FleetPlus && App.FleetPlus.on()) { const b = document.querySelector('#ogc-fp .ogc-fp-b.def:not(.off)'); if (b) { e.preventDefault(); b.click(); } return; }
+                    if (!/^Arrow(Left|Right|Up|Down)$/.test(e.key)) return;
+                    const cur = (document.querySelector('meta[name="ogame-planet-id"]') || {}).content, moon = ((document.querySelector('meta[name="ogame-planet-type"]') || {}).content || '') === 'moon';
+                    const cp = this.target(e.key, cur, moon); if (!cp || cp === cur) return; e.preventDefault(); location.href = this.url(cp);
+                } catch (err) { App.Logger.error('Keys', err); }
+            });
         }
     };
     // ============================================================
