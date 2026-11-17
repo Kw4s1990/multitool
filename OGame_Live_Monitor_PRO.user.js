@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.912
+// @version      54.913
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.912';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.913';
 
     const App = {};
 
@@ -217,8 +217,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.912
+        Co nowego — v54.913
     </h3>
+
+    <strong style="color: #fff;">v54.913:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🚚 Dowieź — dwa przyciski</b> zamiast „Wyślij surowce”: <b>„📦 Wyślij braki”</b> — tyle, ile brakuje na planecie celu (licząc jej surowce i to, co już leci), oraz <b>„📦 Wyślij całość”</b> — cały koszt celów tej planety (bez liczenia jej surowców i lotów). Oba zawsze widoczne; ilości i liczba statków w dymkach. Klik w sam pasek = braki. Oba nie biorą od dawcy więcej, niż ten może oddać po swoich celach.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.912:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -13150,9 +13155,10 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             const surplus = {}; Object.keys(pr).forEach(c => { if (/m$/.test(c) && !pr[c]) return; const r = pr[c] || {}, G = groups[c]; surplus[c] = {}; R.forEach(x => { surplus[c][x] = Math.max(0, (r[x] || 0) - (G && G.n ? G.need[x] : 0)); }); });
             out.forEach(G => { if (!G.p || !(G.miss.m + G.miss.c + G.miss.d > 0)) return;
                 let best = null; Object.keys(surplus).forEach(c => { if (c === G.p) return; const s = surplus[c], cov = R.reduce((a, x) => a + Math.min(s[x], G.miss[x]), 0); if (cov > 0 && (!best || cov > best.cov)) best = { c: c, cov: cov }; });
-                if (!best) return; const s = surplus[best.c], amt = {}; R.forEach(x => { amt[x] = Math.floor(Math.min(s[x], G.miss[x])); });
-                const sh = this.ship(), cap = this.shipCap(sh[0]);
-                G.tr = { from: best.c, amt: amt, ships: Math.ceil((amt.m + amt.c + amt.d) / cap), cap: cap, ship: sh[0], shipName: sh[2] };
+                if (!best) return; const s = surplus[best.c], amt = {}, all = {}; R.forEach(x => { amt[x] = Math.floor(Math.min(s[x], G.miss[x]));
+                    all[x] = Math.floor(Math.min(s[x], G.need[x])); });   // [v54.913] „całość” = cały koszt celów tej planety (bez jej surowców i bez tego, co leci)
+                const sh = this.ship(), cap = this.shipCap(sh[0]), n = a => Math.ceil((a.m + a.c + a.d) / cap);
+                G.tr = { from: best.c, amt: amt, ships: n(amt), cap: cap, ship: sh[0], shipName: sh[2], all: all, allShips: n(all) };
                 R.forEach(x => { surplus[best.c][x] -= amt[x]; }); });
             return out.sort((a, b) => (a.p ? 0 : 1) - (b.p ? 0 : 1) || (b.miss.m + b.miss.c + b.miss.d) - (a.miss.m + a.miss.c + a.miss.d));
         },
@@ -13170,7 +13176,10 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 if (G.tr) { const da = ' data-to="' + e(G.p) + '" data-from="' + e(G.tr.from) + '" data-m="' + G.tr.amt.m + '" data-c="' + G.tr.amt.c + '" data-d="' + G.tr.amt.d + '" data-n="' + G.tr.ships + '" data-ship="' + G.tr.ship + '"';   // [v54.902] cały pasek klikalny, przycisk w prawym dolnym rogu
                     h += '<div class="ogc-gp-fill ogc-gp-tr"' + da + ' title="Klik: Flota na planecie-dawcy z celem, misją Transport, statkami i ładunkiem — „Wyślij” w grze klikasz sam" style="cursor:pointer; display:flex; flex-wrap:wrap; align-items:flex-end; gap:4px 8px; padding:5px 8px; font-size:10px; color:#dce9f6; background:rgba(255,159,90,.06); border-top:1px dashed rgba(255,159,90,.35)">'
                     + '<span style="flex:1 1 auto; min-width:0">🚚 Dowieź <b style="color:#ff9f5a">' + ['m', 'c', 'd'].filter(r => G.tr.amt[r] > 0).map(r => ({ m: 'M', c: 'K', d: 'D' })[r] + ' ' + f(G.tr.amt[r])).join(' · ') + '</b> z <b style="color:#ff9f5a">' + e(this._planetName(G.tr.from) || G.tr.from) + ' ' + e(G.tr.from) + '</b> — ' + G.tr.ships + ' × ' + (G.tr.shipName || 'Duży transp.') + '</span>'
-                    + '<span style="margin-left:auto; flex:0 0 auto; white-space:nowrap; border:1px solid #ff9f5a; color:#ff9f5a; background:rgba(255,159,90,.12); border-radius:5px; padding:1px 8px; font-weight:600">📦 Wyślij surowce</span></div>'; }
+                    + '<span style="margin-left:auto; flex:0 0 auto; display:inline-flex; gap:5px; flex-wrap:wrap; justify-content:flex-end">'
+                    + '<span class="ogc-gp-fill"' + da + ' title="Wyślij braki: tyle, ile brakuje na planecie celu (licząc jej surowce i to, co już leci) — ' + G.tr.ships + ' × ' + e(G.tr.shipName || '') + '" style="white-space:nowrap; border:1px solid #ff9f5a; color:#ff9f5a; background:rgba(255,159,90,.12); border-radius:5px; padding:1px 8px; font-weight:600">📦 Wyślij braki</span>'
+                    + ('<span class="ogc-gp-fill" data-to="' + e(G.p) + '" data-from="' + e(G.tr.from) + '" data-m="' + G.tr.all.m + '" data-c="' + G.tr.all.c + '" data-d="' + G.tr.all.d + '" data-n="' + G.tr.allShips + '" data-ship="' + G.tr.ship + '" title="' + e('Wyślij całość: cały koszt celów tej planety (bez liczenia jej surowców i tego, co leci): ' + ['m', 'c', 'd'].filter(r => G.tr.all[r] > 0).map(r => ({ m: 'M', c: 'K', d: 'D' })[r] + ' ' + f(G.tr.all[r])).join(' · ') + ' — ' + G.tr.allShips + ' × ' + (G.tr.shipName || '')) + '" style="white-space:nowrap; border:1px solid #f2c14e; color:#f2c14e; background:rgba(242,193,78,.1); border-radius:5px; padding:1px 8px; font-weight:600">📦 Wyślij całość</span>')
+                    + '</span></div>'; }
                 return h + '</div>'; }).join('') + '</div>';
         },
         // Po każdym przerysowaniu Celów (przed odpięciem sekcji): podsumowanie nad listą.

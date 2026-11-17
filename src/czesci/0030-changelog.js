@@ -4,8 +4,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.912
+        Co nowego — v54.913
     </h3>
+
+    <strong style="color: #fff;">v54.913:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🚚 Dowieź — dwa przyciski</b> zamiast „Wyślij surowce”: <b>„📦 Wyślij braki”</b> — tyle, ile brakuje na planecie celu (licząc jej surowce i to, co już leci), oraz <b>„📦 Wyślij całość”</b> — cały koszt celów tej planety (bez liczenia jej surowców i lotów). Oba zawsze widoczne; ilości i liczba statków w dymkach. Klik w sam pasek = braki. Oba nie biorą od dawcy więcej, niż ten może oddać po swoich celach.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.912:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
