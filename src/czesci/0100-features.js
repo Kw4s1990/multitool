@@ -1217,6 +1217,7 @@
                             prodC: (h && h[1] > 0) ? Math.floor(h[1]) : (prev.prodC || 0),
                             prodD: (h && h[2] > 0) ? Math.floor(h[2]) : (prev.prodD || 0),
                             bld: bld, def: def, lfb: lfb, temp: tmpN,
+                            fields: (p.fieldUsed != null && p.fieldMax != null) ? [parseInt(p.fieldUsed, 10) || 0, parseInt(p.fieldMax, 10) || 0] : (prev.fields || null),   // [v54.929] pola (Podsumowanie konta)
                             crawlers: parseInt(p['217']) || 0,   // [v54.752] pełzacze (limit 8×suma kopalń → efekt krzyżowy w ROI)
                             sats: parseInt(p['212']) || 0,
                             name: p.name || prev.name || '',

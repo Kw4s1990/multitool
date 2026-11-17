@@ -34,7 +34,7 @@ const html = '<!doctype html><html><head><meta charset="utf-8"><style>#customOga
   t(/otwórz/.test(on.txt), 'planeta bez odczytu: podpowiedź „otwórz Imperium”');
   t(/MSU/.test(on.txt) && /\+2\.4M/.test(on.txt), 'suma + produkcja/dobę (100k/h × 24 = 2.4M)');
   const C = await p.evaluate(() => { const R = JSON.parse(localStorage.getItem('ogc_planet_resources')); return { cap: R['[1:100:5]'].cap, warn: document.querySelector('#ogc-planets a.pl.cur .m').className, hd: document.querySelector('#ogc-planets .rf').textContent }; });
-  t(C.cap && C.cap.m === 1200000 && /warn/.test(C.warn) && /odśwież/.test(C.hd), 'magazyn z dymka gry: 1.2M → metal 1.1M = 92% (żółty); przycisk ⟳ odśwież · ' + JSON.stringify(C));
+  t(C.cap && C.cap.m === 1200000 && /warn/.test(C.warn) && /odśwież/i.test(C.hd), 'magazyn z dymka gry: 1.2M → metal 1.1M = 92% (żółty); przycisk ⟳ odśwież · ' + JSON.stringify(C));
   const F = await p.evaluate(async () => { const P = window.__App.Features.Passive; let calls = 0; P.fetchEmpireResources = async (f) => { calls++; return f === true; };
     document.querySelector('#ogc-planets [data-pl="refresh"]').click(); await new Promise(r => setTimeout(r, 300)); return { calls: calls, txt: document.querySelector('#ogc-planets .hd').textContent }; });
   t(F.calls === 1 && /✔/.test(F.txt), '⟳ odśwież: jedno kliknięcie = jedno pobranie (to samo co ⟳ w panelu) · ' + F.txt);

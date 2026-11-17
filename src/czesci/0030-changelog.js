@@ -4,8 +4,15 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.928
+        Co nowego — v54.929
     </h3>
+
+    <strong style="color: #fff;">v54.929:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>Belka MT nad listą planet</b> (zamiast paska OGLight, w stylu MT): 📦 Zbierz · 🔗 Księżyc · 🏛 Konto · ⚙ Opcje · ⟳ Odśwież.</li>
+        <li style="margin-bottom: 5px;"><b>🔗 Planeta ↔ księżyc:</b> z każdej planety na jej księżyc (albo z księżyców na planety, gdy zaczynasz na księżycu) — Flota po kolei jak przy 📦 Zbierz, Wyślij klikasz Ty.</li>
+        <li style="margin-bottom: 5px;"><b>🏛 Podsumowanie konta:</b> okno z zakładkami — Imperium (punkty i miejsca, udział kategorii, kopalnie, produkcja, kluczowe badania, bonusy FŻ), Produkcja (tabela planet: pola, temperatura, kopalnie, produkcja na dobę), Planety i Księżyce (budynki, statki, obrona). Pola planet zapisywane z Imperium.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.928:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
