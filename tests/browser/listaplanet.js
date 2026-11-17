@@ -75,6 +75,14 @@ const html = '<!doctype html><html><head><meta charset="utf-8"><style>#customOga
     window.__App.PlanetList._oglHit(); const i = m.querySelector('i').getBoundingClientRect(); return { z: document.getElementById('ogc-planets').style.zIndex, x: i.left + i.width / 2, y: i.top + i.height / 2, d: window.__App.PlanetList._oglCover }; });
   await p.mouse.click(cov.x, cov.y); const clk = await p.evaluate(() => { document.getElementById('zaslona').remove(); return window.__oglm; });
   t(cov.z === '10000' && clk === 1 && /zaslona/.test(cov.d || ''), 'pasek OGL zasłonięty → panel podniesiony, kliknięcie myszą działa · ' + JSON.stringify({ z: cov.z, d: cov.d, clk: clk }));
+  // v54.925: tryb wyboru celu OGL („Zbieranie”): kliknięcie planety / księżyca w naszej liście trafia do linku z listy gry (OGL go obsługuje)
+  await p.evaluate(() => { window.__pick = []; document.addEventListener('click', ev => { if (!document.body.classList.contains('ogl_destinationPicker')) return; const l = ev.target.closest && ev.target.closest('.planetlink, .moonlink');
+      if (l) { ev.preventDefault(); window.__pick.push(l.closest('.smallplanet').querySelector('.planet-koords').textContent + (l.classList.contains('moonlink') ? 'm' : 'p')); } });
+    document.body.classList.add('ogl_destinationPicker'); });
+  const pa = await p.evaluate(() => { const r = document.querySelector('#ogc-planets a.pl').getBoundingClientRect(); return { x: r.left + 20, y: r.top + 10 }; }); await p.mouse.click(pa.x, pa.y); await p.waitForTimeout(150);
+  const ma = await p.evaluate(() => { const m = document.querySelector('#ogc-planets a.mn'); if (!m) return null; const r = m.getBoundingClientRect(); return { x: r.left + 8, y: r.top + 8 }; }); if (ma) { await p.mouse.click(ma.x, ma.y); await p.waitForTimeout(150); }
+  const pk = await p.evaluate(() => { document.body.classList.remove('ogl_destinationPicker'); return { pick: window.__pick, alive: !!window.__pick }; });
+  t(pk.alive && pk.pick.length === (ma ? 2 : 1) && /p$/.test(pk.pick[0]) && (!ma || /m$/.test(pk.pick[1])), 'OGL wybór celu: kliknięcie w naszej liście → link planety / księżyca z listy gry, bez przeładowania · ' + JSON.stringify(pk.pick));
   // v54.924: ikona budowy planety stoi w grze ZA linkiem księżyca — to budowa planety, nie księżyca; ikona z klasą „moon” = księżyc
   const ci = await p.evaluate(() => { const L = document.getElementById('planetList'), mk = (id, html) => { const d = document.createElement('div'); d.className = 'smallplanet'; d.id = 'planet-' + id; d.innerHTML = html; L.appendChild(d); return d; };
     const a = mk('901', '<a class="planetlink" href="?cp=901"><span class="planet-name">A</span><span class="planet-koords">[9:9:1]</span></a><a class="moonlink" href="?cp=951"><img class="icon-moon"></a><a class="constructionIcon" href="?page=ingame&component=supplies&cp=901"></a>');

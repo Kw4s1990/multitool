@@ -103,6 +103,20 @@
                 App.Logger.warn('PlanetList.oglMenu: pasek OGL zasłonięty przez ' + d + ' — panel podniesiony');
             } catch (e) { App.Logger.error('PlanetList.oglHit', e); }
         },
+        // [v54.925] OGLight „Zbieranie surowców” / wybór celu: po kliknięciu ikony OGL (body.ogl_destinationPicker) OGL czeka na kliknięcie
+        //   planety w SWOJEJ liście (.smallplanet .planetlink / .moonlink). Nasza lista ma własne linki, więc zwykłe kliknięcie tylko
+        //   przeładowywało stronę. W tym trybie przekazujemy kliknięcie do odpowiadającego linku z (ukrytej) listy gry — OGL sam
+        //   przechodzi do Floty i wpisuje surowce. Skrypt niczego nie wysyła: to ten sam ruch, który OGL robi po kliknięciu w swoją listę.
+        _oglPick: function(e) {
+            try {
+                if (!document.body.classList.contains('ogl_destinationPicker')) return;
+                const a = e.target.closest && e.target.closest('#ogc-planets a.pl, #ogc-planets a.mn'); if (!a) return;
+                const href = a.getAttribute('href'), sel = a.classList.contains('mn') ? 'a.moonlink' : 'a.planetlink';
+                const orig = Array.prototype.find.call(document.querySelectorAll('#planetList .smallplanet ' + sel), x => x.getAttribute('href') === href);
+                if (!orig) return;
+                e.preventDefault(); e.stopPropagation(); orig.click();
+            } catch (err) { App.Logger.error('PlanetList.oglPick', err); }
+        },
         _ago: function(ts) {
             if (!ts) return { t: '—', c: '#3a4a5c' }; const m = Math.max(0, Math.floor((Date.now() - ts) / 60000));
             const t = m < 60 ? m + 'm' : m < 1440 ? Math.floor(m / 60) + 'g ' + String(m % 60).padStart(2, '0') + 'm' : Math.floor(m / 1440) + 'd ' + Math.floor((m % 1440) / 60) + 'g';
@@ -150,7 +164,7 @@
                 + '#ogc-planets .mn{width:56px!important;padding:3px 2px;gap:2px!important;justify-content:center}#ogc-planets .mn .mt{display:flex;align-items:center;gap:3px}#ogc-planets .mn .mt img{width:24px!important;height:24px!important}'
                 + '#ogc-planets .mn .mx{display:flex;flex-direction:column;align-items:center;gap:3px}#ogc-planets .mn .mr{display:flex;flex-direction:column;align-items:center;font:600 9px/1.15 monospace}#ogc-planets .mn .mr b{font-weight:600}'
                 + '#ogc-planets .mn .mfl{margin-top:2px;font:600 9.5px/14px monospace;color:#ff9f5a;background:rgba(255,159,90,.12);border-radius:4px;padding:0 4px;white-space:nowrap;cursor:help}'
-                + '#ogc-planets .oglm{margin:0 0 6px}#ogc-planets .oglm:empty{display:none}#ogc-planets .oglm .ogc-oglm-in{display:flex!important;width:auto!important;margin:0!important}'
+                + '#ogc-planets .oglm{margin:0 0 6px}body.ogl_destinationPicker #ogc-planets{box-shadow:0 0 0 2px #f2c14e,0 0 18px rgba(242,193,78,.45)}body.ogl_destinationPicker #ogc-planets a.pl,body.ogl_destinationPicker #ogc-planets a.mn{cursor:crosshair}#ogc-planets .oglm:empty{display:none}#ogc-planets .oglm .ogc-oglm-in{display:flex!important;width:auto!important;margin:0!important}'
                 + '#ogc-planets .age{color:#5d7188;font:9px Arial;text-align:center;margin-top:2px}';
             document.head.appendChild(st);
         },
@@ -195,7 +209,7 @@
                 const host = document.getElementById('planetList'); let el = document.getElementById('ogc-planets');
                 if (!this.on() || !host) { document.body.classList.remove('ogc-pl-mt'); this._oglMenu(null); if (el) el.remove(); return; }
                 this._css(); document.body.classList.add('ogc-pl-mt');
-                if (!el) { el = document.createElement('div'); el.id = 'ogc-planets'; el.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-pl="refresh"]'); if (b) { e.preventDefault(); this.refresh(); } }); }
+                if (!el) { el = document.createElement('div'); el.id = 'ogc-planets'; el.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-pl="refresh"]'); if (b) { e.preventDefault(); this.refresh(); return; } this._oglPick(e); }); }
                 if (el.previousElementSibling !== host) host.parentNode.insertBefore(el, host.nextSibling);
                 const FB = App.Storage.get('ogc_fleet_by_planet', {}) || {};   // [v54.918] flota stacjonująca (Flota księżyca / ⟳)
                 const GB = App.GoalPlus && App.GoalPlus.planetBadges ? App.GoalPlus.planetBadges() : {};   // [v54.905] 🎯 cele / ✈ transport
