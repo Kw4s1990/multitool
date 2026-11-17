@@ -4,8 +4,14 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.902
+        Co nowego — v54.903
     </h3>
+
+    <strong style="color: #fff;">v54.903:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🎯 Poprawka Celów:</b> cel przypisany do planety liczy teraz surowce <b>tej planety</b> (z produkcją od odczytu, do pojemności magazynu; kolejne cele tej planety dzielą jej surowce). Wcześniej karta brała wspólną pulę konta i pokazywała 100% / „surowce są”, choć na planecie brakowało (np. kryształu). Badania konta nadal liczą wspólną pulę.</li>
+        <li style="margin-bottom: 5px;">„✅ Cel osiągnięty!” (gdy tylko surowce wystarczały) → <b>„✅ Surowce są”</b>. Gdy na koncie surowce są, ale nie na planecie celu: „📅 surowce na koncie — dowieź na [planeta]” (pomarańczowe, bez przejścia).</li>
+    </ul>
 
     <strong style="color: #fff;">v54.902:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">

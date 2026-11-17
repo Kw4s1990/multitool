@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.902
+// @version      54.903
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.902';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.903';
 
     const App = {};
 
@@ -217,8 +217,14 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.902
+        Co nowego — v54.903
     </h3>
+
+    <strong style="color: #fff;">v54.903:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🎯 Poprawka Celów:</b> cel przypisany do planety liczy teraz surowce <b>tej planety</b> (z produkcją od odczytu, do pojemności magazynu; kolejne cele tej planety dzielą jej surowce). Wcześniej karta brała wspólną pulę konta i pokazywała 100% / „surowce są”, choć na planecie brakowało (np. kryształu). Badania konta nadal liczą wspólną pulę.</li>
+        <li style="margin-bottom: 5px;">„✅ Cel osiągnięty!” (gdy tylko surowce wystarczały) → <b>„✅ Surowce są”</b>. Gdy na koncie surowce są, ale nie na planecie celu: „📅 surowce na koncie — dowieź na [planeta]” (pomarańczowe, bez przejścia).</li>
+    </ul>
 
     <strong style="color: #fff;">v54.902:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -480,7 +486,7 @@
             gcExists: 'Ten cel jest już na liście! Usuń poprzedni wpis z tym budynkiem/badaniem.', gcExistsTitle: '⚠️ Cel już istnieje',
             gcZero: 'Koszt celu wynosi 0. Sprawdź wartości.', costM: 'Koszt MET 💎', costC: 'Koszt KRY 💎', costD: 'Koszt DEU 💎',
             pProd: '📈 Wydobycie Konta (Planety)', pHour: 'Na godzinę:', pDay: 'Na dobę (24h):', pExp: '+ Ekspedycje/Farma (24h):',
-            pLf: '🧬 Formy Życia (Bonus Globalny)', pMiss: 'Brakuje:', pEta: '📅 ETA do celu:', pEtaFail: '⚠️ Zbyt niskie wydobycie!', pEtaDone: '✅ Cel osiągnięty!', pIn: 'za', pDays: 'dni',
+            pLf: '🧬 Formy Życia (Bonus Globalny)', pMiss: 'Brakuje:', pEta: '📅 ETA do celu:', pEtaFail: '⚠️ Zbyt niskie wydobycie!', pEtaDone: '✅ Surowce są', pIn: 'za', pDays: 'dni',
             warnPass: '📡 PASYWNY ODCZYT<br>Odwiedź każdą planetę — dane zbierane automatycznie.', warnStale: '⚠️ DANE STARSZE NIŻ 1H<br>Odwiedź planety — skrypt zaktualizuje automatycznie.',
             warnEmpty: '⚠️ BRAK ZESKANOWANYCH FLOT<br>Rozwiń Zdarzenia w grze.',
             gDone: 'Zakończone',
@@ -11950,6 +11956,10 @@ Object.assign(App.UI, {
             let cumulativeSpentM = 0;
             let cumulativeSpentC = 0;
             let cumulativeSpentD = 0;
+            // [v54.903] Cel przypisany do planety: surowce TEJ planety (z produkcją od odczytu, do magazynu), wspólne dla kolejnych celów tej planety.
+            //   Wcześniej karta liczyła wspólną pulę konta — „surowce są / 100%”, gdy na planecie ich brakowało.
+            const _plRes = App.Storage.get('ogc_planet_resources', {}) || {}, _plSpent = {}, _onPl = {};
+            const _plOf = g => { const pl = App.GoalPlus ? App.GoalPlus.planetOf(g) : (g.planet || ''); if (!pl || !_plRes[pl]) return null; const r = App.PlanetList && App.PlanetList._res ? App.PlanetList._res(_plRes[pl]) : _plRes[pl]; return r ? { pl: pl, m: r.m || 0, c: r.c || 0, d: r.d || 0 } : null; };
 
             goalsWithOrigIdx.forEach((target, idx) => {
                 // idx = pozycja wizualna (#1,#2...), target._origIdx = prawdziwy indeks w localStorage
@@ -11972,6 +11982,12 @@ Object.assign(App.UI, {
                 let effM = Math.max(0, totalM - (fsResGlobal.m || 0) - cumulativeSpentM);
                 let effC = Math.max(0, totalC - (fsResGlobal.c || 0) - cumulativeSpentC);
                 let effD = Math.max(0, totalD - (fsResGlobal.d || 0) - cumulativeSpentD);
+                const _pr = _plOf(target);
+                if (_pr) { const sp = _plSpent[_pr.pl] = _plSpent[_pr.pl] || { m: 0, c: 0, d: 0 };
+                    const poolOk = effM >= (target.m || 0) && effC >= (target.c || 0) && effD >= (target.d || 0);
+                    effM = Math.max(0, _pr.m - sp.m); effC = Math.max(0, _pr.c - sp.c); effD = Math.max(0, _pr.d - sp.d);
+                    sp.m += target.m || 0; sp.c += target.c || 0; sp.d += target.d || 0;
+                    _onPl[target._origIdx] = { ok: effM >= (target.m || 0) && effC >= (target.c || 0) && effD >= (target.d || 0), poolOk: poolOk, pl: _pr.pl }; }
 
                 cumulativeSpentM += target.m || 0;
                 cumulativeSpentC += target.c || 0;
@@ -12245,8 +12261,10 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                         ${(() => { try {   // [v54.872] data z Planu rozbudowy (📈 Zwrot → Plan)
                             const A = App.Features.Amort, ea = A && A.goalEta ? A.goalEta(target) : null; if (!ea) return '';
                             const now = Date.now(), sur = ea.a <= now + 60000 ? 'surowce są' : 'surowce ok. ' + A._when(ea.a);
-                            const go = A.goalTarget(target) && ea.a <= now + 60000;   // [v54.901] „surowce są” → klik = przejście do budynku / badania
-                            return `<div ${go ? `class="ogc-goal-go" data-idx="${target._origIdx}" ` : ''}style="font-size:9px; color:#63e0a1; margin:-2px 0 5px 16px;" title="${go ? 'Surowce są — klik: przejdź do budynku / badania na planecie celu' : 'Z zakładki Plan w 📈 Zwrot (wspólna pula surowców konta, kolejki budowy)'}">📅 ${sur} · koniec ${A._when(ea.e)}</div>`;
+                            const op = _onPl[target._origIdx], notHere = op && !op.ok && ea.a <= now + 60000;   // [v54.903] pula konta wystarcza, ale na planecie celu brakuje
+                            const go = A.goalTarget(target) && ea.a <= now + 60000 && !notHere;   // [v54.901] „surowce są” → klik = przejście do budynku / badania
+                            const txt = notHere ? 'surowce na koncie — dowieź na ' + op.pl : sur;
+                            return `<div ${go ? `class="ogc-goal-go" data-idx="${target._origIdx}" ` : ''}style="font-size:9px; color:${notHere ? '#ff9f5a' : '#63e0a1'}; margin:-2px 0 5px 16px;" title="${go ? 'Surowce są na planecie celu — klik: przejdź do budynku / badania' : notHere ? 'Na planecie celu brakuje surowców — dowieź je (podsumowanie nad listą: 📦 Wyślij surowce)' : 'Z zakładki Plan w 📈 Zwrot (wspólna pula surowców konta, kolejki budowy)'}">📅 ${txt} · koniec ${A._when(ea.e)}</div>`;
                         } catch (_) { return ''; } })()}
                         ${isCollapsed ? collapsedView : `
                         <div style="font-size:9px; margin-bottom:6px; display:flex; flex-wrap:wrap; gap:4px 0;">${costLineHtml}</div>
