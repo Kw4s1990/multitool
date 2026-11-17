@@ -1,0 +1,41 @@
+// v54.904: surowce w drodze na planetę celu (lista zdarzeń gry) i zaraz po „Wyślij” — wiersz bez „Dowieź”, „surowce w drodze ✈”.
+const { chromium } = require('playwright'); const fs = require('fs');
+const script = fs.readFileSync(process.argv[2], 'utf8').replace('const App = {};', 'const App = window.__App = {};');
+const ARR = Math.floor(Date.now() / 1000) + 1184;
+const tip = '&lt;div class=&quot;htmlTooltip&quot;&gt;&lt;h1&gt;Informacje o flocie:&lt;/h1&gt;&lt;table class=&quot;fleetinfo&quot;&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;Duży transporter:&lt;/td&gt;&lt;td class=&quot;value&quot;&gt;768&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;th colspan=&quot;3&quot;&gt;Dostawa:&lt;/th&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;Metal:&lt;/td&gt;&lt;td class=&quot;value&quot;&gt;17.052.722&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;Kryształ:&lt;/td&gt;&lt;td class=&quot;value&quot;&gt;15.037.118&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;Deuter:&lt;/td&gt;&lt;td class=&quot;value&quot;&gt;7.316.136&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;Pożywienie:&lt;/td&gt;&lt;td class=&quot;value&quot;&gt;0&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;/div&gt;';
+const row = '<tr class="eventFleet" id="eventRow-431770" data-mission-type="3" data-return-flight="false" data-arrival-time="' + ARR + '"><td class="countDown"><span class="friendly textBeefy">19min.</span></td><td class="arrivalTime">09:58:21</td><td class="missionFleet"><img data-tooltip-title="Własna flota | Transport"></td>'
+  + '<td class="originFleet"><figure class="planetIcon planet"></figure>Mysteryland</td><td class="coordsOrigin"><a>[5:125:8]</a></td><td class="detailsFleet"><span>768</span></td>'
+  + '<td class="icon_movement"><span class="tooltip tooltipRight" data-tooltip-title="' + tip + '">&nbsp;</span></td><td class="destFleet"><figure class="planetIcon planet"></figure>Chivas</td><td class="destCoords"><a>[4:253:8]</a></td>'
+  + '<td class="sendMail"><span class="reversal reversal_time" ref="179546"><a class="icon_link recallFleet" data-fleet-id="179546" data-tooltip-title="Zawróć:| 17.11.2026&lt;br&gt;09:36:37"></a></span></td></tr>';
+const page = (comp, cp, ev) => { const co = cp === '222' ? '4:253:8' : '5:125:8';
+  return '<!doctype html><html><head><meta name="ogame-planet-id" content="' + cp + '"><meta name="ogame-player-id" content="900"><meta name="ogame-planet-coordinates" content="' + co + '"><meta name="ogame-planet-type" content="planet"></head><body style="background:#111"><div id="planetList"><div class="smallplanet" id="planet-111"><a class="planetlink" href="?cp=111"><span class="planet-koords">[5:125:8]</span></a></div><div class="smallplanet" id="planet-222"><a class="planetlink" href="?cp=222"><span class="planet-koords">[4:253:8]</span></a></div></div>'
+    + '<div id="eventboxContent"><table id="eventContent"><tbody>' + (ev ? row : '') + '</tbody></table></div>'
+    + (comp === 'fleetdispatch' ? '<ul id="technologies"><li class="technology" data-technology="203"><input type="text" value=""></li></ul><div id="fleet2" style="display:none"><input id="metal"><input id="crystal"><input id="deuterium"></div><a id="continueToFleet2" href="#" onclick="document.getElementById(\'fleet2\').style.display=\'block\';return false">Dalej</a><a id="sendFleet" href="#" onclick="return false">Wyślij</a>' : '') + '</body></html>'; };
+(async () => {
+  const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1400, height: 950 } }); let EV = false;
+  await ctx.route('**/*', r => { const u = new URL(r.request().url()); return r.request().resourceType() === 'document' ? r.fulfill({ contentType: 'text/html', body: page(u.searchParams.get('component') || 'overview', u.searchParams.get('cp') || '111', EV) }) : r.fulfill({ status: 404, body: '' }); });
+  await ctx.addInitScript((script) => { window.GM_info = { script: { version: 't' } }; window.GM_xmlhttpRequest = () => ({ abort() {} });
+    if (!localStorage.getItem('ogc_planet_ids')) { localStorage.setItem('ogc_planet_ids', JSON.stringify({ '[5:125:8]': '111', '[4:253:8]': '222' }));
+      localStorage.setItem('ogc_planet_resources', JSON.stringify({ '[5:125:8]': { m: 9e8, c: 9e8, d: 9e8, name: 'Mysteryland' }, '[4:253:8]': { m: 1e6, c: 1e6, d: 1e6, name: 'Chivas' } })); localStorage.setItem('ogc_dt_cap', '50000');
+      localStorage.setItem('ogc_goals', JSON.stringify([{ name: 'Cel', preset: 'c_mine', lF: 1, lT: 2, m: 18052722, c: 16037118, d: 8316136, planet: '[4:253:8]', roi: { type: 'mine', id: 2, p: '', to: 2 } }])); }
+    document.addEventListener('DOMContentLoaded', () => new Function(script)()); }, script);
+  const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
+  let bad = 0; const t = (ok, m) => { console.log((ok ? '✔ ' : '✖ ') + m); if (!ok) bad++; };
+  const base = 'https://s187-hu.ogame.gameforge.com/game/index.php?page=ingame&component=';
+  const sum = async () => { await p.evaluate(() => { const b = document.getElementById('ogc-stats-btn-tb'); if (b && !window.__App.State.isStatsOpen) b.click(); }); await p.waitForTimeout(900); await p.evaluate(() => window.__App.UI._renderStatsImpl()); await p.waitForTimeout(200);
+    return p.evaluate(() => ({ txt: ((document.querySelector('.ogc-gp-sum') || {}).textContent || '').replace(/\s+/g, ' '), fill: !!document.querySelector('.ogc-gp-sum .ogc-gp-fill') })); };
+  await p.goto(base + 'overview&cp=111'); await p.waitForTimeout(1500);
+  const s0 = await sum(); t(/Dowieź/.test(s0.txt) && s0.fill, 'przed wysyłką: „Dowieź” + „Wyślij surowce” · ' + s0.txt.slice(0, 120));
+  // 1) zaraz po Twoim „Wyślij” (lista zdarzeń jeszcze bez lotu)
+  await p.evaluate(() => document.querySelector('.ogc-gp-sum .ogc-gp-fill').click()); await p.waitForTimeout(2500);
+  await p.evaluate(() => document.getElementById('continueToFleet2').click()); await p.waitForTimeout(1200);
+  await p.evaluate(() => document.getElementById('sendFleet').click()); await p.waitForTimeout(200);
+  await p.goto(base + 'overview&cp=111'); await p.waitForTimeout(1500);
+  const s1 = await sum(); t(/surowce w drodze ✈/.test(s1.txt) && !s1.fill && /wysłane przed chwilą/.test(s1.txt), 'zaraz po „Wyślij”: „surowce w drodze ✈”, bez przycisku · ' + s1.txt.slice(0, 200));
+  // 2) lot na liście zdarzeń gry (Twój wiersz) — liczony z ładunku, bez podwójnego liczenia zapisu „wysłane”
+  EV = true; await p.goto(base + 'overview&cp=111'); await p.waitForTimeout(2500);
+  const fl = await p.evaluate(() => (JSON.parse(localStorage.getItem('ogame_live_flights_v35') || '[]')).map(f => f.coordsOnly + ' ' + f.missionType + ' ' + JSON.stringify(f.res)));
+  const s2 = await sum(); t(/✈ w drodze: M 17\.052\.722 · K 15\.037\.118 · D 7\.316\.136/.test(s2.txt) && /surowce w drodze ✈/.test(s2.txt) && !s2.fill && /przylot/.test(s2.txt), 'z listy zdarzeń: ładunek z dymka floty, przylot · ' + s2.txt.slice(0, 220) + ' · ' + JSON.stringify(fl));
+  t(!errs.length, 'błędy: ' + JSON.stringify(errs.slice(0, 3)));
+  console.log(bad ? '✖ niezgodnych: ' + bad : 'OK'); await b.close(); process.exit(bad ? 1 : 0);
+})().catch(e => { console.error('✖', e.message); process.exit(1); });

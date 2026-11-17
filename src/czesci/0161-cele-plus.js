@@ -85,6 +85,26 @@
             upd();
             setTimeout(() => { const off = ev => { if (!pop.contains(ev.target)) { pop.remove(); document.removeEventListener('mousedown', off, true); } }; document.addEventListener('mousedown', off, true); }, 0);
         },
+        // [v54.904] Surowce w drodze NA planetę: własne floty Transport / Stacjonuj lecące do niej i powroty na nią (lista zdarzeń gry),
+        //   plus świeżo wysłane przez „📦 Wyślij surowce” (ogc_gp_sent — do czasu, aż lot pojawi się na liście zdarzeń, max 30 min).
+        SENT_KEY: 'ogc_gp_sent',
+        inbound: function(coords) {
+            const out = { m: 0, c: 0, d: 0, arr: 0, n: 0 }, now = Math.floor(Date.now() / 1000); let seenAfter = 0;
+            (App.Storage.get('ogame_live_flights_v35', []) || []).forEach(f => {
+                if (!f || !f.isOwn || f._dupLeg || f.coordsOnly !== coords || !(f.arrival > now)) return;
+                if (!(f.isReturn || f.missionType === '3' || f.missionType === '4')) return;
+                const r = f.res || {}; if (!((r.m || 0) + (r.c || 0) + (r.d || 0) > 0)) return;
+                out.m += r.m || 0; out.c += r.c || 0; out.d += r.d || 0; out.n++; if (!out.arr || f.arrival < out.arr) out.arr = f.arrival;
+                if (!f.isReturn) seenAfter = 1;   // lot na tę planetę widoczny na liście zdarzeń → zapis „wysłane przed chwilą” już niepotrzebny
+            });
+            const S = (App.Storage.get(this.SENT_KEY, []) || []).filter(x => x && Date.now() - x.ts < 30 * 60000);
+            S.forEach(x => { if (x.to !== coords || seenAfter) return; out.m += x.m || 0; out.c += x.c || 0; out.d += x.d || 0; out.n++; out.pending = true; });
+            return out;
+        },
+        _noteSent: function() {
+            const f = this._sentCand; if (!f || Date.now() - f.ts > 10 * 60000) return; this._sentCand = null;
+            const S = (App.Storage.get(this.SENT_KEY, []) || []).filter(x => x && Date.now() - x.ts < 30 * 60000); S.push({ to: f.to, m: f.m || 0, c: f.c || 0, d: f.d || 0, ts: Date.now() }); App.Storage.set(this.SENT_KEY, S);
+        },
         // ── 2 + 4. braki według planet i transport ──
         _planetName: function(c) { const r = (App.Storage.get('ogc_planet_resources', {}) || {})[c] || {}; return r.name || ''; },
         summary: function() {
@@ -95,7 +115,9 @@
             const R = ['m', 'c', 'd'], out = [];
             Object.keys(groups).forEach(k => { const G = groups[k]; if (!G.n) return;
                 const have = G.p ? (pr[G.p] || {}) : (() => { const s = App.Storage.get('ogc_empire_split', null) || {}; const a = s.planets || {}, b = s.moons || {}; return { m: (a.m || 0) + (b.m || 0), c: (a.c || 0) + (b.c || 0), d: (a.d || 0) + (b.d || 0) }; })();
-                G.have = { m: have.m || 0, c: have.c || 0, d: have.d || 0 }; G.miss = {}; R.forEach(r => { G.miss[r] = Math.max(0, G.need[r] - G.have[r]); }); out.push(G); });
+                G.have = { m: have.m || 0, c: have.c || 0, d: have.d || 0 }; G.inb = G.p ? this.inbound(G.p) : null;
+                G.miss = {}; R.forEach(r => { G.miss[r] = Math.max(0, G.need[r] - G.have[r] - (G.inb ? G.inb[r] : 0)); });
+                G.byFlight = !!(G.inb && G.inb.n && R.some(r => G.need[r] > G.have[r])); out.push(G); });
             // nadmiar planet = surowce − potrzeby ich własnych celów
             const surplus = {}; Object.keys(pr).forEach(c => { if (/m$/.test(c) && !pr[c]) return; const r = pr[c] || {}, G = groups[c]; surplus[c] = {}; R.forEach(x => { surplus[c][x] = Math.max(0, (r[x] || 0) - (G && G.n ? G.need[x] : 0)); }); });
             out.forEach(G => { if (!G.p || !(G.miss.m + G.miss.c + G.miss.d > 0)) return;
@@ -108,13 +130,15 @@
         },
         summaryHtml: function() {
             const S = this.summary(); if (!S.length) return ''; const e = this._esc.bind(this), f = this._fmt.bind(this);
-            const miss = G => { const t = G.miss.m + G.miss.c + G.miss.d; return t > 0 ? '<span style="color:#ff6b7a">brak: ' + ['m', 'c', 'd'].filter(r => G.miss[r] > 0).map(r => ({ m: 'M', c: 'K', d: 'D' })[r] + ' ' + f(G.miss[r])).join(' · ') + '</span>' : '<span style="color:#63e0a1">surowce są ✔</span>'; };
+            const miss = G => { const t = G.miss.m + G.miss.c + G.miss.d; return t > 0 ? '<span style="color:#ff6b7a">brak: ' + ['m', 'c', 'd'].filter(r => G.miss[r] > 0).map(r => ({ m: 'M', c: 'K', d: 'D' })[r] + ' ' + f(G.miss[r])).join(' · ') + '</span>' : (G.byFlight ? '<span style="color:#7fb4ff">surowce w drodze ✈</span>' : '<span style="color:#63e0a1">surowce są ✔</span>'); };
             return '<div class="ogc-gp-sum" style="margin:4px 0 8px">' + S.map(G => {
                 const nm = G.p ? (this._planetName(G.p) || '') : 'Konto';
-                const ok = !(G.miss.m + G.miss.c + G.miss.d > 0), act = G.tr ? 'fill' : (ok && G.gi != null ? 'go' : '');   // [v54.901] klik w wiersz: surowce są → cel; brak + dowóz → wypełnij wysyłkę
+                const ok = !(G.miss.m + G.miss.c + G.miss.d > 0) && !G.byFlight, act = G.tr ? 'fill' : (ok && G.gi != null ? 'go' : '');   // [v54.901] klik w wiersz: surowce są → cel; brak + dowóz → wypełnij wysyłkę
                 let h = '<div style="border:1px solid rgba(70,210,235,.22); border-radius:7px; margin-bottom:6px; overflow:hidden"><div class="ogc-gp-row' + (act ? ' act' : '') + '" data-act="' + act + '" data-gi="' + (G.gi != null ? G.gi : '') + '"' + (G.tr ? ' data-to="' + e(G.p) + '" data-from="' + e(G.tr.from) + '" data-m="' + G.tr.amt.m + '" data-c="' + G.tr.amt.c + '" data-d="' + G.tr.amt.d + '" data-n="' + G.tr.ships + '"' : '')
                     + ' title="' + (act === 'go' ? 'Surowce są — klik: przejdź do budynku / badania na planecie' : act === 'fill' ? 'Klik: wypełnij wysyłkę brakujących surowców' : '') + '" style="display:flex; align-items:center; gap:6px; padding:5px 8px; background:#0b1524; font-size:10px' + (act ? '; cursor:pointer' : '') + '">'
                     + '<b style="color:#dce9f6">' + e(nm || G.p) + '</b><span style="color:#5d7188">' + e(G.p ? G.p : '(badania)') + ' · celów: ' + G.n + '</span><span style="margin-left:auto; font-family:monospace">' + miss(G) + '</span></div>';
+                if (G.inb && G.inb.n) h += '<div style="padding:4px 8px; font-size:10px; color:#7fb4ff; background:rgba(127,180,255,.06); border-top:1px dashed rgba(127,180,255,.3)">✈ w drodze: <b>' + ['m', 'c', 'd'].filter(r => G.inb[r] > 0).map(r => ({ m: 'M', c: 'K', d: 'D' })[r] + ' ' + f(G.inb[r])).join(' · ') + '</b>'
+                    + (G.inb.arr ? ' · przylot ' + new Date(G.inb.arr * 1000).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) : '') + (G.inb.pending ? ' · <span style="color:#8298af">wysłane przed chwilą</span>' : '') + '</div>';
                 if (G.tr) { const da = ' data-to="' + e(G.p) + '" data-from="' + e(G.tr.from) + '" data-m="' + G.tr.amt.m + '" data-c="' + G.tr.amt.c + '" data-d="' + G.tr.amt.d + '" data-n="' + G.tr.ships + '"';   // [v54.902] cały pasek klikalny, przycisk w prawym dolnym rogu
                     h += '<div class="ogc-gp-fill ogc-gp-tr"' + da + ' title="Klik: Flota na planecie-dawcy z celem, misją Transport, statkami i ładunkiem — „Wyślij” w grze klikasz sam" style="cursor:pointer; display:flex; flex-wrap:wrap; align-items:flex-end; gap:4px 8px; padding:5px 8px; font-size:10px; color:#dce9f6; background:rgba(255,159,90,.06); border-top:1px dashed rgba(255,159,90,.35)">'
                     + '<span style="flex:1 1 auto; min-width:0">🚚 Dowieź <b style="color:#ff9f5a">' + ['m', 'c', 'd'].filter(r => G.tr.amt[r] > 0).map(r => ({ m: 'M', c: 'K', d: 'D' })[r] + ' ' + f(G.tr.amt[r])).join(' · ') + '</b> z <b style="color:#ff9f5a">' + e(this._planetName(G.tr.from) || G.tr.from) + ' ' + e(G.tr.from) + '</b> — ' + G.tr.ships + ' × Duży transp.</span>'
@@ -142,10 +166,11 @@
                 if (inp && this._setVal(inp, f.n)) { f.shipsDone = true; App.Storage.set(this.FILL_KEY, f); } }
             const mt = document.querySelector('#metal, input[name="metal"]'), cr = document.querySelector('#crystal, input[name="crystal"]'), de = document.querySelector('#deuterium, input[name="deuterium"]');
             if (!f.resDone && mt && mt.offsetParent !== null) { this._setVal(mt, f.m || 0); this._setVal(cr, f.c || 0); this._setVal(de, f.d || 0); f.resDone = true; App.Storage.set(this.FILL_KEY, f); }
-            if (f.shipsDone && f.resDone) App.Storage.set(this.FILL_KEY, null);   // gotowe — resztę (Dalej / Wyślij) klikasz sam
+            if (f.shipsDone && f.resDone) { App.Storage.set(this.FILL_KEY, null); this._sentCand = { to: f.to, m: f.m, c: f.c, d: f.d, ts: Date.now() }; }   // gotowe — resztę (Dalej / Wyślij) klikasz sam; [v54.904] zapamiętaj do „w drodze”
         },
         setup: function() {
             try {
+                document.addEventListener('click', ev => { if (this._sentCand && ev.target.closest && ev.target.closest('#sendFleet, .send_fleet, [data-action="send"]')) this._noteSent(); }, true);   // [v54.904] Twoje „Wyślij” po wypełnieniu
                 document.addEventListener('click', ev => { const r = ev.target.closest && !ev.target.closest('.ogc-gp-fill') && ev.target.closest('.ogc-gp-row.act');   // [v54.901] klikalne wiersze podsumowania
                     if (r) { ev.preventDefault(); ev.stopPropagation(); if (r.dataset.act === 'go') { const g = this._goals()[+r.dataset.gi]; if (g) this.goGoal(g); }
                         else if (r.dataset.act === 'fill') this.startFill({ from: r.dataset.from, to: r.dataset.to, m: +r.dataset.m, c: +r.dataset.c, d: +r.dataset.d, n: +r.dataset.n }); } }, true);
