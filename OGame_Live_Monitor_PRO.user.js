@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.895
+// @version      54.896
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.895';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.896';
 
     const App = {};
 
@@ -217,8 +217,14 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.895
+        Co nowego — v54.896
     </h3>
+
+    <strong style="color: #fff;">v54.896:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>⭐ Tryb Pro</b> (Opcje): jednym kliknięciem włącza / wyłącza wszystkie dodatki naraz — listę planet MT, skróty klawiszowe, tabelę raportów szpiegowskich i Galaktykę plus. Każdy można potem przestawić osobno.</li>
+        <li style="margin-bottom: 5px;"><b>⏱ Historia aktywności graczy</b> (Galaktyka plus): przy każdym obejrzeniu układu zapisuje się zegarek aktywności planet i księżyców; przy nazwie gracza „ostatnio aktywny … temu” (czerwony ≤ 15 min, żółty ≤ 1 g), w dymku ostatnie odczyty z godzinami i pozycjami. Tylko odczyt strony.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.895:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -8058,6 +8064,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                             <div class="ogc-set-row"><label for="ogc-set-hide-prod">${App.I18N.t('setHideP')}</label><input type="checkbox" id="ogc-set-hide-prod"></div>
                             <div class="ogc-set-row"><label for="ogc-set-hide-fleet">${App.I18N.t('setHideF')}</label><input type="checkbox" id="ogc-set-hide-fleet"></div>
                             <div class="ogc-set-row"><label for="ogc-set-show-fleet-info">Pokaż statki i surowce we flotach</label><input type="checkbox" id="ogc-set-show-fleet-info"></div>
+                            <div class="ogc-set-row" style="border:1px solid rgba(99,224,161,.35);border-radius:6px;padding:3px 6px"><label for="ogc-set-pro" title="Jednym kliknięciem włącza / wyłącza wszystkie dodatki Trybu Pro: listę planet MT, skróty klawiszowe, tabelę raportów szpiegowskich i Galaktykę plus. Każdy z nich można potem przestawić osobno.">⭐ <b>Tryb Pro</b> — wszystkie dodatki naraz</label><input type="checkbox" id="ogc-set-pro"></div>
                             <div class="ogc-set-row"><label for="ogc-set-planet-mt" title="Wyłączone = lista planet gry (albo OGLight). Włączone = lista Multitoola: surowce z paskami magazynów, budowa, księżyce, floty, suma.">🪐 Lista planet w stylu MT (zamiast gry / OGL)</label><input type="checkbox" id="ogc-set-planet-mt"></div>
                             <div class="ogc-set-row"><label for="ogc-set-keys" title="← → poprzednia / następna planeta (ta sama strona), ↑ ↓ księżyc / planeta, A na stronie Floty = Zabierz wszystko. Nie działa w polach tekstowych.">⌨️ Skróty klawiszowe (← → planety, ↑ ↓ księżyc, A = zabierz wszystko)</label><input type="checkbox" id="ogc-set-keys"></div>
                             <div class="ogc-set-row"><label for="ogc-set-spy-mt" title="Wiadomości → Szpieguj: tabela nad raportami (wiek, aktywność, łup, MT/DT, flota, obrona, sortowanie). Zastępuje tabelę OGLight.">🕵️ Tabela raportów szpiegowskich MT (zamiast OGL)</label><input type="checkbox" id="ogc-set-spy-mt"></div>
@@ -10200,6 +10207,10 @@ Object.assign(App.UI, {
                 { const gx = document.getElementById('ogc-set-gal-mt'); if (gx) gx.checked = App.Storage.getBool('ogc_gal_mt', false); }
                 { const sy = document.getElementById('ogc-set-spy-mt'); if (sy) sy.checked = App.Storage.getBool('ogc_spy_mt', false); }
                 { const ky = document.getElementById('ogc-set-keys'); if (ky) ky.checked = App.Storage.getBool('ogc_keys_on', false); }
+                { const pr = document.getElementById('ogc-set-pro'), K = ['ogc_planet_style_mt', 'ogc_keys_on', 'ogc_spy_mt', 'ogc_gal_mt'];   // [v54.896] Tryb Pro
+                  if (pr) { pr.checked = K.every(k => App.Storage.getBool(k, false));
+                    pr.onchange = () => { K.forEach(k => App.Storage.setRaw(k, pr.checked)); ['ogc-set-planet-mt', 'ogc-set-keys', 'ogc-set-spy-mt', 'ogc-set-gal-mt'].forEach(id => { const c = document.getElementById(id); if (c) c.checked = pr.checked; });
+                      try { if (App.PlanetList) App.PlanetList.render(); if (App.SpyTable) App.SpyTable.render(); if (App.GalaxyPlus) App.GalaxyPlus.apply(); } catch (_) { /* odświeżenie widoku */ } }; } }
                 { const pm = document.getElementById('ogc-set-planet-mt'); if (pm) pm.checked = App.Storage.getBool('ogc_planet_style_mt', false); }
                 document.getElementById('ogc-set-hide-clock').checked = App.Storage.getBool('ogc_hide_clock', false);
                 document.getElementById('ogc-set-autofade').checked   = App.Storage.getBool('ogc_auto_opacity', true);
@@ -13466,7 +13477,18 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
     //   Włączenie: Opcje → „Galaktyka plus”. Dodatki OGLight w kolumnie PZ i pod pozycją 16 są wtedy chowane (żeby nie było dubli).
     // ============================================================
     App.GalaxyPlus = {
-        KEY: 'ogc_gal_mt', PIN_KEY: 'ogc_pinned_players', DF_WARN: 1e6,
+        KEY: 'ogc_gal_mt', PIN_KEY: 'ogc_pinned_players', ACT_KEY: 'ogc_activity_log', DF_WARN: 1e6,
+        // [v54.896] Historia aktywności: przy każdym obejrzeniu układu zapis zegarka aktywności (gwiazdka = ≤15 min, liczba = minuty, brak = >60 min)
+        //   dla każdej planety / księżyca gracza → „ostatnio aktywny … temu” przy nazwie gracza. ogc_activity_log { pid: { n, last, obs: [[ts, min, 'g:s:p']] } }.
+        _actMin: function(cell) { const a = cell && cell.querySelector('.activity'); if (!a) return null; if (a.classList.contains('minute15')) return 0; const v = parseInt(String(a.textContent).replace(/\D/g, ''), 10); return v > 0 ? v : (a.classList.contains('showMinutes') ? 15 : null); },
+        _logAct: function(pid, name, co, min) {
+            const L = this._act || (this._act = App.Storage.get(this.ACT_KEY, {}) || {}), e = L[pid] || (L[pid] = { n: name, last: 0, obs: [] }), now = Date.now(); e.n = name || e.n;
+            if (min != null) { const t = now - min * 60000; if (t > e.last) e.last = t; }
+            const prev = e.obs[e.obs.length - 1]; if (!prev || now - prev[0] > 60000 || prev[2] !== co) { e.obs.push([now, min == null ? -1 : min, co]); if (e.obs.length > 60) e.obs.splice(0, e.obs.length - 60); }
+            this._actDirty = true; return e;
+        },
+        _saveAct: function() { if (!this._actDirty) return; this._actDirty = false; const L = this._act || {}, ids = Object.keys(L);
+            if (ids.length > 600) ids.sort((a, b) => (L[a].last || 0) - (L[b].last || 0)).slice(0, ids.length - 600).forEach(k => delete L[k]); App.Storage.set(this.ACT_KEY, L); },
         on: function() { return App.Storage.getBool(this.KEY, false); },
         _f: function(v) { v = Math.max(0, v || 0); return v >= 1e9 ? (v / 1e9).toFixed(2) + 'G' : v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(1) + 'k' : String(Math.floor(v)); },
         _num: function(t) { return parseInt(String(t || '').replace(/[^\d]/g, ''), 10) || 0; },
@@ -13494,10 +13516,15 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                     if (dc && df && df.sum > 0) dc.insertAdjacentHTML('beforeend', '<span class="ogc-gx ogc-gx-df' + (df.sum >= this.DF_WARN ? ' big' : '') + '" title="Metal ' + this._f(df.m) + ', kryształ ' + this._f(df.c) + ', deuter ' + this._f(df.d) + (df.needTxt ? ' — ' + df.needTxt : '') + '">' + this._f(df.sum) + '</span>');
                     const pn = row.querySelector('.cellPlayerName .playerName[rel^="player"], .cellPlayerName [rel^="player"]');
                     if (pn) { const pid = String(pn.getAttribute('rel')).replace(/\D/g, ''), nm = (pn.childNodes[0] && pn.childNodes[0].textContent || '').trim();
+                        const mins = [this._actMin(row.querySelector('.cellPlanet')), this._actMin(row.querySelector('.cellMoon'))].filter(x => x != null);
+                        const ae = this._logAct(pid, nm, co, mins.length ? Math.min.apply(null, mins) : null);
+                        if (ae.last) { const ago = Math.floor((Date.now() - ae.last) / 60000), tip = 'Ostatnia znana aktywność: ' + new Date(ae.last).toLocaleString('pl-PL') + '\nOdczyty (najnowsze): ' + ae.obs.slice(-6).reverse().map(o => new Date(o[0]).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) + ' ' + (o[1] < 0 ? '>60m' : o[1] === 0 ? '*' : o[1] + 'm') + ' [' + o[2] + ']').join(', ');
+                            pn.parentNode.insertAdjacentHTML('beforeend', '<span class="ogc-gx ogc-gx-act" title="' + tip.replace(/"/g, '') + '" style="color:' + (ago <= 15 ? '#ff6b6b' : ago <= 60 ? '#f2c14e' : '#7d8b99') + '">⏱' + (ago < 60 ? ago + 'm' : ago < 1440 ? Math.floor(ago / 60) + 'g' : Math.floor(ago / 1440) + 'd') + '</span>'); }
                         if (/status_abbr_(longinactive|inactive)/.test(pn.className)) row.classList.add('ogc-gx-inact');
                         if (pins[pid]) row.classList.add('ogc-gx-pin');
                         pn.parentNode.insertAdjacentHTML('beforeend', '<span class="ogc-gx ogc-gx-star" data-pid="' + pid + '" data-pname="' + nm.replace(/"/g, '') + '" title="' + (pins[pid] ? 'Odepnij gracza' : 'Przypnij gracza (podświetlenie w Galaktyce)') + '">' + (pins[pid] ? '★' : '☆') + '</span>'); }
                 });
+                this._saveAct();
                 const d16 = this.debris(document.getElementById('debris16')), box = document.getElementById('expeditionDebrisSlotDebrisContainer');
                 if (d16 && box && d16.sum > 0) box.insertAdjacentHTML('beforeend', '<div class="ogc-gx ogc-gx-d16">PZ 16: <b class="m">' + this._f(d16.m) + '</b> <b class="c">' + this._f(d16.c) + '</b> <b class="d">' + this._f(d16.d) + '</b> · ' + (d16.needTxt || '') + '</div>');
             } catch (e) { App.Logger.error('GalaxyPlus.apply', e); }
@@ -13508,7 +13535,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             st.textContent = 'body.ogc-gx-mt #galaxyContent .cellDebris .ogl_addedElement,body.ogc-gx-mt #galaxyContent .ogl_expeditionRow{display:none!important}'
                 + '.ogc-gx-spy{font:600 9px Arial;color:#63e0a1;margin-left:2px;vertical-align:top}.ogc-gx-df{display:block;font:600 10px monospace;color:#8fe9f3;text-align:center}.ogc-gx-df.big{color:#f2c14e}'
                 + '.ogc-gx-row.ogc-gx-inact .cellPlanetName,.ogc-gx-row.ogc-gx-inact .cellPlayerName{opacity:.55}.ogc-gx-row.ogc-gx-pin{box-shadow:inset 3px 0 0 #f2c14e;background:rgba(242,193,78,.07)}'
-                + '.ogc-gx-star{cursor:pointer;color:#f2c14e;margin-left:4px;font-size:12px}.ogc-gx-d16{font:600 11px Arial;color:#cbdcf0;margin-top:4px}.ogc-gx-d16 .m{color:#c9d3df}.ogc-gx-d16 .c{color:#7fb4ff}.ogc-gx-d16 .d{color:#63e0a1}';
+                + '.ogc-gx-act{font:600 9.5px monospace;margin-left:4px}.ogc-gx-star{cursor:pointer;color:#f2c14e;margin-left:4px;font-size:12px}.ogc-gx-d16{font:600 11px Arial;color:#cbdcf0;margin-top:4px}.ogc-gx-d16 .m{color:#c9d3df}.ogc-gx-d16 .c{color:#7fb4ff}.ogc-gx-d16 .d{color:#63e0a1}';
             document.head.appendChild(st);
         },
         togglePin: function(pid, name) { const P = App.Storage.get(this.PIN_KEY, {}) || {}; if (P[pid]) delete P[pid]; else P[pid] = { name: name || '', ts: Date.now() }; App.Storage.set(this.PIN_KEY, P); this.apply(); },
