@@ -4,8 +4,14 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.908
+        Co nowego — v54.909
     </h3>
+
+    <strong style="color: #fff;">v54.909:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🚚 Transport: wybór statku</b> — „🚚 Transport: DT ⚙” obok „⟳ odśwież” nad listą planet MT oraz nad Celami: DT, MT, Pionier albo Sonda. „Dowieź” / „📦 Wyślij surowce” liczą liczbę sztuk dla wybranego statku i wpisują go w wysyłkę.</li>
+        <li style="margin-bottom: 5px;"><b>Ładowność z gry:</b> MT, Pioniera, Sondy (i DT) czytana z okienka szczegółów statku w Stoczni i z okienka „Technika” (drzewo technologii) na każdej stronie. Statek rozpoznawany po numerze (Pionier ≠ Żniwiarz, choć baza ta sama). Gdy ładowność nieznana — szacunek z DT (w dymku). Sonda z ładownością 0 jest wyszarzona.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.908:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">

@@ -116,6 +116,8 @@
         // (overlay „?", doładowywany AJAX-em). Czytamy ją PASYWNIE, gdy użytkownik go otworzy —
         // bez własnych żądań w tle (zgodnie z porozumieniem tolerancyjnym s259-pl).
         // (We Flocie tego pop-upu nie ma, więc tam nie skanujemy.)
+        // [v54.909] Okienko „Technika” (drzewo technologii) może się otworzyć na każdej stronie — ładowność statków transportowych.
+        try { new MutationObserver(App.Utils.debounce(() => App.Core.guard('shipcaps.obs', () => { if (document.querySelector('.cargo_capacity span[data-base-value]')) App.Core.scanShipCaps(); }), 500)).observe(document.body, { childList: true }); } catch (eSc) { /* dodatek */ }
         if (/component=shipyard/i.test(location.href)) {
             [1500, 4000, 8000].forEach(t => setTimeout(() => App.Core.guard('dt.retry', () => App.Core.scanDtCapacity()), t));
             document.addEventListener('mouseover', () => App.Core.guard('dt.hover', () => App.Core.scanDtCapacity()), { passive: true });
