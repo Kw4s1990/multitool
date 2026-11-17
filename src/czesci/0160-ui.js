@@ -3799,7 +3799,7 @@ Object.assign(App.UI, {
                     return;
                 }
                 const goGoal = e.target.closest('.ogc-goal-go');      // [v54.868] klik w nazwę celu → karta z tym budynkiem / badaniem (na planecie celu z Zwrotu)
-                if (goGoal) { e.stopPropagation(); const g = (App.Storage.get('ogc_goals', []) || [])[parseInt(goGoal.getAttribute('data-idx'), 10)]; if (g && App.Features.Amort) App.Features.Amort.goTo(App.Features.Amort.goalTarget(g)); return; }
+                if (goGoal) { e.stopPropagation(); const g = (App.Storage.get('ogc_goals', []) || [])[parseInt(goGoal.getAttribute('data-idx'), 10)]; if (g && App.GoalPlus) App.GoalPlus.goGoal(g); else if (g && App.Features.Amort) App.Features.Amort.goTo(App.Features.Amort.goalTarget(g)); return; }
                 const delGoalBtn = e.target.closest('.ogc-del-goal-btn');
                 if (delGoalBtn) {
                     e.stopPropagation(); let idx = parseInt(delGoalBtn.getAttribute('data-idx'));
@@ -5006,7 +5006,7 @@ Object.assign(App.UI, {
                 } else if (maxHours === Infinity) {
                     localEtaHtml = `<div style="padding-top:5px; border-top:1px solid rgba(255,107,122,0.15); margin-top:6px; font-size:9px; display:flex; justify-content:space-between; align-items:center;"><span class="ogc-inc-btn" style="cursor:pointer; font-size:10px; opacity:0.5; transition:0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.5'">+⚙️</span><span style="color:var(--danger,#ff6b7a); font-weight:600;">${App.I18N.t('pEtaFail')}</span></div>`;
                 } else if (reqM === 0 && reqC === 0 && reqD === 0) {
-                    localEtaHtml = `<div style="padding-top:5px; border-top:1px solid rgba(99,224,161,0.15); margin-top:6px; font-size:9px; display:flex; justify-content:space-between; align-items:center;"><span class="ogc-inc-btn" style="cursor:pointer; font-size:10px; opacity:0.5; transition:0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.5'">+⚙️</span><span style="color:var(--ok,#63e0a1); font-weight:600;">${App.I18N.t('pEtaDone')}</span></div>`;
+                    localEtaHtml = `<div style="padding-top:5px; border-top:1px solid rgba(99,224,161,0.15); margin-top:6px; font-size:9px; display:flex; justify-content:space-between; align-items:center;"><span class="ogc-inc-btn" style="cursor:pointer; font-size:10px; opacity:0.5; transition:0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.5'">+⚙️</span><span ${App.Features.Amort && App.Features.Amort.goalTarget(target) ? `class="ogc-goal-go" data-idx="${target._origIdx}" title="Przejdź do budynku / badania na planecie celu" ` : ''}style="color:var(--ok,#63e0a1); font-weight:600;">${App.I18N.t('pEtaDone')}</span></div>`;
                 }
 
                 let collapsed = App.Storage.get('ogc_goals_collapsed', {}) || {};
@@ -5201,7 +5201,8 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                         ${(() => { try {   // [v54.872] data z Planu rozbudowy (📈 Zwrot → Plan)
                             const A = App.Features.Amort, ea = A && A.goalEta ? A.goalEta(target) : null; if (!ea) return '';
                             const now = Date.now(), sur = ea.a <= now + 60000 ? 'surowce są' : 'surowce ok. ' + A._when(ea.a);
-                            return `<div style="font-size:9px; color:#63e0a1; margin:-2px 0 5px 16px;" title="Z zakładki Plan w 📈 Zwrot (wspólna pula surowców konta, kolejki budowy)">📅 ${sur} · koniec ${A._when(ea.e)}</div>`;
+                            const go = A.goalTarget(target) && ea.a <= now + 60000;   // [v54.901] „surowce są” → klik = przejście do budynku / badania
+                            return `<div ${go ? `class="ogc-goal-go" data-idx="${target._origIdx}" ` : ''}style="font-size:9px; color:#63e0a1; margin:-2px 0 5px 16px;" title="${go ? 'Surowce są — klik: przejdź do budynku / badania na planecie celu' : 'Z zakładki Plan w 📈 Zwrot (wspólna pula surowców konta, kolejki budowy)'}">📅 ${sur} · koniec ${A._when(ea.e)}</div>`;
                         } catch (_) { return ''; } })()}
                         ${isCollapsed ? collapsedView : `
                         <div style="font-size:9px; margin-bottom:6px; display:flex; flex-wrap:wrap; gap:4px 0;">${costLineHtml}</div>

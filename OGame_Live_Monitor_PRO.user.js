@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.900
+// @version      54.901
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.900';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.901';
 
     const App = {};
 
@@ -217,8 +217,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.900
+        Co nowego — v54.901
     </h3>
+
+    <strong style="color: #fff;">v54.901:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🎯 Cele — klikalne:</b> „surowce są ✔” w podsumowaniu nad listą Celów, „📅 surowce są” i „✅ Cel osiągnięty!” na karcie celu przenoszą od razu do budynku / badania na planecie celu. Wiersz planety z brakami, dla którego jest podpowiedź dowozu, po kliknięciu wypełnia wysyłkę (jak „📦 wypełnij wysyłkę”).</li>
+    </ul>
 
     <strong style="color: #fff;">v54.900:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -10833,7 +10838,7 @@ Object.assign(App.UI, {
                     return;
                 }
                 const goGoal = e.target.closest('.ogc-goal-go');      // [v54.868] klik w nazwę celu → karta z tym budynkiem / badaniem (na planecie celu z Zwrotu)
-                if (goGoal) { e.stopPropagation(); const g = (App.Storage.get('ogc_goals', []) || [])[parseInt(goGoal.getAttribute('data-idx'), 10)]; if (g && App.Features.Amort) App.Features.Amort.goTo(App.Features.Amort.goalTarget(g)); return; }
+                if (goGoal) { e.stopPropagation(); const g = (App.Storage.get('ogc_goals', []) || [])[parseInt(goGoal.getAttribute('data-idx'), 10)]; if (g && App.GoalPlus) App.GoalPlus.goGoal(g); else if (g && App.Features.Amort) App.Features.Amort.goTo(App.Features.Amort.goalTarget(g)); return; }
                 const delGoalBtn = e.target.closest('.ogc-del-goal-btn');
                 if (delGoalBtn) {
                     e.stopPropagation(); let idx = parseInt(delGoalBtn.getAttribute('data-idx'));
@@ -12040,7 +12045,7 @@ Object.assign(App.UI, {
                 } else if (maxHours === Infinity) {
                     localEtaHtml = `<div style="padding-top:5px; border-top:1px solid rgba(255,107,122,0.15); margin-top:6px; font-size:9px; display:flex; justify-content:space-between; align-items:center;"><span class="ogc-inc-btn" style="cursor:pointer; font-size:10px; opacity:0.5; transition:0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.5'">+⚙️</span><span style="color:var(--danger,#ff6b7a); font-weight:600;">${App.I18N.t('pEtaFail')}</span></div>`;
                 } else if (reqM === 0 && reqC === 0 && reqD === 0) {
-                    localEtaHtml = `<div style="padding-top:5px; border-top:1px solid rgba(99,224,161,0.15); margin-top:6px; font-size:9px; display:flex; justify-content:space-between; align-items:center;"><span class="ogc-inc-btn" style="cursor:pointer; font-size:10px; opacity:0.5; transition:0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.5'">+⚙️</span><span style="color:var(--ok,#63e0a1); font-weight:600;">${App.I18N.t('pEtaDone')}</span></div>`;
+                    localEtaHtml = `<div style="padding-top:5px; border-top:1px solid rgba(99,224,161,0.15); margin-top:6px; font-size:9px; display:flex; justify-content:space-between; align-items:center;"><span class="ogc-inc-btn" style="cursor:pointer; font-size:10px; opacity:0.5; transition:0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.5'">+⚙️</span><span ${App.Features.Amort && App.Features.Amort.goalTarget(target) ? `class="ogc-goal-go" data-idx="${target._origIdx}" title="Przejdź do budynku / badania na planecie celu" ` : ''}style="color:var(--ok,#63e0a1); font-weight:600;">${App.I18N.t('pEtaDone')}</span></div>`;
                 }
 
                 let collapsed = App.Storage.get('ogc_goals_collapsed', {}) || {};
@@ -12235,7 +12240,8 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                         ${(() => { try {   // [v54.872] data z Planu rozbudowy (📈 Zwrot → Plan)
                             const A = App.Features.Amort, ea = A && A.goalEta ? A.goalEta(target) : null; if (!ea) return '';
                             const now = Date.now(), sur = ea.a <= now + 60000 ? 'surowce są' : 'surowce ok. ' + A._when(ea.a);
-                            return `<div style="font-size:9px; color:#63e0a1; margin:-2px 0 5px 16px;" title="Z zakładki Plan w 📈 Zwrot (wspólna pula surowców konta, kolejki budowy)">📅 ${sur} · koniec ${A._when(ea.e)}</div>`;
+                            const go = A.goalTarget(target) && ea.a <= now + 60000;   // [v54.901] „surowce są” → klik = przejście do budynku / badania
+                            return `<div ${go ? `class="ogc-goal-go" data-idx="${target._origIdx}" ` : ''}style="font-size:9px; color:#63e0a1; margin:-2px 0 5px 16px;" title="${go ? 'Surowce są — klik: przejdź do budynku / badania na planecie celu' : 'Z zakładki Plan w 📈 Zwrot (wspólna pula surowców konta, kolejki budowy)'}">📅 ${sur} · koniec ${A._when(ea.e)}</div>`;
                         } catch (_) { return ''; } })()}
                         ${isCollapsed ? collapsedView : `
                         <div style="font-size:9px; margin-bottom:6px; display:flex; flex-wrap:wrap; gap:4px 0;">${costLineHtml}</div>
@@ -12932,6 +12938,9 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
         _level: function(li) { const t = li.querySelector('.targetlevel[data-value]'), l = li.querySelector('.level[data-value]'); const v = t || l; return v ? (parseInt(v.getAttribute('data-value'), 10) || 0) : 0; },
         _count: function(li) { const a = li.querySelector('.amount[data-value]'); return a ? (parseInt(a.getAttribute('data-value'), 10) || 0) : 0; },
         planetOf: function(g) { return (g && (g.planet || (g.roi && g.roi.p))) || ''; },
+        // [v54.901] Przejście do budynku / badania celu — na PLANECIE celu (badania konta: bieżąca planeta).
+        goGoal: function(g) { const A = App.Features.Amort; if (!A) return false; const t = A.goalTarget(g); if (!t) return false;
+            if (!t.p && !/^(research|lfresearch)$/.test(t.comp)) t.p = this.planetOf(g) || (g.tile && g.tile.p) || ''; return A.goTo(t); },
         has: function(id, coords) { return this._goals().some(g => g && g.tile && String(g.tile.id) === String(id) && (g.tile.p || '') === (coords || '')); },
         cost: function(key, from, to, units) {
             const P = App.Features.Passive; if (units) return P.ipCostUnits(key, units) || { m: 0, c: 0, d: 0 };
@@ -12996,9 +13005,9 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
         _planetName: function(c) { const r = (App.Storage.get('ogc_planet_resources', {}) || {})[c] || {}; return r.name || ''; },
         summary: function() {
             const goals = this._goals(), pr = App.Storage.get('ogc_planet_resources', {}) || {}, groups = {};
-            goals.forEach(g => { if (!g) return; const p = this.planetOf(g); const k = p || '(konto)'; const G = groups[k] = groups[k] || { p: p, n: 0, need: { m: 0, c: 0, d: 0 } };
+            goals.forEach((g, gi) => { if (!g) return; const p = this.planetOf(g); const k = p || '(konto)'; const G = groups[k] = groups[k] || { p: p, n: 0, need: { m: 0, c: 0, d: 0 } };
                 try { if (App.Features.Amort && App.Features.Amort.goalDone(g)) return; } catch (_) { /* brak modelu */ }
-                G.n++; G.need.m += g.m || 0; G.need.c += g.c || 0; G.need.d += g.d || 0; });
+                if (G.gi == null) G.gi = gi; G.n++; G.need.m += g.m || 0; G.need.c += g.c || 0; G.need.d += g.d || 0; });
             const R = ['m', 'c', 'd'], out = [];
             Object.keys(groups).forEach(k => { const G = groups[k]; if (!G.n) return;
                 const have = G.p ? (pr[G.p] || {}) : (() => { const s = App.Storage.get('ogc_empire_split', null) || {}; const a = s.planets || {}, b = s.moons || {}; return { m: (a.m || 0) + (b.m || 0), c: (a.c || 0) + (b.c || 0), d: (a.d || 0) + (b.d || 0) }; })();
@@ -13018,7 +13027,9 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             const miss = G => { const t = G.miss.m + G.miss.c + G.miss.d; return t > 0 ? '<span style="color:#ff6b7a">brak: ' + ['m', 'c', 'd'].filter(r => G.miss[r] > 0).map(r => ({ m: 'M', c: 'K', d: 'D' })[r] + ' ' + f(G.miss[r])).join(' · ') + '</span>' : '<span style="color:#63e0a1">surowce są ✔</span>'; };
             return '<div class="ogc-gp-sum" style="margin:4px 0 8px">' + S.map(G => {
                 const nm = G.p ? (this._planetName(G.p) || '') : 'Konto';
-                let h = '<div style="border:1px solid rgba(70,210,235,.22); border-radius:7px; margin-bottom:6px; overflow:hidden"><div style="display:flex; align-items:center; gap:6px; padding:5px 8px; background:#0b1524; font-size:10px">'
+                const ok = !(G.miss.m + G.miss.c + G.miss.d > 0), act = G.tr ? 'fill' : (ok && G.gi != null ? 'go' : '');   // [v54.901] klik w wiersz: surowce są → cel; brak + dowóz → wypełnij wysyłkę
+                let h = '<div style="border:1px solid rgba(70,210,235,.22); border-radius:7px; margin-bottom:6px; overflow:hidden"><div class="ogc-gp-row' + (act ? ' act' : '') + '" data-act="' + act + '" data-gi="' + (G.gi != null ? G.gi : '') + '"' + (G.tr ? ' data-to="' + e(G.p) + '" data-from="' + e(G.tr.from) + '" data-m="' + G.tr.amt.m + '" data-c="' + G.tr.amt.c + '" data-d="' + G.tr.amt.d + '" data-n="' + G.tr.ships + '"' : '')
+                    + ' title="' + (act === 'go' ? 'Surowce są — klik: przejdź do budynku / badania na planecie' : act === 'fill' ? 'Klik: wypełnij wysyłkę brakujących surowców' : '') + '" style="display:flex; align-items:center; gap:6px; padding:5px 8px; background:#0b1524; font-size:10px' + (act ? '; cursor:pointer' : '') + '">'
                     + '<b style="color:#dce9f6">' + e(nm || G.p) + '</b><span style="color:#5d7188">' + e(G.p ? G.p : '(badania)') + ' · celów: ' + G.n + '</span><span style="margin-left:auto; font-family:monospace">' + miss(G) + '</span></div>';
                 if (G.tr) h += '<div style="padding:5px 8px; font-size:10px; color:#dce9f6; background:rgba(255,159,90,.06); border-top:1px dashed rgba(255,159,90,.35)">🚚 Dowieź <b style="color:#ff9f5a">' + ['m', 'c', 'd'].filter(r => G.tr.amt[r] > 0).map(r => ({ m: 'M', c: 'K', d: 'D' })[r] + ' ' + f(G.tr.amt[r])).join(' · ') + '</b> z <b style="color:#ff9f5a">' + e(this._planetName(G.tr.from) || G.tr.from) + ' ' + e(G.tr.from) + '</b> — ' + G.tr.ships + ' × Duży transp.'
                     + ' <span class="ogc-gp-fill" data-to="' + e(G.p) + '" data-from="' + e(G.tr.from) + '" data-m="' + G.tr.amt.m + '" data-c="' + G.tr.amt.c + '" data-d="' + G.tr.amt.d + '" data-n="' + G.tr.ships + '" style="cursor:pointer; margin-left:6px; border:1px solid #ff9f5a; color:#ff9f5a; border-radius:5px; padding:0 6px" title="Otwiera Flotę na planecie-dawcy z celem, misją Transport, statkami i ładunkiem — wysyłasz sam">📦 wypełnij wysyłkę</span></div>';
@@ -13049,6 +13060,9 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
         },
         setup: function() {
             try {
+                document.addEventListener('click', ev => { const r = ev.target.closest && !ev.target.closest('.ogc-gp-fill') && ev.target.closest('.ogc-gp-row.act');   // [v54.901] klikalne wiersze podsumowania
+                    if (r) { ev.preventDefault(); ev.stopPropagation(); if (r.dataset.act === 'go') { const g = this._goals()[+r.dataset.gi]; if (g) this.goGoal(g); }
+                        else if (r.dataset.act === 'fill') this.startFill({ from: r.dataset.from, to: r.dataset.to, m: +r.dataset.m, c: +r.dataset.c, d: +r.dataset.d, n: +r.dataset.n }); } }, true);
                 document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('.ogc-gp-fill'); if (!b) return; ev.preventDefault(); ev.stopPropagation();
                     this.startFill({ from: b.dataset.from, to: b.dataset.to, m: +b.dataset.m, c: +b.dataset.c, d: +b.dataset.d, n: +b.dataset.n }); }, true);
                 if (this.PAGES.test(location.href)) { this.decorateTiles(); new MutationObserver(App.Utils.debounce(() => this.decorateTiles(), 400)).observe(document.body, { childList: true, subtree: true }); }
