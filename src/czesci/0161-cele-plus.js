@@ -146,9 +146,36 @@
                 return h + '</div>'; }).join('') + '</div>';
         },
         // Po każdym przerysowaniu Celów (przed odpięciem sekcji): podsumowanie nad listą.
+        // [v54.905] Znaczki przy planetach (lista gry / OGLight i lista MT): 🎯 N = cele „to do” tej planety (zielony — surowce są,
+        //   pomarańczowy — brak, niebieski — brakujące lecą), ✈ = transport z surowcami w drodze na planetę. Tylko informacja (dymek).
+        planetBadges: function() {
+            const out = {}, goals = this._goals(), f = this._fmt.bind(this), hm = t => new Date(t * 1000).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+            let S = []; try { S = this.summary(); } catch (_) { S = []; }
+            S.forEach(G => { if (!G.p) return; const names = goals.filter(g => g && this.planetOf(g) === G.p && !(App.Features.Amort && App.Features.Amort.goalDone(g))).map(g => '• ' + String(g.name || 'cel'));
+                const miss = G.miss.m + G.miss.c + G.miss.d > 0, col = G.byFlight ? '#7fb4ff' : miss ? '#ff9f5a' : '#63e0a1';
+                out[G.p] = { goal: '<span class="ogc-gpb" style="color:' + col + '" title="' + this._esc('Cele (' + G.n + '): ' + (G.byFlight ? 'surowce w drodze' : miss ? 'brakuje surowców' : 'surowce są') + '\n' + names.join('\n')) + '">🎯' + G.n + '</span>' }; });
+            const pr = App.Storage.get('ogc_planet_ids', {}) || {};
+            Object.keys(pr).filter(c => !/m$/.test(c)).forEach(c => { const ib = this.inbound(c); if (!ib.n) return; const o = out[c] = out[c] || {};
+                o.fly = '<span class="ogc-gpb" style="color:#7fb4ff" title="' + this._esc('Transport w drodze: ' + ['m', 'c', 'd'].filter(r => ib[r] > 0).map(r => ({ m: 'M', c: 'K', d: 'D' })[r] + ' ' + f(ib[r])).join(' · ') + (ib.arr ? '\nprzylot ' + hm(ib.arr) : '') + (ib.pending ? '\n(wysłane przed chwilą)' : '')) + '">✈</span>'; });
+            return out;
+        },
+        decoratePlanetList: function() {
+            try {
+                const B = this.planetBadges();
+                if (!document.getElementById('ogc-gpb-css')) { const st = document.createElement('style'); st.id = 'ogc-gpb-css';
+                    st.textContent = '.ogc-gpb{font:700 10px/1 Arial,sans-serif;cursor:help;text-shadow:0 0 2px #000,0 0 3px #000}#planetList .smallplanet{position:relative}#planetList .ogc-gpb-box{position:absolute;left:1px;bottom:1px;z-index:5;display:flex;gap:2px;pointer-events:auto}#ogc-planets .ogc-gpb-in{display:inline-flex;gap:3px;margin-left:4px;vertical-align:1px}';
+                    document.head.appendChild(st); }
+                document.querySelectorAll('#planetList .smallplanet').forEach(sp => {
+                    const ko = sp.querySelector('.planet-koords'), co = ko ? (String(ko.textContent).match(/\d+:\d+:\d+/) || [''])[0] : ''; let box = sp.querySelector('.ogc-gpb-box');
+                    const b = co && B['[' + co + ']'], h = b ? (b.goal || '') + (b.fly || '') : '';
+                    if (!h) { if (box) box.remove(); return; } if (!box) { box = document.createElement('span'); box.className = 'ogc-gpb-box'; sp.appendChild(box); } if (box.innerHTML !== h) box.innerHTML = h; });
+                return B;
+            } catch (e) { App.Logger.error('GoalPlus.planetBadges', e); return {}; }
+        },
         decorateGoals: function(sc) {
             try { const hd = sc.querySelector('.ogc-section-header[data-section="cele"]'), body = hd && hd.nextElementSibling; if (!body) return;
                 const h = this.summaryHtml(); if (h) body.insertAdjacentHTML('afterbegin', h); } catch (e) { App.Logger.error('GoalPlus.goals', e); }
+            this.decoratePlanetList();
         },
         // ── 4. wypełnij wysyłkę ──
         startFill: function(o) {
@@ -170,6 +197,7 @@
         },
         setup: function() {
             try {
+                setTimeout(() => this.decoratePlanetList(), 1500); setInterval(() => { if (!document.hidden) this.decoratePlanetList(); }, 20000);   // [v54.905] znaczki przy planetach
                 document.addEventListener('click', ev => { if (this._sentCand && ev.target.closest && ev.target.closest('#sendFleet, .send_fleet, [data-action="send"]')) this._noteSent(); }, true);   // [v54.904] Twoje „Wyślij” po wypełnieniu
                 document.addEventListener('click', ev => { const r = ev.target.closest && !ev.target.closest('.ogc-gp-fill') && ev.target.closest('.ogc-gp-row.act');   // [v54.901] klikalne wiersze podsumowania
                     if (r) { ev.preventDefault(); ev.stopPropagation(); if (r.dataset.act === 'go') { const g = this._goals()[+r.dataset.gi]; if (g) this.goGoal(g); }
