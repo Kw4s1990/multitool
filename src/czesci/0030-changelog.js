@@ -4,8 +4,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.907
+        Co nowego — v54.908
     </h3>
+
+    <strong style="color: #fff;">v54.908:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>✈ Poprawka „w drodze”:</b> zapis „wysłane przed chwilą” znika, gdy tylko skrypt przeczyta listę zdarzeń po Twojej wysyłce (lot jest wtedy liczony z listy albo już doleciał) — wcześniej trzymał się do 30 min, także po dolocie, gdy na liście została tylko noga powrotna.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.907:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">

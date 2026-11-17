@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.907
+// @version      54.908
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.907';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.908';
 
     const App = {};
 
@@ -217,8 +217,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.907
+        Co nowego — v54.908
     </h3>
+
+    <strong style="color: #fff;">v54.908:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>✈ Poprawka „w drodze”:</b> zapis „wysłane przed chwilą” znika, gdy tylko skrypt przeczyta listę zdarzeń po Twojej wysyłce (lot jest wtedy liczony z listy albo już doleciał) — wcześniej trzymał się do 30 min, także po dolocie, gdy na liście została tylko noga powrotna.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.907:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -2122,6 +2127,7 @@
                 } catch (_) {}
 
                 App.Storage.set('ogame_live_flights_v35', flights);
+                App.Storage.setRaw('ogc_flights_sync_ts', String(Date.now()));   // [v54.908] kiedy ostatnio przeczytano listę zdarzeń (Cele: „wysłane przed chwilą”)
                 App.Core.engine(true);
             }
         },
@@ -13060,7 +13066,8 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 if (!f.isReturn) seenAfter = 1;   // lot na tę planetę widoczny na liście zdarzeń → zapis „wysłane przed chwilą” już niepotrzebny
             });
             const S = (App.Storage.get(this.SENT_KEY, []) || []).filter(x => x && Date.now() - x.ts < 30 * 60000);
-            S.forEach(x => { if (x.to !== coords || seenAfter) return; out.m += x.m || 0; out.c += x.c || 0; out.d += x.d || 0; out.n++; out.pending = true; });
+            const syncTs = parseInt(App.Storage.getRaw('ogc_flights_sync_ts', '0'), 10) || 0;   // [v54.908] lista zdarzeń przeczytana PO wysyłce → lot jest na niej albo już doleciał
+            S.forEach(x => { if (x.to !== coords || seenAfter || syncTs > x.ts + 2000) return; out.m += x.m || 0; out.c += x.c || 0; out.d += x.d || 0; out.n++; out.pending = true; });
             return out;
         },
         _noteSent: function() {

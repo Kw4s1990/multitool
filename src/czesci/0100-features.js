@@ -295,6 +295,7 @@
                 } catch (_) {}
 
                 App.Storage.set('ogame_live_flights_v35', flights);
+                App.Storage.setRaw('ogc_flights_sync_ts', String(Date.now()));   // [v54.908] kiedy ostatnio przeczytano listę zdarzeń (Cele: „wysłane przed chwilą”)
                 App.Core.engine(true);
             }
         },

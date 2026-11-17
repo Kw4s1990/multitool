@@ -98,7 +98,8 @@
                 if (!f.isReturn) seenAfter = 1;   // lot na tę planetę widoczny na liście zdarzeń → zapis „wysłane przed chwilą” już niepotrzebny
             });
             const S = (App.Storage.get(this.SENT_KEY, []) || []).filter(x => x && Date.now() - x.ts < 30 * 60000);
-            S.forEach(x => { if (x.to !== coords || seenAfter) return; out.m += x.m || 0; out.c += x.c || 0; out.d += x.d || 0; out.n++; out.pending = true; });
+            const syncTs = parseInt(App.Storage.getRaw('ogc_flights_sync_ts', '0'), 10) || 0;   // [v54.908] lista zdarzeń przeczytana PO wysyłce → lot jest na niej albo już doleciał
+            S.forEach(x => { if (x.to !== coords || seenAfter || syncTs > x.ts + 2000) return; out.m += x.m || 0; out.c += x.c || 0; out.d += x.d || 0; out.n++; out.pending = true; });
             return out;
         },
         _noteSent: function() {
