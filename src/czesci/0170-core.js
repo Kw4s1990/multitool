@@ -60,7 +60,7 @@
                 let mt = f.missionType || '0', key = mt + '_' + f.themeKey + '_' + (f.isReturn ? 'ret' : 'to');
                 if (!groups[key]) {
                     let suffix = ''; if (mt !== '4' && f.themeKey !== 'hostile') suffix = f.isReturn ? ' - POWRÓT' : ' - DO CELU'; else if (mt === '4') suffix = f.isReturn ? ' - POWRÓT' : '';
-                    groups[key] = { name: f.missionName.toUpperCase() + suffix, mt: mt, themeKey: f.themeKey, flights: [], totalCount: 0, completedCount: 0, maxArrival: 0, minArrival: Infinity };
+                    groups[key] = { name: String(f.missionName || '').toUpperCase() + suffix, mt: mt, themeKey: f.themeKey, flights: [], totalCount: 0, completedCount: 0, maxArrival: 0, minArrival: Infinity };
                 }
                 groups[key].totalCount++;
                 if (f.arrival >= absoluteNowUnix) {

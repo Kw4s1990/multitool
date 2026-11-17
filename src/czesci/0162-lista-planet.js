@@ -111,10 +111,29 @@
             try {
                 if (!document.body.classList.contains('ogl_destinationPicker')) return;
                 const a = e.target.closest && e.target.closest('#ogc-planets a.pl, #ogc-planets a.mn'); if (!a) return;
-                const href = a.getAttribute('href'), sel = a.classList.contains('mn') ? 'a.moonlink' : 'a.planetlink';
-                const orig = Array.prototype.find.call(document.querySelectorAll('#planetList .smallplanet ' + sel), x => x.getAttribute('href') === href);
+                const moon = a.classList.contains('mn'), href = a.getAttribute('href'), cpOf = h => (String(h || '').match(/[?&]cp=(\d+)/) || [])[1] || '';
+                const orig = Array.prototype.find.call(document.querySelectorAll('#planetList .smallplanet ' + (moon ? 'a.moonlink' : 'a.planetlink')), x => x.getAttribute('href') === href || (cpOf(href) && cpOf(x.getAttribute('href')) === cpOf(href)));
+                // [v54.926] Zbieranie surowców: od razu adres Floty w trybie OGL (te same parametry, które OGL ustawia po kliknięciu w swoją listę) —
+                //   nie zależy od odczytu ukrytej listy gry (na telefonie kliknięcie przekazane do niej nic nie robiło). Formularz wypełnia OGL; nic nie jest wysyłane.
+                if (document.body.classList.contains('ogl_initHarvest')) {
+                    const co = ((orig && orig.closest('.smallplanet') && orig.closest('.smallplanet').querySelector('.planet-koords')) || {}).textContent || a.getAttribute('title') || '';
+                    const m = String(co).match(/(\d+):(\d+):(\d+)/), dest = cpOf(href), meta = n => (document.querySelector('meta[name="' + n + '"]') || {}).content || '';
+                    const src = meta('ogame-planet-id') || (String(location.search).match(/[?&]cp=(\d+)/) || [])[1] || '';
+                    if (m && dest && src) {
+                        e.preventDefault(); e.stopPropagation();
+                        document.body.classList.remove('ogl_destinationPicker', 'ogl_initHarvest');
+                        const t = moon ? 3 : 1;
+                        location.href = 'https://' + location.host + '/game/index.php?page=ingame&component=fleetdispatch&galaxy=' + m[1] + '&system=' + m[2] + '&position=' + m[3] + '&type=' + t
+                            + '&oglmode=1&ogldestinationid=' + dest + '&oglfirstsourceid=' + src + '&ogldestinationtype=' + (moon ? 'moon' : 'planet');
+                        return;
+                    }
+                }
                 if (!orig) return;
-                e.preventDefault(); e.stopPropagation(); orig.click();
+                // Inny wybór celu OGL (np. cel floty na stronie Floty): kliknięcie trafia do linku z listy gry. Na tę chwilę lista jest „wyświetlona”
+                //   poza ekranem (OGL czyta z niej tekst współrzędnych — z ukrytej listy dostawał go w innej postaci).
+                e.preventDefault(); e.stopPropagation();
+                const pl = document.getElementById('planetList'); if (pl) { pl.classList.add('ogc-pick'); void pl.offsetHeight; }
+                try { orig.click(); } finally { if (pl) setTimeout(() => pl.classList.remove('ogc-pick'), 0); }
             } catch (err) { App.Logger.error('PlanetList.oglPick', err); }
         },
         _ago: function(ts) {
@@ -164,7 +183,7 @@
                 + '#ogc-planets .mn{width:56px!important;padding:3px 2px;gap:2px!important;justify-content:center}#ogc-planets .mn .mt{display:flex;align-items:center;gap:3px}#ogc-planets .mn .mt img{width:24px!important;height:24px!important}'
                 + '#ogc-planets .mn .mx{display:flex;flex-direction:column;align-items:center;gap:3px}#ogc-planets .mn .mr{display:flex;flex-direction:column;align-items:center;font:600 9px/1.15 monospace}#ogc-planets .mn .mr b{font-weight:600}'
                 + '#ogc-planets .mn .mfl{margin-top:2px;font:600 9.5px/14px monospace;color:#ff9f5a;background:rgba(255,159,90,.12);border-radius:4px;padding:0 4px;white-space:nowrap;cursor:help}'
-                + '#ogc-planets .oglm{margin:0 0 6px}body.ogl_destinationPicker #ogc-planets{box-shadow:0 0 0 2px #f2c14e,0 0 18px rgba(242,193,78,.45)}body.ogl_destinationPicker #ogc-planets a.pl,body.ogl_destinationPicker #ogc-planets a.mn{cursor:crosshair}#ogc-planets .oglm:empty{display:none}#ogc-planets .oglm .ogc-oglm-in{display:flex!important;width:auto!important;margin:0!important}'
+                + '#ogc-planets .oglm{margin:0 0 6px}body.ogc-pl-mt #planetList.ogc-pick{display:block!important;position:fixed!important;left:-10000px!important;top:0!important;opacity:0!important;pointer-events:none!important}body.ogl_destinationPicker #ogc-planets{box-shadow:0 0 0 2px #f2c14e,0 0 18px rgba(242,193,78,.45)}body.ogl_destinationPicker #ogc-planets a.pl,body.ogl_destinationPicker #ogc-planets a.mn{cursor:crosshair}#ogc-planets .oglm:empty{display:none}#ogc-planets .oglm .ogc-oglm-in{display:flex!important;width:auto!important;margin:0!important}'
                 + '#ogc-planets .age{color:#5d7188;font:9px Arial;text-align:center;margin-top:2px}';
             document.head.appendChild(st);
         },

@@ -17,7 +17,7 @@ const html = '<!doctype html><html><head><meta charset="utf-8"><style>#customOga
       '[1:200:7]': { m: 77300000, c: 49800000, d: 4400000, ts: now, bld: { 22: 18, 23: 16, 24: 8 } } }));
     if (!sessionStorage.getItem('v')) { sessionStorage.setItem('v', '1'); localStorage.setItem('ogc_planet_visits', JSON.stringify({ '[1:200:7]': now - 3 * 3600000 - 5 * 60000, '[1:100:5]m': now - 30 * 60000 })); }
     window.GM_info = { script: { version: 't' } }; window.GM_xmlhttpRequest = () => ({ abort() {} }); document.addEventListener('DOMContentLoaded', () => new Function(script)()); }, script);
-  const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
+  const p = await ctx.newPage(), errs = []; p.on('pageerror', e => { errs.push(e.message); if (process.env.DBG) console.log('ERR', e.stack); });
   let bad = 0; const t = (ok, m) => { console.log((ok ? '✔ ' : '✖ ') + m); if (!ok) bad++; };
   await p.goto('https://s1-pl.ogame.gameforge.com/game/index.php?page=ingame&component=overview&cp=111'); await p.waitForTimeout(2000);
   const off = await p.evaluate(() => ({ ours: !!document.getElementById('ogc-planets'), game: getComputedStyle(document.getElementById('planetList')).display }));
@@ -92,6 +92,13 @@ const html = '<!doctype html><html><head><meta charset="utf-8"><style>#customOga
   await p.evaluate(() => { localStorage.setItem('ogc_planet_style_mt', 'false'); window.__App.PlanetList.render(); });
   const back = await p.evaluate(() => ({ ours: !!document.getElementById('ogc-planets'), game: getComputedStyle(document.getElementById('planetList')).display, menu: document.querySelector('#planetList').firstElementChild.className }));
   t(!back.ours && back.game !== 'none' && back.menu === 'ogl_topbar', 'wyłączenie przywraca listę gry / OGL i menu OGL na swoje miejsce');
+  // v54.926: Zbieranie OGL (ogl_initHarvest): kliknięcie planety w naszej liście → od razu Flota w trybie OGL (cel, źródło = bieżąca planeta)
+  await p.evaluate(() => { localStorage.setItem('ogc_planet_style_mt', 'true'); window.__App.PlanetList.render(); });
+  await p.waitForTimeout(300);
+  const hv = await p.evaluate(() => { document.body.classList.add('ogl_destinationPicker', 'ogl_initHarvest'); const a = Array.prototype.find.call(document.querySelectorAll('#ogc-planets a.pl'), x => !x.classList.contains('cur')) || document.querySelector('#ogc-planets a.pl'); const r = a.getBoundingClientRect(); return { x: r.left + 20, y: r.top + 10, href: a.getAttribute('href') }; });
+  await Promise.all([p.waitForNavigation({ timeout: 5000 }).catch(() => null), p.mouse.click(hv.x, hv.y)]);
+  const u = p.url(), dest = (hv.href.match(/cp=(\d+)/) || [])[1];
+  t(/component=fleetdispatch/.test(u) && /oglmode=1/.test(u) && new RegExp('ogldestinationid=' + dest + '&').test(u) && /oglfirstsourceid=111&/.test(u) && /ogldestinationtype=planet/.test(u) && /galaxy=\d+&system=\d+&position=\d+&type=1/.test(u), 'Zbieranie OGL: planeta z naszej listy → Flota z celem i źródłem · ' + u.replace(/^.*\?/, ''));
   t(!errs.length, 'błędy: ' + JSON.stringify(errs.slice(0, 3)));
   console.log(bad ? '✖ niezgodnych: ' + bad : 'OK'); await b.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error('✖', e.message); process.exit(1); });
