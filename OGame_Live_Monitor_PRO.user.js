@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.896
+// @version      54.897
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.896';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.897';
 
     const App = {};
 
@@ -217,8 +217,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.896
+        Co nowego — v54.897
     </h3>
+
+    <strong style="color: #fff;">v54.897:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>⌨️ Skróty a Galaktyka:</b> w Galaktyce strzałki znów zmieniają układ / galaktykę jak w grze (skróty Multitoola ich tam nie przejmują). Nad listą planet MT ikonka ⌨ — w dymku lista skrótów (gdy są włączone).</li>
+    </ul>
 
     <strong style="color: #fff;">v54.896:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -13246,7 +13251,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 }).join('');
                 const msu = (m, c, d) => m + c * 1.5 + d * 3;
                 const last = App.Storage.get('ogc_last_empire_fetch', 0);
-                const head = '<div class="hd"><span class="rf" data-pl="refresh" title="Pobierz surowce, magazyny i kolejki wszystkich planet (eksport konta + strona Imperium)">' + (this._busy ? '⏳' : '⟳') + ' odśwież</span><span>' + (this._msg || (last ? 'dane: ' + this._ago(last).t + ' temu' : 'dane z odwiedzonych planet')) + '</span></div>';
+                const head = '<div class="hd"><span class="rf" data-pl="refresh" title="Pobierz surowce, magazyny i kolejki wszystkich planet (eksport konta + strona Imperium)">' + (this._busy ? '⏳' : '⟳') + ' odśwież</span>' + (App.Keys && App.Keys.on() ? '<span title="Skróty klawiszowe:\n← / → poprzednia / następna planeta (na księżycu — księżyc)\n↑ / ↓ księżyc / planeta\nA na stronie Floty = Zabierz wszystko\n(w Galaktyce strzałki zmieniają układ — jak w grze)" style="cursor:help;color:#8fe9f3">⌨</span>' : '') + '<span>' + (this._msg || (last ? 'dane: ' + this._ago(last).t + ' temu' : 'dane z odwiedzonych planet')) + '</span></div>';
                 const rq = Q._research && Q._research.end > Date.now() ? '<div class="rsch" title="Badanie (wspólne dla konta)">🔬 ' + esc(Q._research.name || 'Badanie') + ' · <span data-qend="' + Q._research.end + '">' + this._left(Q._research.end) + '</span></div>' : '';
                 el.innerHTML = head + rq + rows + '<div class="tot"><div><span class="m">Metal</span><span>' + this._f(tm) + ' <em>+' + this._f(pm * 24) + '</em></span></div><div><span class="c">Kryształ</span><span>' + this._f(tc) + ' <em>+' + this._f(pc * 24) + '</em></span></div>'
                     + '<div><span class="d">Deuter</span><span>' + this._f(td) + ' <em>+' + this._f(pd * 24) + '</em></span></div><div><b>MSU</b><span>' + this._f(msu(tm, tc, td)) + ' <em>+' + this._f(msu(pm, pc, pd) * 24) + '</em></span></div></div>'
@@ -13349,7 +13354,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
     // ============================================================
     // [v54.894] SKRÓTY KLAWISZOWE (Tryb Pro, etap 5 — własne wykonanie): ← / → poprzednia / następna planeta (ta sama strona gry),
     //   ↑ / ↓ księżyc / planeta, na stronie Floty „A” = „📦 Zabierz wszystko” domyślnym transporterem.
-    //   Nie działa w polach tekstowych. Włączenie: Opcje → „Skróty klawiszowe”. Zmiana planety = zwykły link gry.
+    //   Nie działa w polach tekstowych ani w Galaktyce (tam strzałki należą do gry). Włączenie: Opcje → „Skróty klawiszowe”. Zmiana planety = zwykły link gry.
     // ============================================================
     App.Keys = {
         KEY: 'ogc_keys_on',
@@ -13378,6 +13383,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                     const t = e.target, tag = t && t.tagName; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
                     if ((e.key === 'a' || e.key === 'A') && App.FleetPlus && App.FleetPlus.on()) { const b = document.querySelector('#ogc-fp .ogc-fp-b.def:not(.off)'); if (b) { e.preventDefault(); b.click(); } return; }
                     if (!/^Arrow(Left|Right|Up|Down)$/.test(e.key)) return;
+                    if (/component=galaxy/i.test(location.href)) return;   // [v54.897] w Galaktyce strzałki zmieniają układ / galaktykę (gra) — nie przejmujemy
                     const cur = (document.querySelector('meta[name="ogame-planet-id"]') || {}).content, moon = ((document.querySelector('meta[name="ogame-planet-type"]') || {}).content || '') === 'moon';
                     const cp = this.target(e.key, cur, moon); if (!cp || cp === cur) return; e.preventDefault(); location.href = this.url(cp);
                 } catch (err) { App.Logger.error('Keys', err); }

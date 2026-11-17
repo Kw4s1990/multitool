@@ -22,6 +22,8 @@ const page = (cp, moon) => '<!doctype html><html><head><meta charset="utf-8"><st
   t((await go('ArrowRight')) === 'supplies:334', '→ z 112: planeta 222 bez księżyca pominięta → 334');
   t((await go('ArrowDown')) === 'supplies:333', '↓ z księżyca na planetę');
   await p.focus('#txt'); t((await go('ArrowRight')) === '', 'w polu tekstowym nie działa');
+  await p.goto('https://s1-pl.ogame.gameforge.com/game/index.php?page=ingame&component=galaxy&cp=111'); await p.waitForTimeout(1500);
+  t((await go('ArrowRight')) === '', 'w Galaktyce strzałki zostają dla gry (zmiana układu)');
   t(!errs.length, 'błędy: ' + JSON.stringify(errs.slice(0, 3)));
   console.log(bad ? '✖ niezgodnych: ' + bad : 'OK'); await b.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error('✖', e.message); process.exit(1); });
