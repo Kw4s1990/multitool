@@ -4,8 +4,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.920
+        Co nowego — v54.921
     </h3>
+
+    <strong style="color: #fff;">v54.921:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>Menu OGLight nad listą planet — dokładnie:</b> pasek ikon OGL (ten, który OGL wstawia na górę listy planet) jest przenoszony do panelu MT nad „odśwież”. 54.920 łapało zły element (ramkę ze statystykami) — to naprawione; inne elementy OGL zostają na swoim miejscu. Po wyłączeniu listy MT pasek wraca do OGL.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.920:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
