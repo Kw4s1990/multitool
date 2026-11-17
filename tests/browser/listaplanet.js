@@ -50,6 +50,11 @@ const html = '<!doctype html><html><head><meta charset="utf-8"><style>#customOga
   const V = await p.evaluate(() => Array.from(document.querySelectorAll('#ogc-planets [data-vk]')).map(x => x.getAttribute('data-vk') + '=' + x.textContent));
   t(V.indexOf('[1:100:5]=⏱0m') >= 0 && V.indexOf('[1:200:7]=⏱3g 05m') >= 0 && V.indexOf('[1:100:5]m=⏱30m') >= 0 && V.indexOf('[2:50:8]=⏱—') >= 0, 'aktywność: bieżąca 0m, 3g 05m, księżyc 30m, nieodwiedzona — · ' + V.join(', '));
   if (shot) { const el = await p.$('#ogc-planets'); await el.screenshot({ path: shot }); }
+  // 54.912: surowce w locie w sumie
+  const fly = await p.evaluate(() => { const before = document.querySelector('#ogc-planets .tot').textContent;
+    localStorage.setItem('ogame_live_flights_v35', JSON.stringify([{ uid: '1_O', isOwn: true, isReturn: false, missionType: '3', arrival: Math.floor(Date.now() / 1000) + 600, coordsOnly: '[1:200:7]', res: { m: 2000000, c: 1000000, d: 0 } }, { uid: '1_R', isOwn: true, isReturn: true, _dupLeg: true, missionType: '3', arrival: Math.floor(Date.now() / 1000) + 1200, coordsOnly: '[1:100:5]', res: { m: 2000000, c: 1000000, d: 0 } }]));
+    window.__App.PlanetList.render(); return { before: before, after: document.querySelector('#ogc-planets .tot').textContent }; });
+  t(/✈ w locie\s*M 2\.0M · K 1\.0M/.test(fly.after) && /Metal\s*80\.4M/.test(fly.after) && /Metal\s*78\.4M/.test(fly.before), 'suma z surowcami w locie (+M 2.0M, K 1.0M; druga noga floty nie liczona) · ' + fly.after.replace(/\s+/g, ' ').slice(0, 110));
   await p.evaluate(() => { localStorage.setItem('ogc_planet_style_mt', 'false'); window.__App.PlanetList.render(); });
   const back = await p.evaluate(() => ({ ours: !!document.getElementById('ogc-planets'), game: getComputedStyle(document.getElementById('planetList')).display }));
   t(!back.ours && back.game !== 'none', 'wyłączenie przywraca listę gry / OGL');

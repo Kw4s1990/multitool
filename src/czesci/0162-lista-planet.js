@@ -158,10 +158,14 @@
                         + (fl.out[p.coords] || fl.back[p.coords] ? '<span class="ev">' + (fl.out[p.coords] ? '<i class="evo" title="Floty z tej planety lecące do celu">' + fl.out[p.coords] + '➤</i>' : '') + (fl.back[p.coords] ? '<i class="evb" title="Floty wracające na tę planetę">◀' + fl.back[p.coords] + '</i>' : '') + '</span>' : '') + '</div>';
                 }).join('');
                 const msu = (m, c, d) => m + c * 1.5 + d * 3;
+                // [v54.912] Surowce w locie (własne floty z listy zdarzeń, bez podwójnych nóg) — doliczane do sumy jak w „Stanie konta”.
+                let fr = { m: 0, c: 0, d: 0 }; try { fr = App.Features.Passive.sumFlightResources() || fr; } catch (_) { /* brak lotów */ }
+                const frS = (fr.m || 0) + (fr.c || 0) + (fr.d || 0); tm += fr.m || 0; tc += fr.c || 0; td += fr.d || 0;
+                const flyRow = frS > 0 ? '<div style="color:#7fb4ff" title="Surowce na pokładach Twoich flot (lista zdarzeń gry) — wliczone w sumę poniżej"><span>✈ w locie</span><span>' + ['m', 'c', 'd'].filter(k => fr[k] > 0).map(k => ({ m: 'M', c: 'K', d: 'D' })[k] + ' ' + this._f(fr[k])).join(' · ') + '</span></div>' : '';
                 const last = App.Storage.get('ogc_last_empire_fetch', 0);
                 const head = '<div class="hd"><span class="rf" data-pl="refresh" title="Pobierz surowce, magazyny i kolejki wszystkich planet (eksport konta + strona Imperium)">' + (this._busy ? '⏳' : '⟳') + ' odśwież</span>' + '<span>' + (this._msg || (last ? 'dane: ' + this._ago(last).t + ' temu' : 'dane z odwiedzonych planet')) + '</span></div>';
                 const rq = Q._research && Q._research.end > Date.now() ? '<div class="rsch" title="Badanie (wspólne dla konta)">🔬 ' + esc(Q._research.name || 'Badanie') + ' · <span data-qend="' + Q._research.end + '">' + this._left(Q._research.end) + '</span></div>' : '';
-                el.innerHTML = head + rq + rows + '<div class="tot"><div><span class="m">Metal</span><span>' + this._f(tm) + ' <em>+' + this._f(pm * 24) + '</em></span></div><div><span class="c">Kryształ</span><span>' + this._f(tc) + ' <em>+' + this._f(pc * 24) + '</em></span></div>'
+                el.innerHTML = head + rq + rows + '<div class="tot">' + flyRow + '<div><span class="m">Metal</span><span>' + this._f(tm) + ' <em>+' + this._f(pm * 24) + '</em></span></div><div><span class="c">Kryształ</span><span>' + this._f(tc) + ' <em>+' + this._f(pc * 24) + '</em></span></div>'
                     + '<div><span class="d">Deuter</span><span>' + this._f(td) + ' <em>+' + this._f(pd * 24) + '</em></span></div><div><b>MSU</b><span>' + this._f(msu(tm, tc, td)) + ' <em>+' + this._f(msu(pm, pc, pd) * 24) + '</em></span></div></div>'
                     + '<div class="age">⏱ ostatnia wizyta: <span style="color:#63e0a1">&lt;15 min</span> · <span style="color:#f2c14e">&lt;1 g</span></div>'
                     + (oldest ? '<div class="age">najstarszy odczyt: ' + new Date(oldest).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' · produkcja na dobę</div>' : '');
