@@ -1063,6 +1063,8 @@
                         </div>
                     </div>
 
+                    ${(App.Features.AccountExport && App.Features.AccountExport.cardHtml) ? App.Features.AccountExport.cardHtml() : ''}
+
                     <div class="ogc-set-card">
                         <div class="ogc-set-card-hdr"><span class="i">🎨</span><span class="t">Wygląd skryptu</span></div>
                         <div class="ogc-set-card-body">

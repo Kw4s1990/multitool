@@ -4,8 +4,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.921
+        Co nowego — v54.922
     </h3>
+
+    <strong style="color: #fff;">v54.922:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>Eksport konta (Ustawienia → 📋 Eksport konta):</b> gotowy tekst o koncie do wklejenia na Discord albo forum (BBCode): planety z kopalniami i temperaturą, produkcja na dobę, punkty z miejscami, najważniejsze badania i 10 najlepszych kroków ze Zwrotu. Sekcje do wyboru, przycisk „Kopiuj do schowka” i podgląd tekstu (na telefonie można skopiować ręcznie). Tylko dane, które skrypt już zebrał — nic nie jest pobierane ani wysyłane.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.921:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
