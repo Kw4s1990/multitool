@@ -53,11 +53,6 @@ const html = '<!doctype html><html><head><meta charset="utf-8"><style>#customOga
   await p.evaluate(() => { localStorage.setItem('ogc_planet_style_mt', 'false'); window.__App.PlanetList.render(); });
   const back = await p.evaluate(() => ({ ours: !!document.getElementById('ogc-planets'), game: getComputedStyle(document.getElementById('planetList')).display }));
   t(!back.ours && back.game !== 'none', 'wyłączenie przywraca listę gry / OGL');
-  // 54.896: ⭐ Tryb Pro w Opcjach — włącza wszystkie dodatki naraz
-  await p.evaluate(() => document.getElementById('ogc-settings-btn').click()); await p.waitForTimeout(800);
-  const pro = await p.evaluate(() => { const c = document.getElementById('ogc-set-pro'); if (!c) return null; c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true }));
-    return { k: ['ogc_planet_style_mt', 'ogc_keys_on', 'ogc_spy_mt', 'ogc_gal_mt'].map(k => localStorage.getItem(k)), boxes: ['ogc-set-planet-mt', 'ogc-set-keys', 'ogc-set-spy-mt', 'ogc-set-gal-mt'].map(id => document.getElementById(id).checked), list: !!document.getElementById('ogc-planets') }; });
-  t(pro && pro.k.every(v => v === 'true') && pro.boxes.every(Boolean) && pro.list, '⭐ Tryb Pro: wszystkie 4 dodatki włączone jednym kliknięciem · ' + JSON.stringify(pro));
   t(!errs.length, 'błędy: ' + JSON.stringify(errs.slice(0, 3)));
   console.log(bad ? '✖ niezgodnych: ' + bad : 'OK'); await b.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error('✖', e.message); process.exit(1); });

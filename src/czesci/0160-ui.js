@@ -1008,11 +1008,7 @@
                             <div class="ogc-set-row"><label for="ogc-set-hide-prod">${App.I18N.t('setHideP')}</label><input type="checkbox" id="ogc-set-hide-prod"></div>
                             <div class="ogc-set-row"><label for="ogc-set-hide-fleet">${App.I18N.t('setHideF')}</label><input type="checkbox" id="ogc-set-hide-fleet"></div>
                             <div class="ogc-set-row"><label for="ogc-set-show-fleet-info">Pokaż statki i surowce we flotach</label><input type="checkbox" id="ogc-set-show-fleet-info"></div>
-                            <div class="ogc-set-row" style="border:1px solid rgba(99,224,161,.35);border-radius:6px;padding:3px 6px"><label for="ogc-set-pro" title="Jednym kliknięciem włącza / wyłącza wszystkie dodatki Trybu Pro: listę planet MT, skróty klawiszowe, tabelę raportów szpiegowskich i Galaktykę plus. Każdy z nich można potem przestawić osobno.">⭐ <b>Tryb Pro</b> — wszystkie dodatki naraz</label><input type="checkbox" id="ogc-set-pro"></div>
                             <div class="ogc-set-row"><label for="ogc-set-planet-mt" title="Wyłączone = lista planet gry (albo OGLight). Włączone = lista Multitoola: surowce z paskami magazynów, budowa, księżyce, floty, suma.">🪐 Lista planet w stylu MT (zamiast gry / OGL)</label><input type="checkbox" id="ogc-set-planet-mt"></div>
-                            <div class="ogc-set-row"><label for="ogc-set-keys" title="← → poprzednia / następna planeta (ta sama strona), ↑ ↓ księżyc / planeta, A na stronie Floty = Zabierz wszystko. Nie działa w polach tekstowych.">⌨️ Skróty klawiszowe (← → planety, ↑ ↓ księżyc, A = zabierz wszystko)</label><input type="checkbox" id="ogc-set-keys"></div>
-                            <div class="ogc-set-row"><label for="ogc-set-spy-mt" title="Wiadomości → Szpieguj: tabela nad raportami (wiek, aktywność, łup, MT/DT, flota, obrona, sortowanie). Zastępuje tabelę OGLight.">🕵️ Tabela raportów szpiegowskich MT (zamiast OGL)</label><input type="checkbox" id="ogc-set-spy-mt"></div>
-                            <div class="ogc-set-row"><label for="ogc-set-gal-mt" title="Galaktyka: 👁 przy szpiegowanych w ostatnich 24 g, wartość pól zniszczeń (także poz. 16), przyciemnieni nieaktywni, ☆ przypinanie graczy.">🌌 Galaktyka plus (👁 szpiegowane, PZ, ☆ przypięci)</label><input type="checkbox" id="ogc-set-gal-mt"></div>
                             <div class="ogc-set-sublabel">Po minimalizacji — pokaż</div>
                             <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:6px;">
                                 <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:11px;color:var(--t1);">
@@ -2638,9 +2634,6 @@
             const _settingsCheckboxMap = [
                 { id: 'ogc-set-hide-fleet',       key: 'ogc_hide_fleet',        onToggle: () => { App.UI.applyFleetVisibility(); App.UI.syncFleetToolbarBtn(); App.Core.engine(true); } },
                 { id: 'ogc-set-show-fleet-info',  key: 'ogc_show_fleet_info',   onToggle: () => App.Core.engine(true) },
-                { id: 'ogc-set-gal-mt',           key: 'ogc_gal_mt',            onToggle: () => { if (App.GalaxyPlus) App.GalaxyPlus.apply(); } },   // [v54.895]
-                { id: 'ogc-set-spy-mt',           key: 'ogc_spy_mt',            onToggle: () => { if (App.SpyTable) App.SpyTable.render(); } },   // [v54.895]
-                { id: 'ogc-set-keys',             key: 'ogc_keys_on',           onToggle: () => {} },   // [v54.894]
                 { id: 'ogc-set-planet-mt',        key: 'ogc_planet_style_mt',   onToggle: () => { if (App.PlanetList) App.PlanetList.render(); } },   // [v54.888]
                 { id: 'ogc-set-hide-forum-events', key: 'ogc_hide_forum_events', onToggle: () => App.UI.updateEventBadge() },
                 { id: 'ogc-set-hide-news',         key: 'ogc_hide_news',         onToggle: () => App.UI.updateEventBadge() },
@@ -3148,13 +3141,6 @@ Object.assign(App.UI, {
 
                 document.getElementById('ogc-set-hide-fleet').checked = App.Storage.getBool('ogc_hide_fleet', false);
                 document.getElementById('ogc-set-show-fleet-info').checked = App.Storage.getBool('ogc_show_fleet_info', true);
-                { const gx = document.getElementById('ogc-set-gal-mt'); if (gx) gx.checked = App.Storage.getBool('ogc_gal_mt', false); }
-                { const sy = document.getElementById('ogc-set-spy-mt'); if (sy) sy.checked = App.Storage.getBool('ogc_spy_mt', false); }
-                { const ky = document.getElementById('ogc-set-keys'); if (ky) ky.checked = App.Storage.getBool('ogc_keys_on', false); }
-                { const pr = document.getElementById('ogc-set-pro'), K = ['ogc_planet_style_mt', 'ogc_keys_on', 'ogc_spy_mt', 'ogc_gal_mt'];   // [v54.896] Tryb Pro
-                  if (pr) { pr.checked = K.every(k => App.Storage.getBool(k, false));
-                    pr.onchange = () => { K.forEach(k => App.Storage.setRaw(k, pr.checked)); ['ogc-set-planet-mt', 'ogc-set-keys', 'ogc-set-spy-mt', 'ogc-set-gal-mt'].forEach(id => { const c = document.getElementById(id); if (c) c.checked = pr.checked; });
-                      try { if (App.PlanetList) App.PlanetList.render(); if (App.SpyTable) App.SpyTable.render(); if (App.GalaxyPlus) App.GalaxyPlus.apply(); } catch (_) { /* odświeżenie widoku */ } }; } }
                 { const pm = document.getElementById('ogc-set-planet-mt'); if (pm) pm.checked = App.Storage.getBool('ogc_planet_style_mt', false); }
                 document.getElementById('ogc-set-hide-clock').checked = App.Storage.getBool('ogc_hide_clock', false);
                 document.getElementById('ogc-set-autofade').checked   = App.Storage.getBool('ogc_auto_opacity', true);
