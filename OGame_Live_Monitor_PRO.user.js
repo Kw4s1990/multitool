@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.926
+// @version      54.927
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.926';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.927';
 
     const App = {};
 
@@ -217,8 +217,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.926
+        Co nowego — v54.927
     </h3>
+
+    <strong style="color: #fff;">v54.927:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>📦 Zbierz — własne zbieranie surowców (bez OGL):</b> przycisk obok „odśwież” na liście planet MT. Stukasz planetę docelową, a skrypt po kolei otwiera Flotę każdej planety (od bieżącej, bez celu): cel i Transport wpisane, statki z wyboru 🚚 w Celach na wszystkie surowce, na drugim kroku maksimum surowców (przycisk gry — deuter na paliwo zostaje). Dalej i Wyślij klikasz Ty; po wysłaniu skrypt sam przechodzi do następnej planety. Pasek postępu w panelu (➜ Flota, ⏭ pomiń, ✖ koniec), na końcu podsumowanie. Opcje: także z księżyców, pomijanie planet poniżej X mln surowców. Wysłane ładunki od razu widać „w drodze” do celu.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.926:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -13591,7 +13596,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 const host = document.getElementById('planetList'); let el = document.getElementById('ogc-planets');
                 if (!this.on() || !host) { document.body.classList.remove('ogc-pl-mt'); this._oglMenu(null); if (el) el.remove(); return; }
                 this._css(); document.body.classList.add('ogc-pl-mt');
-                if (!el) { el = document.createElement('div'); el.id = 'ogc-planets'; el.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-pl="refresh"]'); if (b) { e.preventDefault(); this.refresh(); return; } this._oglPick(e); }); }
+                if (!el) { el = document.createElement('div'); el.id = 'ogc-planets'; el.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-pl="refresh"]'); if (b) { e.preventDefault(); this.refresh(); return; } if (App.Collect && App.Collect.onClick(e)) return; this._oglPick(e); }); }
                 if (el.previousElementSibling !== host) host.parentNode.insertBefore(el, host.nextSibling);
                 const FB = App.Storage.get('ogc_fleet_by_planet', {}) || {};   // [v54.918] flota stacjonująca (Flota księżyca / ⟳)
                 const GB = App.GoalPlus && App.GoalPlus.planetBadges ? App.GoalPlus.planetBadges() : {};   // [v54.905] 🎯 cele / ✈ transport
@@ -13623,11 +13628,11 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 const frS = (fr.m || 0) + (fr.c || 0) + (fr.d || 0);
                 const flyRow = '<div class="fly" title="Surowce na pokładach Twoich flot (lista zdarzeń gry): metal · kryształ · deuter — wliczone do MSU"><span>✈ W locie</span><span>' + (frS > 0 ? '<b class="m">' + this._f(fr.m) + '</b> <b class="c">' + this._f(fr.c) + '</b> <b class="d">' + this._f(fr.d) + '</b>' : '<b style="color:#5d7188">—</b>') + '</span></div>';
                 const last = App.Storage.get('ogc_last_empire_fetch', 0);
-                const head = '<div class="hd"><span class="rf" data-pl="refresh" title="Pobierz surowce, magazyny i kolejki wszystkich planet (eksport konta + strona Imperium)">' + (this._busy ? '⏳' : '⟳') + ' odśwież</span>' + '<span>' + (this._msg || (last ? 'dane: ' + this._ago(last).t + ' temu' : 'dane z odwiedzonych planet')) + '</span></div>';
+                const head = '<div class="hd"><span class="rf" data-pl="refresh" title="Pobierz surowce, magazyny i kolejki wszystkich planet (eksport konta + strona Imperium)">' + (this._busy ? '⏳' : '⟳') + ' odśwież</span>' + (App.Collect ? '<span class="rf" data-pl="collect" title="Zbierz surowce ze wszystkich planet na jedną (Flota wypełniana po kolei, Wyślij klikasz Ty)">📦 ' + (App.Collect.st() ? 'zbieranie' : 'Zbierz') + '</span>' : '') + '<span>' + (this._msg || (last ? 'dane: ' + this._ago(last).t + ' temu' : 'dane z odwiedzonych planet')) + '</span></div>';
                 const rq = Q._research && Q._research.end > Date.now() ? '<div class="rsch" title="Badanie (wspólne dla konta)">🔬 ' + esc(Q._research.name || 'Badanie') + ' · <span data-qend="' + Q._research.end + '">' + this._left(Q._research.end) + '</span></div>' : '';
                 let body = el.querySelector(':scope > .plb'); if (!body) { el.innerHTML = '<div class="oglm"></div><div class="plb"></div>'; body = el.querySelector(':scope > .plb'); }   // [v54.919] stały slot na menu OGLight
                 this._oglMenu(el.querySelector(':scope > .oglm'));
-                body.innerHTML = head + rq + rows + '<div class="tot"><div><span class="m">Metal</span><span>' + this._f(tm) + ' <em>+' + this._f(pm * 24) + '</em></span></div><div><span class="c">Kryształ</span><span>' + this._f(tc) + ' <em>+' + this._f(pc * 24) + '</em></span></div>'
+                body.innerHTML = head + (App.Collect ? App.Collect.barHtml() : '') + rq + rows + '<div class="tot"><div><span class="m">Metal</span><span>' + this._f(tm) + ' <em>+' + this._f(pm * 24) + '</em></span></div><div><span class="c">Kryształ</span><span>' + this._f(tc) + ' <em>+' + this._f(pc * 24) + '</em></span></div>'
                     + '<div><span class="d">Deuter</span><span>' + this._f(td) + ' <em>+' + this._f(pd * 24) + '</em></span></div>' + flyRow + '<div><b>MSU</b><span>' + this._f(msu(tm + (fr.m || 0), tc + (fr.c || 0), td + (fr.d || 0))) + ' <em>+' + this._f(msu(pm, pc, pd) * 24) + '</em></span></div></div>'
                     ;   // [v54.919] bez legendy i „najstarszego odczytu” pod MSU (opisy w dymkach)
                 this._tick();
@@ -13782,6 +13787,135 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
         }
     };
     try { App.Features.AccountExport.bind(); } catch (eAx) { /* ignore */ }
+
+    // ============================================================
+    // [v54.927] ZBIERANIE SUROWCÓW (własne, bez OGL) — przycisk „📦 Zbierz” na liście planet MT.
+    //   Ten sam przebieg co w OGLight: wybierasz planetę docelową, skrypt po kolei otwiera Flotę każdej planety źródłowej
+    //   z wpisanym celem i misją Transport, ustawia statki transportowe (wybór 🚚 z Celów) na wszystkie surowce i — na drugim kroku
+    //   Floty — maksimum surowców (przycisk gry, który sam zostawia deuter na paliwo). Dalej i Wyślij klikasz Ty.
+    //   Po wysłaniu (strona Floty się przeładowuje) skrypt otwiera Flotę następnej planety; cel jest pomijany. Na końcu podsumowanie.
+    //   Wysłane ładunki trafiają do „w drodze” celu (ogc_gp_sent), więc Cele i lista planet od razu je widzą.
+    // ============================================================
+    App.Collect = {
+        KEY: 'ogc_collect', CFG_KEY: 'ogc_collect_cfg', LOAD: Math.random().toString(36).slice(2),
+        cfg: function() { return Object.assign({ moons: false, min: 0 }, App.Storage.get(this.CFG_KEY, {}) || {}); },
+        st: function() { const s = App.Storage.get(this.KEY, null); return s && s.queue && Date.now() - (s.ts || 0) < 3 * 3600000 ? s : null; },
+        save: function(s) { s.ts = Date.now(); App.Storage.set(this.KEY, s); },
+        picking: false,
+        _cp: h => (String(h || '').match(/[?&]cp=(\d+)/) || [])[1] || '',
+        _co: s => { const m = /(\d+):(\d+):(\d+)/.exec(String(s || '')); return m ? '[' + m[1] + ':' + m[2] + ':' + m[3] + ']' : ''; },
+        _f: function(v) { v = +v || 0; return v >= 1e9 ? (v / 1e9).toFixed(2) + 'G' : v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? Math.round(v / 1e3) + 'k' : String(Math.round(v)); },
+        _esc: s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])),
+        _rerender: function() { try { if (App.PlanetList && App.PlanetList.render) App.PlanetList.render(); } catch (e) { /* ignore */ } },
+        // Pasek w panelu: tryb wyboru celu albo postęp zbierania.
+        barHtml: function() {
+            const s = this.st(), c = this.cfg(), E = this._esc;
+            if (this.picking) return '<div class="clb pick">📦 Stuknij planetę <b>docelową</b>'
+                + '<label><input type="checkbox" data-cl="moons"' + (c.moons ? ' checked' : '') + '> też z księżyców</label>'
+                + '<label>pomiń poniżej <input type="number" data-cl="min" min="0" step="1" value="' + (c.min || 0) + '"> mln</label><span class="x" data-cl="stop" title="Anuluj">✖</span></div>';
+            if (!s) return '';
+            const cur = s.queue[s.i], tot = s.sent.reduce((a, x) => { a.m += x.m; a.c += x.c; a.d += x.d; return a; }, { m: 0, c: 0, d: 0 });
+            return '<div class="clb run">📦 → <b>' + E(s.tname || s.target) + '</b> · ' + Math.min(s.i + 1, s.queue.length) + ' / ' + s.queue.length + (cur ? ' · teraz: <b>' + E(cur.name || cur.coords) + (cur.moon ? ' 🌙' : '') + '</b>' : '')
+                + (s.sent.length ? '<div class="sm">wysłano z ' + s.sent.length + ': M ' + this._f(tot.m) + ' · K ' + this._f(tot.c) + ' · D ' + this._f(tot.d) + '</div>' : '')
+                + '<div class="bt">' + (cur ? '<span data-cl="go" title="Otwórz Flotę tej planety">➜ Flota</span><span data-cl="skip" title="Pomiń tę planetę">⏭ pomiń</span>' : '') + '<span data-cl="stop" title="Zakończ zbieranie">✖ koniec</span></div></div>';
+        },
+        css: '#ogc-planets .clb{margin:0 0 6px;padding:5px 7px;border:1px solid #6a5420;border-radius:7px;background:#1d1a10;color:#f2c14e;font-size:11px;line-height:1.45}'
+            + '#ogc-planets .clb label{display:inline-flex;align-items:center;gap:3px;margin:3px 8px 0 0;color:#cbdcf0;font-size:10px}#ogc-planets .clb input[type=number]{width:44px;background:#0d1520;color:#cbdcf0;border:1px solid #1c3450;border-radius:3px;font-size:10px}'
+            + '#ogc-planets .clb .x{float:right;cursor:pointer;color:#8298af}#ogc-planets .clb .sm{color:#cbdcf0;font-size:10px}#ogc-planets .clb .bt{display:flex;gap:6px;margin-top:4px}'
+            + '#ogc-planets .clb .bt span{cursor:pointer;padding:2px 7px;border:1px solid #6a5420;border-radius:4px;color:#f2c14e}#ogc-planets .clb .bt span:hover{background:#2a2414}'
+            + 'body.ogc-collect-pick #ogc-planets{box-shadow:0 0 0 2px #f2c14e,0 0 18px rgba(242,193,78,.45)}body.ogc-collect-pick #ogc-planets a.pl,body.ogc-collect-pick #ogc-planets a.mn{cursor:crosshair}',
+        // Kliknięcia w panelu (zwraca true, gdy obsłużone).
+        onClick: function(e) {
+            const t = e.target; if (!t || !t.closest) return false;
+            const b = t.closest('[data-pl="collect"], [data-cl]');
+            if (b) {
+                const act = b.getAttribute('data-cl') || 'toggle';
+                if (act === 'moons' || act === 'min') return true;   // pola formularza — zmiana w onChange
+                e.preventDefault();
+                if (act === 'toggle') { if (this.st()) { this.go(); return true; } this.picking = !this.picking; document.body.classList.toggle('ogc-collect-pick', this.picking); this._rerender(); }
+                else if (act === 'stop') this.stop();
+                else if (act === 'skip') this.skip();
+                else if (act === 'go') this.go();
+                return true;
+            }
+            if (this.picking) { const a = t.closest('#ogc-planets a.pl, #ogc-planets a.mn'); if (a) { e.preventDefault(); e.stopPropagation(); this.pick(a); return true; } }
+            return false;
+        },
+        onChange: function(e) {
+            const t = e.target, k = t && t.getAttribute && t.getAttribute('data-cl'); if (!k) return;
+            const c = this.cfg(); if (k === 'moons') c.moons = !!t.checked; if (k === 'min') c.min = Math.max(0, parseFloat(String(t.value).replace(',', '.')) || 0); App.Storage.set(this.CFG_KEY, c);
+        },
+        // Wybór celu → kolejka źródeł: wszystkie planety (i księżyce, jeśli zaznaczone) z listy gry, od bieżącej, bez celu.
+        pick: function(a) {
+            const moon = a.classList.contains('mn'), cp = this._cp(a.getAttribute('href')), P = App.PlanetList.planets(), c = this.cfg();
+            const tp = P.find(p => moon ? (p.moon && this._cp(p.moon.href) === cp) : this._cp(p.href) === cp); if (!tp) return;
+            const q = []; P.forEach(p => { q.push({ coords: p.coords, name: p.name, cp: this._cp(p.href), moon: false }); if (c.moons && p.moon) q.push({ coords: p.coords, name: p.name, cp: this._cp(p.moon.href), moon: true }); });
+            const queue0 = q.filter(x => x.cp && x.cp !== cp), meta = (document.querySelector('meta[name="ogame-planet-id"]') || {}).content || '';
+            const k = Math.max(0, queue0.findIndex(x => x.cp === meta)), queue = queue0.slice(k).concat(queue0.slice(0, k));
+            this.picking = false; document.body.classList.remove('ogc-collect-pick');
+            if (!queue.length) { this._rerender(); return; }
+            const S = App.GoalPlus && App.GoalPlus.ship ? App.GoalPlus.ship() : ['203'];
+            this.save({ target: tp.coords, tmoon: moon, tcp: cp, tname: tp.name + (moon ? ' 🌙' : ''), queue: queue, i: 0, sent: [], ship: S[0], min: c.min || 0, started: Date.now() });
+            this.go();
+        },
+        go: function() {
+            const s = this.st(); if (!s) return; const cur = s.queue[s.i]; if (!cur) { this.finish(); return; }
+            const m = /\[(\d+):(\d+):(\d+)\]/.exec(s.target); if (!m) return;
+            s.filled = null; s.sentLoad = null; this.save(s);
+            const base = location.origin + location.pathname.replace(/index\.php.*/, '');
+            location.href = base + 'index.php?page=ingame&component=fleetdispatch&cp=' + cur.cp + '&galaxy=' + m[1] + '&system=' + m[2] + '&position=' + m[3] + '&type=' + (s.tmoon ? 3 : 1) + '&mission=3';
+        },
+        skip: function() { const s = this.st(); if (!s) return; s.i++; this.save(s); if (s.i >= s.queue.length) this.finish(); else this.go(); },
+        stop: function() { this.picking = false; document.body.classList.remove('ogc-collect-pick'); App.Storage.set(this.KEY, null); this._rerender(); },
+        finish: function() {
+            const s = this.st(); App.Storage.set(this.KEY, null); this._rerender(); if (!s) return;
+            const t = s.sent.reduce((a, x) => { a.m += x.m; a.c += x.c; a.d += x.d; return a; }, { m: 0, c: 0, d: 0 });
+            const msg = '📦 Zbieranie zakończone → ' + (s.tname || s.target) + ': wysłano z ' + s.sent.length + ' planet · M ' + this._f(t.m) + ' · K ' + this._f(t.c) + ' · D ' + this._f(t.d);
+            try { if (App.Features.Amort && App.Features.Amort.toast) App.Features.Amort.toast(msg); else App.Logger.info(msg); } catch (e) { /* ignore */ }
+        },
+        _num: el => { if (!el) return 0; const r = el.getAttribute('data-raw'); return Math.floor(parseFloat(r != null ? r : String(el.textContent).replace(/\D/g, '')) || 0); },
+        _setVal: function(el, v) { if (App.GoalPlus && App.GoalPlus._setVal) return App.GoalPlus._setVal(el, v); el.value = String(v); el.dispatchEvent(new Event('input', { bubbles: true })); return true; },
+        // Na stronie Floty planety źródłowej: statki (krok 1) i maksimum surowców (krok 2). Wywoływane co sekundę.
+        tick: function() {
+            const s = this.st(); if (!s) return;
+            // Po Twoim „Wyślij” strona się przeładowała (Flota albo inna strona gry) → następna planeta.
+            if (s.sentLoad && s.sentLoad !== this.LOAD) { s.i++; s.sentLoad = null; this.save(s); if (s.i >= s.queue.length) this.finish(); else this.go(); return; }
+            if (!/component=fleetdispatch/i.test(location.href)) return;
+            const meta = (document.querySelector('meta[name="ogame-planet-id"]') || {}).content || '', cur = s.queue[s.i];
+            if (!cur || cur.cp !== meta) return;
+            const m = this._num(document.getElementById('resources_metal')), c = this._num(document.getElementById('resources_crystal')), d = this._num(document.getElementById('resources_deuterium'));
+            if (!s.filled) {
+                if (s.min > 0 && m + c + d < s.min * 1e6) { s.skipped = (s.skipped || 0) + 1; this.save(s); this.skip(); return; }
+                const cap = App.GoalPlus && App.GoalPlus.shipCap ? App.GoalPlus.shipCap(s.ship) : 25000; if (!(cap > 0)) return;
+                const inp = document.querySelector('li[data-technology="' + s.ship + '"] input, input[name="am' + s.ship + '"], input[name="ship_' + s.ship + '"]'); if (!inp) return;
+                this._setVal(inp, Math.max(1, Math.ceil((m + c + d) / cap))); s.filled = 'ships'; this.save(s);
+            }
+            if (s.filled === 'ships') {
+                const mt = document.querySelector('#metal, input[name="metal"]');
+                if (mt && mt.offsetParent !== null) { const all = document.querySelector('#allresources, .allornonewrap .send_all, a.send_all'); if (all) all.click(); s.filled = 'res'; this.save(s); }
+            }
+        },
+        // Twoje „Wyślij” na Flocie planety źródłowej: zapis ładunku (do „w drodze” celu i podsumowania); przejście nastąpi po przeładowaniu.
+        onSend: function(ev) {
+            const s = this.st(); if (!s || !ev.target.closest || !ev.target.closest('#sendFleet, .send_fleet, [data-action="send"]')) return;
+            const meta = (document.querySelector('meta[name="ogame-planet-id"]') || {}).content || '', cur = s.queue[s.i]; if (!cur || cur.cp !== meta) return;
+            const v = sel => { const el = document.querySelector(sel); return el ? (parseInt(String(el.value).replace(/\D/g, ''), 10) || 0) : 0; };
+            const load = { from: cur.coords, moon: cur.moon, m: v('#metal'), c: v('#crystal'), d: v('#deuterium'), ts: Date.now() };
+            s.sent = s.sent.filter(x => !(x.from === load.from && x.moon === load.moon)); s.sent.push(load); s.sentLoad = this.LOAD; this.save(s);
+            if (!s.tmoon && (load.m || load.c || load.d) && App.GoalPlus && App.GoalPlus.SENT_KEY) {
+                const K = App.GoalPlus.SENT_KEY, S = (App.Storage.get(K, []) || []).filter(x => x && Date.now() - x.ts < 30 * 60000); S.push({ to: s.target, m: load.m, c: load.c, d: load.d, ts: Date.now() }); App.Storage.set(K, S);
+            }
+        },
+        setup: function() {
+            try {
+                if (!document.getElementById('ogc-collect-css')) { const st = document.createElement('style'); st.id = 'ogc-collect-css'; st.textContent = this.css; (document.head || document.documentElement).appendChild(st); }
+                document.addEventListener('click', ev => this.onSend(ev), true);
+                document.addEventListener('change', ev => { if (ev.target && ev.target.closest && ev.target.closest('#ogc-planets .clb')) this.onChange(ev); }, true);
+                setInterval(() => { try { this.tick(); } catch (e) { App.Logger.error('Collect.tick', e); } }, 1000);
+            } catch (e) { App.Logger.error('Collect.setup', e); }
+        }
+    };
+    try { App.Collect.setup(); } catch (eCo) { /* ignore */ }
 
     // ============================================================
     // CORE — główna pętla silnika, kalkulator satelit, garbage collector

@@ -15,6 +15,7 @@ const TESTS = [
     ['start na 5 stronach gry: panel, bez błędów, pasywny (bez POST do gry)', 'browser/smoke.js', [SRC], [/OK: wszystkie strony bez błędów/], 200],
     ['kwadracik stanu na belce, bez animacji bez końca', 'browser/kwadracik.js', [SRC], [/^OK$/m], 90],
     ['Zwrot: dokładność kosztów, przyrostów i dni zwrotu (wzory gry, zniżka CBM raz)', 'browser/roikoszt.js', [SRC], [/^OK$/m], 60],
+    ['Zbieranie surowców (📦 Zbierz): cel, Flota po kolei, przejście po wysłaniu, pomijanie', 'browser/zbieranie.js', [SRC], [/^OK$/m], 150],
     ['Eksport konta w Ustawieniach: Discord / BBCode, sekcje, kopiowanie', 'browser/eksport.js', [SRC], [/^OK$/m], 60],
     ['Dowieź: Wyślij braki | Wyślij całość', 'browser/wyslij2.js', [SRC], [/^OK$/m], 90],
     ['Cele w budowie: opłacone, tylko pozostałe poziomy, bez dowozu', 'browser/wbudowie.js', [SRC], [/^OK$/m], 90],
