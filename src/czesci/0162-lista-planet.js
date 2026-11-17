@@ -228,7 +228,7 @@
                 const host = document.getElementById('planetList'); let el = document.getElementById('ogc-planets');
                 if (!this.on() || !host) { document.body.classList.remove('ogc-pl-mt'); this._oglMenu(null); if (el) el.remove(); return; }
                 this._css(); document.body.classList.add('ogc-pl-mt');
-                if (!el) { el = document.createElement('div'); el.id = 'ogc-planets'; el.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-pl="refresh"]'); if (b) { e.preventDefault(); this.refresh(); return; } this._oglPick(e); }); }
+                if (!el) { el = document.createElement('div'); el.id = 'ogc-planets'; el.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-pl="refresh"]'); if (b) { e.preventDefault(); this.refresh(); return; } if (App.Collect && App.Collect.onClick(e)) return; this._oglPick(e); }); }
                 if (el.previousElementSibling !== host) host.parentNode.insertBefore(el, host.nextSibling);
                 const FB = App.Storage.get('ogc_fleet_by_planet', {}) || {};   // [v54.918] flota stacjonująca (Flota księżyca / ⟳)
                 const GB = App.GoalPlus && App.GoalPlus.planetBadges ? App.GoalPlus.planetBadges() : {};   // [v54.905] 🎯 cele / ✈ transport
@@ -260,11 +260,11 @@
                 const frS = (fr.m || 0) + (fr.c || 0) + (fr.d || 0);
                 const flyRow = '<div class="fly" title="Surowce na pokładach Twoich flot (lista zdarzeń gry): metal · kryształ · deuter — wliczone do MSU"><span>✈ W locie</span><span>' + (frS > 0 ? '<b class="m">' + this._f(fr.m) + '</b> <b class="c">' + this._f(fr.c) + '</b> <b class="d">' + this._f(fr.d) + '</b>' : '<b style="color:#5d7188">—</b>') + '</span></div>';
                 const last = App.Storage.get('ogc_last_empire_fetch', 0);
-                const head = '<div class="hd"><span class="rf" data-pl="refresh" title="Pobierz surowce, magazyny i kolejki wszystkich planet (eksport konta + strona Imperium)">' + (this._busy ? '⏳' : '⟳') + ' odśwież</span>' + '<span>' + (this._msg || (last ? 'dane: ' + this._ago(last).t + ' temu' : 'dane z odwiedzonych planet')) + '</span></div>';
+                const head = '<div class="hd"><span class="rf" data-pl="refresh" title="Pobierz surowce, magazyny i kolejki wszystkich planet (eksport konta + strona Imperium)">' + (this._busy ? '⏳' : '⟳') + ' odśwież</span>' + (App.Collect ? '<span class="rf" data-pl="collect" title="Zbierz surowce ze wszystkich planet na jedną (Flota wypełniana po kolei, Wyślij klikasz Ty)">📦 ' + (App.Collect.st() ? 'zbieranie' : 'Zbierz') + '</span>' : '') + '<span>' + (this._msg || (last ? 'dane: ' + this._ago(last).t + ' temu' : 'dane z odwiedzonych planet')) + '</span></div>';
                 const rq = Q._research && Q._research.end > Date.now() ? '<div class="rsch" title="Badanie (wspólne dla konta)">🔬 ' + esc(Q._research.name || 'Badanie') + ' · <span data-qend="' + Q._research.end + '">' + this._left(Q._research.end) + '</span></div>' : '';
                 let body = el.querySelector(':scope > .plb'); if (!body) { el.innerHTML = '<div class="oglm"></div><div class="plb"></div>'; body = el.querySelector(':scope > .plb'); }   // [v54.919] stały slot na menu OGLight
                 this._oglMenu(el.querySelector(':scope > .oglm'));
-                body.innerHTML = head + rq + rows + '<div class="tot"><div><span class="m">Metal</span><span>' + this._f(tm) + ' <em>+' + this._f(pm * 24) + '</em></span></div><div><span class="c">Kryształ</span><span>' + this._f(tc) + ' <em>+' + this._f(pc * 24) + '</em></span></div>'
+                body.innerHTML = head + (App.Collect ? App.Collect.barHtml() : '') + rq + rows + '<div class="tot"><div><span class="m">Metal</span><span>' + this._f(tm) + ' <em>+' + this._f(pm * 24) + '</em></span></div><div><span class="c">Kryształ</span><span>' + this._f(tc) + ' <em>+' + this._f(pc * 24) + '</em></span></div>'
                     + '<div><span class="d">Deuter</span><span>' + this._f(td) + ' <em>+' + this._f(pd * 24) + '</em></span></div>' + flyRow + '<div><b>MSU</b><span>' + this._f(msu(tm + (fr.m || 0), tc + (fr.c || 0), td + (fr.d || 0))) + ' <em>+' + this._f(msu(pm, pc, pd) * 24) + '</em></span></div></div>'
                     ;   // [v54.919] bez legendy i „najstarszego odczytu” pod MSU (opisy w dymkach)
                 this._tick();
