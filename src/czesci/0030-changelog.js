@@ -9,7 +9,7 @@
 
     <strong style="color: #fff;">v54.921:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>Cofnięte przenoszenie menu OGLight:</b> lista planet MT nie przenosi już żadnego elementu OGL do swojego panelu (trafiało w zły element). Wróci, gdy będzie dokładny HTML paska.</li>
+        <li style="margin-bottom: 5px;"><b>Menu OGLight nad listą planet — dokładnie:</b> pasek ikon OGL (ten, który OGL wstawia na górę listy planet) jest przenoszony do panelu MT nad „odśwież”. 54.920 łapało zły element (ramkę ze statystykami) — to naprawione; inne elementy OGL zostają na swoim miejscu. Po wyłączeniu listy MT pasek wraca do OGL.</li>
     </ul>
 
     <strong style="color: #fff;">v54.920:</strong>

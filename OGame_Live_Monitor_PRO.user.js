@@ -222,7 +222,7 @@
 
     <strong style="color: #fff;">v54.921:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>Cofnięte przenoszenie menu OGLight:</b> lista planet MT nie przenosi już żadnego elementu OGL do swojego panelu (trafiało w zły element). Wróci, gdy będzie dokładny HTML paska.</li>
+        <li style="margin-bottom: 5px;"><b>Menu OGLight nad listą planet — dokładnie:</b> pasek ikon OGL (ten, który OGL wstawia na górę listy planet) jest przenoszony do panelu MT nad „odśwież”. 54.920 łapało zły element (ramkę ze statystykami) — to naprawione; inne elementy OGL zostają na swoim miejscu. Po wyłączeniu listy MT pasek wraca do OGL.</li>
     </ul>
 
     <strong style="color: #fff;">v54.920:</strong>
@@ -13417,15 +13417,8 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 if (!slot) { const m = this._oglM; if (m && m.el && m.parent && m.el.parentNode !== m.parent) { m.parent.insertBefore(m.el, m.next && m.next.parentNode === m.parent ? m.next : null); m.el.classList.remove('ogc-oglm-in'); } return; }
                 if (this._oglM && this._oglM.el && document.contains(this._oglM.el)) { if (this._oglM.el.parentNode !== slot) slot.appendChild(this._oglM.el); slot.style.display = ''; return; }
                 const pl = document.getElementById('planetList'); if (!pl) return;
-                // [v54.920] Szukanie w całej stronie: element z klasą „ogl_…” (nie w liście planet, nie w naszym panelu), z co najmniej 4 ikonami,
-                //   stojący PRZED listą planet — bierzemy najbliższy liście (ostatni przed nią). Pierwszeństwo: bezpośrednio obok listy.
-                const icoSel = '.material-icons, [class*="material-icons"], [class*="ogl_button"], [class*="ogl_icon"], [data-tooltip-title]';
-                const ok = ch => ch && ch !== pl && !ch.contains(pl) && !pl.contains(ch) && !ch.closest('#ogc-planets') && (ch.compareDocumentPosition(pl) & Node.DOCUMENT_POSITION_FOLLOWING)
-                    && ch.querySelectorAll(icoSel).length >= 4 && ch.querySelectorAll(icoSel).length <= 14 && !ch.querySelector('.smallplanet, #planetList, table');
-                let cand = null; const sib = Array.prototype.filter.call((pl.parentNode && pl.parentNode.children) || [], ch => /(^|\s)ogl_/.test(ch.className || '') && ok(ch)); if (sib.length) cand = sib[sib.length - 1];
-                if (!cand) { const all = Array.prototype.filter.call(document.querySelectorAll('[class*="ogl_"]'), ch => /(^|\s)ogl_/.test(typeof ch.className === 'string' ? ch.className : '') && ok(ch));
-                    const top = all.filter(x => !all.some(y => y !== x && y.contains(x)));   // najszerszy pojemnik paska, nie pojedyncza ikona
-                    if (top.length) cand = top[top.length - 1]; }
+                // [v54.921] Pasek ikon OGLight to „.ogl_topbar”, który OGL wstawia na początek #planetList (dlatego znikał razem z listą gry).
+                const cand = pl.querySelector(':scope > .ogl_topbar');
                 if (!cand) { slot.style.display = 'none'; return; }
                 this._oglM = { el: cand, parent: cand.parentNode, next: cand.nextSibling }; cand.classList.add('ogc-oglm-in'); slot.appendChild(cand); slot.style.display = '';
             } catch (e) { App.Logger.error('PlanetList.oglMenu', e); }
@@ -13477,7 +13470,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 + '#ogc-planets .mn{width:56px!important;padding:3px 2px;gap:2px!important;justify-content:center}#ogc-planets .mn .mt{display:flex;align-items:center;gap:3px}#ogc-planets .mn .mt img{width:24px!important;height:24px!important}'
                 + '#ogc-planets .mn .mx{display:flex;flex-direction:column;align-items:center;gap:3px}#ogc-planets .mn .mr{display:flex;flex-direction:column;align-items:center;font:600 9px/1.15 monospace}#ogc-planets .mn .mr b{font-weight:600}'
                 + '#ogc-planets .mn .mfl{margin-top:2px;font:600 9.5px/14px monospace;color:#ff9f5a;background:rgba(255,159,90,.12);border-radius:4px;padding:0 4px;white-space:nowrap;cursor:help}'
-                + '#ogc-planets .oglm{margin:0 0 6px;padding:3px 2px;border:1px solid #1c3450;border-radius:8px;background:#111c2a;overflow:hidden}#ogc-planets .oglm:empty{display:none}#ogc-planets .oglm .ogc-oglm-in{display:flex!important;justify-content:space-around;width:auto!important;margin:0!important;position:static!important}'
+                + '#ogc-planets .oglm{margin:0 0 6px}#ogc-planets .oglm:empty{display:none}#ogc-planets .oglm .ogc-oglm-in{display:flex!important;width:auto!important;margin:0!important}'
                 + '#ogc-planets .age{color:#5d7188;font:9px Arial;text-align:center;margin-top:2px}';
             document.head.appendChild(st);
         },
@@ -13553,7 +13546,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 const head = '<div class="hd"><span class="rf" data-pl="refresh" title="Pobierz surowce, magazyny i kolejki wszystkich planet (eksport konta + strona Imperium)">' + (this._busy ? '⏳' : '⟳') + ' odśwież</span>' + '<span>' + (this._msg || (last ? 'dane: ' + this._ago(last).t + ' temu' : 'dane z odwiedzonych planet')) + '</span></div>';
                 const rq = Q._research && Q._research.end > Date.now() ? '<div class="rsch" title="Badanie (wspólne dla konta)">🔬 ' + esc(Q._research.name || 'Badanie') + ' · <span data-qend="' + Q._research.end + '">' + this._left(Q._research.end) + '</span></div>' : '';
                 let body = el.querySelector(':scope > .plb'); if (!body) { el.innerHTML = '<div class="oglm"></div><div class="plb"></div>'; body = el.querySelector(':scope > .plb'); }   // [v54.919] stały slot na menu OGLight
-                this._oglMenu(null);   // [v54.921] przenoszenie menu OGL wyłączone (trafiało w zły element) — czeka na dokładny HTML paska
+                this._oglMenu(el.querySelector(':scope > .oglm'));
                 body.innerHTML = head + rq + rows + '<div class="tot"><div><span class="m">Metal</span><span>' + this._f(tm) + ' <em>+' + this._f(pm * 24) + '</em></span></div><div><span class="c">Kryształ</span><span>' + this._f(tc) + ' <em>+' + this._f(pc * 24) + '</em></span></div>'
                     + '<div><span class="d">Deuter</span><span>' + this._f(td) + ' <em>+' + this._f(pd * 24) + '</em></span></div>' + flyRow + '<div><b>MSU</b><span>' + this._f(msu(tm + (fr.m || 0), tc + (fr.c || 0), td + (fr.d || 0))) + ' <em>+' + this._f(msu(pm, pc, pd) * 24) + '</em></span></div></div>'
                     ;   // [v54.919] bez legendy i „najstarszego odczytu” pod MSU (opisy w dymkach)
