@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.918
+// @version      54.919
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.918';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.919';
 
     const App = {};
 
@@ -217,8 +217,14 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.918
+        Co nowego — v54.919
     </h3>
+
+    <strong style="color: #fff;">v54.919:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>Menu OGLight nad listą planet MT:</b> pasek ikon OGLight (stojący nad jego listą planet) jest przenoszony do naszego panelu, nad „⟳ odśwież” — to oryginalny element OGL, działa tak samo. Po wyłączeniu listy MT wraca na swoje miejsce. Bez OGLight — nic się nie zmienia.</li>
+        <li style="margin-bottom: 5px;">Pod MSU listy planet bez legendy i „najstarszego odczytu” — opisy kropek i kresek są w dymkach.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.918:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -13393,6 +13399,23 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             const tip = 'Flota na księżycu (' + n.toLocaleString('pl-PL') + '):\n' + ids.sort((a, b) => ships[b] - ships[a]).map(id => (+ships[id]).toLocaleString('pl-PL') + ' × ' + nm(id)).join('\n');
             return '<span class="mfl" title="' + esc(tip) + '">🚀 ' + (n >= 1e4 ? this._f(n) : n) + '</span>';
         },
+        // [v54.919] Menu OGLight (pasek ikon nad jego listą planet) — przeniesione do naszego panelu, nad „⟳ odśwież”; działa jak w OGL (to jego element).
+        //   Rozpoznanie: element z klasą „ogl_…” obok listy planet (w #planetbarcomponent / #rechts), stojący PRZED #planetList, z co najmniej 3 ikonami.
+        //   slot = null → odłożenie menu na jego miejsce (lista MT wyłączona).
+        _oglMenu: function(slot) {
+            try {
+                if (!slot) { const m = this._oglM; if (m && m.el && m.parent && m.el.parentNode !== m.parent) { m.parent.insertBefore(m.el, m.next && m.next.parentNode === m.parent ? m.next : null); m.el.classList.remove('ogc-oglm-in'); } return; }
+                if (this._oglM && this._oglM.el && document.contains(this._oglM.el)) { if (this._oglM.el.parentNode !== slot) slot.appendChild(this._oglM.el); slot.style.display = ''; return; }
+                const pl = document.getElementById('planetList'); if (!pl) return;
+                const roots = [document.getElementById('planetbarcomponent'), document.getElementById('rechts')].filter(Boolean);
+                let cand = null; roots.forEach(r => { if (cand) return; Array.prototype.forEach.call(r.children, ch => { if (cand || ch === pl || ch.id === 'ogc-planets' || ch.contains(pl)) return;
+                    if (!/(^|\s)ogl_/.test(ch.className || '') && !ch.querySelector('[class*="ogl_"]')) return;
+                    if (!(ch.compareDocumentPosition(pl) & Node.DOCUMENT_POSITION_FOLLOWING)) return;
+                    const icons = ch.querySelectorAll('.material-icons, [class*="ogl_button"], a, button, i, span[data-tooltip-title], div[data-tooltip-title]').length; if (icons >= 3) cand = ch; }); });
+                if (!cand) { slot.style.display = 'none'; return; }
+                this._oglM = { el: cand, parent: cand.parentNode, next: cand.nextSibling }; cand.classList.add('ogc-oglm-in'); slot.appendChild(cand); slot.style.display = '';
+            } catch (e) { App.Logger.error('PlanetList.oglMenu', e); }
+        },
         _ago: function(ts) {
             if (!ts) return { t: '—', c: '#3a4a5c' }; const m = Math.max(0, Math.floor((Date.now() - ts) / 60000));
             const t = m < 60 ? m + 'm' : m < 1440 ? Math.floor(m / 60) + 'g ' + String(m % 60).padStart(2, '0') + 'm' : Math.floor(m / 1440) + 'd ' + Math.floor((m % 1440) / 60) + 'g';
@@ -13440,6 +13463,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 + '#ogc-planets .mn{width:56px!important;padding:3px 2px;gap:2px!important;justify-content:center}#ogc-planets .mn .mt{display:flex;align-items:center;gap:3px}#ogc-planets .mn .mt img{width:24px!important;height:24px!important}'
                 + '#ogc-planets .mn .mx{display:flex;flex-direction:column;align-items:center;gap:3px}#ogc-planets .mn .mr{display:flex;flex-direction:column;align-items:center;font:600 9px/1.15 monospace}#ogc-planets .mn .mr b{font-weight:600}'
                 + '#ogc-planets .mn .mfl{margin-top:2px;font:600 9.5px/14px monospace;color:#ff9f5a;background:rgba(255,159,90,.12);border-radius:4px;padding:0 4px;white-space:nowrap;cursor:help}'
+                + '#ogc-planets .oglm{margin:0 0 6px;padding:3px 2px;border:1px solid #1c3450;border-radius:8px;background:#111c2a;overflow:hidden}#ogc-planets .oglm:empty{display:none}#ogc-planets .oglm .ogc-oglm-in{display:flex!important;justify-content:space-around;width:auto!important;margin:0!important;position:static!important}'
                 + '#ogc-planets .age{color:#5d7188;font:9px Arial;text-align:center;margin-top:2px}';
             document.head.appendChild(st);
         },
@@ -13478,7 +13502,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
         render: function() {
             try {
                 const host = document.getElementById('planetList'); let el = document.getElementById('ogc-planets');
-                if (!this.on() || !host) { document.body.classList.remove('ogc-pl-mt'); if (el) el.remove(); return; }
+                if (!this.on() || !host) { document.body.classList.remove('ogc-pl-mt'); this._oglMenu(null); if (el) el.remove(); return; }
                 this._css(); document.body.classList.add('ogc-pl-mt');
                 if (!el) { el = document.createElement('div'); el.id = 'ogc-planets'; el.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-pl="refresh"]'); if (b) { e.preventDefault(); this.refresh(); } }); }
                 if (el.previousElementSibling !== host) host.parentNode.insertBefore(el, host.nextSibling);
@@ -13514,10 +13538,11 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 const last = App.Storage.get('ogc_last_empire_fetch', 0);
                 const head = '<div class="hd"><span class="rf" data-pl="refresh" title="Pobierz surowce, magazyny i kolejki wszystkich planet (eksport konta + strona Imperium)">' + (this._busy ? '⏳' : '⟳') + ' odśwież</span>' + '<span>' + (this._msg || (last ? 'dane: ' + this._ago(last).t + ' temu' : 'dane z odwiedzonych planet')) + '</span></div>';
                 const rq = Q._research && Q._research.end > Date.now() ? '<div class="rsch" title="Badanie (wspólne dla konta)">🔬 ' + esc(Q._research.name || 'Badanie') + ' · <span data-qend="' + Q._research.end + '">' + this._left(Q._research.end) + '</span></div>' : '';
-                el.innerHTML = head + rq + rows + '<div class="tot"><div><span class="m">Metal</span><span>' + this._f(tm) + ' <em>+' + this._f(pm * 24) + '</em></span></div><div><span class="c">Kryształ</span><span>' + this._f(tc) + ' <em>+' + this._f(pc * 24) + '</em></span></div>'
+                let body = el.querySelector(':scope > .plb'); if (!body) { el.innerHTML = '<div class="oglm"></div><div class="plb"></div>'; body = el.querySelector(':scope > .plb'); }   // [v54.919] stały slot na menu OGLight
+                this._oglMenu(el.querySelector(':scope > .oglm'));
+                body.innerHTML = head + rq + rows + '<div class="tot"><div><span class="m">Metal</span><span>' + this._f(tm) + ' <em>+' + this._f(pm * 24) + '</em></span></div><div><span class="c">Kryształ</span><span>' + this._f(tc) + ' <em>+' + this._f(pc * 24) + '</em></span></div>'
                     + '<div><span class="d">Deuter</span><span>' + this._f(td) + ' <em>+' + this._f(pd * 24) + '</em></span></div>' + flyRow + '<div><b>MSU</b><span>' + this._f(msu(tm + (fr.m || 0), tc + (fr.c || 0), td + (fr.d || 0))) + ' <em>+' + this._f(msu(pm, pc, pd) * 24) + '</em></span></div></div>'
-                    + '<div class="age">ostatnia wizyta: <span style="color:#63e0a1">●</span> &lt;15 min · <span style="color:#f2c14e">●</span> &lt;1 g · <span style="color:#5d7188">●</span> dawniej · kreski: <span style="color:#ff9f5a">▬</span> budynek <span style="color:#63e0a1">▬</span> bud. FŻ <span style="color:#c99bff">▬</span> bad. FŻ <span style="color:#7fb4ff">▬</span> stocznia</div>'
-                    + (oldest ? '<div class="age">najstarszy odczyt: ' + new Date(oldest).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' · produkcja na dobę</div>' : '');
+                    ;   // [v54.919] bez legendy i „najstarszego odczytu” pod MSU (opisy w dymkach)
                 this._tick();
             } catch (e) { App.Logger.error('PlanetList.render', e); }
         },
