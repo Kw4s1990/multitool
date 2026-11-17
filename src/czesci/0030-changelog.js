@@ -4,8 +4,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.898
+        Co nowego — v54.899
     </h3>
+
+    <strong style="color: #fff;">v54.899:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>⌨️ Skróty na stronie Floty (jak w OGLight):</b> <b>A</b> — cała flota z planety, <b>T</b> — „📦 Zabierz wszystko” (wcześniej A), <b>L</b> — ekspedycja dużymi transporterami, <b>S</b> — ekspedycja małymi. L / S ustawiają cel: Twój układ, pozycja 16, misja Ekspedycja, i wpisują skład liczony jak w Cache Helper (gracz nr 1, klasa, FŻ, przedmioty, minimum progu) + 1 największy statek bojowy, 1 sonda, 1 Pionier. „Dalej” i „Wyślij” klikasz sam.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.898:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">

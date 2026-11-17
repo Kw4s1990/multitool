@@ -1510,6 +1510,7 @@
                         if (!r.ok) return null;
                         const txt = await r.text();
                         const doc = new DOMParser().parseFromString(txt, 'application/xml');
+                        try { const t1 = doc.querySelector('player[position="1"]'), v1 = t1 ? parseInt(t1.getAttribute('score')) || 0 : 0; if (v1 > 0) App.Storage.set('ogc_top1', { ts: Date.now(), score: v1 }); } catch (_) { /* [v54.899] gracz nr 1 → skład ekspedycji (L / S) */ }
                         const el = doc.querySelector(`player[id="${pid}"]`);
                         if (!el) return null;
                         const p = parseInt(el.getAttribute('position')) || 0, s = parseInt(el.getAttribute('score')) || 0;

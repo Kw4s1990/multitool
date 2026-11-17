@@ -1,6 +1,6 @@
     // ============================================================
     // [v54.894] SKRÓTY KLAWISZOWE (Tryb Pro, etap 5 — własne wykonanie): ← / → poprzednia / następna planeta (ta sama strona gry),
-    //   ↑ / ↓ księżyc / planeta, na stronie Floty „A” = „📦 Zabierz wszystko” domyślnym transporterem.
+    //   ↑ / ↓ księżyc / planeta, na stronie Floty: A = cała flota, T = „📦 Zabierz wszystko”, L / S = ekspedycja DT / MT (App.ExpeKeys).
     //   Nie działa w polach tekstowych ani w Galaktyce (tam strzałki należą do gry). Włączenie: Opcje → „Skróty klawiszowe”. Zmiana planety = zwykły link gry.
     // ============================================================
     App.Keys = {
@@ -23,12 +23,17 @@
             if (key === 'ArrowDown') return isMoon ? L[i].id : null;
             return null;
         },
+        // A: wszystkie statki z planety wpisane w formularz (jak „zaznacz całą flotę”).
+        allShips: function() { const F = App.FleetPlus; document.querySelectorAll('li[data-technology]').forEach(li => { const a = li.querySelector('.amount[data-value]'), i = li.querySelector('input'), n = a ? parseInt(a.getAttribute('data-value'), 10) || 0 : 0; if (i && n > 0 && F) F._set(i, n); }); },
         url: function(cp) { const u = new URL(location.href); u.searchParams.set('cp', cp); ['galaxy', 'system', 'position', 'type', 'mission'].forEach(k => u.searchParams.delete(k)); return u.toString(); },
         setup: function() {
             document.addEventListener('keydown', e => {
                 try { if (!this.on() || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
                     const t = e.target, tag = t && t.tagName; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
-                    if ((e.key === 'a' || e.key === 'A') && App.FleetPlus && App.FleetPlus.on()) { const b = document.querySelector('#ogc-fp .ogc-fp-b.def:not(.off)'); if (b) { e.preventDefault(); b.click(); } return; }
+                    const k = String(e.key || '').toLowerCase(), fleet = App.FleetPlus && App.FleetPlus.on();
+                    if (fleet && k === 'a') { e.preventDefault(); this.allShips(); return; }   // [v54.899] cała flota
+                    if (fleet && k === 't') { const b = document.querySelector('#ogc-fp .ogc-fp-b.def:not(.off)'); if (b) { e.preventDefault(); b.click(); } return; }   // zabierz wszystko
+                    if (fleet && (k === 'l' || k === 's') && App.ExpeKeys) { e.preventDefault(); App.ExpeKeys.start(k === 'l' ? '203' : '202'); return; }   // ekspedycja DT / MT
                     if (!/^Arrow(Left|Right|Up|Down)$/.test(e.key)) return;
                     if (/component=galaxy/i.test(location.href)) return;   // [v54.897] w Galaktyce strzałki zmieniają układ / galaktykę (gra) — nie przejmujemy
                     const cur = (document.querySelector('meta[name="ogame-planet-id"]') || {}).content, moon = ((document.querySelector('meta[name="ogame-planet-type"]') || {}).content || '') === 'moon';

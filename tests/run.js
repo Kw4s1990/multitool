@@ -15,6 +15,7 @@ const TESTS = [
     ['start na 5 stronach gry: panel, bez błędów, pasywny (bez POST do gry)', 'browser/smoke.js', [SRC], [/OK: wszystkie strony bez błędów/], 200],
     ['kwadracik stanu na belce, bez animacji bez końca', 'browser/kwadracik.js', [SRC], [/^OK$/m], 90],
     ['Zwrot: dokładność kosztów, przyrostów i dni zwrotu (wzory gry, zniżka CBM raz)', 'browser/roikoszt.js', [SRC], [/^OK$/m], 60],
+    ['Skróty na Flocie: A cała flota, T zabierz wszystko, L / S ekspedycja', 'browser/skrotyflota.js', [SRC], [/^OK$/m], 60],
     ['Zbiórka surowców: cel nad listą planet, zbierz stąd, po kolei, bez wysyłania', 'browser/zbiorka.js', [SRC], [/^OK$/m], 60],
     ['Tabela raportów szpiegowskich MT: łup, MT/DT z gry, sortowanie, suma', 'browser/szpieg.js', [SRC], [/^OK$/m], 60],
     ['Galaktyka plus: szpiegowane, PZ, poz. 16, nieaktywni, przypięci', 'browser/galaktyka.js', [SRC], [/^OK$/m], 60],
