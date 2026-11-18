@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.950
+// @version      54.951
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.950';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.951';
 
     const App = {};
 
@@ -217,10 +217,10 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.950
+        Co nowego — v54.951
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>📋 Lista MT — dymek floty naprawiony:</b> pokazuje skład statków i ładunek (wcześniej był pusty, choć kursor zmieniał się na „?”). Gdy dymek gry nie ma danych, bierze je z naszego panelu flot. Kursor „?” tylko tam, gdzie jest co pokazać.</li>
+        <li style="margin-bottom: 5px;"><b>🥧 Rozkład punktów</b> w oknie Analiza konta (Imperium › Surowce › ANALIZA): <b>Konto</b> — kopalnie, budynki planet i księżyców, FŻ, badania, statki, obrona z wykresem; Niezniszczalne i W budowie z liczbą miejsc w rankingu. <b>Planety</b> — punkty każdej planety z księżycem. <b>Flota</b> — statki na planetach i w locie, punkty i udział.</li>
     </ul>
     <div style="margin-top: 12px; font-size: 11px; color: #8298af; text-align: right;">
         <i>Dobrego lotu! ~ Wujek Kwas</i>
@@ -3124,6 +3124,10 @@
                         const p = parseInt(el.getAttribute('position')) || 0, s = parseInt(el.getAttribute('score')) || 0;
                         let aboveS = 0;
                         if (p > 1) { const ab = doc.querySelector(`player[position="${p - 1}"]`); if (ab) aboveS = parseInt(ab.getAttribute('score')) || 0; }
+                        // [v54.951] wyniki graczy wokół Ciebie (−60%…+40%) → Rozkład punktów: „ile miejsc po utracie floty / po ukończeniu kolejek”
+                        try { const lo = Math.floor(s * 0.4), hi = Math.ceil(s * 1.4), sc = [];
+                            doc.querySelectorAll('player').forEach(x => { if (x.getAttribute('id') === pid) return; const v = parseInt(x.getAttribute('score')) || 0; if (v >= lo && v <= hi && sc.length < 6000) sc.push(v); });
+                            App.Storage.set('ogc_hs_near', { ts: Date.now(), s: s, lo: lo, hi: hi, sc: sc }); } catch (eN) {}
                         return { s, p, aboveS };
                     } catch (e) { return null; }
                 };
@@ -9272,6 +9276,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                         ${paceRow}
                         ${foreBlock}
                         ${shareBlock}
+                        ${App.PointsSplit ? App.PointsSplit.html(cur) : ''}
 
                         <div style="margin-bottom:10px;">
                             <div style="display:flex;align-items:center;gap:6px;margin-bottom:5px;">
@@ -9283,6 +9288,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                     `;
 
                     pop.querySelector('#ogc-acct-close').onclick = () => { pop.style.display = 'none'; };
+                    if (App.PointsSplit) App.PointsSplit.bind(pop, render);
                     App.UI.makeDraggable(pop, pop.querySelector('#ogc-acct-header'), { ignore: '#ogc-acct-close', persistX: 'ogc_acct_pos_x', persistY: 'ogc_acct_pos_y' });
                     let rst = pop.querySelector('#ogc-acct-reset');
                     if (rst) rst.onclick = () => {
@@ -13250,6 +13256,163 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
     };
     try { App.Features.AccountExport.bind(); } catch (eAx) { /* ignore */ }
 
+    // ============================================================
+    // [v54.951] ROZKŁAD PUNKTÓW — sekcja w oknie „Analiza konta” (Imperium › Surowce › ANALIZA).
+    //   Pomysł z InfoCompte (rozkład punktów + wykres kołowy), kod własny. Trzy widoki: Konto / Planety / Flota.
+    //   Tylko dane już zapisane przez skrypt (zero dodatkowych zapytań):
+    //     • ranking (migawka punktów, ogc_points_log): suma, badania, budynki FŻ, badania FŻ — dokładne,
+    //     • Imperium (⟳, ogc_planet_resources): poziomy kopalń/budynków, obrona, budynki FŻ → koszt ÷ 1000,
+    //     • flota: ogc_fleet / ogc_fleet_by_planet + loty (fleetInFlightShips),
+    //     • statki w widoku Konto = suma − pozostałe kategorie (jak w InfoCompte),
+    //     • W budowie: ogc_in_production_v1, miejsca w rankingu: ogc_hs_near (z migawki).
+    // ============================================================
+    App.PointsSplit = {
+        VIEW_KEY: 'ogc_pts_split_view', COL_KEY: 'ogc_pts_split_col',
+        // budynki: id → [metal, kryształ, deuter, mnożnik] (koszt poziomu L = baza × f^(L−1)) — bez zniżek, jak liczy ranking
+        BLD: { '1': [60, 15, 0, 1.5], '2': [48, 24, 0, 1.6], '3': [225, 75, 0, 1.5], '4': [75, 30, 0, 1.5], '12': [900, 360, 180, 1.8],
+            '14': [400, 120, 200, 2], '15': [1000000, 500000, 100000, 2], '21': [400, 200, 100, 2], '22': [1000, 0, 0, 2], '23': [1000, 500, 0, 2],
+            '24': [1000, 1000, 0, 2], '31': [200, 400, 200, 2], '33': [0, 50000, 100000, 2], '34': [20000, 40000, 0, 2], '36': [200, 0, 50, 5],
+            '44': [20000, 20000, 1000, 2], '41': [20000, 40000, 20000, 2], '42': [20000, 40000, 20000, 2], '43': [2000000, 4000000, 2000000, 2] },
+        SHIPS: ['202', '203', '204', '205', '206', '207', '215', '211', '213', '214', '218', '219', '208', '209', '210', '212', '217'],
+        CATS: [['mines', 'Kopalnie', '#ff9f5a'], ['bld', 'Budynki planet', '#5b9dff'], ['moon', 'Budynki księżyców', '#8298af'], ['lfb', 'Budynki FŻ', '#3fd8ea'],
+            ['lfr', 'Badania FŻ', '#f2c14e'], ['res', 'Badania', '#a97bff'], ['ships', 'Statki', '#ff6b7a'], ['def', 'Obrona', '#63e0a1']],
+        // punkty z poziomów 1..L (suma kosztów ÷ 1000); lf = koszt FŻ (× poziom)
+        lvlPts: function(b, L, lf) {
+            if (!b || !(L > 0)) return 0; let s = 0;
+            for (let k = 1; k <= Math.min(L, 200); k++) { const p = Math.pow(b[3], k - 1) * (lf ? k : 1); s += Math.floor(b[0] * p) + Math.floor(b[1] * p) + Math.floor(b[2] * p); }
+            return s / 1000;
+        },
+        unitPts: function(id, n) { const c = App.Config.costs[String(id)] || (String(id) === '217' ? { bM: 2000, bC: 2000, bD: 1000 } : null); return c && n > 0 ? (c.bM + c.bC + c.bD) * n / 1000 : 0; },
+        _lfCost: function(id) { const c = App.Config.costs[String(id)]; return c && c.type === 'lf_build' ? [c.bM, c.bC, c.bD, c.f] : null; },
+        _body: function(r) {
+            const o = { mines: 0, bld: 0, lfb: 0, def: 0 }, b = (r && r.bld) || {};
+            Object.keys(b).forEach(id => { const v = this.lvlPts(this.BLD[id], +b[id] || 0); if (/^[123]$/.test(id)) o.mines += v; else o.bld += v; });
+            Object.keys((r && r.lfb) || {}).forEach(id => { o.lfb += this.lvlPts(this._lfCost(id), +r.lfb[id] || 0, true); });
+            Object.keys((r && r.def) || {}).forEach(id => { o.def += this.unitPts(id, +r.def[id] || 0); });
+            return o;
+        },
+        last: function() { const log = App.Storage.get('ogc_points_log', []); return Array.isArray(log) && log.length ? log[log.length - 1] : null; },
+        compute: function(cur) {
+            cur = cur || this.last();
+            const R = App.Storage.get('ogc_planet_resources', {}) || {}, planets = {}, v = { mines: 0, bld: 0, moon: 0, lfb: 0, lfr: 0, res: 0, ships: 0, def: 0 };
+            let haveLv = false, haveMoon = false, moons = 0;
+            Object.keys(R).forEach(k => {
+                const r = R[k]; if (!r || !/^\[\d+:\d+:\d+\]m?$/.test(k)) return; const moon = /m$/.test(k), c = k.replace(/m$/, ''), o = this._body(r);
+                if (moon) moons++;
+                if (r.bld && Object.keys(r.bld).length) { haveLv = true; if (moon) haveMoon = true; }
+                const P = planets[c] = planets[c] || { c: c, n: '', moon: false, mines: 0, bld: 0, lfb: 0, def: 0 };
+                if (moon) P.moon = true; else P.n = r.name || P.n;
+                P.mines += o.mines; P.bld += o.bld; P.lfb += o.lfb; P.def += o.def;
+                v.mines += o.mines; v[moon ? 'moon' : 'bld'] += o.bld; v.lfb += o.lfb; v.def += o.def;
+            });
+            const lfbCalc = v.lfb;
+            if (cur && cur.lfB) v.lfb = cur.lfB;
+            v.lfr = (cur && cur.lfR) || 0; v.res = (cur && cur.res) || 0;
+            const fl = this.fleet(), total = (cur && cur.total) || 0;
+            const rest = v.mines + v.bld + v.moon + v.lfb + v.lfr + v.res + v.def;
+            v.ships = total ? Math.max(0, total - rest) : fl.pts;
+            const sum = total || (rest + v.ships), ip = this.inProd(), near = App.Storage.get('ogc_hs_near', null);
+            const indes = Math.max(0, sum - v.ships - v.def);
+            return { cur: cur, v: v, sum: sum, fromRank: !!total, haveLv: haveLv, moonMissing: moons > 0 && !haveMoon, lfbCalc: lfbCalc,
+                planets: Object.keys(planets).map(k => planets[k]).map(p => Object.assign(p, { t: p.mines + p.bld + p.lfb + p.def })),
+                fleet: fl, indes: indes, ip: ip,
+                lose: this.places(near, cur, sum - v.ships - v.def), gain: this.places(near, cur, sum + ip) };
+        },
+        fleet: function() {
+            const P = App.Features.Passive || {}, st = (App.Storage.get('ogc_fleet', { ships: {} }).ships) || {}, fl = P.fleetInFlightShips ? P.fleetInFlightShips() : {};
+            const R = App.Storage.get('ogc_planet_resources', {}) || {}, extra = { '212': 0, '217': 0 };
+            Object.keys(R).forEach(k => { const r = R[k] || {}; extra['212'] += +r.sats || 0; extra['217'] += +r.crawlers || 0; });
+            const rows = []; let pts = 0;
+            this.SHIPS.forEach(id => {
+                const home = (+st[id] || 0) || (extra[id] || 0), air = +fl[id] || 0, n = home + air; if (!n) return;
+                const p = this.unitPts(id, n); pts += p;
+                rows.push({ id: id, name: (App.Utils.gameName ? App.Utils.gameName(id) : '') || (App.Config.costs[id] && App.Config.costs[id].name) || (id === '217' ? 'Pełzacz' : id), home: home, air: air, n: n, p: p });
+            });
+            rows.sort((a, b) => b.p - a.p);
+            return { rows: rows, pts: pts, ts: (App.Storage.get('ogc_fleet', {}) || {}).ts || 0 };
+        },
+        inProd: function() {
+            const st = App.Storage.get('ogc_in_production_v1', null) || {}, it = st.items || {}, now = Date.now(); let s = 0;
+            Object.keys(it).forEach(k => { const x = it[k]; if (x && !(x.seenAt && now - x.seenAt > 7 * 86400000)) s += +x.points || 0; });
+            return s;
+        },
+        // miejsca w rankingu przy hipotetycznej sumie (lista wyników graczy wokół Ciebie z ostatniej migawki)
+        places: function(near, cur, hyp) {
+            if (!near || !Array.isArray(near.sc) || !cur || !cur.rTot || !(near.s > 0)) return null;
+            const s = near.s; let d = 0;
+            if (hyp < s) { near.sc.forEach(x => { if (x < s && x > hyp) d++; }); return { d: -d, to: cur.rTot + d, cut: hyp < near.lo }; }
+            near.sc.forEach(x => { if (x > s && x < hyp) d++; }); return { d: d, to: Math.max(1, cur.rTot - d), cut: hyp > near.hi };
+        },
+        _f: function(n) { n = +n || 0; const a = Math.abs(n); return a >= 1e9 ? (n / 1e9).toFixed(2).replace('.', ',') + 'G' : a >= 1e6 ? (n / 1e6).toFixed(2).replace('.', ',') + 'M' : a >= 1e3 ? (n / 1e3).toFixed(1).replace('.', ',') + 'K' : String(Math.round(n)); },
+        _full: function(n) { return Math.round(+n || 0).toLocaleString('pl-PL'); },
+        _pct: function(a, b) { return b > 0 ? (a / b * 100).toFixed(1).replace('.', ',') + '%' : '—'; },
+        _e: function(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); },
+        _donut: function(parts, sum, label) {
+            const C = 2 * Math.PI * 38; let cum = 0, h = '';
+            parts.forEach(p => { if (!(p.v > 0) || !(sum > 0)) return; const len = p.v / sum * C; h += '<circle cx="50" cy="50" r="38" fill="none" stroke="' + p.col + '" stroke-width="16" stroke-dasharray="' + len.toFixed(2) + ' ' + (C - len).toFixed(2) + '" stroke-dashoffset="' + (-cum).toFixed(2) + '"></circle>'; cum += len; });
+            return '<svg class="ogc-ps-pie" viewBox="0 0 100 100" role="img" aria-label="Wykres rozkładu punktów"><circle cx="50" cy="50" r="38" fill="none" stroke="#0b1524" stroke-width="16"></circle><g transform="rotate(-90 50 50)">' + h + '</g>'
+                + '<text x="50" y="49" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" font-family="Arial">' + this._f(sum) + '</text><text x="50" y="60" text-anchor="middle" font-size="6" fill="#9fb4ca" font-family="Arial">' + label + '</text></svg>';
+        },
+        css: '#ogc-ps{margin-bottom:10px;border-radius:8px;border:1px solid #13233a;background:#060c16;padding:9px 11px}#ogc-ps .hd{display:flex;align-items:center;gap:8px;cursor:pointer}#ogc-ps .hd b{color:#dbe8f6;font-size:11px;flex:1}#ogc-ps .tabs{display:flex;border:1px solid #13233a;border-radius:6px;overflow:hidden}#ogc-ps .tabs span{padding:4px 10px;font-size:10px;color:#9fb4ca;cursor:pointer}#ogc-ps .tabs span.on{background:#13233a;color:#fff;font-weight:700}'
+            + '#ogc-ps .bd{display:flex;gap:12px;align-items:flex-start;margin-top:9px}#ogc-ps .tb{flex:1;min-width:0}#ogc-ps .r{display:grid;grid-template-columns:10px minmax(0,1fr) 64px 46px;gap:6px;align-items:center;padding:4px 3px;border-bottom:1px solid #0b1524;font-size:10px}#ogc-ps .r i{width:9px;height:9px;border-radius:50%}#ogc-ps .r em{color:#7d93ab;font-size:8px;font-style:normal}#ogc-ps .r b{color:#fff;text-align:right;font-family:monospace}#ogc-ps .r s{text-decoration:none;color:#9fb4ca;text-align:right;font-family:monospace}'
+            + '#ogc-ps .ogc-ps-pie{width:140px;height:140px;flex-shrink:0}#ogc-ps .kf{display:flex;gap:7px;margin-top:9px;flex-wrap:wrap}#ogc-ps .kf>div{flex:1;min-width:150px;border-radius:7px;padding:7px 9px}#ogc-ps .kf .t{font-size:8px;font-weight:700;text-transform:uppercase}#ogc-ps .kf .v{color:#fff;font-family:monospace;font-size:14px;font-weight:800;margin-top:2px}#ogc-ps .kf .v span{color:#9fb4ca;font-size:9px}#ogc-ps .kf .s{color:#9fb4ca;font-size:9px;margin-top:2px}'
+            + '#ogc-ps .gt{overflow-x:auto;margin-top:9px}#ogc-ps .g{display:grid;gap:4px;padding:5px 3px;font-size:10px;border-bottom:1px solid #0b1524;align-items:center;min-width:430px}#ogc-ps .g.h{font-size:8px;color:#7d93ab;text-transform:uppercase;font-weight:700;border-bottom-color:#13233a}#ogc-ps .g>*{text-align:right;font-family:monospace}#ogc-ps .g>:nth-child(-n+2){text-align:left;font-family:Arial,sans-serif}#ogc-ps .g a{color:#9fc4e8;text-decoration:none}#ogc-ps .ft{color:#7d93ab;font-size:9px;margin-top:8px;line-height:1.45}#ogc-ps .ft b{color:#f2c14e;font-weight:400}',
+        html: function(cur) {
+            const D = this.compute(cur), view = App.Storage.get(this.VIEW_KEY, 'acc') || 'acc', col = App.Storage.getRaw(this.COL_KEY, 'false') === 'true';
+            const tab = (k, n) => '<span data-ps-view="' + k + '" class="' + (view === k ? 'on' : '') + '">' + n + '</span>';
+            let h = '<style>' + this.css + '</style><div id="ogc-ps"><div class="hd" data-ps-col="1"><span style="color:#3fd8ea;font-size:10px">' + (col ? '▸' : '▾') + '</span><b>🥧 Rozkład punktów</b>'
+                + '<div class="tabs">' + tab('acc', 'Konto') + tab('pl', 'Planety') + tab('fl', 'Flota') + '</div></div>';
+            if (col) return h + '</div>';
+            if (view === 'pl') h += this._plHtml(D); else if (view === 'fl') h += this._flHtml(D); else h += this._accHtml(D);
+            return h + '</div>';
+        },
+        _accHtml: function(D) {
+            const v = D.v, sum = D.sum, parts = this.CATS.map(c => ({ k: c[0], n: c[1], col: c[2], v: v[c[0]] }));
+            const src = { lfb: D.cur && D.cur.lfB ? 'ranking' : 'Imperium', lfr: 'ranking', res: 'ranking', ships: D.fromRank ? 'reszta' : 'z floty' };
+            let t = parts.map(p => '<div class="r"><i style="background:' + p.col + '"></i><span>' + p.n + (src[p.k] ? ' <em>· ' + src[p.k] + '</em>' : '') + '</span><b title="' + this._full(p.v) + '">' + this._f(p.v) + '</b><s>' + this._pct(p.v, sum) + '</s></div>').join('');
+            t += '<div class="r" style="border:0;font-weight:700"><span></span><span style="color:#dbe8f6">Suma' + (D.fromRank ? ' (ranking)' : '') + '</span><b style="color:#5b9dff" title="' + this._full(sum) + '">' + this._f(sum) + '</b><s>100%</s></div>';
+            const pl = (x, w) => x ? (x.d === 0 ? 'bez zmiany miejsca (#' + x.to + ')' : (x.d > 0 ? '+' : '−') + Math.abs(x.d) + ' ' + (Math.abs(x.d) === 1 ? 'miejsce' : 'miejsc') + (x.cut ? ' lub więcej' : '') + ' (#' + D.cur.rTot + ' → #' + x.to + ')') : 'miejsca: zrób migawkę punktów' + w;
+            let h = '<div class="bd"><div class="tb">' + t + '</div>' + this._donut(parts, sum, 'punktów') + '</div>'
+                + '<div class="kf"><div style="background:rgba(99,224,161,.08);border:1px solid rgba(99,224,161,.3)"><div class="t" style="color:#63e0a1">Niezniszczalne</div><div class="v">' + this._f(D.indes) + ' <span>' + this._pct(D.indes, sum) + '</span></div><div class="s">po utracie floty i obrony: ' + pl(D.lose, '') + '</div></div>'
+                + '<div style="background:rgba(242,193,78,.08);border:1px solid rgba(242,193,78,.3)"><div class="t" style="color:#f2c14e">W budowie</div><div class="v">+' + this._f(D.ip) + ' <span>' + this._pct(D.ip, sum) + '</span></div><div class="s">po ukończeniu kolejek: ' + (D.ip > 0 ? pl(D.gain, '') : 'brak kolejek') + '</div></div></div>';
+            let warn = '';
+            if (!D.haveLv) warn = ' <b>Brak poziomów budynków — otwórz Imperium i kliknij ⟳.</b>';
+            else if (D.moonMissing) warn = ' <b>Księżyce: brak danych — otwórz Imperium › Księżyce.</b>';
+            if (!D.fromRank) warn += ' <b>Brak migawki punktów — statki liczone z floty, badania = 0.</b>';
+            return h + '<div class="ft">Źródła: ranking (dokładne) · Imperium ⟳ (poziomy → koszt ÷ 1000) · statki = suma − reszta.' + warn + '</div>';
+        },
+        _plHtml: function(D) {
+            const gc = 'grid-template-columns:70px minmax(70px,1fr) 58px 58px 58px 54px 62px';
+            const P = D.planets.slice().sort((a, b) => b.t - a.t);
+            if (!P.length) return '<div class="ft"><b>Brak danych planet — otwórz Imperium i kliknij ⟳.</b></div>';
+            const gal = c => { const m = c.match(/(\d+):(\d+):(\d+)/); return m ? 'index.php?page=ingame&component=galaxy&galaxy=' + m[1] + '&system=' + m[2] + '&position=' + m[3] : '#'; };
+            let h = '<div class="gt"><div class="g h" style="' + gc + '"><span>Koord.</span><span>Planeta</span><span>Kopalnie</span><span>Budynki</span><span>FŻ</span><span>Obrona</span><span>Suma</span></div>';
+            P.forEach(p => { h += '<div class="g" style="' + gc + '"><a href="' + gal(p.c) + '">' + p.c + '</a><span>' + this._e(p.n || '—') + (p.moon ? ' <em style="color:#7d93ab;font-size:8px;font-style:normal">+ księżyc</em>' : '') + '</span>'
+                + '<span style="color:#ff9f5a">' + this._f(p.mines) + '</span><span style="color:#5b9dff">' + this._f(p.bld) + '</span><span style="color:#3fd8ea">' + this._f(p.lfb) + '</span><span style="color:#63e0a1">' + this._f(p.def) + '</span><b style="color:#fff" title="' + this._full(p.t) + '">' + this._f(p.t) + '</b></div>'; });
+            return h + '</div><div class="ft">Punkty planety razem z jej księżycem, z poziomów w Imperium (koszt ÷ 1000). Badania i flota są wspólne dla konta — patrz Konto / Flota.</div>';
+        },
+        _flHtml: function(D) {
+            const F = D.fleet; if (!F.rows.length) return '<div class="ft"><b>Brak danych floty — otwórz Imperium i kliknij ⟳ (albo wejdź na Flotę na każdej planecie).</b></div>';
+            const pal = ['#ff6b7a', '#ff9f5a', '#f2c14e', '#63e0a1', '#3fd8ea', '#5b9dff', '#a97bff', '#8298af'];
+            const parts = F.rows.map((r, i) => ({ v: r.p, col: pal[Math.min(i, pal.length - 1)] }));
+            const gc = 'grid-template-columns:10px minmax(80px,1fr) 62px 54px 62px 56px 44px';
+            let h = '<div class="bd"><div class="tb gt" style="margin:0"><div class="g h" style="' + gc + '"><span></span><span>Statek</span><span>Na planetach</span><span>W locie</span><span>Razem</span><span>Punkty</span><span>%</span></div>';
+            F.rows.forEach((r, i) => { h += '<div class="g" style="' + gc + '"><i style="width:9px;height:9px;border-radius:50%;background:' + parts[i].col + '"></i><span>' + this._e(r.name) + '</span><span>' + this._full(r.home) + '</span><span style="color:' + (r.air ? '#3fd8ea' : '#3a5a72') + '">' + (r.air ? this._full(r.air) : '—') + '</span><b style="color:#fff">' + this._full(r.n) + '</b><span>' + this._f(r.p) + '</span><span style="color:#9fb4ca">' + this._pct(r.p, F.pts) + '</span></div>'; });
+            h += '</div>' + this._donut(parts, F.pts, 'pkt floty') + '</div>';
+            const diff = D.fromRank ? D.v.ships - F.pts : 0;
+            return h + '<div class="ft">Policzone z floty: <span style="color:#fff">' + this._f(F.pts) + '</span>' + (D.fromRank ? ' · wg rankingu (reszta): <span style="color:#fff">' + this._f(D.v.ships) + '</span>' + (Math.abs(diff) > Math.max(1000, F.pts * 0.03) ? ' <b>— różnica ' + this._f(diff) + ': część floty nieodczytana (wejdź na Flotę na planetach/księżycach albo ⟳ w Imperium).</b>' : '') : '')
+                + '<br>Na planetach: ⟳ Imperium / strona Floty · w locie: lista zdarzeń.</div>';
+        },
+        // podpięcie kliknięć po każdym renderze okna (render = przerysowanie okna Analizy konta)
+        bind: function(root, render) {
+            const box = root && root.querySelector('#ogc-ps'); if (!box) return;
+            box.addEventListener('click', e => {
+                const t = e.target.closest('[data-ps-view]');
+                if (t) { e.stopPropagation(); App.Storage.set(this.VIEW_KEY, t.getAttribute('data-ps-view')); App.Storage.setRaw(this.COL_KEY, 'false'); render(); return; }
+                if (e.target.closest('[data-ps-col]')) { App.Storage.setRaw(this.COL_KEY, App.Storage.getRaw(this.COL_KEY, 'false') === 'true' ? 'false' : 'true'); render(); }
+            });
+        }
+    };
     // ============================================================
     // [v54.936] LISTA ZDARZEŃ W STYLU MT (odpowiednik wyglądu z OGLight, własne style).
     //   Wiersze listy zdarzeń gry (#eventboxContent) jako zwarta siatka: odliczanie · przylot · misja · [skąd] nazwa · statki · ➜ · nazwa [dokąd] · akcje.
