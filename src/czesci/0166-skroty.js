@@ -37,12 +37,21 @@
         keep: function(cp) { const all = App.Storage.get(this.KEEP_KEY, {}) || {}; return all[cp || this._cpNow()] || {}; },
         setKeep: function(cp, k) { const all = App.Storage.get(this.KEEP_KEY, {}) || {}; if (k && ((k.res || []).some(v => v > 0) || Object.keys(k.ships || {}).some(i => k.ships[i] > 0))) all[cp] = k; else delete all[cp]; App.Storage.set(this.KEEP_KEY, all); },
         resOnPlanet: function() { const kr = this.keep().res || []; return ['metal', 'crystal', 'deuterium'].map((r, i) => Math.max(0, this._num(document.getElementById('resources_' + r)) - (+kr[i] || 0))); },
+        // [v54.934] Gdy przycisk gry „Wszystkie surowce” nic nie wpisał: sami — ładowność wybranych statków, deuter minus zużycie z odprawy.
+        fillResManual: function() {
+            const S = this.ships(), G = App.GoalPlus; let cap = 0;
+            Object.keys(S).forEach(id => { const n = parseInt(String(S[id].input.value).replace(/\D/g, ''), 10) || 0; if (n > 0 && G && G.shipCap) cap += n * (G.shipCap(id) || 0); });
+            let cons = 0; const ce = document.querySelector('#consumption'); if (ce) cons = parseInt(String(ce.textContent).replace(/\D/g, ''), 10) || 0;
+            else { const li = Array.prototype.find.call(document.querySelectorAll('#fleet2 li, #fleet2 div, #fleet2 span'), el => /Zużycie|Consumption|Verbrauch/i.test(el.textContent) && el.textContent.length < 80); if (li) { const m = /([\d.,\s]+)\s*(\(|$)/.exec(li.textContent.split(':').pop() || ''); cons = m ? parseInt(m[1].replace(/\D/g, ''), 10) || 0 : 0; } }
+            const R = this.resOnPlanet(); R[2] = Math.max(0, R[2] - cons); if (!(cap > 0)) cap = R[0] + R[1] + R[2];
+            this.resInputs().forEach((el, i) => { const v = Math.max(0, Math.min(R[i], cap)); cap -= v; this._set(el, v); });
+        },
         // Po przycisku gry „maksimum surowców” — przytnij do limitu (gra limitu nie zna).
         clampRes: function() { const kr = this.keep().res || []; if (!kr.some(v => v > 0)) return; const R = this.resOnPlanet(); this.resInputs().forEach((el, i) => { if (el && (parseInt(String(el.value).replace(/\D/g, ''), 10) || 0) > R[i]) this._set(el, R[i]); }); },
         resInputs: () => ['metal', 'crystal', 'deuterium'].map(r => document.querySelector('#fleet2 #' + r + ', #' + r + '[type], input#' + r + ', input[name="' + r + '"]')),
         // ── akcje ──
         selectAll: function() {
-            if (this._step2()) { const a = document.querySelector('#allresources'); if (a) { a.click(); this.clampRes(); } else { const R = this.resOnPlanet(); this.resInputs().forEach((el, i) => this._set(el, R[i])); } return; }
+            if (this._step2()) { const a = document.querySelector('#allresources'); if (a) a.click(); setTimeout(() => { const sum = this.resInputs().reduce((t, el) => t + (el ? parseInt(String(el.value).replace(/\D/g, ''), 10) || 0 : 0), 0); if (!sum) this.fillResManual(); else this.clampRes(); }, a ? 400 : 0); return; }
             const S0 = this.ships(), anyKeep = Object.keys(S0).some(id => S0[id].keep > 0);
             const a = document.querySelector('#sendall'); if (a && !anyKeep) { a.click(); return; }
             const S = this.ships(); Object.keys(S).forEach(id => this._set(S[id].input, S[id].avail));

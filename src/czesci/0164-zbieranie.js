@@ -149,7 +149,15 @@
                 const mt = document.querySelector('#metal, input[name="metal"]');
                 // [v54.933] Jak w OGL: od razu krok 2 (Dalej) i maksimum surowców — zostaje tylko Twoje Enter / Wyślij.
                 if (!(mt && mt.offsetParent !== null)) { const nx = document.querySelector('#continueToFleet2'); if (nx && (!s.contAt || Date.now() - s.contAt > 2500)) { s.contAt = Date.now(); this.save(s); setTimeout(() => { try { nx.click(); } catch (e) { /* ignore */ } }, 300); } return; }
-                if (mt && mt.offsetParent !== null) { const all = document.querySelector('#allresources, .allornonewrap .send_all, a.send_all'); if (all) { all.click(); if (App.Keys && App.Keys.clampRes) App.Keys.clampRes(); } s.filled = 'res'; this.save(s); }
+                // [v54.934] Surowce: przycisk gry „Wszystkie surowce” — ale gra liczy ładowność chwilę po wejściu na krok 2, więc sprawdzamy wynik
+                //   i ponawiamy; po 3 próbach wpisujemy sami (ładowność = statki × ładowność, deuter minus zużycie paliwa z odprawy).
+                if (mt && mt.offsetParent !== null && (!s.resAt || Date.now() - s.resAt > 900)) {
+                    const K = App.Keys, loaded = () => (K ? K.resInputs() : []).reduce((a, el) => a + (el ? parseInt(String(el.value).replace(/\D/g, ''), 10) || 0 : 0), 0);
+                    if (loaded() > 0) { if (K && K.clampRes) K.clampRes(); s.filled = 'res'; this.save(s); return; }
+                    s.resTry = (s.resTry || 0) + 1; s.resAt = Date.now(); this.save(s);
+                    if (s.resTry <= 3) { const all = document.querySelector('#allresources, .allornonewrap .send_all a, .allornonewrap .send_all, a.send_all'); if (all) all.click(); }
+                    else if (K && K.fillResManual) { K.fillResManual(s.ship); if (loaded() > 0) { s.filled = 'res'; this.save(s); } }
+                }
             }
         },
         // Twoje „Wyślij” na Flocie planety źródłowej: zapis ładunku (do „w drodze” celu i podsumowania); przejście nastąpi po przeładowaniu.
