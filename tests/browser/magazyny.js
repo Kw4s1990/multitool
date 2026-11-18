@@ -8,7 +8,7 @@ const ogl = (id, nm, co, m, c, d) => '<div class="smallplanet" id="planet-' + id
 const html = '<!doctype html><html><head><meta charset="utf-8"><meta name="ogame-planet-id" content="111"><meta name="ogame-player-id" content="900"><meta name="ogame-planet-coordinates" content="5:125:8"><meta name="ogame-planet-type" content="planet"></head><body style="background:#111">'
   + '<div id="planetbarcomponent"><div id="planetList" style="width:220px"><div class="ogl_topbar"><i>conversion_path</i></div>'
   + ogl(111, 'Mysteryland', '5:125:8', ['1.6', 'G'], ['269.2', 'M'], ['482.8', 'M']) + ogl(222, 'Chivas', '4:253:8', ['61.5', 'M'], ['21.1', 'M'], ['7.2', 'M'])
-  + '<div class="smallplanet" id="planet-333"><a class="planetlink" href="?cp=333"><span class="planet-name">Gra</span><span class="planet-koords">[6:121:8]</span></a></div>'
+  + ogl(444, 'Bez danych', '6:123:8', ['5.1', 'M'], ['837.7', 'k'], ['768.1', 'k']) + '<div class="smallplanet" id="planet-333"><a class="planetlink" href="?cp=333"><span class="planet-name">Gra</span><span class="planet-koords">[6:121:8]</span></a></div>'
   + '</div></div></body></html>';
 (async () => {
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1200, height: 800 } });
@@ -29,6 +29,10 @@ const html = '<!doctype html><html><head><meta charset="utf-8"><meta name="ogame
   t(r.m2 && r.m2.cl === 'full' && r.m2.w === '100%', 'pojemność z poziomu magazynu (Imperium): Chivas metal pełny (czerwony) · ' + JSON.stringify(r.m2));
   t(/Metal: 1,60 mld \/ 1,70 mld \(94%\) · pełny za 4d 4g/.test(r.tip || ''), 'dymek: stan / pojemność / za ile pełny · ' + r.tip);
   t(r.moon && r.moon.w === '0%', 'księżyc: pasek z liczby OGL (98 deuteru) i magazynów księżyca · ' + JSON.stringify(r.moon));
+  const nd = await p.evaluate(() => { const e = document.querySelector('#planet-444 a.planetlink .ogl_metal'); return { bar: !!e.querySelector('.ogc-sb.none'), tip: e.title }; });
+  t(nd.bar && /Podgląd imperium/.test(nd.tip), 'planeta bez pojemności: szary pasek z podpowiedzią (Podgląd imperium) · ' + nd.tip);
+  await p.evaluate(() => { const s = document.querySelector('#planet-111 a.planetlink .ogl_metal'); for (let i = 0; i < 6; i++) setTimeout(() => { s.innerHTML = '<span class="ogl_unit"><span>1.6</span><span class="ogl_suffix">G</span></span>'; }, i * 150); }); await p.waitForTimeout(1500);
+  t(await p.evaluate(() => !!document.querySelector('#planet-111 a.planetlink .ogl_metal > .ogc-sb')), 'OGL przerysowuje liczby co chwilę → pasek i tak wraca (nie czeka na ciszę)');
   t(/ogc-store/.test(r.game) && (r.game.match(/ogc-sb/g) || []).length === 3, 'planeta bez OGL: trzy paski pod nazwą');
   if (process.env.SHOT) await p.locator('#planetList').screenshot({ path: process.env.SHOT });
   await p.evaluate(() => { document.querySelector('#planet-111 a.planetlink .ogl_metal').innerHTML = '<span class="ogl_unit"><span>1.7</span><span class="ogl_suffix">G</span></span>'; }); await p.waitForTimeout(800);
