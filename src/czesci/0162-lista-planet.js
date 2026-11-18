@@ -21,7 +21,6 @@
                 R[key] = Object.assign({}, R[key] || {}, { cap: cap, capTs: Date.now() }); if (ty === 'moon') R[key].isMoon = true; App.Storage.set('ogc_planet_resources', R);
             } catch (e) { App.Logger.error('PlanetList.capture', e); }
         },
-        saveQueues: function() { /* [v54.943] kolejki były tylko dla listy planet MT */ },
         // Planety z listy gry (także przerobionej przez OGL): id, współrzędne, nazwa, linki, księżyc, budowa.
         planets: function() {
             const out = []; document.querySelectorAll('#planetList .smallplanet').forEach(sp => {
