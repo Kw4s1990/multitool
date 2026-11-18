@@ -4,8 +4,14 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.941
+        Co nowego — v54.942
     </h3>
+
+    <strong style="color: #fff;">v54.942:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>📋 Lista MT w okienku „Zdarzenia” w stylu gry:</b> nagłówki grup misji (np. TRANSPORT – POWRÓT (6) · pierwsza / ostatnia za…, klik zwija), pod nimi loty w jednej linii jak w liście gry: odliczanie, przylot, misja, skąd, statki, ➜ / ←, dokąd, 📦 ładunek (szczegóły M / K / D i skład floty w dymku), ↩ zawróć, ⚙ FS, 🔔. Wszystko mieści się w szerokości okienka. Dane z lotów zapisanych przez Multitool — niezależnie od panelu.</li>
+        <li style="margin-bottom: 5px;"><b>🎮 Gra:</b> szersza kolumna przylotu, liczba statków odsunięta od strzałki lotu (nic nie nachodzi).</li>
+    </ul>
 
     <strong style="color: #fff;">v54.941:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
