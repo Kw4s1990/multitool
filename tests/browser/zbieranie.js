@@ -27,9 +27,11 @@ const page = (url) => { const u = new URL(url), cp = u.searchParams.get('cp') ||
   t(/component=fleetdispatch/.test(u1) && /cp=111/.test(u1) && /galaxy=3&system=300&position=3&type=1&mission=3/.test(u1) && s1.st.queue.map(q => q.cp).join(',') === '111,222', 'cel Gamma → Flota bieżącej planety (Alfa) z celem i Transportem; kolejka Alfa, Beta · ' + u1.replace(/^.*\?/, ''));
   t(s1.ships === '180', 'statki: DT na wszystkie surowce (4,5M / 25 000 = 180) · ' + s1.ships);
   t(/1 \/ 2/.test(s1.bar) && /Alfa/.test(s1.bar), 'pasek postępu w panelu · ' + s1.bar.slice(0, 80));
-  await p.waitForTimeout(1500);
+  const st1 = await p.evaluate(() => document.getElementById('fleet2').style.display !== 'block');
+  t(st1, 'krok 1: statki ustawione, skrypt sam nie przechodzi dalej');
+  await p.mouse.click(5, 900); await p.keyboard.press('Enter'); await p.waitForTimeout(1500);
   const r1 = await p.evaluate(() => ({ v: ['metal', 'crystal', 'deuterium'].map(i => document.getElementById(i).value).join('/'), step2: document.getElementById('fleet2').style.display === 'block' }));
-  t(r1.step2 && r1.v === '3000000/1000000/499000', 'sam przechodzi na krok 2 i ładuje maksimum surowców (deuter na paliwo) — zostaje tylko Wyślij · ' + JSON.stringify(r1));
+  t(r1.step2 && r1.v === '3000000/1000000/499000', 'Enter → krok 2, skrypt ładuje maksimum surowców (deuter na paliwo) — zostaje Wyślij (Enter) · ' + JSON.stringify(r1));
   const ent = await p.evaluate(() => { const e = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }); document.body.dispatchEvent(e); return e.defaultPrevented; });
   t(ent === false, 'Enter na kroku 2 nie jest przechwytywany przez skrypt (zostaje dla gry)');
   await Promise.all([p.waitForNavigation({ timeout: 5000 }).catch(() => null), p.evaluate(() => document.getElementById('sendFleet').click())]);
@@ -37,8 +39,8 @@ const page = (url) => { const u = new URL(url), cp = u.searchParams.get('cp') ||
   const s2 = await p.evaluate(() => ({ u: location.href, st: JSON.parse(localStorage.getItem('ogc_collect')), sent: JSON.parse(localStorage.getItem('ogc_gp_sent') || '[]'), ships: (document.querySelector('input[name="am203"]') || {}).value }));
   t(/cp=222/.test(s2.u) && s2.st && s2.st.i === 1 && s2.st.sent.length === 1 && s2.st.sent[0].m === 3000000 && s2.sent.length === 1 && s2.sent[0].to === '[3:300:3]', 'po Wyślij: przejście na Betę, ładunek zapisany (w drodze do celu) · ' + JSON.stringify({ i: s2.st && s2.st.i, sent: s2.sent.length }));
   t(s2.ships === '108', 'Beta: 2,7M / 25 000 → 108 DT · ' + s2.ships);
-  await p.waitForTimeout(1200); const b2 = await p.evaluate(() => document.getElementById('metal').value);
-  t(b2 === '2000000', 'Beta: od razu krok 2 z załadowanymi surowcami · metal ' + b2);
+  await p.mouse.click(5, 900); await p.keyboard.press('Enter'); await p.waitForTimeout(1500); const b2 = await p.evaluate(() => document.getElementById('metal').value);
+  t(b2 === '2000000', 'Beta: Enter → krok 2 z załadowanymi surowcami · metal ' + b2);
   await Promise.all([p.waitForNavigation({ timeout: 5000 }).catch(() => null), p.evaluate(() => document.getElementById('sendFleet').click())]); await p.waitForTimeout(2500);
   const s3 = await p.evaluate(() => ({ st: localStorage.getItem('ogc_collect'), sent: JSON.parse(localStorage.getItem('ogc_gp_sent') || '[]').length, bar: !!document.querySelector('#ogc-planets .clb') }));
   t((s3.st === null || s3.st === 'null') && s3.sent === 2 && !s3.bar, 'koniec kolejki: zbieranie zakończone, 2 ładunki w drodze, pasek znika · ' + JSON.stringify(s3));
@@ -50,7 +52,7 @@ const page = (url) => { const u = new URL(url), cp = u.searchParams.get('cp') ||
   await Promise.all([p.waitForNavigation({ timeout: 5000 }).catch(() => null), p.mouse.click(ta.x, ta.y)]); await p.waitForTimeout(1500);
   const q = await p.evaluate(() => JSON.parse(localStorage.getItem('ogc_collect')).queue.map(x => x.cp).join(','));
   t(q === '222,333', 'kolejka od bieżącej planety (Beta), bez celu · ' + q);
-  await p.waitForTimeout(1300);
+  await p.mouse.click(5, 900); await p.keyboard.press('Enter'); await p.waitForTimeout(1300);
   await Promise.all([p.waitForNavigation({ timeout: 5000 }).catch(() => null), p.evaluate(() => document.getElementById('sendFleet').click())]);
   await p.waitForTimeout(4500);
   const s4 = await p.evaluate(() => ({ u: location.href, st: localStorage.getItem('ogc_collect') }));
@@ -60,7 +62,8 @@ const page = (url) => { const u = new URL(url), cp = u.searchParams.get('cp') ||
   await p.goto('https://s1-pl.ogame.gameforge.com/game/index.php?page=ingame&component=overview&cp=111'); await p.waitForTimeout(2500);
   await p.evaluate(() => document.querySelector('#ogc-planets [data-pl="collect"]').click()); await p.waitForTimeout(300);
   const tq = await p.evaluate(() => { const a = Array.prototype.find.call(document.querySelectorAll('#ogc-planets a.pl'), x => /cp=333/.test(x.getAttribute('href'))); const r = a.getBoundingClientRect(); return { x: r.left + 20, y: r.top + 10 }; });
-  await Promise.all([p.waitForNavigation({ timeout: 5000 }).catch(() => null), p.mouse.click(tq.x, tq.y)]); await p.waitForTimeout(6500);
+  await Promise.all([p.waitForNavigation({ timeout: 5000 }).catch(() => null), p.mouse.click(tq.x, tq.y)]); await p.waitForTimeout(1800);
+  await p.mouse.click(5, 900); await p.keyboard.press('Enter'); await p.waitForTimeout(5500);
   const mf = await p.evaluate(() => ['metal', 'crystal', 'deuterium'].map(i => document.getElementById(i).value).join('/'));
   t(mf === '3000000/1000000/482341', 'gdy „Wszystkie surowce” nie działa: skrypt wpisuje sam (deuter 500 000 − 17 659 zużycia) · ' + mf);
   await p.evaluate(() => { localStorage.removeItem('t_noall'); localStorage.setItem('ogc_collect', 'null'); });

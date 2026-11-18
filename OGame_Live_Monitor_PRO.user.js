@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.934
+// @version      54.935
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.934';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.935';
 
     const App = {};
 
@@ -217,8 +217,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.934
+        Co nowego — v54.935
     </h3>
+
+    <strong style="color: #fff;">v54.935:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>📦 Zbierz / 🔗 Księżyc — przebieg z Enterem:</b> skrypt ustawia liczbę statków → Ty Enter (Dalej) → skrypt ładuje surowce → Ty Enter (Wyślij) → następna planeta. Skrypt sam nie klika już „Dalej”. Podpowiedź w pasku postępu.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.934:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -13883,6 +13888,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             if (!s) return '';
             const cur = s.queue[s.i], tot = s.sent.reduce((a, x) => { a.m += x.m; a.c += x.c; a.d += x.d; return a; }, { m: 0, c: 0, d: 0 });
             return '<div class="clb run">' + (s.link ? '🔗' : '📦') + ' → <b>' + E(s.tname || s.target) + '</b> · ' + Math.min(s.i + 1, s.queue.length) + ' / ' + s.queue.length + (cur ? ' · teraz: <b>' + E(cur.name || cur.coords) + (cur.moon ? ' 🌙' : '') + '</b>' : '')
+                + '<div class="sm">statki ustawia skrypt · Enter = Dalej (skrypt ładuje surowce) · Enter = Wyślij</div>'
                 + (s.sent.length ? '<div class="sm">wysłano z ' + s.sent.length + ': M ' + this._f(tot.m) + ' · K ' + this._f(tot.c) + ' · D ' + this._f(tot.d) + '</div>' : '')
                 + '<div class="bt">' + (cur ? '<span data-cl="go" title="Otwórz Flotę tej planety">➜ Flota</span><span data-cl="skip" title="Pomiń tę planetę">⏭ pomiń</span>' : '') + '<span data-cl="stop" title="Zakończ zbieranie">✖ koniec</span></div></div>';
         },
@@ -13985,8 +13991,8 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             }
             if (s.filled === 'ships') {
                 const mt = document.querySelector('#metal, input[name="metal"]');
-                // [v54.933] Jak w OGL: od razu krok 2 (Dalej) i maksimum surowców — zostaje tylko Twoje Enter / Wyślij.
-                if (!(mt && mt.offsetParent !== null)) { const nx = document.querySelector('#continueToFleet2'); if (nx && (!s.contAt || Date.now() - s.contAt > 2500)) { s.contAt = Date.now(); this.save(s); setTimeout(() => { try { nx.click(); } catch (e) { /* ignore */ } }, 300); } return; }
+                // [v54.935] Krok 1: statki ustawione — Dalej (Enter) naciskasz Ty; po wejściu na krok 2 skrypt ładuje surowce, Wyślij (Enter) znowu Ty.
+                if (!(mt && mt.offsetParent !== null)) return;
                 // [v54.934] Surowce: przycisk gry „Wszystkie surowce” — ale gra liczy ładowność chwilę po wejściu na krok 2, więc sprawdzamy wynik
                 //   i ponawiamy; po 3 próbach wpisujemy sami (ładowność = statki × ładowność, deuter minus zużycie paliwa z odprawy).
                 if (mt && mt.offsetParent !== null && (!s.resAt || Date.now() - s.resAt > 900)) {
