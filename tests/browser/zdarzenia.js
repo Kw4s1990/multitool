@@ -53,14 +53,14 @@ const html = '<!doctype html><html><head><meta charset="utf-8"><style>#customOga
   await p.evaluate(() => document.querySelector('#ogc-evt-tabs [data-ev="game"]').click()); await p.waitForTimeout(300);
   const gv = await p.evaluate(() => ({ back: getComputedStyle(document.getElementById('ogc-evt-mtlist')).display === 'none', tbl: getComputedStyle(document.getElementById('eventContent')).display }));
   t(gv.back && gv.tbl !== 'none', '🎮 Gra: lista gry wraca, lista MT schowana · ' + JSON.stringify(gv));
-  await p.evaluate(() => { localStorage.setItem('ogc_evt_view', 'mt'); window.__App.EventList.applyView(); localStorage.setItem('ogc_planet_style_mt', 'false'); window.__App.EventList.applyView(); });
+  await p.evaluate(() => { localStorage.setItem('ogc_evt_view', 'mt'); window.__App.EventList.applyView(); localStorage.setItem('ogc_evt_mt', 'false'); window.__App.EventList.applyView(); });
   const ov = await p.evaluate(() => ({ tabs: !!document.getElementById('ogc-evt-tabs'), back: !document.getElementById('ogc-evt-mtlist'), tbl: getComputedStyle(document.getElementById('eventContent')).display }));
-  t(!ov.tabs && ov.back && ov.tbl !== 'none', 'tryb MT wyłączony: bez przełącznika, wszystko jak w grze · ' + JSON.stringify(ov));
-  await p.evaluate(() => localStorage.setItem('ogc_planet_style_mt', 'true'));
+  t(!ov.tabs && ov.back && ov.tbl !== 'none', 'lista zdarzeń „jak w grze”: bez przełącznika, wszystko jak w grze · ' + JSON.stringify(ov));
+  await p.evaluate(() => localStorage.setItem('ogc_evt_mt', 'true'));
   await p.evaluate(() => { localStorage.setItem('ogc_evt_mt', 'false'); window.__App.EventList.apply(); });
   t(await p.evaluate(() => !document.body.classList.contains('ogc-evt-mt') && getComputedStyle(document.getElementById('eventRow-1')).display !== 'grid'), 'wyłącznik: „jak w grze” przywraca zwykłą listę');
   await p.evaluate(() => { localStorage.setItem('ogc_evt_mt', 'true'); localStorage.setItem('ogc_planet_style_mt', 'false'); window.__App.EventList.apply(); });
-  t(await p.evaluate(() => !document.body.classList.contains('ogc-evt-mt')), 'tryb MT wyłączony (Lista planet w stylu MT) → lista zdarzeń jak w grze / OGL');
+  t(await p.evaluate(() => document.body.classList.contains('ogc-evt-mt')), 'lista zdarzeń działa niezależnie (bez trybu MT)');
   t(!errs.length, 'błędy: ' + JSON.stringify(errs.slice(0, 3)));
   console.log(bad ? '✖ niezgodnych: ' + bad : 'OK'); await b.close(); process.exit(bad ? 1 : 0);
 })();
