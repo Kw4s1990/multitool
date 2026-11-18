@@ -44,13 +44,16 @@ const html = '<!doctype html><html><head><meta charset="utf-8"><style>#customOga
   const mv = await p.evaluate(() => { const h = document.getElementById('ogc-evt-mtlist'), rows = h.querySelectorAll('tr.ogc-mtrow'), gs = h.querySelectorAll('tr.ogc-mtgrp'), r0 = rows[0];
     return { g: Array.prototype.map.call(gs, x => x.querySelector('.gn').textContent).join(' | '), n: rows.length, grid: r0 ? getComputedStyle(r0).display : '', h: r0 ? Math.round(r0.getBoundingClientRect().height) : 0, bell: !!(r0 && r0.querySelector('.ogc-bell')),
       panel: !!window.__App.State.ui.content.closest('#customOgamePanelFull'), tbl: getComputedStyle(document.getElementById('eventContent')).display, saved: localStorage.getItem('ogc_evt_view'), glast: gs[0] ? gs[0].querySelector('.gl').textContent : '' }; });
-  t(mv.n >= 3 && mv.grid === 'grid' && mv.h < 30 && mv.bell && /DO CELU|POWRÓT/.test(mv.g) && /ostatnia/.test(mv.glast) && mv.panel && mv.tbl === 'none' && mv.saved === 'mt', '📋 Lista MT w stylu gry: grupy misji z „ostatnia…”, lot w jednej linii, 🔔; panel nietknięty · ' + JSON.stringify({ g: mv.g, n: mv.n, h: mv.h }));
+  t(mv.n === 4 && mv.grid === 'grid' && mv.h < 30 && mv.bell && /DO CELU|POWRÓT/.test(mv.g) && /ostatnia/.test(mv.glast) && mv.panel && mv.tbl === 'none' && mv.saved === 'mt', '📋 Lista MT w stylu gry: grupy misji z „ostatnia…”, lot w jednej linii, 🔔; panel nietknięty · ' + JSON.stringify({ g: mv.g, n: mv.n, h: mv.h }));
   const cl = await p.evaluate(async () => { const h = document.getElementById('ogc-evt-mtlist'), n0 = h.querySelectorAll('tr.ogc-mtrow').length; h.querySelector('tr.ogc-mtgrp').click(); await new Promise(r => setTimeout(r, 100)); const n1 = h.querySelectorAll('tr.ogc-mtrow').length; h.querySelector('tr.ogc-mtgrp').click(); await new Promise(r => setTimeout(r, 100)); return [n0, n1, h.querySelectorAll('tr.ogc-mtrow').length]; });
   const fit = await p.evaluate(() => { const h = document.getElementById('ogc-evt-mtlist'), R = h.getBoundingClientRect(); return Array.prototype.every.call(h.querySelectorAll('tr.ogc-mtrow td, tr.ogc-mtgrp td'), td => { const r = td.getBoundingClientRect(); return r.width === 0 || r.right <= R.right + 1; }); });
   t(fit, 'wszystkie kolumny i „ostatnia” mieszczą się w okienku (nic nie wystaje za prawą krawędź)');
   t(cl[1] < cl[0] && cl[2] === cl[0], 'klik w nagłówek grupy zwija / rozwija · ' + JSON.stringify(cl));
   if (process.env.SHOT2) await p.locator('#eventboxContent').screenshot({ path: process.env.SHOT2 });
   await p.evaluate(() => document.querySelector('#ogc-evt-tabs [data-ev="game"]').click()); await p.waitForTimeout(300);
+  const dup = await p.evaluate(async () => { const F = JSON.parse(localStorage.getItem('ogame_live_flights_v35') || '[]'); localStorage.setItem('ogame_live_flights_v35', JSON.stringify(F.concat(F.map(f => Object.assign({}, f, { uid: f.uid + 'x', themeKey: 'friendly' }))))); await new Promise(r => setTimeout(r, 1300));
+    return document.querySelectorAll('#ogc-evt-mtlist tr.ogc-mtrow').length; });
+  t(dup === 4, '📋 Lista MT z wierszy gry: zdublowane loty w zapisie MT nie zawyżają listy · ' + dup);
   const gv = await p.evaluate(() => ({ back: getComputedStyle(document.getElementById('ogc-evt-mtlist')).display === 'none', tbl: getComputedStyle(document.getElementById('eventContent')).display }));
   t(gv.back && gv.tbl !== 'none', '🎮 Gra: lista gry wraca, lista MT schowana · ' + JSON.stringify(gv));
   await p.evaluate(() => { localStorage.setItem('ogc_evt_view', 'mt'); window.__App.EventList.applyView(); localStorage.setItem('ogc_evt_mt', 'false'); window.__App.EventList.applyView(); });
@@ -61,6 +64,10 @@ const html = '<!doctype html><html><head><meta charset="utf-8"><style>#customOga
   t(await p.evaluate(() => !document.body.classList.contains('ogc-evt-mt') && getComputedStyle(document.getElementById('eventRow-1')).display !== 'grid'), 'wyłącznik: „jak w grze” przywraca zwykłą listę');
   await p.evaluate(() => { localStorage.setItem('ogc_evt_mt', 'true'); localStorage.setItem('ogc_planet_style_mt', 'false'); window.__App.EventList.apply(); });
   t(await p.evaluate(() => document.body.classList.contains('ogc-evt-mt')), 'lista zdarzeń działa niezależnie (bez trybu MT)');
+  // v54.944: z OGL na stronie lista gry zostaje w stylu OGL (bez naszej siatki i 🔔), nasz styl tylko w 📋 Lista MT
+  const og = await p.evaluate(() => { const d = document.createElement('div'); d.className = 'ogl_topbar'; document.body.appendChild(d); localStorage.setItem('ogc_evt_mt', 'true'); window.__App.EventList.apply();
+    return { own: document.getElementById('eventContent').classList.contains('ogc-evt-own'), grid: getComputedStyle(document.getElementById('eventRow-1')).display, bells: document.querySelectorAll('#eventContent .ogc-bell').length }; });
+  t(!og.own && og.grid !== 'grid' && og.bells === 0, 'z OGL: lista gry bez naszego stylu i dzwonków (OGL ma swoje) · ' + JSON.stringify(og));
   t(!errs.length, 'błędy: ' + JSON.stringify(errs.slice(0, 3)));
   console.log(bad ? '✖ niezgodnych: ' + bad : 'OK'); await b.close(); process.exit(bad ? 1 : 0);
 })();
