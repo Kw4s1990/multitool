@@ -4,8 +4,15 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.943
+        Co nowego — v54.944
     </h3>
+
+    <strong style="color: #fff;">v54.944:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>📋 Lista MT bez dubli:</b> grupy budowane z wierszy listy zdarzeń gry (dokładnie te loty, które gra pokazuje) — koniec zawyżonych liczników i powtórzonych grup; ładunek i skład floty z dymka gry, odliczanie w kolorze misji.</li>
+        <li style="margin-bottom: 5px;"><b>🎮 Gra przy OGL:</b> gdy OGL jest włączony, lista gry zostaje w jego stylu (nasza siatka i 🔔 tylko w 📋 Lista MT) — koniec nakładania się stylów i pustych komórek.</li>
+        <li style="margin-bottom: 5px;"><b>📦 Magazyny na liście OGL:</b> wiersze planet wyższe (48 px zamiast 39 px), żeby liczby z paskami się mieściły.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.943:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">

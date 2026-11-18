@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.943
+// @version      54.944
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.943';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.944';
 
     const App = {};
 
@@ -217,8 +217,15 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.943
+        Co nowego — v54.944
     </h3>
+
+    <strong style="color: #fff;">v54.944:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>📋 Lista MT bez dubli:</b> grupy budowane z wierszy listy zdarzeń gry (dokładnie te loty, które gra pokazuje) — koniec zawyżonych liczników i powtórzonych grup; ładunek i skład floty z dymka gry, odliczanie w kolorze misji.</li>
+        <li style="margin-bottom: 5px;"><b>🎮 Gra przy OGL:</b> gdy OGL jest włączony, lista gry zostaje w jego stylu (nasza siatka i 🔔 tylko w 📋 Lista MT) — koniec nakładania się stylów i pustych komórek.</li>
+        <li style="margin-bottom: 5px;"><b>📦 Magazyny na liście OGL:</b> wiersze planet wyższe (48 px zamiast 39 px), żeby liczby z paskami się mieściły.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.943:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -13529,8 +13536,11 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
         css: '.ogc-sb{display:block;height:3px;margin-top:1px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden;pointer-events:none}.ogc-sb b{display:block;height:100%;background:#4f8fc9;border-radius:2px}'
             + '.ogc-sb.warn b{background:#f2c14e}.ogc-sb.full b{background:#ff5a5a}.ogl_metal .ogc-sb b{background:#a9b4c2}.ogl_crystal .ogc-sb b{background:#6fa8ff}.ogl_deut .ogc-sb b{background:#4fd18f}'
             + '.ogl_metal .ogc-sb.warn b,.ogl_crystal .ogc-sb.warn b,.ogl_deut .ogc-sb.warn b{background:#f2c14e}.ogl_metal .ogc-sb.full b,.ogl_crystal .ogc-sb.full b,.ogl_deut .ogc-sb.full b{background:#ff5a5a}'
-            + '.ogc-store{display:flex;gap:2px;width:100%;margin-top:1px}.ogc-store .ogc-sb{flex:1}',
+            + '.ogc-store{display:flex;gap:2px;width:100%;margin-top:1px}.ogc-store .ogc-sb{flex:1}'
+            // [v54.944] OGL ma sztywne 39 px na wiersz planety — z paskami pod trzema liczbami potrzeba więcej
+            + 'body.ogc-pl-store #planetList .smallplanet{height:48px!important}body.ogc-pl-store #planetList .smallplanet .ogl_available{row-gap:1px}',
         decorate: function() {
+            const hasOgl = !!document.querySelector('#planetList .ogl_available'); document.body.classList.toggle('ogc-pl-store', this.on() && hasOgl);
             if (!this.on()) { document.querySelectorAll('.ogc-sb, .ogc-store').forEach(x => x.remove()); return; }
             if (!document.getElementById('ogc-store-css')) { const st = document.createElement('style'); st.id = 'ogc-store-css'; st.textContent = this.css; (document.head || document.documentElement).appendChild(st); }
             const NM = { m: 'Metal', c: 'Kryształ', d: 'Deuter' }, OGL = { m: 'ogl_metal', c: 'ogl_crystal', d: 'ogl_deut' };
@@ -13711,25 +13721,25 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
         MC: { 1: '255,107,122', 2: '255,159,90', 3: '99,224,161', 4: '63,216,234', 5: '242,193,78', 6: '232,201,92', 7: '143,233,243', 8: '72,199,120', 9: '255,80,80', 10: '151,176,195', 15: '91,157,255', 17: '126,172,181', 18: '169,123,255' },
         on: function() { return App.Storage.getRaw(this.ON_KEY, 'true') !== 'false'; },   // [v54.943] niezależnie (tryb MT usunięty)
         css: function() {
-            const S = 'body.ogc-evt-mt #eventboxContent';
-            return S + ' .eventFleet,' + S + ' .allianceAttack{--mc:130,152,175;display:grid;grid-template-columns:94px 74px 23px 70px 87px minmax(48px,1fr) 22px 87px 70px 22px 21px 22px;align-items:center;gap:2px;margin:0;padding:1px 0;box-shadow:inset 0 -1px 0 rgba(0,0,0,.45);white-space:nowrap;'
+            const S = 'body.ogc-evt-mt #eventboxContent';   // [v54.944] reguły wierszy: nasza lista zawsze, lista gry tylko bez OGL (OGL ma swój styl)
+            return S + ' :is(#ogc-evt-mtlist,#eventContent.ogc-evt-own) .eventFleet,' + S + ' :is(#ogc-evt-mtlist,#eventContent.ogc-evt-own) .allianceAttack{--mc:130,152,175;display:grid;grid-template-columns:94px 74px 23px 70px 87px minmax(48px,1fr) 22px 87px 70px 22px 21px 22px;align-items:center;gap:2px;margin:0;padding:1px 0;box-shadow:inset 0 -1px 0 rgba(0,0,0,.45);white-space:nowrap;'
                     + 'background:linear-gradient(90deg,#0d1520,rgba(var(--mc),.20),#0d1520)!important;border-left:3px solid rgb(var(--mc));border-radius:0;font-size:11px}'
-                + Object.keys(this.MC).map(k => S + ' .eventFleet[data-mission-type="' + k + '"],' + S + ' .allianceAttack[data-mission-type="' + k + '"]{--mc:' + this.MC[k] + '}').join('')
-                + S + ' .eventFleet>td,' + S + ' .allianceAttack>td{display:flex;align-items:center;min-width:0;overflow:hidden;padding:3px 4px;border:0;background-color:rgba(13,21,32,.55);border-radius:3px;height:100%;box-sizing:border-box;color:#cbdcf0;grid-row:1}'
-                + S + ' .eventFleet>td.countDown{grid-column:1;font-weight:700}' + S + ' .eventFleet>td.arrivalTime{grid-column:2;justify-content:center;color:#8298af}'
-                + S + ' .eventFleet>td.missionFleet{grid-column:3;justify-content:center;background-color:transparent}' + S + ' .eventFleet>td.coordsOrigin{grid-column:4;justify-content:center}'
-                + S + ' .eventFleet>td.originFleet{grid-column:5}' + S + ' .eventFleet>td.detailsFleet{grid-column:6;justify-content:flex-end;padding-right:6px;color:rgb(var(--mc));font-weight:700}'
-                + S + ' .eventFleet>td.icon_movement,' + S + ' .eventFleet>td.icon_movement_reserve{grid-column:7;justify-content:center;background-color:transparent;overflow:visible;padding:0}'
+                + Object.keys(this.MC).map(k => S + ' :is(#ogc-evt-mtlist,#eventContent.ogc-evt-own) .eventFleet[data-mission-type="' + k + '"],' + S + ' :is(#ogc-evt-mtlist,#eventContent.ogc-evt-own) .allianceAttack[data-mission-type="' + k + '"]{--mc:' + this.MC[k] + '}').join('')
+                + S + ' :is(#ogc-evt-mtlist,#eventContent.ogc-evt-own) .eventFleet>td,' + S + ' :is(#ogc-evt-mtlist,#eventContent.ogc-evt-own) .allianceAttack>td{display:flex;align-items:center;min-width:0;overflow:hidden;padding:3px 4px;border:0;background-color:rgba(13,21,32,.55);border-radius:3px;height:100%;box-sizing:border-box;color:#cbdcf0;grid-row:1}'
+                + S + ' :is(#ogc-evt-mtlist,#eventContent.ogc-evt-own) .eventFleet>td.countDown{grid-column:1;font-weight:700}' + S + ' :is(#ogc-evt-mtlist,#eventContent.ogc-evt-own) .eventFleet>td.arrivalTime{grid-column:2;justify-content:center;color:#8298af}'
+                + S + ' :is(#ogc-evt-mtlist,#eventContent.ogc-evt-own) .eventFleet>td.missionFleet{grid-column:3;justify-content:center;background-color:transparent}' + S + ' :is(#ogc-evt-mtlist,#eventContent.ogc-evt-own) .eventFleet>td.coordsOrigin{grid-column:4;justify-content:center}'
+                + S + ' :is(#ogc-evt-mtlist,#eventContent.ogc-evt-own) .eventFleet>td.originFleet{grid-column:5}' + S + ' :is(#ogc-evt-mtlist,#eventContent.ogc-evt-own) .eventFleet>td.detailsFleet{grid-column:6;justify-content:flex-end;padding-right:6px;color:rgb(var(--mc));font-weight:700}'
+                + S + ' :is(#ogc-evt-mtlist,#eventContent.ogc-evt-own) .eventFleet>td.icon_movement,' + S + ' :is(#ogc-evt-mtlist,#eventContent.ogc-evt-own) .eventFleet>td.icon_movement_reserve{grid-column:7;justify-content:center;background-color:transparent;overflow:visible;padding:0}'
                 // [v54.939] strzałka lotu to obrazek gry (tło komórki / spanu) — nie nadpisujemy tła, tylko kolor; span dostaje rozmiar
-                + S + ' .eventFleet>td.icon_movement>span,' + S + ' .eventFleet>td.icon_movement_reserve>span{display:block!important;width:16px;min-width:16px;height:16px}'
-                + S + ' .eventFleet>td.destFleet{grid-column:8}' + S + ' .eventFleet>td.destCoords{grid-column:9;justify-content:center}'
-                + S + ' .eventFleet>td.sendMail{grid-column:10;background-color:transparent;justify-content:center}' + S + ' .eventFleet>td.sendProbe{grid-column:11;background-color:transparent;justify-content:center}'
+                + S + ' :is(#ogc-evt-mtlist,#eventContent.ogc-evt-own) .eventFleet>td.icon_movement>span,' + S + ' :is(#ogc-evt-mtlist,#eventContent.ogc-evt-own) .eventFleet>td.icon_movement_reserve>span{display:block!important;width:16px;min-width:16px;height:16px}'
+                + S + ' :is(#ogc-evt-mtlist,#eventContent.ogc-evt-own) .eventFleet>td.destFleet{grid-column:8}' + S + ' :is(#ogc-evt-mtlist,#eventContent.ogc-evt-own) .eventFleet>td.destCoords{grid-column:9;justify-content:center}'
+                + S + ' :is(#ogc-evt-mtlist,#eventContent.ogc-evt-own) .eventFleet>td.sendMail{grid-column:10;background-color:transparent;justify-content:center}' + S + ' :is(#ogc-evt-mtlist,#eventContent.ogc-evt-own) .eventFleet>td.sendProbe{grid-column:11;background-color:transparent;justify-content:center}'
                 // [v54.938] gra daje DWIE komórki sendMail (zawróć w pierwszej, druga pusta) — druga zasłaniała przycisk zawrócenia
-                + S + ' .eventFleet>td.sendMail~td.sendMail{display:none}' + S + ' .eventFleet figure.planetIcon{margin:0 3px 0 0;flex:0 0 auto}'
-                + S + ' .eventFleet>td.sendProbe span,' + S + ' .eventFleet>td.sendMail span{display:flex!important;flex:0 0 auto}'
-                + S + ' .eventFleet>td.countDown,' + S + ' .eventFleet>td.originFleet,' + S + ' .eventFleet>td.destFleet{text-overflow:ellipsis}'
-                + S + ' .eventFleet>td:empty{background-color:transparent}' + S + ' .eventFleet a{text-decoration:none!important;color:#9fc4e8!important}' + S + ' .eventFleet a:hover{color:#8fe9f3!important}'
-                + S + ' .eventFleet[data-return-flight="true"]>td{opacity:.5}' + S + ' .eventFleet[data-return-flight="true"]{border-left-color:rgba(var(--mc),.55)}'
+                + S + ' :is(#ogc-evt-mtlist,#eventContent.ogc-evt-own) .eventFleet>td.sendMail~td.sendMail{display:none}' + S + ' :is(#ogc-evt-mtlist,#eventContent.ogc-evt-own) .eventFleet figure.planetIcon{margin:0 3px 0 0;flex:0 0 auto}'
+                + S + ' :is(#ogc-evt-mtlist,#eventContent.ogc-evt-own) .eventFleet>td.sendProbe span,' + S + ' :is(#ogc-evt-mtlist,#eventContent.ogc-evt-own) .eventFleet>td.sendMail span{display:flex!important;flex:0 0 auto}'
+                + S + ' :is(#ogc-evt-mtlist,#eventContent.ogc-evt-own) .eventFleet>td.countDown,' + S + ' :is(#ogc-evt-mtlist,#eventContent.ogc-evt-own) .eventFleet>td.originFleet,' + S + ' :is(#ogc-evt-mtlist,#eventContent.ogc-evt-own) .eventFleet>td.destFleet{text-overflow:ellipsis}'
+                + S + ' :is(#ogc-evt-mtlist,#eventContent.ogc-evt-own) .eventFleet>td:empty{background-color:transparent}' + S + ' :is(#ogc-evt-mtlist,#eventContent.ogc-evt-own) .eventFleet a{text-decoration:none!important;color:#9fc4e8!important}' + S + ' :is(#ogc-evt-mtlist,#eventContent.ogc-evt-own) .eventFleet a:hover{color:#8fe9f3!important}'
+                + S + ' :is(#ogc-evt-mtlist,#eventContent.ogc-evt-own) .eventFleet[data-return-flight="true"]>td{opacity:.5}' + S + ' :is(#ogc-evt-mtlist,#eventContent.ogc-evt-own) .eventFleet[data-return-flight="true"]{border-left-color:rgba(var(--mc),.55)}'
                 + S + ' .ogc-bell{grid-column:12;display:flex;align-items:center;justify-content:center;height:100%;cursor:pointer;font-size:12px;filter:grayscale(1);opacity:.45;border-radius:3px;background:rgba(13,21,32,.55)}'
                 + S + ' .ogc-bell:hover{opacity:.9}' + S + ' .ogc-bell.on{filter:none;opacity:1;box-shadow:inset 0 0 0 1px #f2c14e}';
         },
@@ -13737,8 +13747,12 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             const on = this.on(); document.body.classList.toggle('ogc-evt-mt', on);
             if (on && !document.getElementById('ogc-evt-css')) { const st = document.createElement('style'); st.id = 'ogc-evt-css'; st.textContent = this.css(); (document.head || document.documentElement).appendChild(st); }
             if (!on) return;
+            // [v54.944] OGL przerabia listę gry po swojemu — wtedy nasz styl i 🔔 tylko w 📋 Lista MT
+            const ogl = !!document.querySelector('.ogl_topbar, .ogl_clockNotif, #planetList .ogl_available'), tbl = document.getElementById('eventContent');
+            if (tbl) tbl.classList.toggle('ogc-evt-own', !ogl);
+            if (ogl) document.querySelectorAll('#eventContent .ogc-bell').forEach(x => x.remove());
             const B = App.Storage.get(this.BELL_KEY, {}) || {};
-            document.querySelectorAll('#eventboxContent tr.eventFleet').forEach(tr => {
+            document.querySelectorAll(ogl ? '#ogc-evt-mtlist tr.eventFleet' : '#eventboxContent tr.eventFleet').forEach(tr => {
                 const id = String(tr.id || '').replace(/\D/g, ''); if (!id) return;
                 let b = tr.querySelector(':scope > .ogc-bell');
                 if (!b) { b = document.createElement('td'); b.className = 'ogc-bell'; b.textContent = '🔔'; b.setAttribute('data-evt', id); tr.appendChild(b); }
@@ -13749,7 +13763,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
         VIEW_KEY: 'ogc_evt_view',
         view: function() { return App.Storage.getRaw(this.VIEW_KEY, 'mt') === 'game' ? 'game' : 'mt'; },
         tabsCss: '#ogc-evt-tabs{display:flex;gap:4px;margin:4px 0 6px;font:11px Arial,sans-serif}#ogc-evt-tabs.inhead{position:absolute;left:8px;top:50%;transform:translateY(-50%);margin:0;z-index:5}#ogc-evt-tabs.inhead span{padding:1px 8px;font-size:10px}#eventHeader{position:relative}#ogc-evt-tabs span{cursor:pointer;padding:3px 10px;border:1px solid #1c3450;border-radius:6px;background:#111c2a;color:#8298af}#ogc-evt-tabs span.on{background:#13233a;color:#8fe9f3;border-color:rgba(70,210,235,.45)}'
-            + '#ogc-evt-mtlist{margin:0}#ogc-evt-mtlist .ogc-mttable,#ogc-evt-mtlist .ogc-mttable>tbody{display:block;width:100%;font-size:11px}'
+            + '#ogc-evt-mtlist .ogc-cd{color:rgb(var(--mc))}#ogc-evt-mtlist{margin:0}#ogc-evt-mtlist .ogc-mttable,#ogc-evt-mtlist .ogc-mttable>tbody{display:block;width:100%;font-size:11px}'
             + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow{grid-template-columns:86px 58px 20px 64px minmax(48px,1fr) 52px 16px minmax(48px,1fr) 64px 54px 18px 18px 20px!important;gap:1px}'
             + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-dir{grid-column:7;justify-content:center;background-color:transparent;color:rgb(var(--mc));font-weight:700}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-res{grid-column:10;gap:6px;justify-content:flex-end}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-rc{grid-column:11;justify-content:center;background-color:transparent}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-fs{grid-column:12;justify-content:center;background-color:transparent}body.ogc-evt-mt #eventboxContent .ogc-mtrow>.ogc-bell{grid-column:13}'
             + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res i{font-style:normal}body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res .sum{color:#f2c14e}body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res .m{color:#c9d3df}body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res .c{color:#7fb4ff}body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res .d{color:#63e0a1}body.ogc-evt-mt #eventboxContent .ogc-mtrow [data-recall],body.ogc-evt-mt #eventboxContent .ogc-mtrow [data-fs]{cursor:pointer;color:#8fe9f3}body.ogc-evt-mt #eventboxContent .ogc-mtrow [data-recall]:hover,body.ogc-evt-mt #eventboxContent .ogc-mtrow [data-fs]:hover{color:#fff}'
@@ -13769,12 +13783,32 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
         },
         _k: v => { v = +v || 0; return v >= 1e9 ? (v / 1e9).toFixed(2) + 'G' : v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(1) + 'k' : String(Math.round(v)); },
         _split: s => { const m = /^(.*?)\s*(\[\d+:\d+:\d+\])\s*$/.exec(String(s || '').trim()); return m ? { n: m[1].trim(), c: m[2] } : { n: String(s || '').trim(), c: '' }; },
+        // [v54.944] Loty do 📋 Lista MT: wiersze listy gry (dokładnie to, co gra pokazuje — bez duplikatów z zapisu), wzbogacone o dane Multitoola
+        //   (start lotu do FS); ładunek i skład z dymka gry. Gdy listy gry nie ma — zapis Multitoola.
+        _gameFlights: function() {
+            const rows = document.querySelectorAll('#eventContent tr.eventFleet'); if (!rows.length) return null;
+            const st = App.Storage.get('ogame_live_flights_v35', []) || [], byRaw = {}; st.forEach(f => { if (f && f._rawId) byRaw[f._rawId] = f; });
+            const txt = el => el ? String(el.textContent || '').replace(/\s+/g, ' ').trim() : '', num = x => parseInt(String(x || '').replace(/\D/g, ''), 10) || 0;
+            return Array.prototype.map.call(rows, tr => {
+                const id = parseInt(String(tr.id || '').replace(/\D/g, ''), 10) || 0, mt = tr.getAttribute('data-mission-type') || '0', ret = tr.getAttribute('data-return-flight') === 'true';
+                const img = tr.querySelector('.missionFleet img'), tt = img ? String(img.getAttribute('data-tooltip-title') || img.getAttribute('title') || '') : '';
+                const mName = (tt.split('|').pop() || '').replace(/\(R\)/, '').trim();
+                const mv = tr.querySelector('.icon_movement span, .icon_movement_reserve span'), mvt = mv ? String(mv.getAttribute('data-tooltip-title') || mv.getAttribute('title') || '') : '';
+                const vals = []; mvt.replace(/class=["']value["'][^>]*>\s*([\d.,\s]+)</g, (_, v) => { vals.push(num(v)); return _; });
+                const cargo = vals.length >= 4 ? vals.slice(-4) : [0, 0, 0, 0];
+                const details = mvt.replace(/<\/tr>/g, '\n').replace(/<[^>]+>/g, ' ').replace(/[ \t]+/g, ' ').split('\n').map(x => x.trim()).filter(x => /:\s*[\d.]/.test(x)).join('\n');
+                const rc = tr.querySelector('a.recallFleet[data-fleet-id]'), M = byRaw[id] || {};
+                return { rowId: id, missionType: mt, isReturn: ret, hostile: !!tr.querySelector('.countDown .hostile'), arrival: parseInt(tr.getAttribute('data-arrival-time'), 10) || 0, missionName: mName || M.missionName || '',
+                    iconUrl: img ? img.getAttribute('src') : '', origin: txt(tr.querySelector('.originFleet')) + ' ' + txt(tr.querySelector('.coordsOrigin')), dest: (txt(tr.querySelector('.destFleet'))) + ' ' + txt(tr.querySelector('.destCoords')),
+                    shipsTotal: num(txt(tr.querySelector('.detailsFleet'))), res: { m: cargo[0], c: cargo[1], d: cargo[2] }, details: details, recallId: rc ? rc.getAttribute('data-fleet-id') : '', uid: M.uid || ('g' + id), startTime: M.startTime || 0, ownFs: !!M.uid };
+            });
+        },
         mtHtml: function() {
             const now = Math.floor(Date.now() / 1000), E = this._esc, col = App.Storage.get(this.COL_KEY, {}) || {};
-            const F = (App.Storage.get('ogame_live_flights_v35', []) || []).filter(f => f && f.arrival >= now - 2);
+            const G0 = this._gameFlights(), F = G0 || (App.Storage.get('ogame_live_flights_v35', []) || []).filter(f => f && f.arrival >= now - 2 && !f._dupLeg);
             if (!F.length) return '';
-            const G = {}; F.forEach(f => { const mt = String(f.missionType || '0'), k = mt + '_' + (f.themeKey || '') + '_' + (f.isReturn ? 'ret' : 'to');
-                if (!G[k]) { const suf = mt === '4' ? '' : (f.isReturn ? ' – POWRÓT' : (f.themeKey === 'hostile' ? '' : ' – DO CELU')); G[k] = { k: k, mt: mt, ret: !!f.isReturn, name: String(f.missionName || 'Misja').toUpperCase() + suf, fl: [] }; }
+            const G = {}; F.forEach(f => { const mt = String(f.missionType || '0'), hos = f.hostile || f.themeKey === 'hostile', k = mt + '_' + (hos ? 'h' : 'o') + '_' + (f.isReturn ? 'ret' : 'to');
+                if (!G[k]) { const suf = mt === '4' ? (f.isReturn ? ' – POWRÓT' : '') : (f.isReturn ? ' – POWRÓT' : (hos ? '' : ' – DO CELU')); G[k] = { k: k, mt: mt, ret: !!f.isReturn, hos: hos, name: String(f.missionName || 'Misja').toUpperCase() + suf, fl: [] }; }
                 G[k].fl.push(f); });
             const groups = Object.keys(G).map(k => G[k]).map(g => { g.fl.sort((x, y) => x.arrival - y.arrival); g.first = g.fl[0].arrival; g.last = g.fl[g.fl.length - 1].arrival; return g; }).sort((x, y) => x.first - y.first);
             const hh = n => String(n).padStart(2, '0'), tm = a => { const t = new Date(a * 1000); return hh(t.getHours()) + ':' + hh(t.getMinutes()) + ':' + hh(t.getSeconds()); };
@@ -13788,7 +13822,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                     const o = this._split(f.origin), d = this._split(f.dest), r = f.res || {}, hasR = r.m || r.c || r.d;
                     const tip = (f.details || '') + (hasR ? (f.details ? '\n' : '') + 'Metal: ' + (r.m || 0).toLocaleString('pl-PL') + '\nKryształ: ' + (r.c || 0).toLocaleString('pl-PL') + '\nDeuter: ' + (r.d || 0).toLocaleString('pl-PL') : '');
                     h += '<tr class="eventFleet ogc-mtrow" id="ogc-mtrow-' + String(f.uid || f._rawId || f.arrival).replace(/\D/g, '') + '" data-mission-type="' + E(g.mt) + '" data-return-flight="' + g.ret + '" data-arrival-time="' + f.arrival + '">'
-                        + '<td class="countDown"><span class="' + (f.isOwn === false ? 'hostile' : 'friendly') + ' textBeefy" data-arr="' + f.arrival + '">' + this._left(f.arrival - now) + '</span></td>'
+                        + '<td class="countDown"><span class="' + (g.hos ? 'hostile' : 'ogc-cd') + ' textBeefy" data-arr="' + f.arrival + '">' + this._left(f.arrival - now) + '</span></td>'
                         + '<td class="arrivalTime">' + tm(f.arrival) + '</td>'
                         + '<td class="missionFleet">' + (f.iconUrl ? '<img src="' + E(f.iconUrl) + '" alt="" title="' + E(f.missionName || '') + (f.isReturn ? ' (R)' : '') + '">' : '') + '</td>'
                         + '<td class="coordsOrigin">' + E(o.c) + '</td><td class="originFleet" title="' + E(o.n) + '">' + E(o.n) + '</td>'
@@ -13797,7 +13831,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                         + '<td class="destFleet" title="' + E(d.n || f.destNameOnly || '') + '">' + E(d.n || f.destNameOnly || '') + '</td><td class="destCoords">' + E(d.c || f.coordsOnly || '') + '</td>'
                         + '<td class="ogc-res" title="' + E(tip) + '">' + (hasR ? '<i class="sum">📦 ' + this._k((+r.m || 0) + (+r.c || 0) + (+r.d || 0)) + '</i>' : '') + '</td>'
                         + '<td class="ogc-rc">' + (f.recallId && !g.ret ? '<span data-recall="' + E(f.recallId) + '" title="Zawróć flotę">↩</span>' : '') + '</td>'
-                        + '<td class="ogc-fs">' + (!g.ret && f.startTime > 0 ? '<span data-fs="' + E(f.uid) + '" title="Kalkulator zawrócenia (FS)">⚙</span>' : '') + '</td></tr>';
+                        + '<td class="ogc-fs">' + (!g.ret && f.startTime > 0 && f.ownFs !== false ? '<span data-fs="' + E(f.uid) + '" title="Kalkulator zawrócenia (FS)">⚙</span>' : '') + '</td></tr>';
                 });
             });
             return '<table class="ogc-mttable"><tbody>' + h + '</tbody></table>';

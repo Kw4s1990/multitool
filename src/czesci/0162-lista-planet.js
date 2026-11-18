@@ -70,8 +70,11 @@
         css: '.ogc-sb{display:block;height:3px;margin-top:1px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden;pointer-events:none}.ogc-sb b{display:block;height:100%;background:#4f8fc9;border-radius:2px}'
             + '.ogc-sb.warn b{background:#f2c14e}.ogc-sb.full b{background:#ff5a5a}.ogl_metal .ogc-sb b{background:#a9b4c2}.ogl_crystal .ogc-sb b{background:#6fa8ff}.ogl_deut .ogc-sb b{background:#4fd18f}'
             + '.ogl_metal .ogc-sb.warn b,.ogl_crystal .ogc-sb.warn b,.ogl_deut .ogc-sb.warn b{background:#f2c14e}.ogl_metal .ogc-sb.full b,.ogl_crystal .ogc-sb.full b,.ogl_deut .ogc-sb.full b{background:#ff5a5a}'
-            + '.ogc-store{display:flex;gap:2px;width:100%;margin-top:1px}.ogc-store .ogc-sb{flex:1}',
+            + '.ogc-store{display:flex;gap:2px;width:100%;margin-top:1px}.ogc-store .ogc-sb{flex:1}'
+            // [v54.944] OGL ma sztywne 39 px na wiersz planety — z paskami pod trzema liczbami potrzeba więcej
+            + 'body.ogc-pl-store #planetList .smallplanet{height:48px!important}body.ogc-pl-store #planetList .smallplanet .ogl_available{row-gap:1px}',
         decorate: function() {
+            const hasOgl = !!document.querySelector('#planetList .ogl_available'); document.body.classList.toggle('ogc-pl-store', this.on() && hasOgl);
             if (!this.on()) { document.querySelectorAll('.ogc-sb, .ogc-store').forEach(x => x.remove()); return; }
             if (!document.getElementById('ogc-store-css')) { const st = document.createElement('style'); st.id = 'ogc-store-css'; st.textContent = this.css; (document.head || document.documentElement).appendChild(st); }
             const NM = { m: 'Metal', c: 'Kryształ', d: 'Deuter' }, OGL = { m: 'ogl_metal', c: 'ogl_crystal', d: 'ogl_deut' };

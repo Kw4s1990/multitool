@@ -22,6 +22,8 @@ const html = '<!doctype html><html><head><meta charset="utf-8"><meta name="ogame
   const r = await p.evaluate(() => { const bar = (sel) => { const e = document.querySelector(sel + ' > .ogc-sb'); return e ? { w: e.querySelector('b').style.width, cl: e.className.replace('ogc-sb', '').trim() } : null; };
     return { mt: !!document.getElementById('ogc-planets'), top: !!document.querySelector('#planetList > .ogl_topbar'), m1: bar('#planet-111 a.planetlink .ogl_metal'), d1: bar('#planet-111 a.planetlink .ogl_deut'), c1: bar('#planet-111 a.planetlink .ogl_crystal'),
       m2: bar('#planet-222 a.planetlink .ogl_metal'), tip: (document.querySelector('#planet-111 a.planetlink .ogl_metal') || {}).title, moon: bar('#planet-222 a.moonlink .ogl_deut'), game: (document.querySelector('#planet-333 .ogc-store') || {}).outerHTML || '' }; });
+  const hh = await p.evaluate(() => ({ cls: document.body.classList.contains('ogc-pl-store'), css: [...document.styleSheets].some(ss => { try { return [...ss.cssRules].some(r => /#planetList \.smallplanet/.test(r.selectorText || '') && /48px/.test(r.cssText)); } catch (e) { return false; } }) }));
+  t(hh.cls && hh.css, 'wiersze planet OGL wyższe (48 px), żeby liczby z paskami się mieściły');
   t(!r.mt && r.top, 'lista planet OGL zostaje (bez listy MT, pasek OGL nietknięty)');
   t(r.m1 && r.m1.w === '94%' && r.m1.cl === 'warn' && r.d1 && r.d1.w === '97%' && r.d1.cl === 'warn' && r.c1 && r.c1.w === '27%' && r.c1.cl === '', 'paski pod liczbami OGL: metal 1,6G / 1,7G = 94 % (żółty), deuter 97 %, kryształ 27 % · ' + JSON.stringify([r.m1, r.c1, r.d1]));
   t(r.m2 && r.m2.cl === 'full' && r.m2.w === '100%', 'pojemność z poziomu magazynu (Imperium): Chivas metal pełny (czerwony) · ' + JSON.stringify(r.m2));
