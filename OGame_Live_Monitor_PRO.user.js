@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.947
+// @version      54.948
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.947';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.948';
 
     const App = {};
 
@@ -217,13 +217,11 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.947
+        Co nowego — v54.948
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>Lista planet zostaje z OGLight</b> (albo gry) ze wszystkimi jej funkcjami — Multitool dokłada tylko <b>📦 magazyny</b>: pod liczbą metalu / kryształu / deuteru pasek zapełnienia (żółty od 90 %, czerwony pełny), w dymku stan, pojemność i za ile się zapełni. Wyłącznik w Opcjach.</li>
-        <li style="margin-bottom: 5px;"><b>📋 Lista MT w okienku „Zdarzenia”:</b> loty z listy gry pogrupowane po misjach (pierwsza / ostatnia, zwijanie), ładunek, ↩ zawróć, ⚙ FS, 🔔 przypomnienie o przylocie. Przełącznik 📋 Lista MT / 🎮 Gra w pasku tytułu.</li>
-        <li style="margin-bottom: 5px;"><b>Naprawa:</b> wejście na planetę nie kasuje już poziomów budynków i magazynów zapisanych z Podglądu imperium (paski, Cele, Zwrot).</li>
-        <li style="margin-bottom: 5px;"><b>Porządki:</b> usunięty tryb MT (lista planet MT, belka, zbieranie, skróty, panel Floty) — te funkcje daje OGL; stare zapisy po nich są czyszczone z pamięci przeglądarki. Ten opis pokazuje tylko bieżącą wersję.</li>
+        <li style="margin-bottom: 5px;"><b>📋 Lista MT w okienku „Zdarzenia”:</b> ładunek mieści się w swojej kolumnie (krótsza liczba, np. 20.7M — szczegóły M / K / D w dymku) i nie zachodzi na współrzędne.</li>
+        <li style="margin-bottom: 5px;">Lista planet z OGLight + 📦 paski magazynów; 📋 Lista MT / 🎮 Gra z ↩, ⚙ FS i 🔔 — bez zmian.</li>
     </ul>
     <div style="margin-top: 12px; font-size: 11px; color: #8298af; text-align: right;">
         <i>Dobrego lotu! ~ Wujek Kwas</i>
@@ -13308,8 +13306,8 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
         view: function() { return App.Storage.getRaw(this.VIEW_KEY, 'mt') === 'game' ? 'game' : 'mt'; },
         tabsCss: '#ogc-evt-tabs{display:flex;gap:4px;margin:4px 0 6px;font:11px Arial,sans-serif}#ogc-evt-tabs.inhead{position:absolute;left:8px;top:50%;transform:translateY(-50%);margin:0;z-index:5}#ogc-evt-tabs.inhead span{padding:1px 8px;font-size:10px}#eventHeader{position:relative}#ogc-evt-tabs span{cursor:pointer;padding:3px 10px;border:1px solid #1c3450;border-radius:6px;background:#111c2a;color:#8298af}#ogc-evt-tabs span.on{background:#13233a;color:#8fe9f3;border-color:rgba(70,210,235,.45)}'
             + '#ogc-evt-mtlist .ogc-cd{color:rgb(var(--mc))}#ogc-evt-mtlist{margin:0}#ogc-evt-mtlist .ogc-mttable,#ogc-evt-mtlist .ogc-mttable>tbody{display:block;width:100%;font-size:11px}'
-            + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow{grid-template-columns:86px 58px 20px 64px minmax(48px,1fr) 52px 16px minmax(48px,1fr) 64px 54px 18px 18px 20px!important;gap:1px}'
-            + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-dir{grid-column:7;justify-content:center;background-color:transparent;color:rgb(var(--mc));font-weight:700}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-res{grid-column:10;gap:6px;justify-content:flex-end}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-rc{grid-column:11;justify-content:center;background-color:transparent}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-fs{grid-column:12;justify-content:center;background-color:transparent}body.ogc-evt-mt #eventboxContent .ogc-mtrow>.ogc-bell{grid-column:13}'
+            + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow{grid-template-columns:86px 58px 20px 64px minmax(44px,1fr) 48px 16px minmax(44px,1fr) 64px 58px 18px 18px 20px!important;gap:1px}'
+            + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-dir{grid-column:7;justify-content:center;background-color:transparent;color:rgb(var(--mc));font-weight:700}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-res{grid-column:10;justify-content:flex-end;overflow:hidden;white-space:nowrap;font-size:10.5px}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-rc{grid-column:11;justify-content:center;background-color:transparent}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-fs{grid-column:12;justify-content:center;background-color:transparent}body.ogc-evt-mt #eventboxContent .ogc-mtrow>.ogc-bell{grid-column:13}'
             + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res i{font-style:normal}body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res .sum{color:#f2c14e}body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res .m{color:#c9d3df}body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res .c{color:#7fb4ff}body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res .d{color:#63e0a1}body.ogc-evt-mt #eventboxContent .ogc-mtrow [data-recall],body.ogc-evt-mt #eventboxContent .ogc-mtrow [data-fs]{cursor:pointer;color:#8fe9f3}body.ogc-evt-mt #eventboxContent .ogc-mtrow [data-recall]:hover,body.ogc-evt-mt #eventboxContent .ogc-mtrow [data-fs]:hover{color:#fff}'
             + 'body.ogc-evt-mt #eventboxContent tr.ogc-mtgrp{--mc:130,152,175;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 8px;margin-top:4px;border-left:3px solid rgb(var(--mc));background:linear-gradient(90deg,rgba(var(--mc),.28),#0d1520 70%);cursor:pointer;font-size:10.5px;font-weight:700;letter-spacing:.4px;color:#fff}'
             + 'body.ogc-evt-mt #eventboxContent tr.ogc-mtgrp td{border:0;padding:0;background:none}body.ogc-evt-mt #eventboxContent tr.ogc-mtgrp em{font-style:normal;color:#8298af;font-weight:400}body.ogc-evt-mt #eventboxContent tr.ogc-mtgrp .gl{font-weight:400;color:#8298af;letter-spacing:0}body.ogc-evt-mt #eventboxContent tr.ogc-mtgrp .gl b{color:rgb(var(--mc))}'
@@ -13326,6 +13324,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             return d ? d + 'd ' + h + 'g ' + m + 'min.' : h ? h + 'g ' + m + 'min. ' + s + 'sek.' : m ? m + 'min. ' + s + 'sek.' : s + 'sek.';
         },
         _k: v => { v = +v || 0; return v >= 1e9 ? (v / 1e9).toFixed(2) + 'G' : v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(1) + 'k' : String(Math.round(v)); },
+        _k1: v => { v = +v || 0; return v >= 1e9 ? (v / 1e9).toFixed(1) + 'G' : v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? Math.round(v / 1e3) + 'k' : String(Math.round(v)); },   // [v54.948] krótko — mieści się w kolumnie ładunku
         _split: s => { const m = /^(.*?)\s*(\[\d+:\d+:\d+\])\s*$/.exec(String(s || '').trim()); return m ? { n: m[1].trim(), c: m[2] } : { n: String(s || '').trim(), c: '' }; },
         // [v54.944] Loty do 📋 Lista MT: wiersze listy gry (dokładnie to, co gra pokazuje — bez duplikatów z zapisu), wzbogacone o dane Multitoola
         //   (start lotu do FS); ładunek i skład z dymka gry. Gdy listy gry nie ma — zapis Multitoola.
@@ -13373,7 +13372,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                         + '<td class="detailsFleet" title="' + E(tip) + '"><span>' + (+f.shipsTotal || 0).toLocaleString('pl-PL') + '</span></td>'
                         + '<td class="ogc-dir">' + (g.ret ? '←' : '➜') + '</td>'
                         + '<td class="destFleet" title="' + E(d.n || f.destNameOnly || '') + '">' + E(d.n || f.destNameOnly || '') + '</td><td class="destCoords">' + E(d.c || f.coordsOnly || '') + '</td>'
-                        + '<td class="ogc-res" title="' + E(tip) + '">' + (hasR ? '<i class="sum">📦 ' + this._k((+r.m || 0) + (+r.c || 0) + (+r.d || 0)) + '</i>' : '') + '</td>'
+                        + '<td class="ogc-res" title="' + E(tip) + '">' + (hasR ? '<i class="sum">' + this._k1((+r.m || 0) + (+r.c || 0) + (+r.d || 0)) + '</i>' : '') + '</td>'
                         + '<td class="ogc-rc">' + (f.recallId && !g.ret ? '<span data-recall="' + E(f.recallId) + '" title="Zawróć flotę">↩</span>' : '') + '</td>'
                         + '<td class="ogc-fs">' + (!g.ret && f.startTime > 0 && f.ownFs !== false ? '<span data-fs="' + E(f.uid) + '" title="Kalkulator zawrócenia (FS)">⚙</span>' : '') + '</td></tr>';
                 });
