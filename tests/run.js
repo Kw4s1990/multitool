@@ -15,6 +15,7 @@ const TESTS = [
     ['start na 5 stronach gry: panel, bez błędów, pasywny (bez POST do gry)', 'browser/smoke.js', [SRC], [/OK: wszystkie strony bez błędów/], 200],
     ['kwadracik stanu na belce, bez animacji bez końca', 'browser/kwadracik.js', [SRC], [/^OK$/m], 90],
     ['Zwrot: dokładność kosztów, przyrostów i dni zwrotu (wzory gry, zniżka CBM raz)', 'browser/roikoszt.js', [SRC], [/^OK$/m], 60],
+    ['Flota: potrzebne statki, limity per planeta, ekspedycje ±N i po kolei', 'browser/ekspedycje.js', [SRC], [/^OK$/m], 200],
     ['Skróty klawiszowe jak w OGL: I/O, A, R, 2–9, Q, P, S/L/F, Enter, pasek na telefonie', 'browser/skroty.js', [SRC], [/^OK$/m], 200],
     ['Belka MT: Zbierz, planeta↔księżyc, podsumowanie konta, Opcje, Odśwież', 'browser/belka.js', [SRC], [/^OK$/m], 90],
     ['Zbieranie surowców (📦 Zbierz): cel, Flota po kolei, przejście po wysłaniu, pomijanie', 'browser/zbieranie.js', [SRC], [/^OK$/m], 150],

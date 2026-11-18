@@ -19,6 +19,7 @@
             const mis = [[3, 'Transportuj'], [4, 'Stacjonuj']].map(x => '<span class="ch' + ((+c.mission || 3) === x[0] ? ' on' : '') + '" data-cl="mis:' + x[0] + '">' + x[1] + '</span>').join('');
             return '<div class="clb opt"><span class="x" data-cl="optx" title="Zamknij">✖</span><div class="ot">Statek</div><div class="chs">' + ships + '</div><div class="ot">Misja</div><div class="chs">' + mis + '</div>'
                 + '<div class="ot">Zbieranie</div><label><input type="checkbox" data-cl="moons"' + (c.moons ? ' checked' : '') + '> też z księżyców</label><label>pomiń poniżej <input type="number" data-cl="min" min="0" step="1" value="' + (c.min || 0) + '"> mln</label>'
+                + (App.Keys && App.Keys.expeCfg ? (ec => '<div class="ot">Ekspedycje (S / L / F)</div><label>układ ± <input type="number" data-cl="erange" min="0" step="1" value="' + (ec.range || 0) + '"> (0 = bieżący)</label><label><input type="checkbox" data-cl="echain"' + (ec.chain ? ' checked' : '') + '> po Wyślij następna planeta</label>')(App.Keys.expeCfg()) : '')
                 + '<div class="ot">Skróty (jak w OGL)</div><div class="chs">' + [['keys:true', 'Klawiatura wł.'], ['keys:false', 'wył.']].map(x => '<span class="ch' + ((App.Storage.getRaw('ogc_keys_on', 'true') === 'false') === (x[0] === 'keys:false') ? ' on' : '') + '" data-cl="' + x[0] + '">' + x[1] + '</span>').join('') + '</div>'
                 + '<div class="chs" style="margin-top:4px">' + [['kbar:auto', 'Pasek na Flocie: auto'], ['kbar:true', 'zawsze'], ['kbar:false', 'nigdy']].map(x => '<span class="ch' + (App.Storage.getRaw('ogc_keys_bar', 'auto') === x[0].slice(5) ? ' on' : '') + '" data-cl="' + x[0] + '">' + x[1] + '</span>').join('') + '</div>'
                 + '<div class="oa"><span data-cl="allset">⚙ Wszystkie ustawienia Multitoola</span></div></div>';
@@ -61,7 +62,7 @@
             const b = t.closest('[data-pl="collect"], [data-pl="link"], [data-cl]');
             if (b) {
                 const act = b.getAttribute('data-cl') || (b.getAttribute('data-pl') === 'link' ? 'link' : 'toggle');
-                if (act === 'moons' || act === 'min') return true;   // pola formularza — zmiana w onChange
+                if (act === 'moons' || act === 'min' || act === 'erange' || act === 'echain') return true;   // pola formularza — zmiana w onChange
                 e.preventDefault();
                 if (act === 'toggle') { if (this.st()) { this.go(); return true; } this.picking = !this.picking; document.body.classList.toggle('ogc-collect-pick', this.picking); this._rerender(); }
                 else if (act === 'stop') this.stop();
@@ -81,6 +82,7 @@
         },
         onChange: function(e) {
             const t = e.target, k = t && t.getAttribute && t.getAttribute('data-cl'); if (!k) return;
+            if ((k === 'erange' || k === 'echain') && App.Keys) { const ec = App.Keys.expeCfg(); if (k === 'erange') ec.range = Math.max(0, parseInt(t.value, 10) || 0); else ec.chain = !!t.checked; App.Storage.set(App.Keys.EXPE_KEY, ec); return; }
             const c = this.cfg(); if (k === 'moons') c.moons = !!t.checked; if (k === 'min') c.min = Math.max(0, parseFloat(String(t.value).replace(',', '.')) || 0); App.Storage.set(this.CFG_KEY, c);
         },
         // Wybór celu → kolejka źródeł: wszystkie planety (i księżyce, jeśli zaznaczone) z listy gry, od bieżącej, bez celu.
@@ -140,11 +142,12 @@
                 if (s.min > 0 && m + c + d < s.min * 1e6) { s.skipped = (s.skipped || 0) + 1; this.save(s); this.skip(); return; }
                 const cap = App.GoalPlus && App.GoalPlus.shipCap ? App.GoalPlus.shipCap(s.ship) : 25000; if (!(cap > 0)) return;
                 const inp = document.querySelector('li[data-technology="' + s.ship + '"] input, input[name="am' + s.ship + '"], input[name="ship_' + s.ship + '"]'); if (!inp) return;
-                this._setVal(inp, Math.max(1, Math.ceil((m + c + d) / cap))); s.filled = 'ships'; this.save(s);
+                const kr = App.Keys && App.Keys.keep ? (App.Keys.keep().res || []) : [], left = Math.max(0, m - (+kr[0] || 0)) + Math.max(0, c - (+kr[1] || 0)) + Math.max(0, d - (+kr[2] || 0));   // [v54.932] limity
+                this._setVal(inp, Math.max(1, Math.ceil(left / cap))); s.filled = 'ships'; this.save(s);
             }
             if (s.filled === 'ships') {
                 const mt = document.querySelector('#metal, input[name="metal"]');
-                if (mt && mt.offsetParent !== null) { const all = document.querySelector('#allresources, .allornonewrap .send_all, a.send_all'); if (all) all.click(); s.filled = 'res'; this.save(s); }
+                if (mt && mt.offsetParent !== null) { const all = document.querySelector('#allresources, .allornonewrap .send_all, a.send_all'); if (all) { all.click(); if (App.Keys && App.Keys.clampRes) App.Keys.clampRes(); } s.filled = 'res'; this.save(s); }
             }
         },
         // Twoje „Wyślij” na Flocie planety źródłowej: zapis ładunku (do „w drodze” celu i podsumowania); przejście nastąpi po przeładowaniu.

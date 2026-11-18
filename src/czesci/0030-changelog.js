@@ -4,8 +4,14 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.931
+        Co nowego — v54.932
     </h3>
+
+    <strong style="color: #fff;">v54.932:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>Panel MT na stronie Floty:</b> „Potrzebne statki” — ile DT / MT / Pionierów / Recyklerów zabierze surowce planety (klik ustawia statek) i „Zostaw na tej planecie” — osobno dla każdej planety i księżyca: ile statków każdego typu i ile metalu / kryształu / deuteru ma zostać. Limity uwzględniają skróty (A, R, 2–9, Q, S/L/F, P), 📦 Zbierz i 🔗 Księżyc.</li>
+        <li style="margin-bottom: 5px;"><b>Ekspedycje jak w OGL:</b> losowy układ w zasięgu ±N (⚙ Opcje belki, 0 = bieżący) i „po Wyślij następna planeta” — po Twoim wysłaniu skrypt otwiera Flotę następnej planety (księżyca, gdy zaczynasz na księżycu) i od razu ustawia ekspedycję tym samym statkiem. Kończy po okrążeniu planet albo gdy sloty ekspedycji są zajęte; Esc zatrzymuje.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.931:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
