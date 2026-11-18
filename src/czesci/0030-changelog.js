@@ -9,7 +9,7 @@
 
     <strong style="color: #fff;">v54.941:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>📋 Lista MT w okienku „Zdarzenia” — jak oryginał i niezależnie od panelu:</b> zamiast przenosić listę z panelu MT (pusta przy zminimalizowanym panelu, inny wygląd) okienko Zdarzenia rysuje własną tabelę lotów zapisanych przez Multitool — w tym samym układzie co lista gry: odliczanie, przylot, misja, skąd, statki (w dymku skład i ładunek), ➜ / ← , dokąd, 🔔. Panel MT działa po swojemu. Przyciski 📋 Lista MT / 🎮 Gra nad listą.</li>
+        <li style="margin-bottom: 5px;"><b>📋 Lista MT w okienku „Zdarzenia” — niezależna od panelu:</b> lista lotów z grupami misji (jak w panelu MT) pokazuje się w okienku Zdarzenia także przy zminimalizowanym albo zwiniętym panelu — odświeżana co sekundę, przyciski ↩, FS, Pierwsza / Ostatnia działają jak w panelu. Przyciski 📋 Lista MT / 🎮 Gra przeniesione do paska tytułu „Zdarzenia”.</li>
     </ul>
 
     <strong style="color: #fff;">v54.940:</strong>
