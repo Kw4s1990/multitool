@@ -48,25 +48,50 @@
         VIEW_KEY: 'ogc_evt_view',
         view: function() { return App.Storage.getRaw(this.VIEW_KEY, 'mt') === 'game' ? 'game' : 'mt'; },
         tabsCss: '#ogc-evt-tabs{display:flex;gap:4px;margin:4px 0 6px;font:11px Arial,sans-serif}#ogc-evt-tabs span{cursor:pointer;padding:3px 10px;border:1px solid #1c3450;border-radius:6px;background:#111c2a;color:#8298af}#ogc-evt-tabs span.on{background:#13233a;color:#8fe9f3;border-color:rgba(70,210,235,.45)}'
-            + '#ogc-evt-mtlist{background:#0d1520;border:1px solid #1c3450;border-radius:8px;padding:4px;margin-bottom:6px;max-height:60vh;overflow:auto}',
-        _home: null,
+            + '#ogc-evt-mtlist{margin:0}#ogc-evt-mtlist .ogc-mttable{width:100%;border-collapse:collapse}#ogc-evt-mtlist .ogc-evt-hint{padding:10px;text-align:center;color:#8298af;font:11px Arial,sans-serif}'
+            + 'body.ogc-evt-mt #eventboxContent .eventFleet>td.ogc-dir{grid-column:7;justify-content:center;background-color:transparent;color:rgb(var(--mc));font-weight:700}#ogc-evt-mtlist .eventFleet>td.missionFleet img{width:18px;height:18px}',
+        // [v54.941] 📋 Lista MT — niezależna od panelu MT: własna tabela z zapisanych lotów Multitoola (ogame_live_flights_v35),
+        //   w tym samym układzie i stylu co lista gry (wiersze .eventFleet). Panel MT zostaje nietknięty.
+        _esc: s => String(s == null ? '' : s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])),
+        _left: function(sec) {
+            sec = Math.max(0, Math.floor(sec)); if (sec <= 0) return 'wykonano';
+            const d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+            return d ? d + 'd ' + h + 'g ' + m + 'min.' : h ? h + 'g ' + m + 'min. ' + s + 'sek.' : m ? m + 'min. ' + s + 'sek.' : s + 'sek.';
+        },
+        _split: s => { const m = /^(.*?)\s*(\[\d+:\d+:\d+\])\s*$/.exec(String(s || '').trim()); return m ? { n: m[1].trim(), c: m[2] } : { n: String(s || '').trim(), c: '' }; },
+        mtRows: function() {
+            const now = Math.floor(Date.now() / 1000), F = (App.Storage.get('ogame_live_flights_v35', []) || []).filter(f => f && f.arrival >= now - 2).sort((x, y) => x.arrival - y.arrival), E = this._esc;
+            return F.map(f => {
+                const o = this._split(f.origin), d = this._split(f.dest), r = f.res || {}, t = new Date(f.arrival * 1000), hh = n => String(n).padStart(2, '0');
+                const tip = (f.details ? f.details + '\n' : '') + ((r.m || r.c || r.d) ? 'Metal: ' + (r.m || 0).toLocaleString('pl-PL') + '\nKryształ: ' + (r.c || 0).toLocaleString('pl-PL') + '\nDeuter: ' + (r.d || 0).toLocaleString('pl-PL') : '');
+                return '<tr class="eventFleet ogc-mtrow" id="ogc-mtrow-' + String(f.uid || f._rawId || f.arrival).replace(/\W/g, '') + '" data-mission-type="' + E(f.missionType || '') + '" data-return-flight="' + (f.isReturn ? 'true' : 'false') + '" data-arrival-time="' + f.arrival + '">'
+                    + '<td class="countDown"><span class="' + (f.isOwn === false ? 'hostile' : 'friendly') + ' textBeefy">' + this._left(f.arrival - now) + '</span></td>'
+                    + '<td class="arrivalTime">' + hh(t.getHours()) + ':' + hh(t.getMinutes()) + ':' + hh(t.getSeconds()) + '</td>'
+                    + '<td class="missionFleet">' + (f.iconUrl ? '<img src="' + E(f.iconUrl) + '" title="' + E(f.missionName || '') + (f.isReturn ? ' (R)' : '') + '" alt="">' : '') + '</td>'
+                    + '<td class="originFleet">' + E(o.n) + '</td><td class="coordsOrigin">' + E(o.c) + '</td>'
+                    + '<td class="detailsFleet" title="' + E(tip) + '"><span>' + (+f.shipsTotal || 0).toLocaleString('pl-PL') + '</span></td>'
+                    + '<td class="ogc-dir">' + (f.isReturn ? '←' : '➜') + '</td>'
+                    + '<td class="destFleet">' + E(d.n || f.destNameOnly || '') + '</td><td class="destCoords">' + E(d.c || f.coordsOnly || '') + '</td></tr>';
+            }).join('');
+        },
+        renderMT: function(hold) {
+            const html = this.mtRows(), sig = html.replace(/<td class="countDown">.*?<\/td>/g, '');
+            if (hold._sig !== sig) { hold._sig = sig; hold.innerHTML = html ? '<table class="ogc-mttable"><tbody>' + html + '</tbody></table>' : '<div class="ogc-evt-hint">Brak lotów zapisanych przez Multitool.</div>'; this.apply(); }
+            const now = Math.floor(Date.now() / 1000);
+            hold.querySelectorAll('tr.ogc-mtrow').forEach(tr => { const sp = tr.querySelector('.countDown span'); if (sp) sp.textContent = this._left((parseInt(tr.getAttribute('data-arrival-time'), 10) || 0) - now); });
+        },
         applyView: function() {
-            const box = document.getElementById('eventboxContent'), tbl = box && box.querySelector('#eventContent'), content = App.State && App.State.ui && App.State.ui.content;
-            const mtOn = !!(App.PlanetList && App.PlanetList.on());
+            const box = document.getElementById('eventboxContent'), tbl = box && box.querySelector('#eventContent'), mtOn = !!(App.PlanetList && App.PlanetList.on());
             let tabs = document.getElementById('ogc-evt-tabs'), hold = document.getElementById('ogc-evt-mtlist');
-            const restore = () => { if (content && this._home && content.parentNode !== this._home.parent) this._home.parent.insertBefore(content, this._home.next && this._home.next.parentNode === this._home.parent ? this._home.next : null); if (tbl) tbl.style.display = ''; if (hold) hold.style.display = 'none'; };
-            if (!mtOn || !box || !tbl) { restore(); if (tabs && !mtOn) tabs.remove(); return; }
+            if (!mtOn || !box || !tbl) { if (tbl) tbl.style.display = ''; if (hold) hold.remove(); if (tabs && !mtOn) tabs.remove(); return; }
             if (!document.getElementById('ogc-evt-tabs-css')) { const st = document.createElement('style'); st.id = 'ogc-evt-tabs-css'; st.textContent = this.tabsCss; (document.head || document.documentElement).appendChild(st); }
             if (!tabs) { tabs = document.createElement('div'); tabs.id = 'ogc-evt-tabs'; tabs.innerHTML = '<span data-ev="mt">📋 Lista MT</span><span data-ev="game">🎮 Gra</span>'; tbl.parentNode.insertBefore(tabs, tbl);
                 tabs.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-ev]'); if (!t) return; e.preventDefault(); e.stopPropagation(); App.Storage.setRaw(this.VIEW_KEY, t.getAttribute('data-ev')); this.applyView(); }); }
             if (!hold) { hold = document.createElement('div'); hold.id = 'ogc-evt-mtlist'; tbl.parentNode.insertBefore(hold, tbl); }
-            const v = content ? this.view() : 'game';
+            const v = this.view();
             tabs.querySelectorAll('[data-ev]').forEach(t => t.classList.toggle('on', t.getAttribute('data-ev') === v));
-            if (v === 'mt') {
-                if (!this._home && content.parentNode) this._home = { parent: content.parentNode, next: content.nextSibling };
-                if (content.parentNode !== hold) hold.appendChild(content);
-                hold.style.display = ''; tbl.style.display = 'none';
-            } else restore();
+            if (v === 'mt') { hold.style.display = ''; tbl.style.display = 'none'; this.renderMT(hold); }
+            else { hold.style.display = 'none'; tbl.style.display = ''; }
         },
         onClick: function(e) {
             const b = e.target.closest && e.target.closest('#eventboxContent .ogc-bell'); if (!b) return; e.preventDefault(); e.stopPropagation();
@@ -94,7 +119,7 @@
                 go(); const box = document.getElementById('eventboxContent');
                 if (box) new MutationObserver(App.Utils.debounce ? App.Utils.debounce(go, 150) : go).observe(box, { childList: true, subtree: true });
                 else setInterval(go, 2000);   // lista zdarzeń dociągana później — sprawdzamy co 2 s
-                setInterval(() => { try { this.tick(); if (!document.getElementById('ogc-evt-tabs') || !this._home) this.applyView(); } catch (e) { App.Logger.error('EventList.tick', e); } }, 1000);
+                setInterval(() => { try { this.tick(); this.applyView(); } catch (e) { App.Logger.error('EventList.tick', e); } }, 1000);
             } catch (e) { App.Logger.error('EventList.setup', e); }
         }
     };

@@ -4,8 +4,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.940
+        Co nowego — v54.941
     </h3>
+
+    <strong style="color: #fff;">v54.941:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>📋 Lista MT w okienku „Zdarzenia” — jak oryginał i niezależnie od panelu:</b> zamiast przenosić listę z panelu MT (pusta przy zminimalizowanym panelu, inny wygląd) okienko Zdarzenia rysuje własną tabelę lotów zapisanych przez Multitool — w tym samym układzie co lista gry: odliczanie, przylot, misja, skąd, statki (w dymku skład i ładunek), ➜ / ← , dokąd, 🔔. Panel MT działa po swojemu. Przyciski 📋 Lista MT / 🎮 Gra nad listą.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.940:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
