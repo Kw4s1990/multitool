@@ -78,7 +78,7 @@
             if (location.href === url) this.tick(); else location.href = url;
         },
         tick: function() {
-            const f = App.Storage.get(this.PEND_KEY, null); if (!f) return; if (Date.now() - (f.ts || 0) > 5 * 60000 || !this._fleet()) { if (Date.now() - (f.ts || 0) > 5 * 60000) App.Storage.set(this.PEND_KEY, null); return; }
+            const f = App.Storage.get(this.PEND_KEY, null); if (!f || !this.mtOn()) return; if (Date.now() - (f.ts || 0) > 5 * 60000 || !this._fleet()) { if (Date.now() - (f.ts || 0) > 5 * 60000) App.Storage.set(this.PEND_KEY, null); return; }
             if (f.ships && !f.shipsDone) { const S = this.ships(); if (!Object.keys(S).length) return; Object.keys(S).forEach(id => this._set(S[id].input, 0)); Object.keys(f.ships).forEach(id => { if (S[id]) this._set(S[id].input, Math.min(f.ships[id], S[id].avail)); }); f.shipsDone = true; App.Storage.set(this.PEND_KEY, f); }
             if (f.res && !f.resDone && this._step2()) { this.resInputs().forEach((el, i) => this._set(el, f.res[i] || 0)); f.resDone = true; }
             if ((!f.ships || f.shipsDone) && (!f.res || f.resDone)) App.Storage.set(this.PEND_KEY, null); else App.Storage.set(this.PEND_KEY, f);
@@ -140,8 +140,9 @@
             Array.prototype.forEach.call(box.querySelectorAll('div, span, p'), el => { if (out || !/ekspedyc|expedi/i.test(el.textContent)) return; const m = /(\d+)\s*\/\s*(\d+)/.exec(el.textContent); if (m) out = { used: +m[1], max: +m[2] }; });
             return out;
         },
+        mtOn: () => !!(App.PlanetList && App.PlanetList.on()),
         chainTick: function() {
-            const ch = App.Storage.get(this.CHAIN_KEY, null); if (!ch) return;
+            const ch = App.Storage.get(this.CHAIN_KEY, null); if (!ch || !this.mtOn()) return;
             if (Date.now() - (ch.ts || 0) > 30 * 60000) { App.Storage.set(this.CHAIN_KEY, null); return; }
             if (ch.sentLoad && ch.sentLoad !== this.LOAD) {   // po wysłaniu — następna planeta
                 const P = App.PlanetList && App.PlanetList.planets ? App.PlanetList.planets() : [], moon = ((document.querySelector('meta[name="ogame-planet-type"]') || {}).content || '') === 'moon';
@@ -183,6 +184,7 @@
         onKey: function(e) {
             if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
             const a = document.activeElement, tag = a && a.tagName; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (a && a.isContentEditable)) return;
+            if (!this.mtOn()) return;   // [v54.937] tryb MT wyłączony — skróty OGL działają bez nas
             if (e.key === 'Escape' && App.Storage.get(this.CHAIN_KEY, null)) { App.Storage.set(this.CHAIN_KEY, null); this._toast('🚀 Ekspedycje po kolei — zatrzymane'); return; }
             if (App.Storage.getRaw('ogc_keys_on', 'true') === 'false') return;
             if (this.run(e.key === 'Enter' ? 'enter' : e.key)) { e.preventDefault(); e.stopImmediatePropagation(); }
@@ -191,7 +193,7 @@
         BAR: [['i', '↑', 'I'], ['o', '↓', 'O'], ['a', '⇈', 'A'], ['r', '◐', 'R'], ['2', '½', '2–9'], ['q', '🚚', 'Q'], ['p', '↻', 'P'], ['s', '🚀', 'S'], ['l', '🚀', 'L'], ['f', '🚀', 'F'], ['enter', '↵', 'Dalej']],
         bar: function() {
             const pref = App.Storage.getRaw('ogc_keys_bar', 'auto'), on = pref === 'true' || pref === 'false' ? pref : (window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? 'true' : 'false');
-            let el = document.getElementById('ogc-keys'); if (on !== 'true' || !this._fleet()) { if (el) el.remove(); return; }
+            let el = document.getElementById('ogc-keys'); if (on !== 'true' || !this._fleet() || !this.mtOn()) { if (el) el.remove(); return; }
             if (el) return;
             if (!document.getElementById('ogc-keys-css')) { const st = document.createElement('style'); st.id = 'ogc-keys-css';
                 st.textContent = '#ogc-keys{position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:99990;display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:96vw;padding:5px;background:rgba(13,21,32,.92);border:1px solid #1c3450;border-radius:9px;box-shadow:0 4px 18px rgba(0,0,0,.6)}'

@@ -4,8 +4,14 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.936
+        Co nowego — v54.937
     </h3>
+
+    <strong style="color: #fff;">v54.937:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>Jeden przełącznik „Tryb MT zamiast OGL”</b> (Opcje, dawniej „Lista planet w stylu MT”): włączony — lista planet MT z belką (Zbierz, Księżyc, Konto, Opcje), skróty klawiszowe i pasek skrótów, panel na Flocie (potrzebne statki, limity), ekspedycje po kolei i lista zdarzeń w stylu MT. Wyłączony — nic z tego nie działa, wszystko jak w grze / OGLight, bez podwójnych skrótów i stylów.</li>
+        <li style="margin-bottom: 5px;"><b>Lista zdarzeń — poprawiony układ:</b> kolumny jak w OGL (pełne odliczanie, nazwy o stałej szerokości, liczba statków w rozciąganej kolumnie, widoczna strzałka i przycisk zawrócenia).</li>
+    </ul>
 
     <strong style="color: #fff;">v54.936:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
