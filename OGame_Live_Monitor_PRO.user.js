@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.948
+// @version      54.949
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.948';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.949';
 
     const App = {};
 
@@ -217,11 +217,10 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.948
+        Co nowego — v54.949
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>📋 Lista MT w okienku „Zdarzenia”:</b> ładunek mieści się w swojej kolumnie (krótsza liczba, np. 20.7M — szczegóły M / K / D w dymku) i nie zachodzi na współrzędne.</li>
-        <li style="margin-bottom: 5px;">Lista planet z OGLight + 📦 paski magazynów; 📋 Lista MT / 🎮 Gra z ↩, ⚙ FS i 🔔 — bez zmian.</li>
+        <li style="margin-bottom: 5px;"><b>📋 Lista MT w okienku „Zdarzenia”:</b> dymek floty — skład statków i ładunek (najedź albo stuknij liczbę statków, strzałkę lub ładunek; działa też na telefonie). Współrzędne są klikalne — prowadzą do Galaktyki, jak w liście gry.</li>
     </ul>
     <div style="margin-top: 12px; font-size: 11px; color: #8298af; text-align: right;">
         <i>Dobrego lotu! ~ Wujek Kwas</i>
@@ -13305,7 +13304,8 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
         VIEW_KEY: 'ogc_evt_view',
         view: function() { return App.Storage.getRaw(this.VIEW_KEY, 'mt') === 'game' ? 'game' : 'mt'; },
         tabsCss: '#ogc-evt-tabs{display:flex;gap:4px;margin:4px 0 6px;font:11px Arial,sans-serif}#ogc-evt-tabs.inhead{position:absolute;left:8px;top:50%;transform:translateY(-50%);margin:0;z-index:5}#ogc-evt-tabs.inhead span{padding:1px 8px;font-size:10px}#eventHeader{position:relative}#ogc-evt-tabs span{cursor:pointer;padding:3px 10px;border:1px solid #1c3450;border-radius:6px;background:#111c2a;color:#8298af}#ogc-evt-tabs span.on{background:#13233a;color:#8fe9f3;border-color:rgba(70,210,235,.45)}'
-            + '#ogc-evt-mtlist .ogc-cd{color:rgb(var(--mc))}#ogc-evt-mtlist{margin:0}#ogc-evt-mtlist .ogc-mttable,#ogc-evt-mtlist .ogc-mttable>tbody{display:block;width:100%;font-size:11px}'
+            + '#ogc-evt-tip{position:fixed;z-index:100002;display:none;min-width:150px;max-width:260px;padding:6px 8px;background:#0d1520;border:1px solid #1c3450;border-radius:7px;box-shadow:0 6px 20px rgba(0,0,0,.6);font:11px Arial,sans-serif;color:#cbdcf0;pointer-events:none}#ogc-evt-tip div{display:flex;justify-content:space-between;gap:10px;line-height:1.5}#ogc-evt-tip b{color:#fff}'
+            + '#ogc-evt-mtlist a.ogc-gal{color:#9fc4e8;text-decoration:none}#ogc-evt-mtlist a.ogc-gal:hover{color:#fff;text-decoration:underline}#ogc-evt-mtlist [data-ogc-tip]{cursor:help}#ogc-evt-mtlist .ogc-cd{color:rgb(var(--mc))}#ogc-evt-mtlist{margin:0}#ogc-evt-mtlist .ogc-mttable,#ogc-evt-mtlist .ogc-mttable>tbody{display:block;width:100%;font-size:11px}'
             + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow{grid-template-columns:86px 58px 20px 64px minmax(44px,1fr) 48px 16px minmax(44px,1fr) 64px 58px 18px 18px 20px!important;gap:1px}'
             + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-dir{grid-column:7;justify-content:center;background-color:transparent;color:rgb(var(--mc));font-weight:700}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-res{grid-column:10;justify-content:flex-end;overflow:hidden;white-space:nowrap;font-size:10.5px}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-rc{grid-column:11;justify-content:center;background-color:transparent}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-fs{grid-column:12;justify-content:center;background-color:transparent}body.ogc-evt-mt #eventboxContent .ogc-mtrow>.ogc-bell{grid-column:13}'
             + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res i{font-style:normal}body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res .sum{color:#f2c14e}body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res .m{color:#c9d3df}body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res .c{color:#7fb4ff}body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res .d{color:#63e0a1}body.ogc-evt-mt #eventboxContent .ogc-mtrow [data-recall],body.ogc-evt-mt #eventboxContent .ogc-mtrow [data-fs]{cursor:pointer;color:#8fe9f3}body.ogc-evt-mt #eventboxContent .ogc-mtrow [data-recall]:hover,body.ogc-evt-mt #eventboxContent .ogc-mtrow [data-fs]:hover{color:#fff}'
@@ -13324,6 +13324,9 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             return d ? d + 'd ' + h + 'g ' + m + 'min.' : h ? h + 'g ' + m + 'min. ' + s + 'sek.' : m ? m + 'min. ' + s + 'sek.' : s + 'sek.';
         },
         _k: v => { v = +v || 0; return v >= 1e9 ? (v / 1e9).toFixed(2) + 'G' : v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(1) + 'k' : String(Math.round(v)); },
+        // [v54.949] Współrzędne jako link do Galaktyki (jak w liście gry); dymek floty — własny (działa w okienku gry i na telefonie).
+        _gal: function(c, href) { const m = /(\d+):(\d+):(\d+)/.exec(c || ''); if (!m) return this._esc(c || ''); const h = (href && href !== '#') ? href : ('index.php?page=ingame&component=galaxy&galaxy=' + m[1] + '&system=' + m[2] + '&position=' + m[3]);
+            return '<a class="ogc-gal" href="' + this._esc(h) + '">' + this._esc(c) + '</a>'; },
         _k1: v => { v = +v || 0; return v >= 1e9 ? (v / 1e9).toFixed(1) + 'G' : v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? Math.round(v / 1e3) + 'k' : String(Math.round(v)); },   // [v54.948] krótko — mieści się w kolumnie ładunku
         _split: s => { const m = /^(.*?)\s*(\[\d+:\d+:\d+\])\s*$/.exec(String(s || '').trim()); return m ? { n: m[1].trim(), c: m[2] } : { n: String(s || '').trim(), c: '' }; },
         // [v54.944] Loty do 📋 Lista MT: wiersze listy gry (dokładnie to, co gra pokazuje — bez duplikatów z zapisu), wzbogacone o dane Multitoola
@@ -13339,11 +13342,11 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 const mv = tr.querySelector('.icon_movement span, .icon_movement_reserve span'), mvt = mv ? String(mv.getAttribute('data-tooltip-title') || mv.getAttribute('title') || '') : '';
                 const vals = []; mvt.replace(/class=["']value["'][^>]*>\s*([\d.,\s]+)</g, (_, v) => { vals.push(num(v)); return _; });
                 const cargo = vals.length >= 4 ? vals.slice(-4) : [0, 0, 0, 0];
-                const details = mvt.replace(/<\/tr>/g, '\n').replace(/<[^>]+>/g, ' ').replace(/[ \t]+/g, ' ').split('\n').map(x => x.trim()).filter(x => /:\s*[\d.]/.test(x)).join('\n');
-                const rc = tr.querySelector('a.recallFleet[data-fleet-id]'), M = byRaw[id] || {};
+                const details = mvt.replace(/<\/tr>/g, '\n').replace(/<[^>]+>/g, ' ').replace(/[ \t]+/g, ' ').split('\n').map(x => x.trim()).filter(x => /:\s*[\d.]/.test(x)); const dl = details.length >= 4 ? details.slice(0, -4) : details;   // ostatnie 4 = ładunek (M/K/D/żywność) — osobno
+                const rc = tr.querySelector('a.recallFleet[data-fleet-id]'), M = byRaw[id] || {}, oa = tr.querySelector('.coordsOrigin a'), da = tr.querySelector('.destCoords a');
                 return { rowId: id, missionType: mt, isReturn: ret, hostile: !!tr.querySelector('.countDown .hostile'), arrival: parseInt(tr.getAttribute('data-arrival-time'), 10) || 0, missionName: mName || M.missionName || '',
                     iconUrl: img ? img.getAttribute('src') : '', origin: txt(tr.querySelector('.originFleet')) + ' ' + txt(tr.querySelector('.coordsOrigin')), dest: (txt(tr.querySelector('.destFleet'))) + ' ' + txt(tr.querySelector('.destCoords')),
-                    shipsTotal: num(txt(tr.querySelector('.detailsFleet'))), res: { m: cargo[0], c: cargo[1], d: cargo[2] }, details: details, recallId: rc ? rc.getAttribute('data-fleet-id') : '', uid: M.uid || ('g' + id), startTime: M.startTime || 0, ownFs: !!M.uid };
+                    shipsTotal: num(txt(tr.querySelector('.detailsFleet'))), res: { m: cargo[0], c: cargo[1], d: cargo[2] }, details: dl.join('\n'), recallId: rc ? rc.getAttribute('data-fleet-id') : '', uid: M.uid || ('g' + id), startTime: M.startTime || 0, ownFs: !!M.uid, oHref: oa ? oa.getAttribute('href') : '', dHref: da ? da.getAttribute('href') : '' };
             });
         },
         mtHtml: function() {
@@ -13368,11 +13371,11 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                         + '<td class="countDown"><span class="' + (g.hos ? 'hostile' : 'ogc-cd') + ' textBeefy" data-arr="' + f.arrival + '">' + this._left(f.arrival - now) + '</span></td>'
                         + '<td class="arrivalTime">' + tm(f.arrival) + '</td>'
                         + '<td class="missionFleet">' + (f.iconUrl ? '<img src="' + E(f.iconUrl) + '" alt="" title="' + E(f.missionName || '') + (f.isReturn ? ' (R)' : '') + '">' : '') + '</td>'
-                        + '<td class="coordsOrigin">' + E(o.c) + '</td><td class="originFleet" title="' + E(o.n) + '">' + E(o.n) + '</td>'
-                        + '<td class="detailsFleet" title="' + E(tip) + '"><span>' + (+f.shipsTotal || 0).toLocaleString('pl-PL') + '</span></td>'
-                        + '<td class="ogc-dir">' + (g.ret ? '←' : '➜') + '</td>'
-                        + '<td class="destFleet" title="' + E(d.n || f.destNameOnly || '') + '">' + E(d.n || f.destNameOnly || '') + '</td><td class="destCoords">' + E(d.c || f.coordsOnly || '') + '</td>'
-                        + '<td class="ogc-res" title="' + E(tip) + '">' + (hasR ? '<i class="sum">' + this._k1((+r.m || 0) + (+r.c || 0) + (+r.d || 0)) + '</i>' : '') + '</td>'
+                        + '<td class="coordsOrigin">' + this._gal(o.c, f.oHref) + '</td><td class="originFleet" title="' + E(o.n) + '">' + E(o.n) + '</td>'
+                        + '<td class="detailsFleet" data-ogc-tip="' + E(tip) + '"><span>' + (+f.shipsTotal || 0).toLocaleString('pl-PL') + '</span></td>'
+                        + '<td class="ogc-dir" data-ogc-tip="' + E(tip) + '">' + (g.ret ? '←' : '➜') + '</td>'
+                        + '<td class="destFleet" title="' + E(d.n || f.destNameOnly || '') + '">' + E(d.n || f.destNameOnly || '') + '</td><td class="destCoords">' + this._gal(d.c || f.coordsOnly || '', f.dHref) + '</td>'
+                        + '<td class="ogc-res" data-ogc-tip="' + E(tip) + '">' + (hasR ? '<i class="sum">' + this._k1((+r.m || 0) + (+r.c || 0) + (+r.d || 0)) + '</i>' : '') + '</td>'
                         + '<td class="ogc-rc">' + (f.recallId && !g.ret ? '<span data-recall="' + E(f.recallId) + '" title="Zawróć flotę">↩</span>' : '') + '</td>'
                         + '<td class="ogc-fs">' + (!g.ret && f.startTime > 0 && f.ownFs !== false ? '<span data-fs="' + E(f.uid) + '" title="Kalkulator zawrócenia (FS)">⚙</span>' : '') + '</td></tr>';
                 });
@@ -13384,10 +13387,20 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             if (hold._sig !== sig) { hold._sig = sig; hold.innerHTML = html || '<div class="ogc-evt-hint">Brak lotów zapisanych przez Multitool.</div>'; this.apply(); }
             const now = Math.floor(Date.now() / 1000);
             hold.querySelectorAll('[data-arr]').forEach(el => { el.textContent = this._left((parseInt(el.getAttribute('data-arr'), 10) || 0) - now); });
-            if (!hold._fw) { hold._fw = true; hold.addEventListener('click', e => this.mtClick(e, hold)); }
+            if (!hold._fw) { hold._fw = true; hold.addEventListener('click', e => this.mtClick(e, hold));
+                hold.addEventListener('mouseover', e => { const c = e.target.closest && e.target.closest('[data-ogc-tip]'); if (c) this.tipShow(c); });
+                hold.addEventListener('mouseout', e => { const c = e.target.closest && e.target.closest('[data-ogc-tip]'); if (c && !c.contains(e.relatedTarget)) { const tp = document.getElementById('ogc-evt-tip'); if (tp) tp.style.display = 'none'; } }); }
+        },
+        tipShow: function(cell) {
+            let tp = document.getElementById('ogc-evt-tip'); const txt = cell && cell.getAttribute('data-ogc-tip'); if (!txt) { if (tp) tp.style.display = 'none'; return; }
+            if (!tp) { tp = document.createElement('div'); tp.id = 'ogc-evt-tip'; document.body.appendChild(tp); }
+            tp.innerHTML = txt.split('\n').map(l => { const i = l.lastIndexOf(':'); return i > 0 ? '<div><span>' + this._esc(l.slice(0, i)) + '</span><b>' + this._esc(l.slice(i + 1).trim()) + '</b></div>' : '<div>' + this._esc(l) + '</div>'; }).join('');
+            tp.style.display = 'block'; tp._for = cell; const r = cell.getBoundingClientRect(), w = tp.offsetWidth, h = tp.offsetHeight;
+            tp.style.left = Math.max(4, Math.min(window.innerWidth - w - 4, r.left + r.width / 2 - w / 2)) + 'px'; tp.style.top = (r.top - h - 6 > 4 ? r.top - h - 6 : r.bottom + 6) + 'px';
         },
         mtClick: function(e, hold) {
             const t = e.target; if (!t || !t.closest) return;
+            const tc = t.closest('[data-ogc-tip]'); if (tc) { e.preventDefault(); e.stopPropagation(); const tp = document.getElementById('ogc-evt-tip'); if (tp && tp.style.display === 'block' && tp._for === tc && e.pointerType !== 'mouse') { tp.style.display = 'none'; return; } this.tipShow(tc); return; }
             const g = t.closest('tr.ogc-mtgrp'); if (g) { const col = App.Storage.get(this.COL_KEY, {}) || {}, k = g.getAttribute('data-g'); if (col[k]) delete col[k]; else col[k] = 1; App.Storage.set(this.COL_KEY, col); hold._sig = null; this.renderMT(hold); return; }
             const fwd = (sel) => { const c = App.State && App.State.ui && App.State.ui.content, x = c && c.querySelector(sel); if (!x) return false;
                 x.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY, pageX: e.pageX, pageY: e.pageY })); return true; };
