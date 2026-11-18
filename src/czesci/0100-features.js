@@ -481,11 +481,13 @@
 
                 let stored = App.Storage.get('ogc_planet_resources', {});
                 let prev = stored[storageKey] || {};
-                stored[storageKey] = {
+                // [v54.946] Uzupełniamy zapis planety, a nie zastępujemy — wcześniej wejście na planetę gubiło poziomy budynków (magazyny),
+                //   pojemność, nazwę, temperaturę, obronę i FŻ z Imperium (paski magazynów znikały, Cele / Zwrot traciły poziomy).
+                stored[storageKey] = Object.assign({}, prev, {
                     m, c, d,
                     prodM: prodM > 0 ? prodM : (prev.prodM || 0), prodC: prodC > 0 ? prodC : (prev.prodC || 0), prodD: prodD > 0 ? prodD : (prev.prodD || 0),
                     ts: Date.now(), isMoon: isMoon
-                };
+                });
                 App.Storage.set('ogc_planet_resources', stored);
                 App.Features.Passive.rebuildEmpireTotals(stored);
                 return true;

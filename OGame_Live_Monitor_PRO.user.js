@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.945
+// @version      54.946
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.945';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.946';
 
     const App = {};
 
@@ -217,8 +217,14 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.945
+        Co nowego — v54.946
     </h3>
+
+    <strong style="color: #fff;">v54.946:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>Naprawa: wejście na planetę kasowało dane z Imperium.</b> Odczyt surowców bieżącej planety zastępował cały jej zapis — znikały poziomy budynków (magazyny), pojemność, nazwa, temperatura, obrona i FŻ. Przez to paski magazynów po przeskakiwaniu planet zamieniały się w przerywane, a Cele / Zwrot mogły tracić poziomy. Teraz zapis jest uzupełniany.</li>
+        <li style="margin-bottom: 5px;">📦 Księżyce bez znanej pojemności magazynów — bez przerywanego paska (zwykle same zera).</li>
+    </ul>
 
     <strong style="color: #fff;">v54.945:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -2516,11 +2522,13 @@
 
                 let stored = App.Storage.get('ogc_planet_resources', {});
                 let prev = stored[storageKey] || {};
-                stored[storageKey] = {
+                // [v54.946] Uzupełniamy zapis planety, a nie zastępujemy — wcześniej wejście na planetę gubiło poziomy budynków (magazyny),
+                //   pojemność, nazwę, temperaturę, obronę i FŻ z Imperium (paski magazynów znikały, Cele / Zwrot traciły poziomy).
+                stored[storageKey] = Object.assign({}, prev, {
                     m, c, d,
                     prodM: prodM > 0 ? prodM : (prev.prodM || 0), prodC: prodC > 0 ? prodC : (prev.prodC || 0), prodD: prodD > 0 ? prodD : (prev.prodD || 0),
                     ts: Date.now(), isMoon: isMoon
-                };
+                });
                 App.Storage.set('ogc_planet_resources', stored);
                 App.Features.Passive.rebuildEmpireTotals(stored);
                 return true;
@@ -13555,6 +13563,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                     const link = sp.querySelector(sel); if (!link) return; const key = '[' + co + ']' + suf, av = link.querySelector('.ogl_available');
                     if (av) {   // OGL: pasek pod jego liczbą
                         ['m', 'c', 'd'].forEach(k => { const el = av.querySelector('.' + OGL[k]); if (!el) return; const s = this._store(key, k, this._oglNum(el)); let bar = el.querySelector(':scope > .ogc-sb');
+                            if (!s && suf) { if (bar) bar.remove(); el.removeAttribute('title'); return; }   // [v54.946] księżyc bez znanej pojemności — bez paska (zwykle same zera)
                             if (!s) { const h0 = '<i class="ogc-sb none"></i>'; if (!bar || bar.outerHTML !== h0) { if (bar) bar.remove(); el.insertAdjacentHTML('beforeend', h0); } el.title = NM[k] + ': brak pojemności magazynu — otwórz raz Podgląd imperium (wszystkie planety) albo tę planetę'; return; }   // [v54.945]
                             const h = this._bar(s); if (!bar || bar.outerHTML !== h) { if (bar) bar.remove(); el.insertAdjacentHTML('beforeend', h); } el.title = this._tip(NM[k], s); });
                     } else if (!suf) {   // gra bez OGL: trzy paski pod nazwą planety
