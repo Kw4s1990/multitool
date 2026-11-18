@@ -4,8 +4,14 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.930
+        Co nowego — v54.931
     </h3>
+
+    <strong style="color: #fff;">v54.931:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>Skróty klawiszowe (jak w OGL, bez OGL):</b> I / O — poprzednia / następna planeta (ta sama strona). Na Flocie: A — wszystkie statki / maksimum surowców, R — odwróć wybór, 2–9 — 1/n statków lub surowców (0 — wyzeruj), Q — statki transportowe na wszystkie surowce, P — powtórz ostatnią flotę (cel, misja, statki, ładunek), S / L / F — ekspedycja MT / DT / Pionierami (ilość jak w OGL: wg TOP1 serwera, klasy Odkrywca i bonusów FŻ; +1 sonda, +1 Pionier, +1 duży okręt; pozycja 16, misja Ekspedycja), Enter — Dalej (tylko krok 1). Wyślij zawsze klikasz sam.</li>
+        <li style="margin-bottom: 5px;"><b>Pasek skrótów na telefonie:</b> na stronie Floty rząd przycisków na dole ekranu (I, O, A, R, ½…, Q, P, S, L, F, Dalej). W ⚙ Opcjach belki: klawiatura wł./wył. i pasek auto / zawsze / nigdy (gdy masz też OGL, wyłącz skróty w jednym z nich).</li>
+    </ul>
 
     <strong style="color: #fff;">v54.930:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
