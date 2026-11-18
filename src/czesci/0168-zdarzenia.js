@@ -90,11 +90,11 @@
                 const mv = tr.querySelector('.icon_movement span, .icon_movement_reserve span'), mvt = mv ? String(mv.getAttribute('data-tooltip-title') || mv.getAttribute('title') || '') : '';
                 const vals = []; mvt.replace(/class=["']value["'][^>]*>\s*([\d.,\s]+)</g, (_, v) => { vals.push(num(v)); return _; });
                 const cargo = vals.length >= 4 ? vals.slice(-4) : [0, 0, 0, 0];
-                const details = mvt.replace(/<\/tr>/g, '\n').replace(/<[^>]+>/g, ' ').replace(/[ \t]+/g, ' ').split('\n').map(x => x.trim()).filter(x => /:\s*[\d.]/.test(x)); const dl = details.length >= 4 ? details.slice(0, -4) : details;   // ostatnie 4 = ładunek (M/K/D/żywność) — osobno
+                const details = mvt.replace(/\s+/g, ' ').replace(/&nbsp;/g, ' ').replace(/<\/tr>/g, '\n').replace(/<[^>]+>/g, ' ').replace(/[ \t]+/g, ' ').split('\n').map(x => x.trim()).filter(x => /:\s*[\d.]/.test(x)); const dl = details.length >= 4 ? details.slice(0, -4) : details;   // ostatnie 4 = ładunek (M/K/D/żywność) — osobno
                 const rc = tr.querySelector('a.recallFleet[data-fleet-id]'), M = byRaw[id] || {}, oa = tr.querySelector('.coordsOrigin a'), da = tr.querySelector('.destCoords a');
                 return { rowId: id, missionType: mt, isReturn: ret, hostile: !!tr.querySelector('.countDown .hostile'), arrival: parseInt(tr.getAttribute('data-arrival-time'), 10) || 0, missionName: mName || M.missionName || '',
                     iconUrl: img ? img.getAttribute('src') : '', origin: txt(tr.querySelector('.originFleet')) + ' ' + txt(tr.querySelector('.coordsOrigin')), dest: (txt(tr.querySelector('.destFleet'))) + ' ' + txt(tr.querySelector('.destCoords')),
-                    shipsTotal: num(txt(tr.querySelector('.detailsFleet'))), res: { m: cargo[0], c: cargo[1], d: cargo[2] }, details: dl.join('\n'), recallId: rc ? rc.getAttribute('data-fleet-id') : '', uid: M.uid || ('g' + id), startTime: M.startTime || 0, ownFs: !!M.uid, oHref: oa ? oa.getAttribute('href') : '', dHref: da ? da.getAttribute('href') : '' };
+                    shipsTotal: num(txt(tr.querySelector('.detailsFleet'))), res: (cargo[0] || cargo[1] || cargo[2] || !M.res) ? { m: cargo[0], c: cargo[1], d: cargo[2] } : M.res, details: dl.length ? dl.join('\n') : (M.details || ''), recallId: rc ? rc.getAttribute('data-fleet-id') : '', uid: M.uid || ('g' + id), startTime: M.startTime || 0, ownFs: !!M.uid, oHref: oa ? oa.getAttribute('href') : '', dHref: da ? da.getAttribute('href') : '' };
             });
         },
         mtHtml: function() {
@@ -115,15 +115,16 @@
                 g.fl.forEach(f => {
                     const o = this._split(f.origin), d = this._split(f.dest), r = f.res || {}, hasR = r.m || r.c || r.d;
                     const tip = (f.details || '') + (hasR ? (f.details ? '\n' : '') + 'Metal: ' + (r.m || 0).toLocaleString('pl-PL') + '\nKryształ: ' + (r.c || 0).toLocaleString('pl-PL') + '\nDeuter: ' + (r.d || 0).toLocaleString('pl-PL') : '');
+                    const tipA = tip ? ' data-ogc-tip="' + E(tip) + '"' : '';
                     h += '<tr class="eventFleet ogc-mtrow" id="ogc-mtrow-' + String(f.uid || f._rawId || f.arrival).replace(/\D/g, '') + '" data-mission-type="' + E(g.mt) + '" data-return-flight="' + g.ret + '" data-arrival-time="' + f.arrival + '">'
                         + '<td class="countDown"><span class="' + (g.hos ? 'hostile' : 'ogc-cd') + ' textBeefy" data-arr="' + f.arrival + '">' + this._left(f.arrival - now) + '</span></td>'
                         + '<td class="arrivalTime">' + tm(f.arrival) + '</td>'
                         + '<td class="missionFleet">' + (f.iconUrl ? '<img src="' + E(f.iconUrl) + '" alt="" title="' + E(f.missionName || '') + (f.isReturn ? ' (R)' : '') + '">' : '') + '</td>'
                         + '<td class="coordsOrigin">' + this._gal(o.c, f.oHref) + '</td><td class="originFleet" title="' + E(o.n) + '">' + E(o.n) + '</td>'
-                        + '<td class="detailsFleet" data-ogc-tip="' + E(tip) + '"><span>' + (+f.shipsTotal || 0).toLocaleString('pl-PL') + '</span></td>'
-                        + '<td class="ogc-dir" data-ogc-tip="' + E(tip) + '">' + (g.ret ? '←' : '➜') + '</td>'
+                        + '<td class="detailsFleet"' + tipA + '><span>' + (+f.shipsTotal || 0).toLocaleString('pl-PL') + '</span></td>'
+                        + '<td class="ogc-dir"' + tipA + '>' + (g.ret ? '←' : '➜') + '</td>'
                         + '<td class="destFleet" title="' + E(d.n || f.destNameOnly || '') + '">' + E(d.n || f.destNameOnly || '') + '</td><td class="destCoords">' + this._gal(d.c || f.coordsOnly || '', f.dHref) + '</td>'
-                        + '<td class="ogc-res" data-ogc-tip="' + E(tip) + '">' + (hasR ? '<i class="sum">' + this._k1((+r.m || 0) + (+r.c || 0) + (+r.d || 0)) + '</i>' : '') + '</td>'
+                        + '<td class="ogc-res"' + tipA + '>' + (hasR ? '<i class="sum">' + this._k1((+r.m || 0) + (+r.c || 0) + (+r.d || 0)) + '</i>' : '') + '</td>'
                         + '<td class="ogc-rc">' + (f.recallId && !g.ret ? '<span data-recall="' + E(f.recallId) + '" title="Zawróć flotę">↩</span>' : '') + '</td>'
                         + '<td class="ogc-fs">' + (!g.ret && f.startTime > 0 && f.ownFs !== false ? '<span data-fs="' + E(f.uid) + '" title="Kalkulator zawrócenia (FS)">⚙</span>' : '') + '</td></tr>';
                 });
