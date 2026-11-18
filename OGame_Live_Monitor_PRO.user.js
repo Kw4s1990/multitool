@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.937
+// @version      54.938
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.937';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.938';
 
     const App = {};
 
@@ -217,8 +217,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.937
+        Co nowego — v54.938
     </h3>
+
+    <strong style="color: #fff;">v54.938:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>Lista zdarzeń — dopasowanie do prawdziwego HTML gry:</b> gra ma w wierszu dwie komórki „sendMail” (zawróć w pierwszej, druga pusta) — pusta zasłaniała przycisk zawrócenia; teraz jest ukryta, a zawróć ma własną kolumnę. Szersza kolumna godziny przylotu („08:18:51 Czas”), ikona planety / księżyca przy nazwie bez przesunięć. Wraca znaczek lotu z gry (strzałka ze statkami między „skąd” a „dokąd”) — styl MT nie zasłania już obrazków gry.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.937:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -14415,19 +14420,23 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
         on: function() { return !!(App.PlanetList && App.PlanetList.on()) && App.Storage.getRaw(this.ON_KEY, 'true') !== 'false'; },   // [v54.937] tylko w trybie MT
         css: function() {
             const S = 'body.ogc-evt-mt #eventboxContent';
-            return S + ' .eventFleet,' + S + ' .allianceAttack{--mc:130,152,175;display:grid;grid-template-columns:82px 60px 23px 70px 87px minmax(44px,1fr) 19px 87px 70px 20px 21px 22px;align-items:center;gap:2px;margin:0 0 3px;white-space:nowrap;'
+            return S + ' .eventFleet,' + S + ' .allianceAttack{--mc:130,152,175;display:grid;grid-template-columns:82px 64px 23px 70px 87px minmax(44px,1fr) 19px 87px 70px 22px 21px 22px;align-items:center;gap:2px;margin:0 0 3px;white-space:nowrap;'
                     + 'background:linear-gradient(90deg,#0d1520,rgba(var(--mc),.20),#0d1520)!important;border-left:3px solid rgb(var(--mc));border-radius:4px;font-size:11px}'
                 + Object.keys(this.MC).map(k => S + ' .eventFleet[data-mission-type="' + k + '"],' + S + ' .allianceAttack[data-mission-type="' + k + '"]{--mc:' + this.MC[k] + '}').join('')
-                + S + ' .eventFleet>td,' + S + ' .allianceAttack>td{display:flex;align-items:center;min-width:0;overflow:hidden;padding:3px 4px;border:0;background:rgba(13,21,32,.55);border-radius:3px;height:100%;box-sizing:border-box;color:#cbdcf0;grid-row:1}'
+                + S + ' .eventFleet>td,' + S + ' .allianceAttack>td{display:flex;align-items:center;min-width:0;overflow:hidden;padding:3px 4px;border:0;background-color:rgba(13,21,32,.55);border-radius:3px;height:100%;box-sizing:border-box;color:#cbdcf0;grid-row:1}'
                 + S + ' .eventFleet>td.countDown{grid-column:1;font-weight:700}' + S + ' .eventFleet>td.arrivalTime{grid-column:2;justify-content:center;color:#8298af}'
-                + S + ' .eventFleet>td.missionFleet{grid-column:3;justify-content:center;background:none}' + S + ' .eventFleet>td.coordsOrigin{grid-column:4;justify-content:center}'
+                + S + ' .eventFleet>td.missionFleet{grid-column:3;justify-content:center;background-color:transparent}' + S + ' .eventFleet>td.coordsOrigin{grid-column:4;justify-content:center}'
                 + S + ' .eventFleet>td.originFleet{grid-column:5}' + S + ' .eventFleet>td.detailsFleet{grid-column:6;justify-content:flex-end;color:rgb(var(--mc));font-weight:700}'
-                + S + ' .eventFleet>td.icon_movement,' + S + ' .eventFleet>td.icon_movement_reserve{grid-column:7;justify-content:center;background:none}'
+                + S + ' .eventFleet>td.icon_movement,' + S + ' .eventFleet>td.icon_movement_reserve{grid-column:7;justify-content:center;background-color:transparent;overflow:visible;padding:0}'
+                // [v54.939] strzałka lotu to obrazek gry (tło komórki / spanu) — nie nadpisujemy tła, tylko kolor; span dostaje rozmiar
+                + S + ' .eventFleet>td.icon_movement>span,' + S + ' .eventFleet>td.icon_movement_reserve>span{display:block!important;width:16px;min-width:16px;height:16px}'
                 + S + ' .eventFleet>td.destFleet{grid-column:8}' + S + ' .eventFleet>td.destCoords{grid-column:9;justify-content:center}'
-                + S + ' .eventFleet>td.sendProbe{grid-column:10;background:none}' + S + ' .eventFleet>td.sendMail{grid-column:11;background:none}'
-                + S + ' .eventFleet>td.sendProbe span,' + S + ' .eventFleet>td.sendMail span,' + S + ' .eventFleet>td.icon_movement span,' + S + ' .eventFleet>td.icon_movement_reserve span{display:flex!important;flex:0 0 auto}'
+                + S + ' .eventFleet>td.sendMail{grid-column:10;background-color:transparent;justify-content:center}' + S + ' .eventFleet>td.sendProbe{grid-column:11;background-color:transparent;justify-content:center}'
+                // [v54.938] gra daje DWIE komórki sendMail (zawróć w pierwszej, druga pusta) — druga zasłaniała przycisk zawrócenia
+                + S + ' .eventFleet>td.sendMail~td.sendMail{display:none}' + S + ' .eventFleet figure.planetIcon{margin:0 3px 0 0;flex:0 0 auto}'
+                + S + ' .eventFleet>td.sendProbe span,' + S + ' .eventFleet>td.sendMail span{display:flex!important;flex:0 0 auto}'
                 + S + ' .eventFleet>td.countDown,' + S + ' .eventFleet>td.originFleet,' + S + ' .eventFleet>td.destFleet{text-overflow:ellipsis}'
-                + S + ' .eventFleet>td:empty{background:none}' + S + ' .eventFleet a{text-decoration:none!important;color:#9fc4e8!important}' + S + ' .eventFleet a:hover{color:#8fe9f3!important}'
+                + S + ' .eventFleet>td:empty{background-color:transparent}' + S + ' .eventFleet a{text-decoration:none!important;color:#9fc4e8!important}' + S + ' .eventFleet a:hover{color:#8fe9f3!important}'
                 + S + ' .eventFleet[data-return-flight="true"]>td{opacity:.5}' + S + ' .eventFleet[data-return-flight="true"]{border-left-style:dashed}'
                 + S + ' .ogc-bell{grid-column:12;display:flex;align-items:center;justify-content:center;height:100%;cursor:pointer;font-size:12px;filter:grayscale(1);opacity:.45;border-radius:3px;background:rgba(13,21,32,.55)}'
                 + S + ' .ogc-bell:hover{opacity:.9}' + S + ' .ogc-bell.on{filter:none;opacity:1;box-shadow:inset 0 0 0 1px #f2c14e}';
