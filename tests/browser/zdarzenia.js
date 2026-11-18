@@ -25,6 +25,8 @@ const html = '<!doctype html><html><head><meta charset="utf-8"><style>#customOga
   t(rc.vis && rc.hit && rc.two === 'none', 'przycisk zawrócenia widoczny i klikalny (druga, pusta komórka sendMail ukryta) · ' + JSON.stringify(rc));
   const ar = await p.evaluate(() => { const sp = document.querySelector('#eventRow-1 td.icon_movement span'), r = sp.getBoundingClientRect(); return { w: Math.round(r.width), img: getComputedStyle(sp).backgroundImage !== 'none' }; });
   t(ar.w === 16 && ar.img, 'strzałka lotu z gry widoczna (obrazek gry zachowany, 16 px) · ' + JSON.stringify(ar));
+  const bar = await p.evaluate(() => { const a = document.getElementById('eventRow-1').getBoundingClientRect(), b = document.getElementById('eventRow-2').getBoundingClientRect(); return { gap: Math.round(b.top - a.bottom), style: getComputedStyle(document.getElementById('eventRow-2')).borderLeftStyle }; });
+  t(bar.gap === 0 && bar.style === 'solid', 'pasek misji ciągły: wiersze bez odstępu, powroty też linią ciągłą · ' + JSON.stringify(bar));
   t(st.back === '0.5' && st.bells === 4, 'powrót przygaszony, 🔔 przy każdym wierszu · ' + JSON.stringify({ back: st.back, bells: st.bells }));
   if (process.env.SHOT) await p.locator('#eventboxContent').screenshot({ path: process.env.SHOT });
   await p.evaluate(() => document.querySelector('#eventRow-1 .ogc-bell').click()); await p.waitForTimeout(200);

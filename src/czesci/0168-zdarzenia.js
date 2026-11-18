@@ -11,8 +11,8 @@
         on: function() { return !!(App.PlanetList && App.PlanetList.on()) && App.Storage.getRaw(this.ON_KEY, 'true') !== 'false'; },   // [v54.937] tylko w trybie MT
         css: function() {
             const S = 'body.ogc-evt-mt #eventboxContent';
-            return S + ' .eventFleet,' + S + ' .allianceAttack{--mc:130,152,175;display:grid;grid-template-columns:82px 64px 23px 70px 87px minmax(44px,1fr) 19px 87px 70px 22px 21px 22px;align-items:center;gap:2px;margin:0 0 3px;white-space:nowrap;'
-                    + 'background:linear-gradient(90deg,#0d1520,rgba(var(--mc),.20),#0d1520)!important;border-left:3px solid rgb(var(--mc));border-radius:4px;font-size:11px}'
+            return S + ' .eventFleet,' + S + ' .allianceAttack{--mc:130,152,175;display:grid;grid-template-columns:94px 68px 23px 70px 87px minmax(44px,1fr) 19px 87px 70px 22px 21px 22px;align-items:center;gap:2px;margin:0;padding:1px 0;box-shadow:inset 0 -1px 0 rgba(0,0,0,.45);white-space:nowrap;'
+                    + 'background:linear-gradient(90deg,#0d1520,rgba(var(--mc),.20),#0d1520)!important;border-left:3px solid rgb(var(--mc));border-radius:0;font-size:11px}'
                 + Object.keys(this.MC).map(k => S + ' .eventFleet[data-mission-type="' + k + '"],' + S + ' .allianceAttack[data-mission-type="' + k + '"]{--mc:' + this.MC[k] + '}').join('')
                 + S + ' .eventFleet>td,' + S + ' .allianceAttack>td{display:flex;align-items:center;min-width:0;overflow:hidden;padding:3px 4px;border:0;background-color:rgba(13,21,32,.55);border-radius:3px;height:100%;box-sizing:border-box;color:#cbdcf0;grid-row:1}'
                 + S + ' .eventFleet>td.countDown{grid-column:1;font-weight:700}' + S + ' .eventFleet>td.arrivalTime{grid-column:2;justify-content:center;color:#8298af}'
@@ -28,7 +28,7 @@
                 + S + ' .eventFleet>td.sendProbe span,' + S + ' .eventFleet>td.sendMail span{display:flex!important;flex:0 0 auto}'
                 + S + ' .eventFleet>td.countDown,' + S + ' .eventFleet>td.originFleet,' + S + ' .eventFleet>td.destFleet{text-overflow:ellipsis}'
                 + S + ' .eventFleet>td:empty{background-color:transparent}' + S + ' .eventFleet a{text-decoration:none!important;color:#9fc4e8!important}' + S + ' .eventFleet a:hover{color:#8fe9f3!important}'
-                + S + ' .eventFleet[data-return-flight="true"]>td{opacity:.5}' + S + ' .eventFleet[data-return-flight="true"]{border-left-style:dashed}'
+                + S + ' .eventFleet[data-return-flight="true"]>td{opacity:.5}' + S + ' .eventFleet[data-return-flight="true"]{border-left-color:rgba(var(--mc),.55)}'
                 + S + ' .ogc-bell{grid-column:12;display:flex;align-items:center;justify-content:center;height:100%;cursor:pointer;font-size:12px;filter:grayscale(1);opacity:.45;border-radius:3px;background:rgba(13,21,32,.55)}'
                 + S + ' .ogc-bell:hover{opacity:.9}' + S + ' .ogc-bell.on{filter:none;opacity:1;box-shadow:inset 0 0 0 1px #f2c14e}';
         },
