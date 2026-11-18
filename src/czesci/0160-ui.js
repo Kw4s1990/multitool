@@ -2636,7 +2636,7 @@
             const _settingsCheckboxMap = [
                 { id: 'ogc-set-hide-fleet',       key: 'ogc_hide_fleet',        onToggle: () => { App.UI.applyFleetVisibility(); App.UI.syncFleetToolbarBtn(); App.Core.engine(true); } },
                 { id: 'ogc-set-show-fleet-info',  key: 'ogc_show_fleet_info',   onToggle: () => App.Core.engine(true) },
-                { id: 'ogc-set-planet-mt',        key: 'ogc_planet_style_mt',   onToggle: () => { if (App.PlanetList) App.PlanetList.render(); if (App.EventList) App.EventList.apply(); if (App.Keys && App.Keys.bar) App.Keys.bar(); if (App.FleetBox) App.FleetBox.render(); } },   // [v54.888] [v54.937] jeden przełącznik trybu MT
+                { id: 'ogc-set-planet-mt',        key: 'ogc_planet_style_mt',   onToggle: () => { if (App.PlanetList) App.PlanetList.render(); if (App.EventList) { App.EventList.apply(); App.EventList.applyView(); } if (App.Keys && App.Keys.bar) App.Keys.bar(); if (App.FleetBox) App.FleetBox.render(); } },   // [v54.888] [v54.937] jeden przełącznik trybu MT
                 { id: 'ogc-set-hide-forum-events', key: 'ogc_hide_forum_events', onToggle: () => App.UI.updateEventBadge() },
                 { id: 'ogc-set-hide-news',         key: 'ogc_hide_news',         onToggle: () => App.UI.updateEventBadge() },
                 { id: 'ogc-set-auto-queue',        key: 'ogc_auto_queue',        onToggle: () => App.Core.engine(true) },
