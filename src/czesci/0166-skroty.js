@@ -166,6 +166,7 @@
             key = String(key || '').toLowerCase();
             if (this.MAP[key]) { this.MAP[key](); return true; }
             if (!this._fleet()) return false;
+            if (key === 'enter' && this._step2()) return false;   // [v54.933] krok 2: Enter zostaje dla gry (Wyślij) — skrypt go nie przechwytuje
             if (this.FLEET[key]) { this.FLEET[key](this); return true; }
             if (/^[02-9]$/.test(key)) { this.split(key); return true; }
             return false;

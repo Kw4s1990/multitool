@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.932
+// @version      54.933
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.932';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.933';
 
     const App = {};
 
@@ -217,8 +217,14 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.932
+        Co nowego — v54.933
     </h3>
+
+    <strong style="color: #fff;">v54.933:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>📦 Zbierz / 🔗 Księżyc jak w OGL:</b> na każdej planecie skrypt sam ustawia statki, przechodzi na krok 2 (Dalej) i ładuje maksimum surowców — zostaje tylko Twoje Enter albo Wyślij, potem następna planeta już załadowana.</li>
+        <li style="margin-bottom: 5px;">Skróty: Enter na kroku 2 Floty nie jest już przechwytywany przez Multitool — działa jak w grze.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.932:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -13974,6 +13980,8 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             }
             if (s.filled === 'ships') {
                 const mt = document.querySelector('#metal, input[name="metal"]');
+                // [v54.933] Jak w OGL: od razu krok 2 (Dalej) i maksimum surowców — zostaje tylko Twoje Enter / Wyślij.
+                if (!(mt && mt.offsetParent !== null)) { const nx = document.querySelector('#continueToFleet2'); if (nx && (!s.contAt || Date.now() - s.contAt > 2500)) { s.contAt = Date.now(); this.save(s); setTimeout(() => { try { nx.click(); } catch (e) { /* ignore */ } }, 300); } return; }
                 if (mt && mt.offsetParent !== null) { const all = document.querySelector('#allresources, .allornonewrap .send_all, a.send_all'); if (all) { all.click(); if (App.Keys && App.Keys.clampRes) App.Keys.clampRes(); } s.filled = 'res'; this.save(s); }
             }
         },
@@ -14249,6 +14257,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             key = String(key || '').toLowerCase();
             if (this.MAP[key]) { this.MAP[key](); return true; }
             if (!this._fleet()) return false;
+            if (key === 'enter' && this._step2()) return false;   // [v54.933] krok 2: Enter zostaje dla gry (Wyślij) — skrypt go nie przechwytuje
             if (this.FLEET[key]) { this.FLEET[key](this); return true; }
             if (/^[02-9]$/.test(key)) { this.split(key); return true; }
             return false;

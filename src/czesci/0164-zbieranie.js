@@ -147,6 +147,8 @@
             }
             if (s.filled === 'ships') {
                 const mt = document.querySelector('#metal, input[name="metal"]');
+                // [v54.933] Jak w OGL: od razu krok 2 (Dalej) i maksimum surowców — zostaje tylko Twoje Enter / Wyślij.
+                if (!(mt && mt.offsetParent !== null)) { const nx = document.querySelector('#continueToFleet2'); if (nx && (!s.contAt || Date.now() - s.contAt > 2500)) { s.contAt = Date.now(); this.save(s); setTimeout(() => { try { nx.click(); } catch (e) { /* ignore */ } }, 300); } return; }
                 if (mt && mt.offsetParent !== null) { const all = document.querySelector('#allresources, .allornonewrap .send_all, a.send_all'); if (all) { all.click(); if (App.Keys && App.Keys.clampRes) App.Keys.clampRes(); } s.filled = 'res'; this.save(s); }
             }
         },
