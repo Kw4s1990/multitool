@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.944
+// @version      54.945
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.944';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.945';
 
     const App = {};
 
@@ -217,8 +217,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.944
+        Co nowego — v54.945
     </h3>
+
+    <strong style="color: #fff;">v54.945:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>📦 Magazyny na liście OGL — paski zostają:</b> OGL co sekundę przerysowuje liczby i liczniki w wierszach planet, a Multitool czekał na „ciszę”, której nie było — paski migały i znikały. Teraz wracają najpóźniej po 0,3 s. Planeta bez znanej pojemności magazynów ma szary, przerywany pasek z podpowiedzią: wystarczy raz otworzyć Podgląd imperium (odczyt wszystkich planet naraz) albo wejść na tę planetę.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.944:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -13536,7 +13541,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
         css: '.ogc-sb{display:block;height:3px;margin-top:1px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden;pointer-events:none}.ogc-sb b{display:block;height:100%;background:#4f8fc9;border-radius:2px}'
             + '.ogc-sb.warn b{background:#f2c14e}.ogc-sb.full b{background:#ff5a5a}.ogl_metal .ogc-sb b{background:#a9b4c2}.ogl_crystal .ogc-sb b{background:#6fa8ff}.ogl_deut .ogc-sb b{background:#4fd18f}'
             + '.ogl_metal .ogc-sb.warn b,.ogl_crystal .ogc-sb.warn b,.ogl_deut .ogc-sb.warn b{background:#f2c14e}.ogl_metal .ogc-sb.full b,.ogl_crystal .ogc-sb.full b,.ogl_deut .ogc-sb.full b{background:#ff5a5a}'
-            + '.ogc-store{display:flex;gap:2px;width:100%;margin-top:1px}.ogc-store .ogc-sb{flex:1}'
+            + '.ogc-sb.none{background:repeating-linear-gradient(90deg,rgba(255,255,255,.18) 0 3px,transparent 3px 6px)}.ogc-store{display:flex;gap:2px;width:100%;margin-top:1px}.ogc-store .ogc-sb{flex:1}'
             // [v54.944] OGL ma sztywne 39 px na wiersz planety — z paskami pod trzema liczbami potrzeba więcej
             + 'body.ogc-pl-store #planetList .smallplanet{height:48px!important}body.ogc-pl-store #planetList .smallplanet .ogl_available{row-gap:1px}',
         decorate: function() {
@@ -13550,7 +13555,8 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                     const link = sp.querySelector(sel); if (!link) return; const key = '[' + co + ']' + suf, av = link.querySelector('.ogl_available');
                     if (av) {   // OGL: pasek pod jego liczbą
                         ['m', 'c', 'd'].forEach(k => { const el = av.querySelector('.' + OGL[k]); if (!el) return; const s = this._store(key, k, this._oglNum(el)); let bar = el.querySelector(':scope > .ogc-sb');
-                            if (!s) { if (bar) bar.remove(); return; } const h = this._bar(s); if (!bar || bar.outerHTML !== h) { if (bar) bar.remove(); el.insertAdjacentHTML('beforeend', h); } el.title = this._tip(NM[k], s); });
+                            if (!s) { const h0 = '<i class="ogc-sb none"></i>'; if (!bar || bar.outerHTML !== h0) { if (bar) bar.remove(); el.insertAdjacentHTML('beforeend', h0); } el.title = NM[k] + ': brak pojemności magazynu — otwórz raz Podgląd imperium (wszystkie planety) albo tę planetę'; return; }   // [v54.945]
+                            const h = this._bar(s); if (!bar || bar.outerHTML !== h) { if (bar) bar.remove(); el.insertAdjacentHTML('beforeend', h); } el.title = this._tip(NM[k], s); });
                     } else if (!suf) {   // gra bez OGL: trzy paski pod nazwą planety
                         const S = ['m', 'c', 'd'].map(k => this._store(key, k)); let box = link.querySelector('.ogc-store');
                         if (!S.some(Boolean)) { if (box) box.remove(); return; }
@@ -13564,8 +13570,11 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             try {
                 this._capture(); this.decorate();
                 const pl = document.getElementById('planetList');
-                if (pl) new MutationObserver(App.Utils.debounce(() => { try { this.decorate(); } catch (e) { App.Logger.error('PlanetList.decorate', e); } }, 400)).observe(pl, { childList: true, subtree: true, characterData: true });
-                setInterval(() => { if (!document.hidden) { try { this.decorate(); } catch (e) { /* ignore */ } } }, 30000);
+                // [v54.945] OGL odświeża liczby i liczniki w wierszach co sekundę — opóźnianie (debounce) nigdy by nie ruszyło, więc
+                //   zamiast tego najpóźniej 300 ms po zmianie dorysowujemy paski (bez zmian = bez ruszania DOM, więc bez pętli).
+                let pend = false; const run = () => { pend = false; try { this.decorate(); } catch (e) { App.Logger.error('PlanetList.decorate', e); } };
+                if (pl) new MutationObserver(() => { if (!pend) { pend = true; setTimeout(run, 300); } }).observe(pl, { childList: true, subtree: true, characterData: true });
+                setInterval(() => { if (!document.hidden) run(); }, 3000);
             } catch (e) { App.Logger.error('PlanetList.setup', e); }
         }
     };

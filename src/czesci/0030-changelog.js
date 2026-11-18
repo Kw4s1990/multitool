@@ -4,8 +4,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.944
+        Co nowego — v54.945
     </h3>
+
+    <strong style="color: #fff;">v54.945:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>📦 Magazyny na liście OGL — paski zostają:</b> OGL co sekundę przerysowuje liczby i liczniki w wierszach planet, a Multitool czekał na „ciszę”, której nie było — paski migały i znikały. Teraz wracają najpóźniej po 0,3 s. Planeta bez znanej pojemności magazynów ma szary, przerywany pasek z podpowiedzią: wystarczy raz otworzyć Podgląd imperium (odczyt wszystkich planet naraz) albo wejść na tę planetę.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.944:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
