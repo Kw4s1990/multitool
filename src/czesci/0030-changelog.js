@@ -9,7 +9,7 @@
 
     <strong style="color: #fff;">v54.938:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>Lista zdarzeń — dopasowanie do prawdziwego HTML gry:</b> gra ma w wierszu dwie komórki „sendMail” (zawróć w pierwszej, druga pusta) — pusta zasłaniała przycisk zawrócenia; teraz jest ukryta, a zawróć ma własną kolumnę. Szersza kolumna godziny przylotu („08:18:51 Czas”), ikona planety / księżyca przy nazwie bez przesunięć.</li>
+        <li style="margin-bottom: 5px;"><b>Lista zdarzeń — dopasowanie do prawdziwego HTML gry:</b> gra ma w wierszu dwie komórki „sendMail” (zawróć w pierwszej, druga pusta) — pusta zasłaniała przycisk zawrócenia; teraz jest ukryta, a zawróć ma własną kolumnę. Szersza kolumna godziny przylotu („08:18:51 Czas”), ikona planety / księżyca przy nazwie bez przesunięć. Wraca znaczek lotu z gry (strzałka ze statkami między „skąd” a „dokąd”) — styl MT nie zasłania już obrazków gry.</li>
     </ul>
 
     <strong style="color: #fff;">v54.937:</strong>
