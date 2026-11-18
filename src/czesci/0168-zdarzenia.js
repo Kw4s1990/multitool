@@ -8,7 +8,7 @@
         ON_KEY: 'ogc_evt_mt', BELL_KEY: 'ogc_evt_bell',
         // kolory misji (r,g,b): 1 atak · 2 ZW · 3 transport · 4 stacjonuj · 5 zatrzymaj · 6 szpieguj · 7 kolonizuj · 8 recykling · 9 niszcz · 10 rakiety · 15 ekspedycja · 17 handel · 18 odkrycie
         MC: { 1: '255,107,122', 2: '255,159,90', 3: '99,224,161', 4: '63,216,234', 5: '242,193,78', 6: '232,201,92', 7: '143,233,243', 8: '72,199,120', 9: '255,80,80', 10: '151,176,195', 15: '91,157,255', 17: '126,172,181', 18: '169,123,255' },
-        on: function() { return !!(App.PlanetList && App.PlanetList.on()) && App.Storage.getRaw(this.ON_KEY, 'true') !== 'false'; },   // [v54.937] tylko w trybie MT
+        on: function() { return App.Storage.getRaw(this.ON_KEY, 'true') !== 'false'; },   // [v54.943] niezależnie (tryb MT usunięty)
         css: function() {
             const S = 'body.ogc-evt-mt #eventboxContent';
             return S + ' .eventFleet,' + S + ' .allianceAttack{--mc:130,152,175;display:grid;grid-template-columns:94px 74px 23px 70px 87px minmax(48px,1fr) 22px 87px 70px 22px 21px 22px;align-items:center;gap:2px;margin:0;padding:1px 0;box-shadow:inset 0 -1px 0 rgba(0,0,0,.45);white-space:nowrap;'
@@ -118,7 +118,7 @@
             const fs = t.closest('[data-fs]'); if (fs) { e.preventDefault(); e.stopPropagation(); fwd('.ogame-recall-setup-btn[data-fuid="' + fs.getAttribute('data-fs') + '"]'); }
         },
         applyView: function() {
-            const box = document.getElementById('eventboxContent'), tbl = box && box.querySelector('#eventContent'), mtOn = !!(App.PlanetList && App.PlanetList.on());
+            const box = document.getElementById('eventboxContent'), tbl = box && box.querySelector('#eventContent'), mtOn = this.on();
             let tabs = document.getElementById('ogc-evt-tabs'), hold = document.getElementById('ogc-evt-mtlist');
             if (!mtOn || !box || !tbl) { if (tbl) tbl.style.display = ''; if (hold) hold.remove(); if (tabs && !mtOn) tabs.remove(); return; }
             if (!document.getElementById('ogc-evt-tabs-css')) { const st = document.createElement('style'); st.id = 'ogc-evt-tabs-css'; st.textContent = this.tabsCss; (document.head || document.documentElement).appendChild(st); }

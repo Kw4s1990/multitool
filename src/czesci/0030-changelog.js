@@ -4,8 +4,15 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.942
+        Co nowego — v54.943
     </h3>
+
+    <strong style="color: #fff;">v54.943:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>Lista planet zostaje z OGLight (albo gry):</b> usunięty „Tryb MT zamiast OGL” — lista planet MT z belką (Zbierz, Księżyc, Konto, Opcje belki), skróty klawiszowe i pasek skrótów oraz panel na Flocie (potrzebne statki, limity, ekspedycje po kolei). Te funkcje daje OGL.</li>
+        <li style="margin-bottom: 5px;"><b>📦 Magazyny na liście planet:</b> pod liczbą metalu / kryształu / deuteru OGL cienki pasek zapełnienia magazynu — żółty od 90 %, czerwony przy pełnym; w dymku stan / pojemność i za ile się zapełni. Bez OGL — trzy paski pod nazwą planety. Pojemność z dymków surowców gry albo poziomu magazynów z Imperium. Wyłącznik w Opcjach: „📦 Magazyny na liście planet”.</li>
+        <li style="margin-bottom: 5px;">Lista zdarzeń w stylu MT (📋 Lista MT / 🎮 Gra, 🔔) zostaje i działa niezależnie.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.942:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">

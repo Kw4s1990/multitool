@@ -113,7 +113,7 @@
             const dt = parseInt(String(localStorage.getItem('ogc_dt_cap') || '25000').replace(/\D/g, ''), 10) || 25000, S = this.SHIPS.find(x => x[0] === String(id)) || this.SHIPS[0];
             return Math.round(dt * S[3] / 25000); },
         ship: function() { const v = String(App.Storage.getRaw(this.SHIP_KEY, '203') || '203').replace(/"/g, ''); const S = this.SHIPS.find(x => x[0] === v); return S && this.shipCap(S[0]) > 0 ? S : this.SHIPS[0]; },
-        setShip: function(id) { App.Storage.setRaw(this.SHIP_KEY, String(id)); this._shipOpen = false; try { if (App.UI && App.UI.renderStats) App.UI.renderStats(); if (App.PlanetList) App.PlanetList.render(); } catch (_) { /* odświeżenie */ } },
+        setShip: function(id) { App.Storage.setRaw(this.SHIP_KEY, String(id)); this._shipOpen = false; try { if (App.UI && App.UI.renderStats) App.UI.renderStats(); if (App.PlanetList && App.PlanetList.decorate) App.PlanetList.decorate(); } catch (_) { /* odświeżenie */ } },
         shipPickerHtml: function() {
             const cur = this.ship(), e = this._esc.bind(this);
             return '<span class="ogc-gp-ship" style="display:inline-flex; align-items:center; gap:4px; flex-wrap:wrap; font-size:10px"><span data-gpship="toggle" title="Statek do transportu surowców (Dowieź / Wyślij surowce)" style="cursor:pointer; border:1px solid rgba(255,159,90,.45); color:#ff9f5a; background:#13233a; border-radius:5px; padding:1px 6px; white-space:nowrap">🚚 Transport: <b>' + cur[1] + '</b> ⚙</span>'
@@ -243,7 +243,7 @@
                     if (r) { ev.preventDefault(); ev.stopPropagation(); if (r.dataset.act === 'go') { const g = this._goals()[+r.dataset.gi]; if (g) this.goGoal(g); }
                         else if (r.dataset.act === 'fill') this.startFill({ from: r.dataset.from, to: r.dataset.to, m: +r.dataset.m, c: +r.dataset.c, d: +r.dataset.d, n: +r.dataset.n, ship: r.dataset.ship }); } }, true);
                 document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-gpship]'); if (!b) return; ev.preventDefault(); ev.stopPropagation();   // [v54.909] wybór statku do transportu
-                    const v = b.getAttribute('data-gpship'); if (v === 'toggle') { this._shipOpen = !this._shipOpen; try { if (App.UI && App.UI.renderStats) App.UI.renderStats(); if (App.PlanetList) App.PlanetList.render(); } catch (_) { /* */ } } else this.setShip(v); }, true);
+                    const v = b.getAttribute('data-gpship'); if (v === 'toggle') { this._shipOpen = !this._shipOpen; try { if (App.UI && App.UI.renderStats) App.UI.renderStats(); if (App.PlanetList && App.PlanetList.decorate) App.PlanetList.decorate(); } catch (_) { /* */ } } else this.setShip(v); }, true);
                 document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('.ogc-gp-fill'); if (!b) return; ev.preventDefault(); ev.stopPropagation();
                     this.startFill({ from: b.dataset.from, to: b.dataset.to, m: +b.dataset.m, c: +b.dataset.c, d: +b.dataset.d, n: +b.dataset.n, ship: b.dataset.ship }); }, true);
                 if (this.PAGES.test(location.href)) { this.decorateTiles(); new MutationObserver(App.Utils.debounce(() => this.decorateTiles(), 400)).observe(document.body, { childList: true, subtree: true }); }
