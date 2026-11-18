@@ -36,7 +36,7 @@ const page = (url) => { const u = new URL(url); if (/serverData\.xml/.test(u.pat
   await p.evaluate(() => { const set = (k, v) => { const i = document.querySelector('#ogc-fleetbox [data-fbk="' + k + '"]'); i.value = v; i.dispatchEvent(new Event('change', { bubbles: true })); }; set('s:203', '500'); set('s:210', '49'); set('r:2', '100000'); });
   const kp = await p.evaluate(() => JSON.parse(localStorage.getItem('ogc_keep'))); t(kp['111'] && kp['111'].ships['203'] === 500 && kp['111'].ships['210'] === 49 && kp['111'].res[2] === 100000 && !kp['222'], 'limity zapisane osobno dla planety (cp 111) · ' + JSON.stringify(kp));
   await key('0'); await key('a'); t(await ships() === '202:1000 203:1500 210:1 215:10 219:30', 'A z limitem: DT 2000 − 500, sondy 50 − 49 · ' + await ships());
-  await key('Enter'); await key('a'); const rs = await p.evaluate(() => ['metal', 'crystal', 'deuterium'].map(i => document.getElementById(i).value).join('/'));
+  await key('Enter'); await key('a'); await p.waitForTimeout(400); const rs = await p.evaluate(() => ['metal', 'crystal', 'deuterium'].map(i => document.getElementById(i).value).join('/'));
   t(rs === '3000000/1000000/400000', 'A na kroku 2: maksimum surowców przycięte do limitu deuteru (500k − 100k) · ' + rs);
   // losowy układ ±5
   await p.evaluate(() => localStorage.setItem('ogc_expe_cfg', JSON.stringify({ range: 5, chain: true })));

@@ -4,8 +4,8 @@ const script = fs.readFileSync(process.argv[2], 'utf8').replace('const App = {};
 const PL = { 111: ['Alfa', '1:100:5', 3000000, 1000000, 500000], 222: ['Beta', '2:200:8', 2000000, 500000, 200000], 333: ['Gamma', '3:300:3', 100, 100, 100] };
 const page = (url) => { const u = new URL(url), cp = u.searchParams.get('cp') || '111', comp = u.searchParams.get('component') || 'overview', P = PL[cp] || PL[111];
   const fleet = comp === 'fleetdispatch' ? '<div id="fleet1"><ul><li data-technology="203"><input name="am203" value=""></li></ul><button id="continueToFleet2" onclick="document.getElementById(\'fleet2\').style.display=\'block\'">Dalej</button></div>'
-    + '<div id="fleet2" style="display:none"><input id="metal"><input id="crystal"><input id="deuterium"><a id="allresources" href="#" onclick="event.preventDefault();document.getElementById(\'metal\').value=' + P[2] + ';document.getElementById(\'crystal\').value=' + P[3] + ';document.getElementById(\'deuterium\').value=' + (P[4] - 1000) + '">max</a>'
-    + '<button id="sendFleet" onclick="window.__sent=(window.__sent||0)+1;location.href=location.href">Wyślij</button></div>' : '';
+    + '<div id="fleet2" style="display:none"><input id="metal"><input id="crystal"><input id="deuterium"><a id="allresources" href="#" onclick="event.preventDefault();if(localStorage.getItem(\'t_noall\'))return;document.getElementById(\'metal\').value=' + P[2] + ';document.getElementById(\'crystal\').value=' + P[3] + ';document.getElementById(\'deuterium\').value=' + (P[4] - 1000) + '">max</a>'
+    + '<span id="consumption">17.659</span><button id="sendFleet" onclick="window.__sent=(window.__sent||0)+1;location.href=location.href">Wyślij</button></div>' : '';
   return '<!doctype html><html><head><meta name="ogame-planet-id" content="' + cp + '"><meta name="ogame-player-id" content="900"><meta name="ogame-planet-coordinates" content="' + P[1] + '"><meta name="ogame-planet-type" content="planet"></head><body id="' + comp + '" style="background:#111">'
     + '<div id="resources_metal" data-raw="' + P[2] + '"></div><div id="resources_crystal" data-raw="' + P[3] + '"></div><div id="resources_deuterium" data-raw="' + P[4] + '"></div>'
     + '<div id="planetbarcomponent"><div id="planetList">' + Object.keys(PL).map(id => '<div class="smallplanet' + (id === cp ? ' hightlightPlanet' : '') + '" id="planet-' + id + '"><a class="planetlink" href="index.php?page=ingame&component=overview&cp=' + id + '"><img class="planetPic"><span class="planet-name">' + PL[id][0] + '</span><span class="planet-koords">[' + PL[id][1] + ']</span></a></div>').join('') + '</div></div>'
@@ -55,6 +55,15 @@ const page = (url) => { const u = new URL(url), cp = u.searchParams.get('cp') ||
   await p.waitForTimeout(4500);
   const s4 = await p.evaluate(() => ({ u: location.href, st: localStorage.getItem('ogc_collect') }));
   t((s4.st === null || s4.st === 'null'), 'Gamma (300 surowców < 1 mln) pominięta → zbieranie zakończone · ' + s4.u.replace(/^.*\?/, ''));
+  // v54.934: przycisk gry „Wszystkie surowce” nic nie wpisuje → ponowienia, potem skrypt wpisuje sam (ładowność statków, deuter − zużycie)
+  await p.evaluate(() => { localStorage.setItem('t_noall', '1'); localStorage.setItem('ogc_collect_cfg', JSON.stringify({ moons: false, min: 0 })); });
+  await p.goto('https://s1-pl.ogame.gameforge.com/game/index.php?page=ingame&component=overview&cp=111'); await p.waitForTimeout(2500);
+  await p.evaluate(() => document.querySelector('#ogc-planets [data-pl="collect"]').click()); await p.waitForTimeout(300);
+  const tq = await p.evaluate(() => { const a = Array.prototype.find.call(document.querySelectorAll('#ogc-planets a.pl'), x => /cp=333/.test(x.getAttribute('href'))); const r = a.getBoundingClientRect(); return { x: r.left + 20, y: r.top + 10 }; });
+  await Promise.all([p.waitForNavigation({ timeout: 5000 }).catch(() => null), p.mouse.click(tq.x, tq.y)]); await p.waitForTimeout(6500);
+  const mf = await p.evaluate(() => ['metal', 'crystal', 'deuterium'].map(i => document.getElementById(i).value).join('/'));
+  t(mf === '3000000/1000000/482341', 'gdy „Wszystkie surowce” nie działa: skrypt wpisuje sam (deuter 500 000 − 17 659 zużycia) · ' + mf);
+  await p.evaluate(() => { localStorage.removeItem('t_noall'); localStorage.setItem('ogc_collect', 'null'); });
   t(!errs.length, 'błędy: ' + JSON.stringify(errs.slice(0, 3)));
   console.log(bad ? '✖ niezgodnych: ' + bad : 'OK'); await b.close(); process.exit(bad ? 1 : 0);
 })();
