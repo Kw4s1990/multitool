@@ -12,7 +12,8 @@ const html = '<!doctype html><html><head><meta charset="utf-8"><style>#customOga
 (async () => {
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1000, height: 700 } });
   await ctx.route('**/*', r => r.request().resourceType() === 'document' ? r.fulfill({ contentType: 'text/html', body: html }) : r.fulfill({ status: 404, body: '' }));
-  await ctx.addInitScript((script) => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('ogc_planet_style_mt', 'true'); } window.GM_info = { script: { version: 't' } }; window.GM_xmlhttpRequest = () => ({ abort() {} }); document.addEventListener('DOMContentLoaded', () => new Function(script)()); }, script);
+  await ctx.addInitScript((script) => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('ogc_planet_style_mt', 'true'); localStorage.setItem('ogc_evt_view', 'game');
+      localStorage.setItem('ogame_live_flights_v35', JSON.stringify([{ uid: '9_A', isOwn: true, isReturn: false, missionType: '15', missionName: 'Ekspedycja', themeKey: 'expedition', arrival: Math.floor(Date.now() / 1000) + 3000, coordsOnly: '[5:125:16]', ships: { 203: 840212 } }])); } window.GM_info = { script: { version: 't' } }; window.GM_xmlhttpRequest = () => ({ abort() {} }); document.addEventListener('DOMContentLoaded', () => new Function(script)()); }, script);
   const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
   let bad = 0; const t = (ok, m) => { if (!ok) bad++; console.log((ok ? '✔ ' : '✖ ') + m); };
   await p.goto('https://s1-pl.ogame.gameforge.com/game/index.php?page=ingame&component=overview&cp=111'); await p.waitForTimeout(1500);
@@ -35,6 +36,19 @@ const html = '<!doctype html><html><head><meta charset="utf-8"><style>#customOga
   await p.waitForTimeout(4000);
   const due = await p.evaluate(() => ({ txt: document.body.innerText, st: JSON.parse(localStorage.getItem('ogc_evt_bell') || '{}') }));
   t(/🔔 Flota doleciała: Mysteryland \[5:125:8\]/.test(due.txt) && !due.st['1'], 'przy przylocie: komunikat „🔔 Flota doleciała…”, przypomnienie usunięte');
+  // v54.940: przełącznik 📋 Lista MT / 🎮 Gra w okienku „Zdarzenia”
+  const tb = await p.evaluate(() => Array.prototype.map.call(document.querySelectorAll('#ogc-evt-tabs [data-ev]'), x => x.textContent + (x.classList.contains('on') ? '*' : '')).join('|'));
+  t(tb === '📋 Lista MT|🎮 Gra*', 'przełącznik nad listą zdarzeń · ' + tb);
+  await p.evaluate(() => document.querySelector('#ogc-evt-tabs [data-ev="mt"]').click()); await p.waitForTimeout(400);
+  const mv = await p.evaluate(() => { const c = window.__App.State.ui.content; return { inBox: !!(c && c.closest('#ogc-evt-mtlist')), tbl: getComputedStyle(document.getElementById('eventContent')).display, txt: (c && c.textContent || '').replace(/\s+/g, ' ').slice(0, 80), saved: localStorage.getItem('ogc_evt_view') }; });
+  t(mv.inBox && mv.tbl === 'none' && /DO CELU|POWRÓT/.test(mv.txt) && mv.saved === 'mt', '📋 Lista MT: lista lotów Multitoola w okienku „Zdarzenia”, lista gry schowana · ' + mv.txt);
+  await p.evaluate(() => document.querySelector('#ogc-evt-tabs [data-ev="game"]').click()); await p.waitForTimeout(300);
+  const gv = await p.evaluate(() => ({ back: !!window.__App.State.ui.content.closest('#customOgamePanelFull'), tbl: getComputedStyle(document.getElementById('eventContent')).display }));
+  t(gv.back && gv.tbl !== 'none', '🎮 Gra: lista gry wraca, lista MT wraca do panelu · ' + JSON.stringify(gv));
+  await p.evaluate(() => { localStorage.setItem('ogc_evt_view', 'mt'); window.__App.EventList.applyView(); localStorage.setItem('ogc_planet_style_mt', 'false'); window.__App.EventList.applyView(); });
+  const ov = await p.evaluate(() => ({ tabs: !!document.getElementById('ogc-evt-tabs'), back: !!window.__App.State.ui.content.closest('#customOgamePanelFull'), tbl: getComputedStyle(document.getElementById('eventContent')).display }));
+  t(!ov.tabs && ov.back && ov.tbl !== 'none', 'tryb MT wyłączony: bez przełącznika, wszystko jak w grze · ' + JSON.stringify(ov));
+  await p.evaluate(() => localStorage.setItem('ogc_planet_style_mt', 'true'));
   await p.evaluate(() => { localStorage.setItem('ogc_evt_mt', 'false'); window.__App.EventList.apply(); });
   t(await p.evaluate(() => !document.body.classList.contains('ogc-evt-mt') && getComputedStyle(document.getElementById('eventRow-1')).display !== 'grid'), 'wyłącznik: „jak w grze” przywraca zwykłą listę');
   await p.evaluate(() => { localStorage.setItem('ogc_evt_mt', 'true'); localStorage.setItem('ogc_planet_style_mt', 'false'); window.__App.EventList.apply(); });
