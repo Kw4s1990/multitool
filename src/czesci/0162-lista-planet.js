@@ -84,6 +84,7 @@
                     const link = sp.querySelector(sel); if (!link) return; const key = '[' + co + ']' + suf, av = link.querySelector('.ogl_available');
                     if (av) {   // OGL: pasek pod jego liczbą
                         ['m', 'c', 'd'].forEach(k => { const el = av.querySelector('.' + OGL[k]); if (!el) return; const s = this._store(key, k, this._oglNum(el)); let bar = el.querySelector(':scope > .ogc-sb');
+                            if (!s && suf) { if (bar) bar.remove(); el.removeAttribute('title'); return; }   // [v54.946] księżyc bez znanej pojemności — bez paska (zwykle same zera)
                             if (!s) { const h0 = '<i class="ogc-sb none"></i>'; if (!bar || bar.outerHTML !== h0) { if (bar) bar.remove(); el.insertAdjacentHTML('beforeend', h0); } el.title = NM[k] + ': brak pojemności magazynu — otwórz raz Podgląd imperium (wszystkie planety) albo tę planetę'; return; }   // [v54.945]
                             const h = this._bar(s); if (!bar || bar.outerHTML !== h) { if (bar) bar.remove(); el.insertAdjacentHTML('beforeend', h); } el.title = this._tip(NM[k], s); });
                     } else if (!suf) {   // gra bez OGL: trzy paski pod nazwą planety

@@ -4,8 +4,14 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.945
+        Co nowego — v54.946
     </h3>
+
+    <strong style="color: #fff;">v54.946:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>Naprawa: wejście na planetę kasowało dane z Imperium.</b> Odczyt surowców bieżącej planety zastępował cały jej zapis — znikały poziomy budynków (magazyny), pojemność, nazwa, temperatura, obrona i FŻ. Przez to paski magazynów po przeskakiwaniu planet zamieniały się w przerywane, a Cele / Zwrot mogły tracić poziomy. Teraz zapis jest uzupełniany.</li>
+        <li style="margin-bottom: 5px;">📦 Księżyce bez znanej pojemności magazynów — bez przerywanego paska (zwykle same zera).</li>
+    </ul>
 
     <strong style="color: #fff;">v54.945:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">

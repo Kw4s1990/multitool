@@ -5,7 +5,7 @@ const u = (n, s) => '<span class="ogl_unit"><span>' + n + '</span><span class="o
 const ogl = (id, nm, co, m, c, d) => '<div class="smallplanet" id="planet-' + id + '"><a class="planetlink" href="?cp=' + id + '"><img class="planetPic"><span class="planet-name">' + nm + '</span><span class="planet-koords"><span class="ogl_hidden">[</span>' + co + '<span class="ogl_hidden">]</span></span>'
   + '<div class="ogl_available"><span class="ogl_metal">' + u(m[0], m[1]) + '</span><span class="ogl_crystal">' + u(c[0], c[1]) + '</span><span class="ogl_deut">' + u(d[0], d[1]) + '</span></div></a>'
   + '<a class="moonlink" href="?cp=' + (id + 50) + '"><img class="icon-moon"><div class="ogl_available"><span class="ogl_metal">' + u('0', '') + '</span><span class="ogl_crystal">' + u('0', '') + '</span><span class="ogl_deut">' + u('98', '') + '</span></div></a></div>';
-const html = '<!doctype html><html><head><meta charset="utf-8"><meta name="ogame-planet-id" content="111"><meta name="ogame-player-id" content="900"><meta name="ogame-planet-coordinates" content="5:125:8"><meta name="ogame-planet-type" content="planet"></head><body style="background:#111">'
+const html = '<!doctype html><html><head><meta charset="utf-8"><meta name="ogame-planet-id" content="111"><meta name="ogame-player-id" content="900"><meta name="ogame-planet-coordinates" content="5:125:8"><meta name="ogame-planet-type" content="planet"></head><body style="background:#111"><div id="resources_metal" data-raw="1600000000">1.600.000.000</div><div id="resources_crystal" data-raw="269200000">269.200.000</div><div id="resources_deuterium" data-raw="482800000">482.800.000</div>'
   + '<div id="planetbarcomponent"><div id="planetList" style="width:220px"><div class="ogl_topbar"><i>conversion_path</i></div>'
   + ogl(111, 'Mysteryland', '5:125:8', ['1.6', 'G'], ['269.2', 'M'], ['482.8', 'M']) + ogl(222, 'Chivas', '4:253:8', ['61.5', 'M'], ['21.1', 'M'], ['7.2', 'M'])
   + ogl(444, 'Bez danych', '6:123:8', ['5.1', 'M'], ['837.7', 'k'], ['768.1', 'k']) + '<div class="smallplanet" id="planet-333"><a class="planetlink" href="?cp=333"><span class="planet-name">Gra</span><span class="planet-koords">[6:121:8]</span></a></div>'
@@ -30,6 +30,7 @@ const html = '<!doctype html><html><head><meta charset="utf-8"><meta name="ogame
   t(/Metal: 1,60 mld \/ 1,70 mld \(94%\) · pełny za 4d 4g/.test(r.tip || ''), 'dymek: stan / pojemność / za ile pełny · ' + r.tip);
   t(r.moon && r.moon.w === '0%', 'księżyc: pasek z liczby OGL (98 deuteru) i magazynów księżyca · ' + JSON.stringify(r.moon));
   const nd = await p.evaluate(() => { const e = document.querySelector('#planet-444 a.planetlink .ogl_metal'); return { bar: !!e.querySelector('.ogc-sb.none'), tip: e.title }; });
+  t(await p.evaluate(() => !document.querySelector('#planet-444 a.moonlink .ogc-sb, #planet-111 a.moonlink .ogc-sb')), 'księżyc bez znanej pojemności: bez paska (bez kropek)');
   t(nd.bar && /Podgląd imperium/.test(nd.tip), 'planeta bez pojemności: szary pasek z podpowiedzią (Podgląd imperium) · ' + nd.tip);
   await p.evaluate(() => { const s = document.querySelector('#planet-111 a.planetlink .ogl_metal'); for (let i = 0; i < 6; i++) setTimeout(() => { s.innerHTML = '<span class="ogl_unit"><span>1.6</span><span class="ogl_suffix">G</span></span>'; }, i * 150); }); await p.waitForTimeout(1500);
   t(await p.evaluate(() => !!document.querySelector('#planet-111 a.planetlink .ogl_metal > .ogc-sb')), 'OGL przerysowuje liczby co chwilę → pasek i tak wraca (nie czeka na ciszę)');
@@ -39,6 +40,10 @@ const html = '<!doctype html><html><head><meta charset="utf-8"><meta name="ogame
   t(await p.evaluate(() => { const e = document.querySelector('#planet-111 a.planetlink .ogl_metal > .ogc-sb'); return !!e && e.classList.contains('full'); }), 'OGL odświeża liczbę → pasek wraca od razu (1,7G = pełny)');
   await p.evaluate(() => { localStorage.setItem('ogc_pl_store', 'false'); window.__App.PlanetList.decorate(); });
   t(await p.evaluate(() => !document.querySelector('.ogc-sb, .ogc-store')), 'wyłącznik w Opcjach usuwa paski');
+  // v54.946: wejście na planetę uzupełnia zapis (nie gubi poziomów budynków / pojemności z Imperium)
+  const keep = await p.evaluate(() => { const R = JSON.parse(localStorage.getItem('ogc_planet_resources')); R['[5:125:8]'].bld = { 22: 12, 23: 9 }; R['[5:125:8]'].name = 'Mysteryland'; localStorage.setItem('ogc_planet_resources', JSON.stringify(R));
+    try { window.__App.Features.Passive.readCurrentPlanetResources(); } catch (e) { return 'ERR ' + e.message; } const r = JSON.parse(localStorage.getItem('ogc_planet_resources'))['[5:125:8]']; return { bld: r.bld, cap: !!r.cap, name: r.name, m: r.m }; });
+  t(keep && keep.bld && keep.bld['22'] === 12 && keep.cap && keep.name === 'Mysteryland', 'odczyt surowców planety nie kasuje poziomów magazynów, pojemności i nazwy · ' + JSON.stringify(keep));
   t(!errs.length, 'błędy: ' + JSON.stringify(errs.slice(0, 3)));
   console.log(bad ? '✖ niezgodnych: ' + bad : 'OK'); await b.close(); process.exit(bad ? 1 : 0);
 })();
