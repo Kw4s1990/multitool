@@ -134,7 +134,7 @@
         _setVal: function(el, v) { if (App.GoalPlus && App.GoalPlus._setVal) return App.GoalPlus._setVal(el, v); el.value = String(v); el.dispatchEvent(new Event('input', { bubbles: true })); return true; },
         // Na stronie Floty planety źródłowej: statki (krok 1) i maksimum surowców (krok 2). Wywoływane co sekundę.
         tick: function() {
-            const s = this.st(); if (!s) return;
+            const s = this.st(); if (!s || !(App.PlanetList && App.PlanetList.on())) return;   // [v54.937] tylko w trybie MT
             // Po Twoim „Wyślij” strona się przeładowała (Flota albo inna strona gry) → następna planeta.
             if (s.sentLoad && s.sentLoad !== this.LOAD) { s.i++; s.sentLoad = null; this.save(s); if (s.i >= s.queue.length) this.finish(); else this.go(); return; }
             if (!/component=fleetdispatch/i.test(location.href)) return;

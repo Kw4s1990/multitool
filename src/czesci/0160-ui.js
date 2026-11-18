@@ -1008,7 +1008,7 @@
                             <div class="ogc-set-row"><label for="ogc-set-hide-prod">${App.I18N.t('setHideP')}</label><input type="checkbox" id="ogc-set-hide-prod"></div>
                             <div class="ogc-set-row"><label for="ogc-set-hide-fleet">${App.I18N.t('setHideF')}</label><input type="checkbox" id="ogc-set-hide-fleet"></div>
                             <div class="ogc-set-row"><label for="ogc-set-show-fleet-info">Pokaż statki i surowce we flotach</label><input type="checkbox" id="ogc-set-show-fleet-info"></div>
-                            <div class="ogc-set-row"><label for="ogc-set-planet-mt" title="Wyłączone = lista planet gry (albo OGLight). Włączone = lista Multitoola: surowce z paskami magazynów, budowa, księżyce, floty, suma.">🪐 Lista planet w stylu MT (zamiast gry / OGL)</label><input type="checkbox" id="ogc-set-planet-mt"></div>
+                            <div class="ogc-set-row"><label for="ogc-set-planet-mt" title="Jeden przełącznik dla wszystkiego, co zastępuje OGLight. Włączone = tryb MT: lista planet MT z belką (Zbierz, Księżyc, Konto, Opcje), skróty klawiszowe i pasek skrótów, panel na Flocie (potrzebne statki, limity), ekspedycje po kolei, lista zdarzeń w stylu MT. Wyłączone = nic z tego nie działa — wszystko jak w grze / OGLight.">🪐 Tryb MT zamiast OGL (lista planet, belka, skróty, Flota, zdarzenia)</label><input type="checkbox" id="ogc-set-planet-mt"></div>
                             <div class="ogc-set-sublabel">Po minimalizacji — pokaż</div>
                             <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:6px;">
                                 <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:11px;color:var(--t1);">
@@ -2636,7 +2636,7 @@
             const _settingsCheckboxMap = [
                 { id: 'ogc-set-hide-fleet',       key: 'ogc_hide_fleet',        onToggle: () => { App.UI.applyFleetVisibility(); App.UI.syncFleetToolbarBtn(); App.Core.engine(true); } },
                 { id: 'ogc-set-show-fleet-info',  key: 'ogc_show_fleet_info',   onToggle: () => App.Core.engine(true) },
-                { id: 'ogc-set-planet-mt',        key: 'ogc_planet_style_mt',   onToggle: () => { if (App.PlanetList) App.PlanetList.render(); } },   // [v54.888]
+                { id: 'ogc-set-planet-mt',        key: 'ogc_planet_style_mt',   onToggle: () => { if (App.PlanetList) App.PlanetList.render(); if (App.EventList) App.EventList.apply(); if (App.Keys && App.Keys.bar) App.Keys.bar(); if (App.FleetBox) App.FleetBox.render(); } },   // [v54.888] [v54.937] jeden przełącznik trybu MT
                 { id: 'ogc-set-hide-forum-events', key: 'ogc_hide_forum_events', onToggle: () => App.UI.updateEventBadge() },
                 { id: 'ogc-set-hide-news',         key: 'ogc_hide_news',         onToggle: () => App.UI.updateEventBadge() },
                 { id: 'ogc-set-auto-queue',        key: 'ogc_auto_queue',        onToggle: () => App.Core.engine(true) },

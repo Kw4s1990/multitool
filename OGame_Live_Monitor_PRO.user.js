@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.936
+// @version      54.937
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.936';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.937';
 
     const App = {};
 
@@ -217,8 +217,14 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.936
+        Co nowego — v54.937
     </h3>
+
+    <strong style="color: #fff;">v54.937:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>Jeden przełącznik „Tryb MT zamiast OGL”</b> (Opcje, dawniej „Lista planet w stylu MT”): włączony — lista planet MT z belką (Zbierz, Księżyc, Konto, Opcje), skróty klawiszowe i pasek skrótów, panel na Flocie (potrzebne statki, limity), ekspedycje po kolei i lista zdarzeń w stylu MT. Wyłączony — nic z tego nie działa, wszystko jak w grze / OGLight, bez podwójnych skrótów i stylów.</li>
+        <li style="margin-bottom: 5px;"><b>Lista zdarzeń — poprawiony układ:</b> kolumny jak w OGL (pełne odliczanie, nazwy o stałej szerokości, liczba statków w rozciąganej kolumnie, widoczna strzałka i przycisk zawrócenia).</li>
+    </ul>
 
     <strong style="color: #fff;">v54.936:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -8279,7 +8285,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                             <div class="ogc-set-row"><label for="ogc-set-hide-prod">${App.I18N.t('setHideP')}</label><input type="checkbox" id="ogc-set-hide-prod"></div>
                             <div class="ogc-set-row"><label for="ogc-set-hide-fleet">${App.I18N.t('setHideF')}</label><input type="checkbox" id="ogc-set-hide-fleet"></div>
                             <div class="ogc-set-row"><label for="ogc-set-show-fleet-info">Pokaż statki i surowce we flotach</label><input type="checkbox" id="ogc-set-show-fleet-info"></div>
-                            <div class="ogc-set-row"><label for="ogc-set-planet-mt" title="Wyłączone = lista planet gry (albo OGLight). Włączone = lista Multitoola: surowce z paskami magazynów, budowa, księżyce, floty, suma.">🪐 Lista planet w stylu MT (zamiast gry / OGL)</label><input type="checkbox" id="ogc-set-planet-mt"></div>
+                            <div class="ogc-set-row"><label for="ogc-set-planet-mt" title="Jeden przełącznik dla wszystkiego, co zastępuje OGLight. Włączone = tryb MT: lista planet MT z belką (Zbierz, Księżyc, Konto, Opcje), skróty klawiszowe i pasek skrótów, panel na Flocie (potrzebne statki, limity), ekspedycje po kolei, lista zdarzeń w stylu MT. Wyłączone = nic z tego nie działa — wszystko jak w grze / OGLight.">🪐 Tryb MT zamiast OGL (lista planet, belka, skróty, Flota, zdarzenia)</label><input type="checkbox" id="ogc-set-planet-mt"></div>
                             <div class="ogc-set-sublabel">Po minimalizacji — pokaż</div>
                             <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:6px;">
                                 <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:11px;color:var(--t1);">
@@ -9907,7 +9913,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             const _settingsCheckboxMap = [
                 { id: 'ogc-set-hide-fleet',       key: 'ogc_hide_fleet',        onToggle: () => { App.UI.applyFleetVisibility(); App.UI.syncFleetToolbarBtn(); App.Core.engine(true); } },
                 { id: 'ogc-set-show-fleet-info',  key: 'ogc_show_fleet_info',   onToggle: () => App.Core.engine(true) },
-                { id: 'ogc-set-planet-mt',        key: 'ogc_planet_style_mt',   onToggle: () => { if (App.PlanetList) App.PlanetList.render(); } },   // [v54.888]
+                { id: 'ogc-set-planet-mt',        key: 'ogc_planet_style_mt',   onToggle: () => { if (App.PlanetList) App.PlanetList.render(); if (App.EventList) App.EventList.apply(); if (App.Keys && App.Keys.bar) App.Keys.bar(); if (App.FleetBox) App.FleetBox.render(); } },   // [v54.888] [v54.937] jeden przełącznik trybu MT
                 { id: 'ogc-set-hide-forum-events', key: 'ogc_hide_forum_events', onToggle: () => App.UI.updateEventBadge() },
                 { id: 'ogc-set-hide-news',         key: 'ogc_hide_news',         onToggle: () => App.UI.updateEventBadge() },
                 { id: 'ogc-set-auto-queue',        key: 'ogc_auto_queue',        onToggle: () => App.Core.engine(true) },
@@ -13983,7 +13989,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
         _setVal: function(el, v) { if (App.GoalPlus && App.GoalPlus._setVal) return App.GoalPlus._setVal(el, v); el.value = String(v); el.dispatchEvent(new Event('input', { bubbles: true })); return true; },
         // Na stronie Floty planety źródłowej: statki (krok 1) i maksimum surowców (krok 2). Wywoływane co sekundę.
         tick: function() {
-            const s = this.st(); if (!s) return;
+            const s = this.st(); if (!s || !(App.PlanetList && App.PlanetList.on())) return;   // [v54.937] tylko w trybie MT
             // Po Twoim „Wyślij” strona się przeładowała (Flota albo inna strona gry) → następna planeta.
             if (s.sentLoad && s.sentLoad !== this.LOAD) { s.i++; s.sentLoad = null; this.save(s); if (s.i >= s.queue.length) this.finish(); else this.go(); return; }
             if (!/component=fleetdispatch/i.test(location.href)) return;
@@ -14196,7 +14202,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             if (location.href === url) this.tick(); else location.href = url;
         },
         tick: function() {
-            const f = App.Storage.get(this.PEND_KEY, null); if (!f) return; if (Date.now() - (f.ts || 0) > 5 * 60000 || !this._fleet()) { if (Date.now() - (f.ts || 0) > 5 * 60000) App.Storage.set(this.PEND_KEY, null); return; }
+            const f = App.Storage.get(this.PEND_KEY, null); if (!f || !this.mtOn()) return; if (Date.now() - (f.ts || 0) > 5 * 60000 || !this._fleet()) { if (Date.now() - (f.ts || 0) > 5 * 60000) App.Storage.set(this.PEND_KEY, null); return; }
             if (f.ships && !f.shipsDone) { const S = this.ships(); if (!Object.keys(S).length) return; Object.keys(S).forEach(id => this._set(S[id].input, 0)); Object.keys(f.ships).forEach(id => { if (S[id]) this._set(S[id].input, Math.min(f.ships[id], S[id].avail)); }); f.shipsDone = true; App.Storage.set(this.PEND_KEY, f); }
             if (f.res && !f.resDone && this._step2()) { this.resInputs().forEach((el, i) => this._set(el, f.res[i] || 0)); f.resDone = true; }
             if ((!f.ships || f.shipsDone) && (!f.res || f.resDone)) App.Storage.set(this.PEND_KEY, null); else App.Storage.set(this.PEND_KEY, f);
@@ -14258,8 +14264,9 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             Array.prototype.forEach.call(box.querySelectorAll('div, span, p'), el => { if (out || !/ekspedyc|expedi/i.test(el.textContent)) return; const m = /(\d+)\s*\/\s*(\d+)/.exec(el.textContent); if (m) out = { used: +m[1], max: +m[2] }; });
             return out;
         },
+        mtOn: () => !!(App.PlanetList && App.PlanetList.on()),
         chainTick: function() {
-            const ch = App.Storage.get(this.CHAIN_KEY, null); if (!ch) return;
+            const ch = App.Storage.get(this.CHAIN_KEY, null); if (!ch || !this.mtOn()) return;
             if (Date.now() - (ch.ts || 0) > 30 * 60000) { App.Storage.set(this.CHAIN_KEY, null); return; }
             if (ch.sentLoad && ch.sentLoad !== this.LOAD) {   // po wysłaniu — następna planeta
                 const P = App.PlanetList && App.PlanetList.planets ? App.PlanetList.planets() : [], moon = ((document.querySelector('meta[name="ogame-planet-type"]') || {}).content || '') === 'moon';
@@ -14301,6 +14308,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
         onKey: function(e) {
             if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
             const a = document.activeElement, tag = a && a.tagName; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (a && a.isContentEditable)) return;
+            if (!this.mtOn()) return;   // [v54.937] tryb MT wyłączony — skróty OGL działają bez nas
             if (e.key === 'Escape' && App.Storage.get(this.CHAIN_KEY, null)) { App.Storage.set(this.CHAIN_KEY, null); this._toast('🚀 Ekspedycje po kolei — zatrzymane'); return; }
             if (App.Storage.getRaw('ogc_keys_on', 'true') === 'false') return;
             if (this.run(e.key === 'Enter' ? 'enter' : e.key)) { e.preventDefault(); e.stopImmediatePropagation(); }
@@ -14309,7 +14317,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
         BAR: [['i', '↑', 'I'], ['o', '↓', 'O'], ['a', '⇈', 'A'], ['r', '◐', 'R'], ['2', '½', '2–9'], ['q', '🚚', 'Q'], ['p', '↻', 'P'], ['s', '🚀', 'S'], ['l', '🚀', 'L'], ['f', '🚀', 'F'], ['enter', '↵', 'Dalej']],
         bar: function() {
             const pref = App.Storage.getRaw('ogc_keys_bar', 'auto'), on = pref === 'true' || pref === 'false' ? pref : (window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? 'true' : 'false');
-            let el = document.getElementById('ogc-keys'); if (on !== 'true' || !this._fleet()) { if (el) el.remove(); return; }
+            let el = document.getElementById('ogc-keys'); if (on !== 'true' || !this._fleet() || !this.mtOn()) { if (el) el.remove(); return; }
             if (el) return;
             if (!document.getElementById('ogc-keys-css')) { const st = document.createElement('style'); st.id = 'ogc-keys-css';
                 st.textContent = '#ogc-keys{position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:99990;display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:96vw;padding:5px;background:rgba(13,21,32,.92);border:1px solid #1c3450;border-radius:9px;box-shadow:0 4px 18px rgba(0,0,0,.6)}'
@@ -14365,6 +14373,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
         },
         render: function() {
             if (!/component=fleetdispatch/i.test(location.href) || !App.Keys) return;
+            if (!(App.PlanetList && App.PlanetList.on())) { const old = document.getElementById('ogc-fleetbox'); if (old) old.remove(); return; }   // [v54.937] tryb MT wyłączony
             const f1 = document.getElementById('fleet1'); if (!f1) return;
             let el = document.getElementById('ogc-fleetbox');
             if (!el) {
@@ -14403,10 +14412,10 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
         ON_KEY: 'ogc_evt_mt', BELL_KEY: 'ogc_evt_bell',
         // kolory misji (r,g,b): 1 atak · 2 ZW · 3 transport · 4 stacjonuj · 5 zatrzymaj · 6 szpieguj · 7 kolonizuj · 8 recykling · 9 niszcz · 10 rakiety · 15 ekspedycja · 17 handel · 18 odkrycie
         MC: { 1: '255,107,122', 2: '255,159,90', 3: '99,224,161', 4: '63,216,234', 5: '242,193,78', 6: '232,201,92', 7: '143,233,243', 8: '72,199,120', 9: '255,80,80', 10: '151,176,195', 15: '91,157,255', 17: '126,172,181', 18: '169,123,255' },
-        on: function() { return App.Storage.getRaw(this.ON_KEY, 'true') !== 'false'; },
+        on: function() { return !!(App.PlanetList && App.PlanetList.on()) && App.Storage.getRaw(this.ON_KEY, 'true') !== 'false'; },   // [v54.937] tylko w trybie MT
         css: function() {
             const S = 'body.ogc-evt-mt #eventboxContent';
-            return S + ' .eventFleet,' + S + ' .allianceAttack{--mc:130,152,175;display:grid;grid-template-columns:78px 58px 22px 66px minmax(0,1fr) 52px 18px minmax(0,1fr) 66px auto auto 22px;align-items:center;gap:2px;margin:0 0 3px;white-space:nowrap;'
+            return S + ' .eventFleet,' + S + ' .allianceAttack{--mc:130,152,175;display:grid;grid-template-columns:82px 60px 23px 70px 87px minmax(44px,1fr) 19px 87px 70px 20px 21px 22px;align-items:center;gap:2px;margin:0 0 3px;white-space:nowrap;'
                     + 'background:linear-gradient(90deg,#0d1520,rgba(var(--mc),.20),#0d1520)!important;border-left:3px solid rgb(var(--mc));border-radius:4px;font-size:11px}'
                 + Object.keys(this.MC).map(k => S + ' .eventFleet[data-mission-type="' + k + '"],' + S + ' .allianceAttack[data-mission-type="' + k + '"]{--mc:' + this.MC[k] + '}').join('')
                 + S + ' .eventFleet>td,' + S + ' .allianceAttack>td{display:flex;align-items:center;min-width:0;overflow:hidden;padding:3px 4px;border:0;background:rgba(13,21,32,.55);border-radius:3px;height:100%;box-sizing:border-box;color:#cbdcf0;grid-row:1}'
@@ -14416,6 +14425,8 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 + S + ' .eventFleet>td.icon_movement,' + S + ' .eventFleet>td.icon_movement_reserve{grid-column:7;justify-content:center;background:none}'
                 + S + ' .eventFleet>td.destFleet{grid-column:8}' + S + ' .eventFleet>td.destCoords{grid-column:9;justify-content:center}'
                 + S + ' .eventFleet>td.sendProbe{grid-column:10;background:none}' + S + ' .eventFleet>td.sendMail{grid-column:11;background:none}'
+                + S + ' .eventFleet>td.sendProbe span,' + S + ' .eventFleet>td.sendMail span,' + S + ' .eventFleet>td.icon_movement span,' + S + ' .eventFleet>td.icon_movement_reserve span{display:flex!important;flex:0 0 auto}'
+                + S + ' .eventFleet>td.countDown,' + S + ' .eventFleet>td.originFleet,' + S + ' .eventFleet>td.destFleet{text-overflow:ellipsis}'
                 + S + ' .eventFleet>td:empty{background:none}' + S + ' .eventFleet a{text-decoration:none!important;color:#9fc4e8!important}' + S + ' .eventFleet a:hover{color:#8fe9f3!important}'
                 + S + ' .eventFleet[data-return-flight="true"]>td{opacity:.5}' + S + ' .eventFleet[data-return-flight="true"]{border-left-style:dashed}'
                 + S + ' .ogc-bell{grid-column:12;display:flex;align-items:center;justify-content:center;height:100%;cursor:pointer;font-size:12px;filter:grayscale(1);opacity:.45;border-radius:3px;background:rgba(13,21,32,.55)}'

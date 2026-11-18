@@ -32,6 +32,7 @@
         },
         render: function() {
             if (!/component=fleetdispatch/i.test(location.href) || !App.Keys) return;
+            if (!(App.PlanetList && App.PlanetList.on())) { const old = document.getElementById('ogc-fleetbox'); if (old) old.remove(); return; }   // [v54.937] tryb MT wyłączony
             const f1 = document.getElementById('fleet1'); if (!f1) return;
             let el = document.getElementById('ogc-fleetbox');
             if (!el) {

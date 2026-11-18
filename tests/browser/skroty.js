@@ -61,6 +61,11 @@ const page = (url) => { const u = new URL(url); if (/serverData\.xml/.test(u.pat
   t(bar === 'i,o,a,r,2,q,p,s,l,f,enter', 'pasek przycisków na Flocie (telefon) · ' + bar);
   await p.evaluate(() => document.querySelector('#ogc-keys [data-k="a"]').click()); await p.waitForTimeout(250);
   t(await ships() === '202:1000 203:2000 210:50 215:10 219:30', 'przycisk A z paska działa · ' + await ships());
+  // v54.937: jeden przełącznik — tryb MT wyłączony: brak skrótów, paska i panelu Floty
+  await p.evaluate(() => { localStorage.setItem('ogc_keys_on', 'true'); localStorage.setItem('ogc_planet_style_mt', 'false'); });
+  await p.goto('https://s1-pl.ogame.gameforge.com/game/index.php?page=ingame&component=fleetdispatch&cp=111'); await p.waitForTimeout(1800);
+  await key('a'); const off = await p.evaluate(() => ({ bar: !!document.getElementById('ogc-keys'), box: !!document.getElementById('ogc-fleetbox') }));
+  t(await ships() === '202:0 203:0 210:0 215:0 219:0' && !off.bar && !off.box, 'tryb MT wyłączony: skróty, pasek i panel Floty nie działają (zostaje OGL) · ' + JSON.stringify(off));
   t(!errs.length, 'błędy: ' + JSON.stringify(errs.slice(0, 3)));
   console.log(bad ? '✖ niezgodnych: ' + bad : 'OK'); await b.close(); process.exit(bad ? 1 : 0);
 })();
