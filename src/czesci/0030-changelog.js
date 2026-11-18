@@ -4,8 +4,14 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.935
+        Co nowego — v54.936
     </h3>
+
+    <strong style="color: #fff;">v54.936:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>Lista zdarzeń w stylu MT</b> (zamiast wyglądu z OGL): każdy lot w jednej zwartej linii — odliczanie · przylot · misja · [skąd] nazwa · statki · ➜ · nazwa [dokąd] · akcje. Kolor misji na pasku z lewej, w poświacie wiersza i przy liczbie statków (transport zielony, stacjonuj turkusowy, ekspedycja niebieska, atak czerwony…); powroty przygaszone.</li>
+        <li style="margin-bottom: 5px;"><b>🔔 przy każdym locie:</b> przypomnienie o przylocie — komunikat w grze i powiadomienie przeglądarki (jeśli pozwolisz). W ⚙ Opcjach belki: „Lista zdarzeń: styl MT / jak w grze”.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.935:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">

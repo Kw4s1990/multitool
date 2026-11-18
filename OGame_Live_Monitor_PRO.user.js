@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.935
+// @version      54.936
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.935';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.936';
 
     const App = {};
 
@@ -217,8 +217,14 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.935
+        Co nowego — v54.936
     </h3>
+
+    <strong style="color: #fff;">v54.936:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>Lista zdarzeń w stylu MT</b> (zamiast wyglądu z OGL): każdy lot w jednej zwartej linii — odliczanie · przylot · misja · [skąd] nazwa · statki · ➜ · nazwa [dokąd] · akcje. Kolor misji na pasku z lewej, w poświacie wiersza i przy liczbie statków (transport zielony, stacjonuj turkusowy, ekspedycja niebieska, atak czerwony…); powroty przygaszone.</li>
+        <li style="margin-bottom: 5px;"><b>🔔 przy każdym locie:</b> przypomnienie o przylocie — komunikat w grze i powiadomienie przeglądarki (jeśli pozwolisz). W ⚙ Opcjach belki: „Lista zdarzeń: styl MT / jak w grze”.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.935:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -13863,6 +13869,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             return '<div class="clb opt"><span class="x" data-cl="optx" title="Zamknij">✖</span><div class="ot">Statek</div><div class="chs">' + ships + '</div><div class="ot">Misja</div><div class="chs">' + mis + '</div>'
                 + '<div class="ot">Zbieranie</div><label><input type="checkbox" data-cl="moons"' + (c.moons ? ' checked' : '') + '> też z księżyców</label><label>pomiń poniżej <input type="number" data-cl="min" min="0" step="1" value="' + (c.min || 0) + '"> mln</label>'
                 + (App.Keys && App.Keys.expeCfg ? (ec => '<div class="ot">Ekspedycje (S / L / F)</div><label>układ ± <input type="number" data-cl="erange" min="0" step="1" value="' + (ec.range || 0) + '"> (0 = bieżący)</label><label><input type="checkbox" data-cl="echain"' + (ec.chain ? ' checked' : '') + '> po Wyślij następna planeta</label>')(App.Keys.expeCfg()) : '')
+                + (App.EventList ? '<div class="ot">Lista zdarzeń</div><div class="chs">' + [['evt:true', 'styl MT'], ['evt:false', 'jak w grze']].map(x => '<span class="ch' + ((App.EventList.on() ? 'evt:true' : 'evt:false') === x[0] ? ' on' : '') + '" data-cl="' + x[0] + '">' + x[1] + '</span>').join('') + '</div>' : '')
                 + '<div class="ot">Skróty (jak w OGL)</div><div class="chs">' + [['keys:true', 'Klawiatura wł.'], ['keys:false', 'wył.']].map(x => '<span class="ch' + ((App.Storage.getRaw('ogc_keys_on', 'true') === 'false') === (x[0] === 'keys:false') ? ' on' : '') + '" data-cl="' + x[0] + '">' + x[1] + '</span>').join('') + '</div>'
                 + '<div class="chs" style="margin-top:4px">' + [['kbar:auto', 'Pasek na Flocie: auto'], ['kbar:true', 'zawsze'], ['kbar:false', 'nigdy']].map(x => '<span class="ch' + (App.Storage.getRaw('ogc_keys_bar', 'auto') === x[0].slice(5) ? ' on' : '') + '" data-cl="' + x[0] + '">' + x[1] + '</span>').join('') + '</div>'
                 + '<div class="oa"><span data-cl="allset">⚙ Wszystkie ustawienia Multitoola</span></div></div>';
@@ -13916,6 +13923,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 else if (act === 'optx') { this.optOpen = false; this._rerender(); }
                 else if (act === 'allset') { this.optOpen = false; this._rerender(); const sb = document.getElementById('ogc-settings-btn'); if (sb) sb.click(); }
                 else if (act.indexOf('ship:') === 0) { App.Storage.setRaw(App.GoalPlus.SHIP_KEY, act.slice(5)); this._rerender(); }
+                else if (act.indexOf('evt:') === 0) { App.Storage.setRaw('ogc_evt_mt', act.slice(4)); if (App.EventList) App.EventList.apply(); this._rerender(); }
                 else if (act.indexOf('keys:') === 0) { App.Storage.setRaw('ogc_keys_on', act.slice(5)); this._rerender(); }
                 else if (act.indexOf('kbar:') === 0) { App.Storage.setRaw('ogc_keys_bar', act.slice(5)); this._rerender(); }
                 else if (act.indexOf('mis:') === 0) { const c = this.cfg(); c.mission = act.slice(4) === '4' ? 4 : 3; App.Storage.set(this.CFG_KEY, c); this._rerender(); }
@@ -14384,6 +14392,78 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
         setup: function() { try { setInterval(() => { try { this.render(); } catch (e) { App.Logger.error('FleetBox.render', e); } }, 1000); } catch (e) { App.Logger.error('FleetBox.setup', e); } }
     };
     try { App.FleetBox.setup(); } catch (eFb) { /* ignore */ }
+
+    // ============================================================
+    // [v54.936] LISTA ZDARZEŃ W STYLU MT (odpowiednik wyglądu z OGLight, własne style).
+    //   Wiersze listy zdarzeń gry (#eventboxContent) jako zwarta siatka: odliczanie · przylot · misja · [skąd] nazwa · statki · ➜ · nazwa [dokąd] · akcje.
+    //   Kolor misji: pasek z lewej, poświata wiersza i liczba statków; powroty przygaszone. 🔔 przy wierszu — przypomnienie o przylocie
+    //   (komunikat w grze i powiadomienie przeglądarki, jeśli pozwolisz). Wyłącznik w ⚙ Opcjach belki.
+    // ============================================================
+    App.EventList = {
+        ON_KEY: 'ogc_evt_mt', BELL_KEY: 'ogc_evt_bell',
+        // kolory misji (r,g,b): 1 atak · 2 ZW · 3 transport · 4 stacjonuj · 5 zatrzymaj · 6 szpieguj · 7 kolonizuj · 8 recykling · 9 niszcz · 10 rakiety · 15 ekspedycja · 17 handel · 18 odkrycie
+        MC: { 1: '255,107,122', 2: '255,159,90', 3: '99,224,161', 4: '63,216,234', 5: '242,193,78', 6: '232,201,92', 7: '143,233,243', 8: '72,199,120', 9: '255,80,80', 10: '151,176,195', 15: '91,157,255', 17: '126,172,181', 18: '169,123,255' },
+        on: function() { return App.Storage.getRaw(this.ON_KEY, 'true') !== 'false'; },
+        css: function() {
+            const S = 'body.ogc-evt-mt #eventboxContent';
+            return S + ' .eventFleet,' + S + ' .allianceAttack{--mc:130,152,175;display:grid;grid-template-columns:78px 58px 22px 66px minmax(0,1fr) 52px 18px minmax(0,1fr) 66px auto auto 22px;align-items:center;gap:2px;margin:0 0 3px;white-space:nowrap;'
+                    + 'background:linear-gradient(90deg,#0d1520,rgba(var(--mc),.20),#0d1520)!important;border-left:3px solid rgb(var(--mc));border-radius:4px;font-size:11px}'
+                + Object.keys(this.MC).map(k => S + ' .eventFleet[data-mission-type="' + k + '"],' + S + ' .allianceAttack[data-mission-type="' + k + '"]{--mc:' + this.MC[k] + '}').join('')
+                + S + ' .eventFleet>td,' + S + ' .allianceAttack>td{display:flex;align-items:center;min-width:0;overflow:hidden;padding:3px 4px;border:0;background:rgba(13,21,32,.55);border-radius:3px;height:100%;box-sizing:border-box;color:#cbdcf0;grid-row:1}'
+                + S + ' .eventFleet>td.countDown{grid-column:1;font-weight:700}' + S + ' .eventFleet>td.arrivalTime{grid-column:2;justify-content:center;color:#8298af}'
+                + S + ' .eventFleet>td.missionFleet{grid-column:3;justify-content:center;background:none}' + S + ' .eventFleet>td.coordsOrigin{grid-column:4;justify-content:center}'
+                + S + ' .eventFleet>td.originFleet{grid-column:5}' + S + ' .eventFleet>td.detailsFleet{grid-column:6;justify-content:flex-end;color:rgb(var(--mc));font-weight:700}'
+                + S + ' .eventFleet>td.icon_movement,' + S + ' .eventFleet>td.icon_movement_reserve{grid-column:7;justify-content:center;background:none}'
+                + S + ' .eventFleet>td.destFleet{grid-column:8}' + S + ' .eventFleet>td.destCoords{grid-column:9;justify-content:center}'
+                + S + ' .eventFleet>td.sendProbe{grid-column:10;background:none}' + S + ' .eventFleet>td.sendMail{grid-column:11;background:none}'
+                + S + ' .eventFleet>td:empty{background:none}' + S + ' .eventFleet a{text-decoration:none!important;color:#9fc4e8!important}' + S + ' .eventFleet a:hover{color:#8fe9f3!important}'
+                + S + ' .eventFleet[data-return-flight="true"]>td{opacity:.5}' + S + ' .eventFleet[data-return-flight="true"]{border-left-style:dashed}'
+                + S + ' .ogc-bell{grid-column:12;display:flex;align-items:center;justify-content:center;height:100%;cursor:pointer;font-size:12px;filter:grayscale(1);opacity:.45;border-radius:3px;background:rgba(13,21,32,.55)}'
+                + S + ' .ogc-bell:hover{opacity:.9}' + S + ' .ogc-bell.on{filter:none;opacity:1;box-shadow:inset 0 0 0 1px #f2c14e}';
+        },
+        apply: function() {
+            const on = this.on(); document.body.classList.toggle('ogc-evt-mt', on);
+            if (on && !document.getElementById('ogc-evt-css')) { const st = document.createElement('style'); st.id = 'ogc-evt-css'; st.textContent = this.css(); (document.head || document.documentElement).appendChild(st); }
+            if (!on) return;
+            const B = App.Storage.get(this.BELL_KEY, {}) || {};
+            document.querySelectorAll('#eventboxContent tr.eventFleet').forEach(tr => {
+                const id = String(tr.id || '').replace(/\D/g, ''); if (!id) return;
+                let b = tr.querySelector(':scope > .ogc-bell');
+                if (!b) { b = document.createElement('td'); b.className = 'ogc-bell'; b.textContent = '🔔'; b.setAttribute('data-evt', id); tr.appendChild(b); }
+                b.classList.toggle('on', !!B[id]); b.title = B[id] ? 'Przypomnienie o przylocie włączone — kliknij, aby wyłączyć' : 'Przypomnij o przylocie tej floty';
+            });
+        },
+        onClick: function(e) {
+            const b = e.target.closest && e.target.closest('#eventboxContent .ogc-bell'); if (!b) return; e.preventDefault(); e.stopPropagation();
+            const id = b.getAttribute('data-evt'), tr = b.closest('tr'), B = App.Storage.get(this.BELL_KEY, {}) || {};
+            if (B[id]) delete B[id];
+            else {
+                const at = (parseInt(tr.getAttribute('data-arrival-time'), 10) || 0) * 1000, dc = ((tr.querySelector('.destCoords') || {}).textContent || '').trim(), dn = ((tr.querySelector('.destFleet') || {}).textContent || '').trim();
+                if (!at) return; B[id] = { at: at, to: (dn ? dn + ' ' : '') + dc, back: tr.getAttribute('data-return-flight') === 'true' };
+                try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (er) { /* ignore */ }
+            }
+            App.Storage.set(this.BELL_KEY, B); this.apply();
+        },
+        tick: function() {
+            const B = App.Storage.get(this.BELL_KEY, {}) || {}, now = Date.now(); let ch = false;
+            Object.keys(B).forEach(id => { const x = B[id]; if (!x || !(x.at <= now)) return; delete B[id]; ch = true;
+                const msg = '🔔 ' + (x.back ? 'Flota wróciła' : 'Flota doleciała') + ': ' + (x.to || '');
+                try { App.Features.Amort.toast(msg, true, 8000); } catch (er) { /* ignore */ }
+                try { if (window.Notification && Notification.permission === 'granted') new Notification('OGame', { body: msg }); } catch (er) { /* ignore */ } });
+            if (ch) { App.Storage.set(this.BELL_KEY, B); this.apply(); }
+        },
+        setup: function() {
+            try {
+                document.addEventListener('click', e => this.onClick(e), true);
+                const go = () => { try { this.apply(); } catch (e) { App.Logger.error('EventList.apply', e); } };
+                go(); const box = document.getElementById('eventboxContent');
+                if (box) new MutationObserver(App.Utils.debounce ? App.Utils.debounce(go, 150) : go).observe(box, { childList: true, subtree: true });
+                else setInterval(go, 2000);   // lista zdarzeń dociągana później — sprawdzamy co 2 s
+                setInterval(() => { try { this.tick(); } catch (e) { App.Logger.error('EventList.tick', e); } }, 1000);
+            } catch (e) { App.Logger.error('EventList.setup', e); }
+        }
+    };
+    try { App.EventList.setup(); } catch (eEv) { /* ignore */ }
 
     // ============================================================
     // CORE — główna pętla silnika, kalkulator satelit, garbage collector

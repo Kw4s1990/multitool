@@ -1,0 +1,36 @@
+// v54.936: lista zdarzeń w stylu MT — siatka, kolory misji, przygaszone powroty, 🔔 przypomnienie o przylocie, wyłącznik w ⚙.
+const { chromium } = require('playwright'); const fs = require('fs');
+const script = fs.readFileSync(process.argv[2], 'utf8').replace('const App = {};', 'const App = window.__App = {};');
+const now = Math.floor(Date.now() / 1000);
+const row = (id, mt, back, arr, o, oc, n, d, dc) => '<tr class="eventFleet" id="eventRow-' + id + '" data-mission-type="' + mt + '" data-return-flight="' + back + '" data-arrival-time="' + arr + '"><td class="countDown"><span class="friendly">' + (arr - now) + 's</span></td><td class="arrivalTime">07:04:53</td><td class="missionFleet"><img alt=""></td><td class="originFleet">' + o + '</td><td class="coordsOrigin"><a href="#">[' + oc + ']</a></td><td class="detailsFleet"><span>' + n + '</span></td><td class="icon_movement"><span>&nbsp;</span></td><td class="destFleet">' + d + '</td><td class="destCoords"><a href="#">[' + dc + ']</a></td><td class="sendProbe"></td><td class="sendMail"><a class="recall">↩</a></td></tr>';
+const html = '<!doctype html><html><head><meta name="ogame-planet-id" content="111"><meta name="ogame-player-id" content="900"><meta name="ogame-planet-coordinates" content="5:75:8"><meta name="ogame-planet-type" content="planet"></head><body style="background:#111">'
+  + '<div id="planetList"><div class="smallplanet hightlightPlanet" id="planet-111"><a class="planetlink" href="?cp=111"><span class="planet-name">Altheris</span><span class="planet-koords">[5:75:8]</span></a></div></div>'
+  + '<div id="eventboxContent" style="width:640px;margin:20px"><table id="eventContent"><tbody>'
+  + row(1, 3, 'false', now + 3, 'Altheris', '5:75:8', '841', 'Mysteryland', '5:125:8') + row(2, 3, 'true', now + 900, 'Helion', '5:250:8', '840', 'Mysteryland', '5:125:8')
+  + row(3, 15, 'false', now + 5000, 'Mysteryland', '5:125:8', '840212', 'Bezgraniczny kosmos', '5:125:16') + row(5, 1, 'false', now + 7000, 'Wróg', '4:10:4', '120', 'Chivas', '4:253:8')
+  + '</tbody></table></div></body></html>';
+(async () => {
+  const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1000, height: 700 } });
+  await ctx.route('**/*', r => r.request().resourceType() === 'document' ? r.fulfill({ contentType: 'text/html', body: html }) : r.fulfill({ status: 404, body: '' }));
+  await ctx.addInitScript((script) => { window.GM_info = { script: { version: 't' } }; window.GM_xmlhttpRequest = () => ({ abort() {} }); document.addEventListener('DOMContentLoaded', () => new Function(script)()); }, script);
+  const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
+  let bad = 0; const t = (ok, m) => { if (!ok) bad++; console.log((ok ? '✔ ' : '✖ ') + m); };
+  await p.goto('https://s1-pl.ogame.gameforge.com/game/index.php?page=ingame&component=overview&cp=111'); await p.waitForTimeout(1500);
+  const st = await p.evaluate(() => { const r = id => document.getElementById('eventRow-' + id), cs = el => getComputedStyle(el);
+    return { body: document.body.classList.contains('ogc-evt-mt'), grid: cs(r(1)).display, bl3: cs(r(1)).borderLeftColor, bl15: cs(r(3)).borderLeftColor, bl1: cs(r(5)).borderLeftColor, cnt: cs(r(1).querySelector('.detailsFleet')).color,
+      back: cs(r(2).querySelector('.originFleet')).opacity, bells: document.querySelectorAll('#eventboxContent .ogc-bell').length, oneLine: Math.round(r(1).getBoundingClientRect().height), dbg: [cs(r(1)).borderLeftColor, cs(r(1)).getPropertyValue('--mc'), cs(r(1).querySelector('.detailsFleet')).color, cs(r(1).querySelector('.originFleet')).height] }; });
+  t(st.body && st.grid === 'grid' && st.oneLine < 30, 'wiersze jako zwarta siatka w jednej linii · ' + JSON.stringify({ grid: st.grid, h: st.oneLine }));
+  t(st.bl3 === 'rgb(99, 224, 161)' && st.bl15 === 'rgb(91, 157, 255)' && st.bl1 === 'rgb(255, 107, 122)' && st.cnt === 'rgb(99, 224, 161)', 'kolory misji: transport zielony, ekspedycja niebieska, atak czerwony; liczba statków w kolorze misji');
+  t(st.back === '0.5' && st.bells === 4, 'powrót przygaszony, 🔔 przy każdym wierszu · ' + JSON.stringify({ back: st.back, bells: st.bells }));
+  await p.screenshot({ path: process.env.SHOT || '/tmp/zdarzenia.png', clip: { x: 0, y: 0, width: 700, height: 160 } });
+  await p.evaluate(() => document.querySelector('#eventRow-1 .ogc-bell').click()); await p.waitForTimeout(200);
+  const on = await p.evaluate(() => ({ cls: document.querySelector('#eventRow-1 .ogc-bell').classList.contains('on'), st: JSON.parse(localStorage.getItem('ogc_evt_bell') || '{}') }));
+  t(on.cls && on.st['1'] && /Mysteryland \[5:125:8\]/.test(on.st['1'].to), '🔔 włączone dla floty (zapis celu i czasu) · ' + JSON.stringify(on.st));
+  await p.waitForTimeout(4000);
+  const due = await p.evaluate(() => ({ txt: document.body.innerText, st: JSON.parse(localStorage.getItem('ogc_evt_bell') || '{}') }));
+  t(/🔔 Flota doleciała: Mysteryland \[5:125:8\]/.test(due.txt) && !due.st['1'], 'przy przylocie: komunikat „🔔 Flota doleciała…”, przypomnienie usunięte');
+  await p.evaluate(() => { localStorage.setItem('ogc_evt_mt', 'false'); window.__App.EventList.apply(); });
+  t(await p.evaluate(() => !document.body.classList.contains('ogc-evt-mt') && getComputedStyle(document.getElementById('eventRow-1')).display !== 'grid'), 'wyłącznik: „jak w grze” przywraca zwykłą listę');
+  t(!errs.length, 'błędy: ' + JSON.stringify(errs.slice(0, 3)));
+  console.log(bad ? '✖ niezgodnych: ' + bad : 'OK'); await b.close(); process.exit(bad ? 1 : 0);
+})();

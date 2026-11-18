@@ -1,0 +1,72 @@
+    // ============================================================
+    // [v54.936] LISTA ZDARZEŃ W STYLU MT (odpowiednik wyglądu z OGLight, własne style).
+    //   Wiersze listy zdarzeń gry (#eventboxContent) jako zwarta siatka: odliczanie · przylot · misja · [skąd] nazwa · statki · ➜ · nazwa [dokąd] · akcje.
+    //   Kolor misji: pasek z lewej, poświata wiersza i liczba statków; powroty przygaszone. 🔔 przy wierszu — przypomnienie o przylocie
+    //   (komunikat w grze i powiadomienie przeglądarki, jeśli pozwolisz). Wyłącznik w ⚙ Opcjach belki.
+    // ============================================================
+    App.EventList = {
+        ON_KEY: 'ogc_evt_mt', BELL_KEY: 'ogc_evt_bell',
+        // kolory misji (r,g,b): 1 atak · 2 ZW · 3 transport · 4 stacjonuj · 5 zatrzymaj · 6 szpieguj · 7 kolonizuj · 8 recykling · 9 niszcz · 10 rakiety · 15 ekspedycja · 17 handel · 18 odkrycie
+        MC: { 1: '255,107,122', 2: '255,159,90', 3: '99,224,161', 4: '63,216,234', 5: '242,193,78', 6: '232,201,92', 7: '143,233,243', 8: '72,199,120', 9: '255,80,80', 10: '151,176,195', 15: '91,157,255', 17: '126,172,181', 18: '169,123,255' },
+        on: function() { return App.Storage.getRaw(this.ON_KEY, 'true') !== 'false'; },
+        css: function() {
+            const S = 'body.ogc-evt-mt #eventboxContent';
+            return S + ' .eventFleet,' + S + ' .allianceAttack{--mc:130,152,175;display:grid;grid-template-columns:78px 58px 22px 66px minmax(0,1fr) 52px 18px minmax(0,1fr) 66px auto auto 22px;align-items:center;gap:2px;margin:0 0 3px;white-space:nowrap;'
+                    + 'background:linear-gradient(90deg,#0d1520,rgba(var(--mc),.20),#0d1520)!important;border-left:3px solid rgb(var(--mc));border-radius:4px;font-size:11px}'
+                + Object.keys(this.MC).map(k => S + ' .eventFleet[data-mission-type="' + k + '"],' + S + ' .allianceAttack[data-mission-type="' + k + '"]{--mc:' + this.MC[k] + '}').join('')
+                + S + ' .eventFleet>td,' + S + ' .allianceAttack>td{display:flex;align-items:center;min-width:0;overflow:hidden;padding:3px 4px;border:0;background:rgba(13,21,32,.55);border-radius:3px;height:100%;box-sizing:border-box;color:#cbdcf0;grid-row:1}'
+                + S + ' .eventFleet>td.countDown{grid-column:1;font-weight:700}' + S + ' .eventFleet>td.arrivalTime{grid-column:2;justify-content:center;color:#8298af}'
+                + S + ' .eventFleet>td.missionFleet{grid-column:3;justify-content:center;background:none}' + S + ' .eventFleet>td.coordsOrigin{grid-column:4;justify-content:center}'
+                + S + ' .eventFleet>td.originFleet{grid-column:5}' + S + ' .eventFleet>td.detailsFleet{grid-column:6;justify-content:flex-end;color:rgb(var(--mc));font-weight:700}'
+                + S + ' .eventFleet>td.icon_movement,' + S + ' .eventFleet>td.icon_movement_reserve{grid-column:7;justify-content:center;background:none}'
+                + S + ' .eventFleet>td.destFleet{grid-column:8}' + S + ' .eventFleet>td.destCoords{grid-column:9;justify-content:center}'
+                + S + ' .eventFleet>td.sendProbe{grid-column:10;background:none}' + S + ' .eventFleet>td.sendMail{grid-column:11;background:none}'
+                + S + ' .eventFleet>td:empty{background:none}' + S + ' .eventFleet a{text-decoration:none!important;color:#9fc4e8!important}' + S + ' .eventFleet a:hover{color:#8fe9f3!important}'
+                + S + ' .eventFleet[data-return-flight="true"]>td{opacity:.5}' + S + ' .eventFleet[data-return-flight="true"]{border-left-style:dashed}'
+                + S + ' .ogc-bell{grid-column:12;display:flex;align-items:center;justify-content:center;height:100%;cursor:pointer;font-size:12px;filter:grayscale(1);opacity:.45;border-radius:3px;background:rgba(13,21,32,.55)}'
+                + S + ' .ogc-bell:hover{opacity:.9}' + S + ' .ogc-bell.on{filter:none;opacity:1;box-shadow:inset 0 0 0 1px #f2c14e}';
+        },
+        apply: function() {
+            const on = this.on(); document.body.classList.toggle('ogc-evt-mt', on);
+            if (on && !document.getElementById('ogc-evt-css')) { const st = document.createElement('style'); st.id = 'ogc-evt-css'; st.textContent = this.css(); (document.head || document.documentElement).appendChild(st); }
+            if (!on) return;
+            const B = App.Storage.get(this.BELL_KEY, {}) || {};
+            document.querySelectorAll('#eventboxContent tr.eventFleet').forEach(tr => {
+                const id = String(tr.id || '').replace(/\D/g, ''); if (!id) return;
+                let b = tr.querySelector(':scope > .ogc-bell');
+                if (!b) { b = document.createElement('td'); b.className = 'ogc-bell'; b.textContent = '🔔'; b.setAttribute('data-evt', id); tr.appendChild(b); }
+                b.classList.toggle('on', !!B[id]); b.title = B[id] ? 'Przypomnienie o przylocie włączone — kliknij, aby wyłączyć' : 'Przypomnij o przylocie tej floty';
+            });
+        },
+        onClick: function(e) {
+            const b = e.target.closest && e.target.closest('#eventboxContent .ogc-bell'); if (!b) return; e.preventDefault(); e.stopPropagation();
+            const id = b.getAttribute('data-evt'), tr = b.closest('tr'), B = App.Storage.get(this.BELL_KEY, {}) || {};
+            if (B[id]) delete B[id];
+            else {
+                const at = (parseInt(tr.getAttribute('data-arrival-time'), 10) || 0) * 1000, dc = ((tr.querySelector('.destCoords') || {}).textContent || '').trim(), dn = ((tr.querySelector('.destFleet') || {}).textContent || '').trim();
+                if (!at) return; B[id] = { at: at, to: (dn ? dn + ' ' : '') + dc, back: tr.getAttribute('data-return-flight') === 'true' };
+                try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (er) { /* ignore */ }
+            }
+            App.Storage.set(this.BELL_KEY, B); this.apply();
+        },
+        tick: function() {
+            const B = App.Storage.get(this.BELL_KEY, {}) || {}, now = Date.now(); let ch = false;
+            Object.keys(B).forEach(id => { const x = B[id]; if (!x || !(x.at <= now)) return; delete B[id]; ch = true;
+                const msg = '🔔 ' + (x.back ? 'Flota wróciła' : 'Flota doleciała') + ': ' + (x.to || '');
+                try { App.Features.Amort.toast(msg, true, 8000); } catch (er) { /* ignore */ }
+                try { if (window.Notification && Notification.permission === 'granted') new Notification('OGame', { body: msg }); } catch (er) { /* ignore */ } });
+            if (ch) { App.Storage.set(this.BELL_KEY, B); this.apply(); }
+        },
+        setup: function() {
+            try {
+                document.addEventListener('click', e => this.onClick(e), true);
+                const go = () => { try { this.apply(); } catch (e) { App.Logger.error('EventList.apply', e); } };
+                go(); const box = document.getElementById('eventboxContent');
+                if (box) new MutationObserver(App.Utils.debounce ? App.Utils.debounce(go, 150) : go).observe(box, { childList: true, subtree: true });
+                else setInterval(go, 2000);   // lista zdarzeń dociągana później — sprawdzamy co 2 s
+                setInterval(() => { try { this.tick(); } catch (e) { App.Logger.error('EventList.tick', e); } }, 1000);
+            } catch (e) { App.Logger.error('EventList.setup', e); }
+        }
+    };
+    try { App.EventList.setup(); } catch (eEv) { /* ignore */ }
+
