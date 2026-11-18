@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.940
+// @version      54.941
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.940';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.941';
 
     const App = {};
 
@@ -217,8 +217,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.940
+        Co nowego — v54.941
     </h3>
+
+    <strong style="color: #fff;">v54.941:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>📋 Lista MT w okienku „Zdarzenia” — niezależna od panelu:</b> lista lotów z grupami misji (jak w panelu MT) pokazuje się w okienku Zdarzenia także przy zminimalizowanym albo zwiniętym panelu — odświeżana co sekundę, przyciski ↩, FS, Pierwsza / Ostatnia działają jak w panelu. Przyciski 📋 Lista MT / 🎮 Gra przeniesione do paska tytułu „Zdarzenia”.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.940:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
@@ -14466,26 +14471,34 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
         // [v54.940] Przełącznik w okienku „Zdarzenia”: 📋 Lista MT (lista lotów Multitoola przeniesiona tutaj) / 🎮 Gra (lista gry z zawracaniem i 🔔).
         VIEW_KEY: 'ogc_evt_view',
         view: function() { return App.Storage.getRaw(this.VIEW_KEY, 'mt') === 'game' ? 'game' : 'mt'; },
-        tabsCss: '#ogc-evt-tabs{display:flex;gap:4px;margin:4px 0 6px;font:11px Arial,sans-serif}#ogc-evt-tabs span{cursor:pointer;padding:3px 10px;border:1px solid #1c3450;border-radius:6px;background:#111c2a;color:#8298af}#ogc-evt-tabs span.on{background:#13233a;color:#8fe9f3;border-color:rgba(70,210,235,.45)}'
-            + '#ogc-evt-mtlist{background:#0d1520;border:1px solid #1c3450;border-radius:8px;padding:4px;margin-bottom:6px;max-height:60vh;overflow:auto}',
-        _home: null,
+        tabsCss: '#ogc-evt-tabs{display:flex;gap:4px;margin:4px 0 6px;font:11px Arial,sans-serif}#ogc-evt-tabs.inhead{position:absolute;left:8px;top:50%;transform:translateY(-50%);margin:0;z-index:5}#ogc-evt-tabs.inhead span{padding:1px 8px;font-size:10px}#eventHeader{position:relative}#ogc-evt-tabs span{cursor:pointer;padding:3px 10px;border:1px solid #1c3450;border-radius:6px;background:#111c2a;color:#8298af}#ogc-evt-tabs span.on{background:#13233a;color:#8fe9f3;border-color:rgba(70,210,235,.45)}'
+            + '#ogc-evt-mtlist{font:12px Arial,sans-serif;color:#cbdcf0;box-sizing:border-box;margin:0 0 6px;background:#0d1520;border:1px solid #1c3450;border-radius:8px;padding:4px;max-height:60vh;overflow:auto}#ogc-evt-mtlist>*{display:block}#ogc-evt-mtlist *{box-sizing:border-box}#ogc-evt-mtlist .ogc-evt-hint{padding:10px;text-align:center;color:#8298af;font:11px Arial,sans-serif}',
+        // [v54.941] 📋 Lista MT — lista lotów Multitoola z grupami (jak w panelu MT), ale niezależna od panelu: okienko pokazuje jej kopię
+        //   odświeżaną co sekundę (działa też przy zminimalizowanym / zwiniętym panelu). Kliknięcia w kopii (↩, FS, Pierwsza/Ostatnia…)
+        //   są przekazywane do tego samego miejsca w oryginale, więc działają jak w panelu.
+        _path: function(root, el) { const p = []; while (el && el !== root) { const par = el.parentNode; if (!par) return null; p.unshift(Array.prototype.indexOf.call(par.children, el)); el = par; } return el === root ? p : null; },
+        _at: (root, p) => p.reduce((n, i) => n && n.children[i], root),
+        renderMT: function(hold) {
+            const c = App.State && App.State.ui && App.State.ui.content;
+            if (App.Storage.getBool('ogc_hide_fleet', false) || !c) { const h = '<div class="ogc-evt-hint">Lista lotów jest wyłączona w Opcjach Multitoola („Ukryj panel: Floty”) — włącz ją albo użyj 🎮 Gra.</div>'; if (hold._h !== h) { hold.innerHTML = h; hold._h = h; } return; }
+            if (!c.innerHTML.trim() && App.Core && App.Core.engine && !this._forced) { this._forced = true; try { App.Core.engine(true); } catch (e) { /* ignore */ } }
+            const h = c.innerHTML.trim() ? c.innerHTML : '<div class="ogc-evt-hint">Brak lotów.</div>';
+            if (hold._h !== h) { const st = hold.scrollTop; hold.innerHTML = h; hold._h = h; hold.scrollTop = st; }
+            if (!hold._fw) { hold._fw = true; hold.addEventListener('click', e => { const cc = App.State.ui.content, p = this._path(hold, e.target), tgt = p && cc ? this._at(cc, p) : null;
+                if (!tgt || tgt === cc) return; e.preventDefault(); e.stopPropagation(); tgt.click(); hold._h = null; setTimeout(() => this.renderMT(hold), 50); }); }
+        },
         applyView: function() {
-            const box = document.getElementById('eventboxContent'), tbl = box && box.querySelector('#eventContent'), content = App.State && App.State.ui && App.State.ui.content;
-            const mtOn = !!(App.PlanetList && App.PlanetList.on());
+            const box = document.getElementById('eventboxContent'), tbl = box && box.querySelector('#eventContent'), mtOn = !!(App.PlanetList && App.PlanetList.on());
             let tabs = document.getElementById('ogc-evt-tabs'), hold = document.getElementById('ogc-evt-mtlist');
-            const restore = () => { if (content && this._home && content.parentNode !== this._home.parent) this._home.parent.insertBefore(content, this._home.next && this._home.next.parentNode === this._home.parent ? this._home.next : null); if (tbl) tbl.style.display = ''; if (hold) hold.style.display = 'none'; };
-            if (!mtOn || !box || !tbl) { restore(); if (tabs && !mtOn) tabs.remove(); return; }
+            if (!mtOn || !box || !tbl) { if (tbl) tbl.style.display = ''; if (hold) hold.remove(); if (tabs && !mtOn) tabs.remove(); return; }
             if (!document.getElementById('ogc-evt-tabs-css')) { const st = document.createElement('style'); st.id = 'ogc-evt-tabs-css'; st.textContent = this.tabsCss; (document.head || document.documentElement).appendChild(st); }
-            if (!tabs) { tabs = document.createElement('div'); tabs.id = 'ogc-evt-tabs'; tabs.innerHTML = '<span data-ev="mt">📋 Lista MT</span><span data-ev="game">🎮 Gra</span>'; tbl.parentNode.insertBefore(tabs, tbl);
+            if (!tabs) { tabs = document.createElement('div'); tabs.id = 'ogc-evt-tabs'; tabs.innerHTML = '<span data-ev="mt">📋 Lista MT</span><span data-ev="game">🎮 Gra</span>'; const head = box.querySelector('#eventHeader') || (box.querySelector('h2') || {}).parentNode; if (head && head !== tbl.parentNode && head.contains && !head.contains(tbl)) { tabs.classList.add('inhead'); head.appendChild(tabs); } else tbl.parentNode.insertBefore(tabs, tbl);
                 tabs.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-ev]'); if (!t) return; e.preventDefault(); e.stopPropagation(); App.Storage.setRaw(this.VIEW_KEY, t.getAttribute('data-ev')); this.applyView(); }); }
             if (!hold) { hold = document.createElement('div'); hold.id = 'ogc-evt-mtlist'; tbl.parentNode.insertBefore(hold, tbl); }
-            const v = content ? this.view() : 'game';
+            const v = this.view();
             tabs.querySelectorAll('[data-ev]').forEach(t => t.classList.toggle('on', t.getAttribute('data-ev') === v));
-            if (v === 'mt') {
-                if (!this._home && content.parentNode) this._home = { parent: content.parentNode, next: content.nextSibling };
-                if (content.parentNode !== hold) hold.appendChild(content);
-                hold.style.display = ''; tbl.style.display = 'none';
-            } else restore();
+            if (v === 'mt') { hold.style.display = ''; tbl.style.display = 'none'; this.renderMT(hold); }
+            else { hold.style.display = 'none'; tbl.style.display = ''; }
         },
         onClick: function(e) {
             const b = e.target.closest && e.target.closest('#eventboxContent .ogc-bell'); if (!b) return; e.preventDefault(); e.stopPropagation();
@@ -14513,7 +14526,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 go(); const box = document.getElementById('eventboxContent');
                 if (box) new MutationObserver(App.Utils.debounce ? App.Utils.debounce(go, 150) : go).observe(box, { childList: true, subtree: true });
                 else setInterval(go, 2000);   // lista zdarzeń dociągana później — sprawdzamy co 2 s
-                setInterval(() => { try { this.tick(); if (!document.getElementById('ogc-evt-tabs') || !this._home) this.applyView(); } catch (e) { App.Logger.error('EventList.tick', e); } }, 1000);
+                setInterval(() => { try { this.tick(); this.applyView(); } catch (e) { App.Logger.error('EventList.tick', e); } }, 1000);
             } catch (e) { App.Logger.error('EventList.setup', e); }
         }
     };

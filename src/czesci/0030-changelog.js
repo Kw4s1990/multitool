@@ -4,8 +4,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.940
+        Co nowego — v54.941
     </h3>
+
+    <strong style="color: #fff;">v54.941:</strong>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>📋 Lista MT w okienku „Zdarzenia” — niezależna od panelu:</b> lista lotów z grupami misji (jak w panelu MT) pokazuje się w okienku Zdarzenia także przy zminimalizowanym albo zwiniętym panelu — odświeżana co sekundę, przyciski ↩, FS, Pierwsza / Ostatnia działają jak w panelu. Przyciski 📋 Lista MT / 🎮 Gra przeniesione do paska tytułu „Zdarzenia”.</li>
+    </ul>
 
     <strong style="color: #fff;">v54.940:</strong>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">

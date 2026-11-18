@@ -5,7 +5,7 @@ const now = Math.floor(Date.now() / 1000);
 const row = (id, mt, back, arr, o, oc, n, d, dc) => '<tr class="eventFleet" id="eventRow-' + id + '" data-mission-type="' + mt + '" data-return-flight="' + back + '" data-arrival-time="' + arr + '"><td class="countDown"><span class="friendly">' + (arr - now) + 's</span></td><td class="arrivalTime">07:04:53 Czas</td><td class="missionFleet"><img alt=""></td><td class="originFleet"><figure class="planetIcon planet"></figure>' + o + '</td><td class="coordsOrigin"><a href="#">[' + oc + ']</a></td><td class="detailsFleet"><span>' + n + '</span></td><td class="icon_movement"><span>&nbsp;</span></td><td class="destFleet">' + d + '</td><td class="destCoords"><a href="#">[' + dc + ']</a></td><td class="sendMail"><span class="reversal"><a class="icon_link recallFleet" data-fleet-id="' + id + '">↩</a></span></td><td class="sendProbe"></td><td class="sendMail"></td></tr>';
 const html = '<!doctype html><html><head><meta charset="utf-8"><style>#customOgamePanelFull,#ogc-planets{display:none!important}#eventContent td.icon_movement span{background-image:linear-gradient(#fff,#fff)}#eventContent td.icon_movement_reserve{background-image:linear-gradient(#aaa,#aaa)}</style><meta name="ogame-planet-id" content="111"><meta name="ogame-player-id" content="900"><meta name="ogame-planet-coordinates" content="5:75:8"><meta name="ogame-planet-type" content="planet"></head><body style="background:#111">'
   + '<div id="planetList"><div class="smallplanet hightlightPlanet" id="planet-111"><a class="planetlink" href="?cp=111"><span class="planet-name">Altheris</span><span class="planet-koords">[5:75:8]</span></a></div></div>'
-  + '<div id="eventboxContent" style="width:640px;margin:20px"><table id="eventContent"><tbody>'
+  + '<div id="eventboxContent" style="width:640px;margin:20px"><div id="eventHeader" style="height:24px;text-align:center"><h2 style="margin:0;font-size:13px">Zdarzenia</h2></div><table id="eventContent"><tbody>'
   + row(1, 3, 'false', now + 3, 'Altheris', '5:75:8', '841', 'Mysteryland', '5:125:8') + row(2, 3, 'true', now + 900, 'Helion', '5:250:8', '840', 'Mysteryland', '5:125:8')
   + row(3, 15, 'false', now + 5000, 'Mysteryland', '5:125:8', '840212', 'Bezgraniczny kosmos', '5:125:16') + row(5, 1, 'false', now + 7000, 'Wróg', '4:10:4', '120', 'Chivas', '4:253:8')
   + '</tbody></table></div></body></html>';
@@ -39,14 +39,20 @@ const html = '<!doctype html><html><head><meta charset="utf-8"><style>#customOga
   // v54.940: przełącznik 📋 Lista MT / 🎮 Gra w okienku „Zdarzenia”
   const tb = await p.evaluate(() => Array.prototype.map.call(document.querySelectorAll('#ogc-evt-tabs [data-ev]'), x => x.textContent + (x.classList.contains('on') ? '*' : '')).join('|'));
   t(tb === '📋 Lista MT|🎮 Gra*', 'przełącznik nad listą zdarzeń · ' + tb);
-  await p.evaluate(() => document.querySelector('#ogc-evt-tabs [data-ev="mt"]').click()); await p.waitForTimeout(400);
-  const mv = await p.evaluate(() => { const c = window.__App.State.ui.content; return { inBox: !!(c && c.closest('#ogc-evt-mtlist')), tbl: getComputedStyle(document.getElementById('eventContent')).display, txt: (c && c.textContent || '').replace(/\s+/g, ' ').slice(0, 80), saved: localStorage.getItem('ogc_evt_view') }; });
-  t(mv.inBox && mv.tbl === 'none' && /DO CELU|POWRÓT/.test(mv.txt) && mv.saved === 'mt', '📋 Lista MT: lista lotów Multitoola w okienku „Zdarzenia”, lista gry schowana · ' + mv.txt);
+  t(await p.evaluate(() => !!document.querySelector('#eventHeader #ogc-evt-tabs.inhead')), 'przyciski w pasku tytułu „Zdarzenia”');
+  await p.evaluate(() => { window.__App.State.ui.content.style.display = 'none'; document.querySelector('#ogc-evt-tabs [data-ev="mt"]').click(); }); await p.waitForTimeout(1300);   // panel MT zminimalizowany
+  const mv = await p.evaluate(() => { const h = document.getElementById('ogc-evt-mtlist'), c = window.__App.State.ui.content;
+    return { vis: h.getBoundingClientRect().height > 30, same: h.textContent.replace(/\d/g, '') === c.textContent.replace(/\d/g, ''), txt: h.textContent.replace(/\s+/g, ' ').slice(0, 70), panel: !!c.closest('#customOgamePanelFull'), tbl: getComputedStyle(document.getElementById('eventContent')).display, saved: localStorage.getItem('ogc_evt_view') }; });
+  t(mv.vis && mv.same && /DO CELU|POWRÓT/.test(mv.txt) && mv.panel && mv.tbl === 'none' && mv.saved === 'mt', '📋 Lista MT: lista z grupami (kopia listy MT) przy zminimalizowanym panelu, panel nietknięty, lista gry schowana · ' + mv.txt);
+  const fw = await p.evaluate(() => { const c = window.__App.State.ui.content, h = document.getElementById('ogc-evt-mtlist'); let got = null; c.addEventListener('click', e => { got = e.target.textContent.slice(0, 20); }, { once: true });
+    const el = h.querySelector('span, div'); el.click(); return { got: got, want: el.textContent.slice(0, 20) }; });
+  t(fw.got !== null && fw.got === fw.want, 'kliknięcie w kopii trafia w to samo miejsce w liście MT · ' + JSON.stringify(fw));
+  if (process.env.SHOT2) await p.locator('#eventboxContent').screenshot({ path: process.env.SHOT2 });
   await p.evaluate(() => document.querySelector('#ogc-evt-tabs [data-ev="game"]').click()); await p.waitForTimeout(300);
-  const gv = await p.evaluate(() => ({ back: !!window.__App.State.ui.content.closest('#customOgamePanelFull'), tbl: getComputedStyle(document.getElementById('eventContent')).display }));
-  t(gv.back && gv.tbl !== 'none', '🎮 Gra: lista gry wraca, lista MT wraca do panelu · ' + JSON.stringify(gv));
+  const gv = await p.evaluate(() => ({ back: getComputedStyle(document.getElementById('ogc-evt-mtlist')).display === 'none', tbl: getComputedStyle(document.getElementById('eventContent')).display }));
+  t(gv.back && gv.tbl !== 'none', '🎮 Gra: lista gry wraca, lista MT schowana · ' + JSON.stringify(gv));
   await p.evaluate(() => { localStorage.setItem('ogc_evt_view', 'mt'); window.__App.EventList.applyView(); localStorage.setItem('ogc_planet_style_mt', 'false'); window.__App.EventList.applyView(); });
-  const ov = await p.evaluate(() => ({ tabs: !!document.getElementById('ogc-evt-tabs'), back: !!window.__App.State.ui.content.closest('#customOgamePanelFull'), tbl: getComputedStyle(document.getElementById('eventContent')).display }));
+  const ov = await p.evaluate(() => ({ tabs: !!document.getElementById('ogc-evt-tabs'), back: !document.getElementById('ogc-evt-mtlist'), tbl: getComputedStyle(document.getElementById('eventContent')).display }));
   t(!ov.tabs && ov.back && ov.tbl !== 'none', 'tryb MT wyłączony: bez przełącznika, wszystko jak w grze · ' + JSON.stringify(ov));
   await p.evaluate(() => localStorage.setItem('ogc_planet_style_mt', 'true'));
   await p.evaluate(() => { localStorage.setItem('ogc_evt_mt', 'false'); window.__App.EventList.apply(); });
