@@ -1559,6 +1559,10 @@
                         const p = parseInt(el.getAttribute('position')) || 0, s = parseInt(el.getAttribute('score')) || 0;
                         let aboveS = 0;
                         if (p > 1) { const ab = doc.querySelector(`player[position="${p - 1}"]`); if (ab) aboveS = parseInt(ab.getAttribute('score')) || 0; }
+                        // [v54.951] wyniki graczy wokół Ciebie (−60%…+40%) → Rozkład punktów: „ile miejsc po utracie floty / po ukończeniu kolejek”
+                        try { const lo = Math.floor(s * 0.4), hi = Math.ceil(s * 1.4), sc = [];
+                            doc.querySelectorAll('player').forEach(x => { if (x.getAttribute('id') === pid) return; const v = parseInt(x.getAttribute('score')) || 0; if (v >= lo && v <= hi && sc.length < 6000) sc.push(v); });
+                            App.Storage.set('ogc_hs_near', { ts: Date.now(), s: s, lo: lo, hi: hi, sc: sc }); } catch (eN) {}
                         return { s, p, aboveS };
                     } catch (e) { return null; }
                 };

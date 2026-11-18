@@ -2418,6 +2418,7 @@
                         ${paceRow}
                         ${foreBlock}
                         ${shareBlock}
+                        ${App.PointsSplit ? App.PointsSplit.html(cur) : ''}
 
                         <div style="margin-bottom:10px;">
                             <div style="display:flex;align-items:center;gap:6px;margin-bottom:5px;">
@@ -2429,6 +2430,7 @@
                     `;
 
                     pop.querySelector('#ogc-acct-close').onclick = () => { pop.style.display = 'none'; };
+                    if (App.PointsSplit) App.PointsSplit.bind(pop, render);
                     App.UI.makeDraggable(pop, pop.querySelector('#ogc-acct-header'), { ignore: '#ogc-acct-close', persistX: 'ogc_acct_pos_x', persistY: 'ogc_acct_pos_y' });
                     let rst = pop.querySelector('#ogc-acct-reset');
                     if (rst) rst.onclick = () => {
