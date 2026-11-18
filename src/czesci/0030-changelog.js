@@ -4,10 +4,10 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.949
+        Co nowego — v54.950
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>📋 Lista MT w okienku „Zdarzenia”:</b> dymek floty — skład statków i ładunek (najedź albo stuknij liczbę statków, strzałkę lub ładunek; działa też na telefonie). Współrzędne są klikalne — prowadzą do Galaktyki, jak w liście gry.</li>
+        <li style="margin-bottom: 5px;"><b>📋 Lista MT — dymek floty naprawiony:</b> pokazuje skład statków i ładunek (wcześniej był pusty, choć kursor zmieniał się na „?”). Gdy dymek gry nie ma danych, bierze je z naszego panelu flot. Kursor „?” tylko tam, gdzie jest co pokazać.</li>
     </ul>
     <div style="margin-top: 12px; font-size: 11px; color: #8298af; text-align: right;">
         <i>Dobrego lotu! ~ Wujek Kwas</i>
