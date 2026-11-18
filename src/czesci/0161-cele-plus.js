@@ -108,7 +108,7 @@
         },
         // [v54.909] Statek do transportu („Dowieź” / „📦 Wyślij surowce”): DT, MT, Pionier, Sonda. Ładowność z pojemności DT z Opcji
         //   (te same mnożniki technologii): MT = DT / 5, Pionier = DT · 2 / 5, Sonda = 0 (nie przewozi) — chyba że ładowność danego statku jest odczytana z gry (ogc_ship_caps: szczegóły statku / okienko „Technika”). Wybór: „🚚 Transport ⚙” nad listą planet MT i nad Celami.
-        SHIP_KEY: 'ogc_gp_ship', SHIPS: [['203', 'DT', 'Duży transp.', 25000], ['202', 'MT', 'Mały transp.', 5000], ['219', 'Pionier', 'Pionier', 10000], ['210', 'Sonda', 'Sonda szpieg.', 0]],
+        SHIP_KEY: 'ogc_gp_ship', SHIPS: [['203', 'DT', 'Duży transp.', 25000], ['202', 'MT', 'Mały transp.', 5000], ['219', 'Pionier', 'Pionier', 10000], ['210', 'Sonda', 'Sonda szpieg.', 0], ['209', 'Recykler', 'Recykler', 20000]],
         shipCap: function(id) { const own = (App.Storage.get('ogc_ship_caps', {}) || {})[String(id)]; if (String(id) !== '203' && own >= 0 && own != null) return own;   // [v54.909] odczyt z gry (szczegóły statku / okienko Technika); 0 = nie przewozi
             const dt = parseInt(String(localStorage.getItem('ogc_dt_cap') || '25000').replace(/\D/g, ''), 10) || 25000, S = this.SHIPS.find(x => x[0] === String(id)) || this.SHIPS[0];
             return Math.round(dt * S[3] / 25000); },

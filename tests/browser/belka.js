@@ -23,8 +23,16 @@ const page = (url) => { const u = new URL(url), cp = u.searchParams.get('cp') ||
   await p.goto('https://s1-pl.ogame.gameforge.com/game/index.php?page=ingame&component=overview&cp=111'); await p.waitForTimeout(2500);
   const tb = await p.evaluate(() => Array.prototype.map.call(document.querySelectorAll('#ogc-planets .tb .tbb'), x => x.textContent));
   t(tb.join('|') === '📦Zbierz|🔗Księżyc|🏛Konto|⚙Opcje|⟳Odśwież', 'belka: 5 przycisków · ' + tb.join('|'));
-  await p.evaluate(() => document.querySelector('#ogc-planets [data-tb="settings"]').click()); await p.waitForTimeout(700);
-  t(await p.evaluate(() => { const s = document.getElementById('ogc-settings-popup'); return !!s && getComputedStyle(s).display !== 'none'; }), '⚙ Opcje otwiera Ustawienia');
+  // v54.930: ⚙ Opcje = mini okienko belki: statek (wspólny z „Dowieź”), misja, opcje zbierania, link do wszystkich ustawień
+  await p.evaluate(() => document.querySelector('#ogc-planets [data-tb="settings"]').click()); await p.waitForTimeout(300);
+  const o1 = await p.evaluate(() => { const o = document.querySelector('#ogc-planets .clb.opt'); return o ? { ships: Array.prototype.map.call(o.querySelectorAll('[data-cl^="ship:"], .ch.off'), x => x.textContent).join(','), on: (o.querySelector('.chs .ch.on') || {}).textContent, mis: Array.prototype.map.call(o.querySelectorAll('[data-cl^="mis:"]'), x => x.textContent + (x.classList.contains('on') ? '*' : '')).join(',') } : null; });
+  t(o1 && o1.ships === 'DT,MT,Pionier,Sonda,Recykler' && o1.on === 'DT' && o1.mis === 'Transportuj*,Stacjonuj', '⚙ Opcje: mini okienko — statki (z Recyklerem i Sondą), misja · ' + JSON.stringify(o1));
+  await p.evaluate(() => { document.querySelector('#ogc-planets [data-cl="ship:209"]').click(); }); await p.waitForTimeout(150);
+  await p.evaluate(() => { document.querySelector('#ogc-planets [data-cl="mis:4"]').click(); }); await p.waitForTimeout(150);
+  const o2 = await p.evaluate(() => ({ ship: localStorage.getItem('ogc_gp_ship'), mis: JSON.parse(localStorage.getItem('ogc_collect_cfg') || '{}').mission, on: Array.prototype.map.call(document.querySelectorAll('#ogc-planets .clb.opt .ch.on'), x => x.textContent).join(',') }));
+  t(/209/.test(o2.ship) && o2.mis === 4 && o2.on === 'Recykler,Stacjonuj', 'wybór Recykler + Stacjonuj zapisany (statek wspólny z Celami) · ' + JSON.stringify(o2));
+  await p.evaluate(() => document.querySelector('#ogc-planets [data-cl="allset"]').click()); await p.waitForTimeout(700);
+  t(await p.evaluate(() => { const s = document.getElementById('ogc-settings-popup'); return !!s && getComputedStyle(s).display !== 'none' && !document.querySelector('#ogc-planets .clb.opt'); }), '„Wszystkie ustawienia” otwiera Ustawienia Multitoola, okienko belki się zamyka');
   await p.evaluate(() => { const c = document.getElementById('ogc-settings-close'); if (c) c.click(); document.querySelector('#ogc-planets [data-tb="account"]').click(); }); await p.waitForTimeout(400);
   const a1 = await p.evaluate(() => { const el = document.getElementById('ogc-acc'); return el ? { cards: Array.prototype.map.call(el.querySelectorAll('.card'), c => c.textContent).join(' | '), bars: el.querySelectorAll('.bars div').length, chips: el.querySelector('.chips') ? el.querySelector('.chips').textContent : '' } : null; });
   t(a1 && /Ogółem73\.1M#207/.test(a1.cards) && /FŻ badania7\.2M#168/.test(a1.cards) && a1.bars === 4 && /Metal śr\. 39\.5/.test(a1.chips), '🏛 Konto → Imperium: punkty z miejscami, udział kategorii, średnie kopalnie · ' + JSON.stringify(a1).slice(0, 220));
@@ -42,7 +50,7 @@ const page = (url) => { const u = new URL(url), cp = u.searchParams.get('cp') ||
   // 🔗 planeta → księżyc: Flota planety, cel = jej księżyc (type=3), tylko planety z księżycem, od bieżącej
   await Promise.all([p.waitForNavigation({ timeout: 5000 }).catch(() => null), p.evaluate(() => document.querySelector('#ogc-planets [data-pl="link"]').click())]); await p.waitForTimeout(1500);
   const l1 = await p.evaluate(() => ({ u: location.href, st: JSON.parse(localStorage.getItem('ogc_collect')), bar: (document.querySelector('#ogc-planets .clb.run') || {}).textContent || '', on: !!document.querySelector('#ogc-planets [data-pl="link"].on') }));
-  t(/component=fleetdispatch&cp=111&galaxy=1&system=100&position=5&type=3&mission=3/.test(l1.u) && l1.st.queue.map(q => q.cp + '>' + q.tgt.coords + (q.tgt.moon ? 'm' : '')).join(',') === '111>[1:100:5]m,222>[2:200:8]m' && /🔗/.test(l1.bar) && l1.on, '🔗 planeta → księżyc: kolejka planet z księżycem, cel = własny księżyc · ' + l1.u.replace(/^.*\?/, ''));
+  t(/component=fleetdispatch&cp=111&galaxy=1&system=100&position=5&type=3&mission=4/.test(l1.u) && l1.st.queue.map(q => q.cp + '>' + q.tgt.coords + (q.tgt.moon ? 'm' : '')).join(',') === '111>[1:100:5]m,222>[2:200:8]m' && /🔗/.test(l1.bar) && l1.on && l1.st.ship === '209', '🔗 planeta → księżyc (misja Stacjonuj, Recykler): kolejka planet z księżycem, cel = własny księżyc · ' + l1.u.replace(/^.*\?/, ''));
   await p.evaluate(() => document.querySelector('#ogc-planets [data-cl="stop"]').click()); await p.waitForTimeout(200);
   t(await p.evaluate(() => !localStorage.getItem('ogc_collect') || localStorage.getItem('ogc_collect') === 'null'), '✖ koniec przerywa przenoszenie');
   t(!errs.length, 'błędy: ' + JSON.stringify(errs.slice(0, 3)));
