@@ -1427,7 +1427,7 @@
                     if (!r.ok) { App.Storage.setRaw('ogc_pq_dead_until', String(Date.now() + 30 * 60 * 1000)); return null; }
                     const pq = this.parseProductionQueue(await r.text());
                     if (!pq) return null;
-                    pq.ts = Date.now(); App.State._pq = pq; try { if (App.PlanetList) App.PlanetList.saveQueues(pq); } catch (_) { /* [v54.891] kolejki do listy planet */ } return pq;
+                    pq.ts = Date.now(); App.State._pq = pq; return pq;
                 } catch (e) { App.Logger.error('refreshProductionQueue', e); return null; }
             },
             // Czy gra POTWIERDZA, że ta pozycja jest aktywna (ten sam obiekt, ta sama nazwa produktu w kolejce stoczni)?
