@@ -66,7 +66,13 @@
             + '#customOgamePanelFull .ogc-toolbar.ogc-tbg-on > button.ogc-tbg-off{display:none!important}'
             // [v54.996] przyciski zakładki równo pośrodku; kwadracik stanu przy lewej krawędzi (wcześniej zajmował całą pierwszą kolumnę → puste miejsce)
             + '#customOgamePanelFull .ogc-toolbar.ogc-tbg-on{display:flex!important;justify-content:center!important;position:relative!important}'
-            + '#customOgamePanelFull .ogc-toolbar.ogc-tbg-on > button{flex:0 1 92px!important}'
+            // [v54.997] jeden rząd: Rozwój (5) i Narzędzia (6 przycisków) zawijały się do drugiego rzędu — przyciski się zwężają (bez zawijania)
+            + '#customOgamePanelFull .ogc-toolbar.ogc-tbg-on{flex-wrap:nowrap!important;padding-left:22px!important;padding-right:6px!important}'
+            + '#customOgamePanelFull .ogc-toolbar.ogc-tbg-on > button{flex:0 1 92px!important;min-width:0!important;overflow:hidden!important}'
+            + '#customOgamePanelFull .ogc-toolbar.ogc-tbg-on > button .ogc-tab-lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}'
+            // [v54.997] Rozwój: Stan podświetlony tylko przy widoku Stanu — przy Celach / FŻ były zaznaczone dwa przyciski naraz (Stan = otwarty kontener)
+            + '#customOgamePanelFull[data-tbg-cur="rozwoj"]:not([data-tbg-sub="imperium_surowce"]) .ogc-toolbar > #ogc-stats-btn-tb.is-on{background:transparent!important;border-bottom-color:transparent!important;opacity:.55!important}'
+            + '#customOgamePanelFull[data-tbg-cur="rozwoj"]:not([data-tbg-sub="imperium_surowce"]) .ogc-toolbar > #ogc-stats-btn-tb.is-on .ogc-tab-lbl{color:var(--t1,#8298af)!important}'
             + '#customOgamePanelFull.ogc-rolled-up > .ogc-toolbar.ogc-tbg-on{display:none!important}'   // zwinięty panel = sam nagłówek
             + '#customOgamePanelFull .ogc-toolbar.ogc-tbg-on > #ogc-state-sq{position:absolute!important;left:8px;top:50%;margin:-4px 0 0 0!important}'
             // [v54.988] motyw panelu nadpisywał styl zakładek (#customOgamePanelFull button {…!important}) — mocniejsze reguły
@@ -129,7 +135,9 @@
                 let hint = document.getElementById('ogc-tbg-hint'); if (!hint) { hint = document.createElement('div'); hint.id = 'ogc-tbg-hint'; }
                 if (hint.previousElementSibling !== tb) tb.parentNode.insertBefore(hint, tb.nextSibling);
                 const anyShown = T.some(([el, g]) => el && g === cur && el.parentNode === panel && el.style.display !== 'none');
-                const G = this.GROUPS.find(g => g[0] === cur), names = G[3].map(id => this._label(id)).filter(Boolean);
+                // [v54.997] tylko przyciski widoczne na belce, w ich kolejności (wcześniej lista z GROUPS: ukryty „Start” i inna kolejność niż na belce)
+                const G = this.GROUPS.find(g => g[0] === cur), inG = id => G[3].indexOf(id) >= 0 && this.ALWAYS.indexOf(id) < 0;
+                const names = Array.prototype.filter.call(tb.children, b => b.tagName === 'BUTTON' && inG(b.id) && b.style.display !== 'none').map(b => this._label(b.id)).filter(Boolean);
                 const txt = '<b>' + G[1] + '</b>: ' + (names.length ? names.join(' · ') : '') + ' — wybierz przycisk powyżej.';
                 if (hint.innerHTML !== txt) hint.innerHTML = txt; hint.classList.toggle('show', !anyShown);
             }

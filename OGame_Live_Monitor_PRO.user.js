@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.996
+// @version      54.997
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.996';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.997';
 
     const App = {};
 
@@ -217,10 +217,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.996
+        Co nowego — v54.997
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>Okna bez migania</b>: okno z zapamiętanym miejscem (Opcje, Analiza konta, Ekspedycje, Księżyc, Kolonie, Strategie FŻ…) pojawia się od razu na swoim miejscu — wcześniej mignęło na środku ekranu i dopiero po chwili skakało.</li><li style="margin-bottom: 5px;"><b>Bez pinezek</b>: każde okno i wypięta sekcja zachowują się jak Cele — wracają po przeładowaniu strony w to samo miejsce, dopóki ich nie zamkniesz ✕ (sekcje: ⇤). Naprawione: otwarte okna z jednej zakładki (np. Księżyc i Kolonie) oraz Strategie FŻ znikały po przeładowaniu.</li><li style="margin-bottom: 5px;"><b>Belka</b>: przyciski zakładki równo pośrodku, kwadracik stanu przy lewej krawędzi (bez pustego miejsca).</li><li style="margin-bottom: 5px;"><b>Pulpit</b>: MSU w kafelku Imperium z dwoma miejscami po przecinku (2,97G — tak samo jak w Imperium surowce; wcześniej 3,0G z zaokrąglenia). Pozycja okna przesuniętego palcem znów się zapamiętuje.</li>
+        <li style="margin-bottom: 5px;"><b>📈 Zwrot: Kolektorowe Wzmocnienie Rock'talów</b> (badanie FŻ 12218) w rankingu — +0,2% / poziom do bonusów klasy Zbieracz (+25% kopalń i +50% bonusu pełzaczy na wszystkich planetach), × bonus poziomu FŻ i wzmacniacze planety. Liczone dla klasy Zbieracz, gdy badanie jest odblokowane na planecie.</li>
+        <li style="margin-bottom: 5px;"><b>Belka</b>: Rozwój (5 przycisków) i Narzędzia (6) mieszczą się w jednym rzędzie — wcześniej Zwrot / Opcje spadały do drugiego rzędu.</li>
+        <li style="margin-bottom: 5px;"><b>Belka</b>: przy Celach / FŻ nie świeci się już dodatkowo Stan; Układy podświetlone, gdy ich okienko jest otwarte; podpowiedź pod belką wymienia tylko widoczne przyciski, w tej samej kolejności.</li>
+        <li style="margin-bottom: 5px;"><b>🎯 Cele</b>: pusta lista pokazuje podpowiedź „+ CEL” zamiast pustego miejsca.</li>
     </ul>
     <div style="margin-top: 12px; font-size: 11px; color: #8298af; text-align: right;">
         <i>Dobrego lotu! ~ Wujek Kwas</i>
@@ -4399,6 +4402,9 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             '13201': { d: 0.08 }, '13206': { m: 0.06, c: 0.06, d: 0.06 }, '13213': { m: 0.06, c: 0.06, d: 0.06 },
             '14202': { d: 0.08 }, '14212': { m: 0.06, c: 0.06, d: 0.06 }
         },                        // % produkcji kopalń / poziom
+        // [v54.997] Kolektorowe Wzmocnienie Rock'talów: +0,2% / poziom bonusów klasy Zbieracz (+25% kopalń i +50% bonusu pełzaczy),
+        //   × bonus poziomu FŻ Rock'talów i wzmacniacze planety (jak inne badania FŻ). Działa tylko dla klasy Zbieracz.
+        COL_ENH: { id: '12218', pct: 0.2 },
         SKIP_ROWS: { '4': 1, '12': 1, '212': 1 },                  // energia / zużycie deuteru — nie wchodzą do K
 
         // ── czyste obliczenia (bez DOM i storage — testowalne w Node) ─────────────────────────────
@@ -4413,7 +4419,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 if (!m) { m = { m: 0, c: 0, d: 0 }; st.tech.forEach(t => { m.m += t.cur.m || 0; m.c += t.cur.c || 0; m.d += t.cur.d || 0; }); if (this._tt) this._tt.set(st.tech, m); }
                 return m[r] || 0;
             },
-            K: function(st, p, r) { const P = st.planets[p]; return 1 + (P.local[r] || 0) + this.techTotal(st, r) + (st.plasma.pct[r] || 0) + (P.other[r] || 0) + this.crawlT(st, P, r) + ((P.cls && P.cls[r]) || 0); },
+            K: function(st, p, r) { const P = st.planets[p]; return 1 + (P.local[r] || 0) + this.techTotal(st, r) + (st.plasma.pct[r] || 0) + (P.other[r] || 0) + this.crawlT(st, P, r) + ((P.cls && P.cls[r]) || 0) * (st.clsMul || 1); },
             // [v54.858] Pełzacze: aktywne (≤ limit) × bonus jednego pełzacza (zmierzony z gry) × mnożnik scenariusza (klasa, przeciążenie).
             // [v54.871] premia pełzaczy ma limit gry 50% (wcześniej bez limitu → zawyżony zwrot przy dużej liczbie pełzaczy)
             crawlT: function(st, P, r) { const C = P.crawl; if (!C || !(C.n > 0)) return 0; return Math.min(0.5, Math.min(C.n, C.max > 0 ? C.max : C.n) * ((C.pc && C.pc[r]) || 0) * (st.crawlMul || 1)); },
@@ -4510,6 +4516,10 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                     const P = ownP(), b = P.lfb[c.id]; A.RES.forEach(r => { if (b.per[r]) P.local[r] = (P.local[r] || 0) + b.per[r]; }); b.lvl++;
                 } else if (c.type === 'tech') {
                     const t = ownTech(x => x.p === c.p && x.id === c.id).find(x => x.p === c.p && x.id === c.id); A.RES.forEach(r => { if (t.per[r]) t.cur[r] = (t.cur[r] || 0) + t.per[r]; }); t.lvl++;
+                    if (t.per.col) {   // [v54.997] 12218: bonus klasy Zbieracz × (1 + B), premia pełzaczy × (1 + 0,5 · (1 + B))
+                        const B0 = st0.colB || 0, B1 = B0 + t.per.col; t.cur.col = (t.cur.col || 0) + t.per.col; st.colB = B1;
+                        if (st0.cls === 'collector') { st.clsMul = (st0.clsMul || 1) * (1 + B1) / (1 + B0); st.crawlMul = (st0.crawlMul || 1) * (1 + 0.5 * (1 + B1)) / (1 + 0.5 * (1 + B0)); }
+                    }
                 } else if (c.type === 'amp') {
                     const P = ownP(), a = P.amp[c.id].a / 100, L = P.amp[c.id].lvl, f = (1 + a * (L + 1)) / (1 + a * L);
                     ownTech(t => t.p === c.p).forEach(t => { if (t.p !== c.p) return; A.RES.forEach(r => { t.cur[r] = (t.cur[r] || 0) * f; t.per[r] = (t.per[r] || 0) * f; }); });
@@ -4645,6 +4655,24 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             },
             // Budowa modelu ze zapisanych odczytów. rs = { coords: odczyt Ustawień surowców }, lft = odczyt Bonusów FŻ, ampCfg = { id: % }.
             // ex (opcjonalnie) = { res:{m,c,d}/dobę, ships:{m,c,d}/dobę (koszt statków × stawka złomu), n: ekspedycji/dobę, astro, slots }
+            // [v54.997] Kolektorowe Wzmocnienie Rock'talów (12218) — badanie FŻ bez % do surowców (działa przez klasę Zbieracz),
+            //   więc Bonusy FŻ nie dają go w wierszach surowców: poziom z Imperium / Badań FŻ, wartość = 0,2% × (1 + poziom FŻ Rock'talów / 1000) × wzmacniacze planety.
+            //   B (łączny bonus FŻ do klasy Zbieracz) z Bonusów FŻ, bez odczytu — suma poziomów tego badania.
+            colEnh: function(st, lft, fresh, A) {
+                const E = A && A.COL_ENH; if (!E || !fresh || st.cls !== 'collector') return;
+                const lfLv = A.lfLv || {}, lv = parseInt(lfLv[+E.id[1]], 10) || 0, ampF = P => Object.keys(P.amp || {}).reduce((f, id) => f * (1 + ((P.amp[id].a || 0) / 100) * (P.amp[id].lvl || 0)), 1);
+                let sum = 0, any = false;
+                Object.keys(st.planets).forEach(p => {
+                    const F = fresh[p], P = st.planets[p]; if (!F || P.synthetic || p === st.mobile) return;
+                    const L = parseInt(F.lft && F.lft[E.id], 10) || 0, open = L > 0 || !!(F.lft0 && F.lft0[E.id] != null); if (!open) return;
+                    if (st.tech.some(t => t.p === p && t.id === E.id)) return;
+                    const per = E.pct / 100 * (1 + lv / 1000) * ampF(P); sum += per * L; any = true;
+                    st.tech.push({ p: p, id: E.id, lvl: L, cur: { col: per * L }, per: { col: per }, approx: true, zero: L === 0 });
+                });
+                if (!any) return;
+                const cl = lft && lft.cls && lft.cls.collector; st.colB = cl != null && cl >= 0 ? cl / 100 : sum;
+                st.tech = st.tech.slice();
+            },
             build: function(rs, lft, ampCfg, A, ex, acct, fresh) {
                 const st = { planets: {}, tech: [], etech: [], plasma: { lvl: 0, pct: { m: 0, c: 0, d: 0 } }, techObs: { m: 0, c: 0, d: 0 }, expe: null, warn: [] };
                 let techObsSet = false; const clsVotes = {};
@@ -4740,6 +4768,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                                 resBase: div(ex.res || {}, 1 + bR), shipBase: div(ex.ships || {}, 1 + bS), res: ex.res || {}, ships: ex.ships || {} };
                 }
                 if (fresh) this.applyFresh(st, rs, lft, fresh, A);   // po odczycie ekspedycji (bonusy badań ekspedycyjnych)
+                try { this.colEnh(st, lft, fresh, A); } catch (_) { /* 12218 */ }
                 st.warn = st.warn.filter((w, i, a) => a.indexOf(w) === i);
                 return st;
             }
@@ -5128,7 +5157,8 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 case 'crawl': return 'Dobudowa pełzaczy na ' + c.p + ' do limitu (8 × suma poziomów kopalń). Klasa Zbieracz: większy bonus każdego pełzacza. Każdy poziom kopalni podnosi limit o 8. Pełzacze zużywają energię (nie liczymy).';
                 case 'mine': return 'Podnosi bazę kopalni na ' + c.p + '. Od tej bazy liczą się WSZYSTKIE procentowe bonusy tej planety (budynki FŻ, plazma, badania FŻ, oficerowie, pełzacze), więc po tym kroku rośnie też zwrot plazmy, badań FŻ i budynków FŻ na tej planecie. Wymaga energii.';
                 case 'lfb': return 'Bonus procentowy tylko dla planety ' + c.p + ' (liczony od bazy jej kopalń). Po tym kroku kopalnie tej planety zwracają się szybciej.';
-                case 'tech': return (c.from === 0 ? 'Badanie odblokowane na tej planecie, jeszcze na poziomie 0 — bonus za poziom wzięty z tego samego badania na innej Twojej planecie (≈ = wartość domyślna, nigdzie go jeszcze nie masz). ' : '') + 'Bonus badania FŻ działa na produkcję WSZYSTKICH planet (od bazy ich kopalń). Po tym kroku szybciej zwracają się kopalnie na każdej planecie.';
+                case 'tech': if (String(c.id) === '12218') return 'Kolektorowe Wzmocnienie Rock\'talów: +0,2% / poziom (× bonus poziomu FŻ i wzmacniacze planety) do bonusów klasy Zbieracz — +25% produkcji kopalń i +50% bonusu pełzaczy na WSZYSTKICH planetach. Liczone tylko dla klasy Zbieracz.';   // [v54.997]
+                    return (c.from === 0 ? 'Badanie odblokowane na tej planecie, jeszcze na poziomie 0 — bonus za poziom wzięty z tego samego badania na innej Twojej planecie (≈ = wartość domyślna, nigdzie go jeszcze nie masz). ' : '') + 'Bonus badania FŻ działa na produkcję WSZYSTKICH planet (od bazy ich kopalń). Po tym kroku szybciej zwracają się kopalnie na każdej planecie.';
                 case 'amp': return 'Wzmacnia bonusy badań FŻ osadzonych na ' + c.p + ' — a te działają na wszystkie planety. Opłaca się tym bardziej, im wyższe badania produkcyjne są na tej planecie.';
                 case 'plasma': return 'Badanie kontowe: +1% metalu, +0,66% kryształu, +0,33% deuteru z bazy kopalń wszystkich planet. Każdy poziom kopalni gdziekolwiek podnosi jego wartość.';
                 case 'etech': return 'Badanie FŻ zwiększające zysk z ekspedycji (surowce albo statki). Liczone od Twojej średniej z historii ekspedycji, bez bonusów FŻ. Działa na całe konto, niezależnie od kopalń.';
@@ -7001,7 +7031,13 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             + '#customOgamePanelFull .ogc-toolbar.ogc-tbg-on > button.ogc-tbg-off{display:none!important}'
             // [v54.996] przyciski zakładki równo pośrodku; kwadracik stanu przy lewej krawędzi (wcześniej zajmował całą pierwszą kolumnę → puste miejsce)
             + '#customOgamePanelFull .ogc-toolbar.ogc-tbg-on{display:flex!important;justify-content:center!important;position:relative!important}'
-            + '#customOgamePanelFull .ogc-toolbar.ogc-tbg-on > button{flex:0 1 92px!important}'
+            // [v54.997] jeden rząd: Rozwój (5) i Narzędzia (6 przycisków) zawijały się do drugiego rzędu — przyciski się zwężają (bez zawijania)
+            + '#customOgamePanelFull .ogc-toolbar.ogc-tbg-on{flex-wrap:nowrap!important;padding-left:22px!important;padding-right:6px!important}'
+            + '#customOgamePanelFull .ogc-toolbar.ogc-tbg-on > button{flex:0 1 92px!important;min-width:0!important;overflow:hidden!important}'
+            + '#customOgamePanelFull .ogc-toolbar.ogc-tbg-on > button .ogc-tab-lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}'
+            // [v54.997] Rozwój: Stan podświetlony tylko przy widoku Stanu — przy Celach / FŻ były zaznaczone dwa przyciski naraz (Stan = otwarty kontener)
+            + '#customOgamePanelFull[data-tbg-cur="rozwoj"]:not([data-tbg-sub="imperium_surowce"]) .ogc-toolbar > #ogc-stats-btn-tb.is-on{background:transparent!important;border-bottom-color:transparent!important;opacity:.55!important}'
+            + '#customOgamePanelFull[data-tbg-cur="rozwoj"]:not([data-tbg-sub="imperium_surowce"]) .ogc-toolbar > #ogc-stats-btn-tb.is-on .ogc-tab-lbl{color:var(--t1,#8298af)!important}'
             + '#customOgamePanelFull.ogc-rolled-up > .ogc-toolbar.ogc-tbg-on{display:none!important}'   // zwinięty panel = sam nagłówek
             + '#customOgamePanelFull .ogc-toolbar.ogc-tbg-on > #ogc-state-sq{position:absolute!important;left:8px;top:50%;margin:-4px 0 0 0!important}'
             // [v54.988] motyw panelu nadpisywał styl zakładek (#customOgamePanelFull button {…!important}) — mocniejsze reguły
@@ -7064,7 +7100,9 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 let hint = document.getElementById('ogc-tbg-hint'); if (!hint) { hint = document.createElement('div'); hint.id = 'ogc-tbg-hint'; }
                 if (hint.previousElementSibling !== tb) tb.parentNode.insertBefore(hint, tb.nextSibling);
                 const anyShown = T.some(([el, g]) => el && g === cur && el.parentNode === panel && el.style.display !== 'none');
-                const G = this.GROUPS.find(g => g[0] === cur), names = G[3].map(id => this._label(id)).filter(Boolean);
+                // [v54.997] tylko przyciski widoczne na belce, w ich kolejności (wcześniej lista z GROUPS: ukryty „Start” i inna kolejność niż na belce)
+                const G = this.GROUPS.find(g => g[0] === cur), inG = id => G[3].indexOf(id) >= 0 && this.ALWAYS.indexOf(id) < 0;
+                const names = Array.prototype.filter.call(tb.children, b => b.tagName === 'BUTTON' && inG(b.id) && b.style.display !== 'none').map(b => this._label(b.id)).filter(Boolean);
                 const txt = '<b>' + G[1] + '</b>: ' + (names.length ? names.join(' · ') : '') + ' — wybierz przycisk powyżej.';
                 if (hint.innerHTML !== txt) hint.innerHTML = txt; hint.classList.toggle('show', !anyShown);
             }
@@ -7493,7 +7531,8 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 { id: 'ogc-settings-btn',      c: '#8298af', on: isOpen(App.State.ui.settingsPopup) },
                 { id: 'ogc-expe-btn-tb',       c: '#5b9dff', on: !!(document.getElementById('ogc-expe-popup') && document.getElementById('ogc-expe-popup').style.display !== 'none') },
                 { id: 'ogc-amort-btn-tb',      c: '#63e0a1', on: !!(App.Features.Amort && App.Features.Amort.isOpen()) },
-                { id: 'ogc-anom-btn-tb',       c: '#e879f9', on: !!(App.Features.Anom && App.Features.Anom.isOpen()) }
+                { id: 'ogc-anom-btn-tb',       c: '#e879f9', on: !!(App.Features.Anom && App.Features.Anom.isOpen()) },
+                { id: 'ogc-layout-btn-tb',     c: '#cbdcf0', on: !!document.getElementById('ogc-layouts-pop') }   // [v54.997] Układy: podświetlenie przy otwartym okienku
             ];
             // [v54.855] Stan zakładki = klasa .is-on + kolor w --tab-c (wygląd w CSS paska, patrz Amort.injectCss).
             //   Inline-style zostawiamy dla motywu klasycznego, w którym arkusz paska nie obowiązuje.
@@ -13319,7 +13358,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                         <span class="ogc-section-toggle">${toggleIconCele}</span>
                     </div>
                     <div class="ogc-section-body ${isCollapsedCele ? 'collapsed' : ''}" style="max-height:5000px;">
-                        ${goalsHtmlCombined}${warningHtml}${customHtml}
+                        ${goalsHtmlCombined}${warningHtml}${customHtml}${(String(goalsHtmlCombined) + String(warningHtml) + String(customHtml)).trim() ? '' : '<div class="ogc-goals-empty" style="padding:10px 12px; font-size:11px; color:#8fa3b8; line-height:1.5;">Brak celów. Kliknij <b style="color:#ff9f5a">+ CEL</b> powyżej albo 🎯 przy pozycji w Zwrocie.</div>'}
                     </div>
                 </div>
             `;

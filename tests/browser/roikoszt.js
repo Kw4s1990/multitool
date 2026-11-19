@@ -107,6 +107,21 @@ const rs = { '[1:100:5]': { lvl: { 1: 30, 2: 25, 3: 22 }, mine: { m: 60000, c: 3
     return { c: C.expeValue(c, v), d: C.expeValue(d, v), x: C.expeValue(x, v), y: C.expeValue(y, v), mc: C.prod(c, 'm'), my: C.prod(y, 'm'), mx: C.prod(x, 'm'), base: Object.values(x.planets).reduce((a, P) => a + P.base.m, 0) }; });
   const kOk = Math.abs(K.d - (1e6 * 6 + 2e5) * 7 / 5) < 1 && Math.abs(K.y - (1e6 / 6 + 2e5) * 3 / 5) < 1 && Math.abs(K.c - 1.2e6) < 1 && Math.abs((K.my - K.mx) - K.base * 0.25) < 1;
   console.log(`${kOk ? '✔' : '✖'} Klasa: ekspedycje Zbieracz→Odkrywca ${Math.round(K.c)}→${Math.round(K.d)}, Odkrywca→Zbieracz ${Math.round(K.x)}→${Math.round(K.y)}, kopalnie Zbieracza +${Math.round(K.my - K.mx)} (25% bazy ${Math.round(K.base * 0.25)})`); if (!kOk) bad++;
+  // 54.997: Kolektorowe Wzmocnienie Rock'talów (12218) — +0,2% / poziom do bonusów Zbieracza: kopalnie 25% × 1,002, pełzacze × (1 + 0,5 · 1,002) / 1,5
+  const CE = await p.evaluate(() => { const A = window.__App.Features.Amort, now = Date.now(), A1 = '[1:100:5]';
+    const rs2 = { [A1]: { lvl: { 1: 30, 2: 25, 3: 22 }, mine: { m: 60000, c: 30000, d: 15000 }, efree: 5000, ts: now - 60000, name: 'Alfa', cls: 'collector', clsId: '1004', crawl: { n: 100, max: 100 },
+      rows: { 1: { lvl: 30, m: 60000 }, 2: { lvl: 25, c: 30000 }, 3: { lvl: 22, d: 15000 }, 12106: { lvl: 1, m: 1200 }, 1004: { m: 15000, c: 7500, d: 3750 }, 217: { lvl: 100, m: 2700, c: 1350, d: 675 } } } };
+    localStorage.setItem('ogc_amort_rs', JSON.stringify(rs2)); localStorage.setItem('ogc_planet_ids', JSON.stringify({ [A1]: '111' }));
+    localStorage.setItem('ogc_amort_lft', JSON.stringify({ byPlanet: {}, totals: {}, cls: { collector: 0 }, ts: now - 1000 }));
+    localStorage.setItem('ogc_amort_fresh', JSON.stringify({ [A1]: { lft0: { 12218: 1 }, lftTs: now } }));
+    const x = A.calc.rank(A.model(), A.opts()).find(r => r.key === 'tech|' + A1 + '|12218');
+    rs2[A1].cls = ''; delete rs2[A1].clsId; localStorage.setItem('ogc_amort_rs', JSON.stringify(rs2));
+    const none = !A.calc.rank(A.model(), A.opts()).some(r => r.key === 'tech|' + A1 + '|12218');
+    ['ogc_amort_lft', 'ogc_amort_fresh'].forEach(k => localStorage.removeItem(k));
+    return { g: x && x.gainH, c: x && x.cost, txt: x && A.explain(x), none: none }; });
+  const ceG = (60000 + 30000 * 1.5 + 15000 * 3) * (0.25 * 0.002 + 0.045 * (1.501 / 1.5 - 1));
+  const ceOk = CE.g != null && Math.abs(CE.g - ceG) < 0.01 && CE.c.m === 300000 && CE.c.c === 180000 && CE.c.d === 120000 && /Zbieracz/.test(CE.txt) && CE.none;
+  console.log(`${ceOk ? '✔' : '✖'} 12218 Kolektorowe Wzmocnienie: +${CE.g && CE.g.toFixed(2)}/h (ręcznie ${ceG.toFixed(2)}), koszt ${JSON.stringify(CE.c)}, bez klasy Zbieracz — brak w rankingu: ${CE.none}`); if (!ceOk) bad++;
   console.log('błędy:', JSON.stringify(errs.slice(0, 3))); if (errs.length) bad++;
   console.log(bad ? `✖ niezgodnych: ${bad}` : 'OK'); await b.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error('✖', e.message); process.exit(1); });

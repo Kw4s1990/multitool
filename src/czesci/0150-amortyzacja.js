@@ -75,6 +75,9 @@
             '13201': { d: 0.08 }, '13206': { m: 0.06, c: 0.06, d: 0.06 }, '13213': { m: 0.06, c: 0.06, d: 0.06 },
             '14202': { d: 0.08 }, '14212': { m: 0.06, c: 0.06, d: 0.06 }
         },                        // % produkcji kopalń / poziom
+        // [v54.997] Kolektorowe Wzmocnienie Rock'talów: +0,2% / poziom bonusów klasy Zbieracz (+25% kopalń i +50% bonusu pełzaczy),
+        //   × bonus poziomu FŻ Rock'talów i wzmacniacze planety (jak inne badania FŻ). Działa tylko dla klasy Zbieracz.
+        COL_ENH: { id: '12218', pct: 0.2 },
         SKIP_ROWS: { '4': 1, '12': 1, '212': 1 },                  // energia / zużycie deuteru — nie wchodzą do K
 
         // ── czyste obliczenia (bez DOM i storage — testowalne w Node) ─────────────────────────────
@@ -89,7 +92,7 @@
                 if (!m) { m = { m: 0, c: 0, d: 0 }; st.tech.forEach(t => { m.m += t.cur.m || 0; m.c += t.cur.c || 0; m.d += t.cur.d || 0; }); if (this._tt) this._tt.set(st.tech, m); }
                 return m[r] || 0;
             },
-            K: function(st, p, r) { const P = st.planets[p]; return 1 + (P.local[r] || 0) + this.techTotal(st, r) + (st.plasma.pct[r] || 0) + (P.other[r] || 0) + this.crawlT(st, P, r) + ((P.cls && P.cls[r]) || 0); },
+            K: function(st, p, r) { const P = st.planets[p]; return 1 + (P.local[r] || 0) + this.techTotal(st, r) + (st.plasma.pct[r] || 0) + (P.other[r] || 0) + this.crawlT(st, P, r) + ((P.cls && P.cls[r]) || 0) * (st.clsMul || 1); },
             // [v54.858] Pełzacze: aktywne (≤ limit) × bonus jednego pełzacza (zmierzony z gry) × mnożnik scenariusza (klasa, przeciążenie).
             // [v54.871] premia pełzaczy ma limit gry 50% (wcześniej bez limitu → zawyżony zwrot przy dużej liczbie pełzaczy)
             crawlT: function(st, P, r) { const C = P.crawl; if (!C || !(C.n > 0)) return 0; return Math.min(0.5, Math.min(C.n, C.max > 0 ? C.max : C.n) * ((C.pc && C.pc[r]) || 0) * (st.crawlMul || 1)); },
@@ -186,6 +189,10 @@
                     const P = ownP(), b = P.lfb[c.id]; A.RES.forEach(r => { if (b.per[r]) P.local[r] = (P.local[r] || 0) + b.per[r]; }); b.lvl++;
                 } else if (c.type === 'tech') {
                     const t = ownTech(x => x.p === c.p && x.id === c.id).find(x => x.p === c.p && x.id === c.id); A.RES.forEach(r => { if (t.per[r]) t.cur[r] = (t.cur[r] || 0) + t.per[r]; }); t.lvl++;
+                    if (t.per.col) {   // [v54.997] 12218: bonus klasy Zbieracz × (1 + B), premia pełzaczy × (1 + 0,5 · (1 + B))
+                        const B0 = st0.colB || 0, B1 = B0 + t.per.col; t.cur.col = (t.cur.col || 0) + t.per.col; st.colB = B1;
+                        if (st0.cls === 'collector') { st.clsMul = (st0.clsMul || 1) * (1 + B1) / (1 + B0); st.crawlMul = (st0.crawlMul || 1) * (1 + 0.5 * (1 + B1)) / (1 + 0.5 * (1 + B0)); }
+                    }
                 } else if (c.type === 'amp') {
                     const P = ownP(), a = P.amp[c.id].a / 100, L = P.amp[c.id].lvl, f = (1 + a * (L + 1)) / (1 + a * L);
                     ownTech(t => t.p === c.p).forEach(t => { if (t.p !== c.p) return; A.RES.forEach(r => { t.cur[r] = (t.cur[r] || 0) * f; t.per[r] = (t.per[r] || 0) * f; }); });
@@ -321,6 +328,24 @@
             },
             // Budowa modelu ze zapisanych odczytów. rs = { coords: odczyt Ustawień surowców }, lft = odczyt Bonusów FŻ, ampCfg = { id: % }.
             // ex (opcjonalnie) = { res:{m,c,d}/dobę, ships:{m,c,d}/dobę (koszt statków × stawka złomu), n: ekspedycji/dobę, astro, slots }
+            // [v54.997] Kolektorowe Wzmocnienie Rock'talów (12218) — badanie FŻ bez % do surowców (działa przez klasę Zbieracz),
+            //   więc Bonusy FŻ nie dają go w wierszach surowców: poziom z Imperium / Badań FŻ, wartość = 0,2% × (1 + poziom FŻ Rock'talów / 1000) × wzmacniacze planety.
+            //   B (łączny bonus FŻ do klasy Zbieracz) z Bonusów FŻ, bez odczytu — suma poziomów tego badania.
+            colEnh: function(st, lft, fresh, A) {
+                const E = A && A.COL_ENH; if (!E || !fresh || st.cls !== 'collector') return;
+                const lfLv = A.lfLv || {}, lv = parseInt(lfLv[+E.id[1]], 10) || 0, ampF = P => Object.keys(P.amp || {}).reduce((f, id) => f * (1 + ((P.amp[id].a || 0) / 100) * (P.amp[id].lvl || 0)), 1);
+                let sum = 0, any = false;
+                Object.keys(st.planets).forEach(p => {
+                    const F = fresh[p], P = st.planets[p]; if (!F || P.synthetic || p === st.mobile) return;
+                    const L = parseInt(F.lft && F.lft[E.id], 10) || 0, open = L > 0 || !!(F.lft0 && F.lft0[E.id] != null); if (!open) return;
+                    if (st.tech.some(t => t.p === p && t.id === E.id)) return;
+                    const per = E.pct / 100 * (1 + lv / 1000) * ampF(P); sum += per * L; any = true;
+                    st.tech.push({ p: p, id: E.id, lvl: L, cur: { col: per * L }, per: { col: per }, approx: true, zero: L === 0 });
+                });
+                if (!any) return;
+                const cl = lft && lft.cls && lft.cls.collector; st.colB = cl != null && cl >= 0 ? cl / 100 : sum;
+                st.tech = st.tech.slice();
+            },
             build: function(rs, lft, ampCfg, A, ex, acct, fresh) {
                 const st = { planets: {}, tech: [], etech: [], plasma: { lvl: 0, pct: { m: 0, c: 0, d: 0 } }, techObs: { m: 0, c: 0, d: 0 }, expe: null, warn: [] };
                 let techObsSet = false; const clsVotes = {};
@@ -416,6 +441,7 @@
                                 resBase: div(ex.res || {}, 1 + bR), shipBase: div(ex.ships || {}, 1 + bS), res: ex.res || {}, ships: ex.ships || {} };
                 }
                 if (fresh) this.applyFresh(st, rs, lft, fresh, A);   // po odczycie ekspedycji (bonusy badań ekspedycyjnych)
+                try { this.colEnh(st, lft, fresh, A); } catch (_) { /* 12218 */ }
                 st.warn = st.warn.filter((w, i, a) => a.indexOf(w) === i);
                 return st;
             }
@@ -804,7 +830,8 @@
                 case 'crawl': return 'Dobudowa pełzaczy na ' + c.p + ' do limitu (8 × suma poziomów kopalń). Klasa Zbieracz: większy bonus każdego pełzacza. Każdy poziom kopalni podnosi limit o 8. Pełzacze zużywają energię (nie liczymy).';
                 case 'mine': return 'Podnosi bazę kopalni na ' + c.p + '. Od tej bazy liczą się WSZYSTKIE procentowe bonusy tej planety (budynki FŻ, plazma, badania FŻ, oficerowie, pełzacze), więc po tym kroku rośnie też zwrot plazmy, badań FŻ i budynków FŻ na tej planecie. Wymaga energii.';
                 case 'lfb': return 'Bonus procentowy tylko dla planety ' + c.p + ' (liczony od bazy jej kopalń). Po tym kroku kopalnie tej planety zwracają się szybciej.';
-                case 'tech': return (c.from === 0 ? 'Badanie odblokowane na tej planecie, jeszcze na poziomie 0 — bonus za poziom wzięty z tego samego badania na innej Twojej planecie (≈ = wartość domyślna, nigdzie go jeszcze nie masz). ' : '') + 'Bonus badania FŻ działa na produkcję WSZYSTKICH planet (od bazy ich kopalń). Po tym kroku szybciej zwracają się kopalnie na każdej planecie.';
+                case 'tech': if (String(c.id) === '12218') return 'Kolektorowe Wzmocnienie Rock\'talów: +0,2% / poziom (× bonus poziomu FŻ i wzmacniacze planety) do bonusów klasy Zbieracz — +25% produkcji kopalń i +50% bonusu pełzaczy na WSZYSTKICH planetach. Liczone tylko dla klasy Zbieracz.';   // [v54.997]
+                    return (c.from === 0 ? 'Badanie odblokowane na tej planecie, jeszcze na poziomie 0 — bonus za poziom wzięty z tego samego badania na innej Twojej planecie (≈ = wartość domyślna, nigdzie go jeszcze nie masz). ' : '') + 'Bonus badania FŻ działa na produkcję WSZYSTKICH planet (od bazy ich kopalń). Po tym kroku szybciej zwracają się kopalnie na każdej planecie.';
                 case 'amp': return 'Wzmacnia bonusy badań FŻ osadzonych na ' + c.p + ' — a te działają na wszystkie planety. Opłaca się tym bardziej, im wyższe badania produkcyjne są na tej planecie.';
                 case 'plasma': return 'Badanie kontowe: +1% metalu, +0,66% kryształu, +0,33% deuteru z bazy kopalń wszystkich planet. Każdy poziom kopalni gdziekolwiek podnosi jego wartość.';
                 case 'etech': return 'Badanie FŻ zwiększające zysk z ekspedycji (surowce albo statki). Liczone od Twojej średniej z historii ekspedycji, bez bonusów FŻ. Działa na całe konto, niezależnie od kopalń.';

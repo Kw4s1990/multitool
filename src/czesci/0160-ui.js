@@ -80,7 +80,8 @@
                 { id: 'ogc-settings-btn',      c: '#8298af', on: isOpen(App.State.ui.settingsPopup) },
                 { id: 'ogc-expe-btn-tb',       c: '#5b9dff', on: !!(document.getElementById('ogc-expe-popup') && document.getElementById('ogc-expe-popup').style.display !== 'none') },
                 { id: 'ogc-amort-btn-tb',      c: '#63e0a1', on: !!(App.Features.Amort && App.Features.Amort.isOpen()) },
-                { id: 'ogc-anom-btn-tb',       c: '#e879f9', on: !!(App.Features.Anom && App.Features.Anom.isOpen()) }
+                { id: 'ogc-anom-btn-tb',       c: '#e879f9', on: !!(App.Features.Anom && App.Features.Anom.isOpen()) },
+                { id: 'ogc-layout-btn-tb',     c: '#cbdcf0', on: !!document.getElementById('ogc-layouts-pop') }   // [v54.997] Układy: podświetlenie przy otwartym okienku
             ];
             // [v54.855] Stan zakładki = klasa .is-on + kolor w --tab-c (wygląd w CSS paska, patrz Amort.injectCss).
             //   Inline-style zostawiamy dla motywu klasycznego, w którym arkusz paska nie obowiązuje.
@@ -5906,7 +5907,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                         <span class="ogc-section-toggle">${toggleIconCele}</span>
                     </div>
                     <div class="ogc-section-body ${isCollapsedCele ? 'collapsed' : ''}" style="max-height:5000px;">
-                        ${goalsHtmlCombined}${warningHtml}${customHtml}
+                        ${goalsHtmlCombined}${warningHtml}${customHtml}${(String(goalsHtmlCombined) + String(warningHtml) + String(customHtml)).trim() ? '' : '<div class="ogc-goals-empty" style="padding:10px 12px; font-size:11px; color:#8fa3b8; line-height:1.5;">Brak celów. Kliknij <b style="color:#ff9f5a">+ CEL</b> powyżej albo 🎯 przy pozycji w Zwrocie.</div>'}
                     </div>
                 </div>
             `;
