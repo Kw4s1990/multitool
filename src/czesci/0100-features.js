@@ -2372,7 +2372,8 @@
                     planets.forEach(p => {
                         const c = coordsOfPlanet(p); if (!c || !buildPerPlanet[c]) return; const def = {};
                         p.querySelectorAll('.values.defence.groupdefence > div').forEach(d => {   // stan = pierwszy węzeł tekstowy („725.547”), bez <span class="active"> (w toku)
-                            const id = cellId(d), tn = Array.prototype.filter.call(d.childNodes, n => n.nodeType === 3).map(n => n.textContent).join(''), n = parseInt(String(tn).replace(/[^\d]/g, ''), 10);
+                            // [55.002] cały tekst komórki bez znaczników „w toku” (.active) — same węzły tekstowe gubiły cyfry schowane w <span> (100 222 → 200)
+                            const id = cellId(d), cl = d.cloneNode(true); cl.querySelectorAll('.active, .undermark, .overmark').forEach(x => x.remove()); const tn = (cl.textContent || '').trim().split(/\s+/)[0] || '', n = parseInt(String(tn).replace(/[^\d]/g, ''), 10);
                             if (id && n > 0) def[id] = n; });
                         EB[c] = { bld: Object.assign({}, buildPerPlanet[c]), lfb: Object.assign({}, lfbPerPlanet[c] || {}), def: def, ts: now };
                     });

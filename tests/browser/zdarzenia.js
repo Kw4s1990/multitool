@@ -61,6 +61,18 @@ const html = '<!doctype html><html><head><meta charset="utf-8"><style>#customOga
     return out; });
   t(JSON.stringify(big.fmt.map(s => s.replace(/[  ]/g, ' '))) === JSON.stringify(['49m 41s', '23g 59m 59s', '2d 3g 15m', '105 276', '1,11 mln', '250 mln']) && big.cells.length && big.cells.every(c => c.cd && c.sh),
     'krótkie odliczanie („49m 41s”, „23g 59m 59s”) i liczba statków (999 999 / „1,11 mln”) mieszczą się w kolumnach · ' + JSON.stringify(big));
+  // [55.002] ⚙ w liście MT otwiera kalkulator zawrócenia wprost (bez sekcji Floty w panelu); ustawione zawrócenie = pasek pod misją, ✕ usuwa
+  const fsr = await p.evaluate(async () => { const A = window.__App, h = document.getElementById('ogc-evt-mtlist'), EV = A.EventList, n0 = Math.floor(Date.now() / 1000), orig = EV._gameFlights;
+    EV._gameFlights = () => [{ uid: 'fsu1', missionType: '4', isOwn: true, isReturn: false, arrival: n0 + 3000, startTime: n0 - 600, origin: 'Altheris [5:75:8]', dest: 'Mysteryland [5:125:8]', shipsTotal: 10, res: {} }];
+    h._sig = null; EV.renderMT(h); const g = h.querySelector('[data-fs]'); if (!g) { EV._gameFlights = orig; return { gear: false }; }
+    const cal = A.State.ui.customCalendar; cal.style.display = 'none'; const panel = document.getElementById('customOgamePanelFull'); if (panel) panel.style.display = 'none';
+    g.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 300, clientY: 200 })); await new Promise(r => setTimeout(r, 100));
+    const opened = cal.style.display === 'block'; cal.style.display = 'none'; if (panel) panel.style.display = '';
+    const uid = g.getAttribute('data-fs'), now = Math.floor(Date.now() / 1000) + (A.State.serverUnixOffset || 0); A.State.recallTargets[uid] = { clickUnix: now + 3600, targetUnix: now + 7200 };
+    const ev = A.EventList; h._sig = null; ev.renderMT(h); const bar = h.querySelector('tr.ogc-mtrecall'), txt = bar ? bar.textContent : '';
+    const x = h.querySelector('[data-recdel]'); if (x) x.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); await new Promise(r => setTimeout(r, 50));
+    const res = { gear: true, opened, bar: !!bar, txt: txt.slice(0, 80), gone: !h.querySelector('tr.ogc-mtrecall') && !A.State.recallTargets[uid] }; EV._gameFlights = orig; h._sig = null; EV.renderMT(h); return res; });
+  t(fsr.gear && fsr.opened && fsr.bar && /ZAWRÓĆ O/.test(fsr.txt) && /🛬/.test(fsr.txt) && fsr.gone, '⚙ otwiera kalkulator przy schowanym panelu; pasek „ZAWRÓĆ O … 🛬 …” pod misją; ✕ usuwa · ' + JSON.stringify(fsr));
   const tipT = await p.evaluate(() => { const c = document.querySelector('#ogc-evt-mtlist tr.ogc-mtrow td.detailsFleet[data-ogc-tip*="Duży"]'); if (!c) return null; c.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); const tp = document.getElementById('ogc-evt-tip');
     const a = c.closest('tr').querySelector('td.coordsOrigin a.ogc-gal'), d = c.closest('tr').querySelector('td.destCoords a.ogc-gal'); return { vis: tp && tp.style.display === 'block', txt: tp ? tp.textContent : '', oa: a ? a.getAttribute('href') : '', da: d ? d.getAttribute('href') : '' }; });
   t(tipT && tipT.vis && /Duży transporter360/.test(tipT.txt) && /Metal12/.test(tipT.txt.replace(/[\s\u00a0]/g, '')) && (tipT.txt.match(/Metal/g) || []).length === 1, 'dymek floty w liście MT: skład statków i ładunek (raz) · ' + (tipT && tipT.txt));

@@ -4439,7 +4439,7 @@ Object.assign(App.UI, {
             };
 
             document.addEventListener('mousedown', (e) => {
-                if (App.State.ui.customCalendar.style.display === 'block' && !App.State.ui.customCalendar.contains(e.target) && !e.target.closest('.ogame-recall-setup-btn')) App.State.ui.customCalendar.style.display = 'none';
+                if (App.State.ui.customCalendar.style.display === 'block' && !App.State.ui.customCalendar.contains(e.target) && !e.target.closest('.ogame-recall-setup-btn, [data-fs]')) App.State.ui.customCalendar.style.display = 'none';
                 if (App.State.ui.settingsPopup && App.State.ui.settingsPopup.style.display === 'block' && !App.State.ui.settingsPopup.contains(e.target) && !e.target.closest('#ogc-settings-btn') && !(App.WinPin && App.WinPin.pinned('settings'))) App.State.ui.settingsPopup.style.display = 'none';
                 if (App.State.ui.incomePopup && App.State.ui.incomePopup.style.display === 'block' && !App.State.ui.incomePopup.contains(e.target) && !e.target.closest('.ogc-inc-btn')) App.State.ui.incomePopup.style.display = 'none';
 
@@ -4484,25 +4484,28 @@ Object.assign(App.UI, {
                 const deleteRecallBtn = e.target.closest('.ogame-recall-delete-btn'); if (deleteRecallBtn) { e.stopPropagation(); let fUid = deleteRecallBtn.getAttribute('data-fuid'); if (App.State.recallTargets[fUid]) { delete App.State.recallTargets[fUid]; App.Storage.set('ogame_recall_timers', App.State.recallTargets); App.Core.engine(true); } return; }
                 const headerEl = e.target.closest('.group-header'); if (headerEl && !e.target.closest('.ogc-icon-btn')) { if (App.State._groupDragEndedAt && Date.now() - App.State._groupDragEndedAt < 400) { App.State._groupDragEndedAt = 0; return; } let key = headerEl.getAttribute('data-key'), storageKey = App.State.isMiniView ? 'ogame_mini_col_' + key : 'ogame_live_col_' + key; App.Storage.setRaw(storageKey, !(App.Storage.getRaw(storageKey) === 'true')); App.Core.engine(true); return; }
 
-                const calcPos = (rect, mX, mY) => { let popX = mX + 15, popY = mY - 15; if (popX + rect.width > window.innerWidth) popX = window.innerWidth - rect.width - 15; if (popY + rect.height > window.innerHeight) popY = window.innerHeight - rect.height - 15; popX = Math.max(8, popX); popY = Math.max(8, popY); return { x: popX, y: popY }; };
-
                 const gearBtn = e.target.closest('.ogame-recall-setup-btn');
                 if (gearBtn) {
                     e.stopPropagation();
-                    let fUid = gearBtn.getAttribute('data-fuid'), fStart = parseInt(gearBtn.getAttribute('data-fstart')), fArrival = parseInt(gearBtn.getAttribute('data-farrival'));
-                    if (!fStart || isNaN(fStart) || fStart <= 0) return App.UI.dialog("Błąd! Zwiń i rozwiń listę zdarzeń aby zczytać czasy.", "Brak Danych", "#ff9f5a");
-                    App.State.activeModalState = { fUid: fUid, fStart: fStart, fArrival: fArrival };
-                    document.getElementById('ogc-start-time').value = App.Utils.formatDateAndClock(fStart);
-                    let absoluteNow = Math.floor(Date.now() / 1000) + App.State.serverUnixOffset;
-                    App.State.selectedDate = new Date((absoluteNow + 86400) * 1000);
-                    App.State.renderMonth = App.State.selectedDate.getMonth(); App.State.renderYear = App.State.selectedDate.getFullYear();
-                    document.getElementById('ogc-hh').value = '07'; document.getElementById('ogc-mm').value = '00'; document.getElementById('ogc-ss').value = '00';
-                    App.State.selectedDate.setHours(7, 0, 0, 0); buildCalendarGrid();
-                    App.State.ui.customCalendar.style.display = 'block';
-                    let pos = calcPos(App.State.ui.customCalendar.getBoundingClientRect(), e.clientX, e.clientY);
-                    App.State.ui.customCalendar.style.left = pos.x + 'px'; App.State.ui.customCalendar.style.top = pos.y + 'px';
+                    App.UI.openRecallCalc(gearBtn.getAttribute('data-fuid'), parseInt(gearBtn.getAttribute('data-fstart')), parseInt(gearBtn.getAttribute('data-farrival')), e.clientX, e.clientY);
                 }
             });
+            // [55.002] kalkulator zawracania (FS) jako osobna funkcja — otwierany też z listy zdarzeń MT, bez sekcji Floty w panelu
+            //   (wcześniej ⚙ w liście przekazywał klik do panelu i nic się nie działo, gdy Floty były schowane)
+            App.UI.openRecallCalc = (fUid, fStart, fArrival, cx, cy) => {
+                if (!fStart || isNaN(fStart) || fStart <= 0) return App.UI.dialog("Błąd! Zwiń i rozwiń listę zdarzeń aby zczytać czasy.", "Brak Danych", "#ff9f5a");
+                const calcPos = (rect, mX, mY) => { let popX = mX + 15, popY = mY - 15; if (popX + rect.width > window.innerWidth) popX = window.innerWidth - rect.width - 15; if (popY + rect.height > window.innerHeight) popY = window.innerHeight - rect.height - 15; popX = Math.max(8, popX); popY = Math.max(8, popY); return { x: popX, y: popY }; };
+                App.State.activeModalState = { fUid: fUid, fStart: fStart, fArrival: fArrival };
+                document.getElementById('ogc-start-time').value = App.Utils.formatDateAndClock(fStart);
+                let absoluteNow = Math.floor(Date.now() / 1000) + App.State.serverUnixOffset;
+                App.State.selectedDate = new Date((absoluteNow + 86400) * 1000);
+                App.State.renderMonth = App.State.selectedDate.getMonth(); App.State.renderYear = App.State.selectedDate.getFullYear();
+                document.getElementById('ogc-hh').value = '07'; document.getElementById('ogc-mm').value = '00'; document.getElementById('ogc-ss').value = '00';
+                App.State.selectedDate.setHours(7, 0, 0, 0); buildCalendarGrid();
+                App.State.ui.customCalendar.style.display = 'block';
+                let pos = calcPos(App.State.ui.customCalendar.getBoundingClientRect(), cx || window.innerWidth / 2, cy || 120);
+                App.State.ui.customCalendar.style.left = pos.x + 'px'; App.State.ui.customCalendar.style.top = pos.y + 'px';
+            };
         },
         setupGoalCalculator: function() {
             let presetEl = document.getElementById('goal-preset'),

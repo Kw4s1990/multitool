@@ -27,6 +27,14 @@ const FL = [{ isOwn: true, arrival: Math.floor(now / 1000) + 600, details: 'Duż
   let mm = 0; for (let k = 1; k <= 40; k++) mm += Math.floor(60 * 1.5 ** (k - 1)) + Math.floor(15 * 1.5 ** (k - 1));
   t(D.v.mines > mm / 1000 && D.v.moon > 0 && D.v.def === 2000, 'kopalnie z poziomów (koszt ÷ 1000), budynki księżyca osobno, obrona 1000 wyrzutni = 2000 pkt · ' + Math.round(D.v.mines) + ' / ' + Math.round(D.v.moon));
   t(D.indes === 98000000 - D.v.ships - D.v.def, 'niezniszczalne = suma − statki − obrona');
+  // [55.002] odczyt obrony z tekstu tabeli Imperium (ogc_empire_bld) gubił cyfry — dokładne dane JSON (ogc_planet_resources) mają pierwszeństwo
+  const D2 = await p.evaluate(() => { localStorage.setItem('ogc_empire_bld', JSON.stringify({ '[5:125:8]': { bld: {}, lfb: {}, def: { 401: 200 }, ts: Date.now() }, '[5:75:8]': { bld: {}, lfb: {}, def: { 401: 50 }, ts: Date.now() } }));
+    const v = window.__App.PointsSplit.compute().v.def; localStorage.removeItem('ogc_empire_bld'); return v; });
+  // [55.002] tabela Planety w kolejności panelu planet gry (zapamiętanej), nie wg sumy
+  const ordr = await p.evaluate(() => { localStorage.setItem('ogc_planet_order', JSON.stringify(['[5:75:8]', '[5:125:8]'])); const PS = window.__App.PointsSplit, h = PS._plHtml(PS.compute());
+    return [h.indexOf('[5:75:8]'), h.indexOf('[5:125:8]')]; });
+  t(ordr[0] >= 0 && ordr[1] > ordr[0], 'Planety w kolejności panelu gry: Altheris (mniej punktów) przed Mysteryland · ' + JSON.stringify(ordr));
+  t(D2 === 2100, 'obrona: JSON Imperium (1000 wyrzutni) wygrywa z błędnym odczytem tabeli (200); planeta bez JSON-a bierze odczyt tabeli (50 → 100 pkt) · ' + D2);
   t(D.lose && D.lose.d < 0 && D.gain && D.gain.d === 2 && D.gain.to === 210, 'miejsca: po utracie floty spadek, po kolejkach (+2,5M) +2 miejsca (#212 → #210) · ' + JSON.stringify([D.lose, D.gain]));
   const dt = D.fl.find(r => r[0] === '203');
   t(dt && dt[1] === 1000 && dt[2] === 100 && dt[3] === 1100 && D.fl.some(r => r[0] === '217' && r[3] === 100), 'Flota: na planetach + w locie (DT 1000 + 100), pełzacze z Imperium · ' + JSON.stringify(D.fl));

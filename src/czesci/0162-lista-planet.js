@@ -74,16 +74,26 @@
             + '.ogl_metal .ogc-sb.warn b,.ogl_crystal .ogc-sb.warn b,.ogl_deut .ogc-sb.warn b{background:#f2c14e}.ogl_metal .ogc-sb.full b,.ogl_crystal .ogc-sb.full b,.ogl_deut .ogc-sb.full b{background:#ff5a5a}'
             + '.ogc-sb.none{background:repeating-linear-gradient(90deg,rgba(255,255,255,.18) 0 3px,transparent 3px 6px)}.ogc-store{display:flex;gap:2px;width:100%;margin-top:1px}.ogc-store .ogc-sb{flex:1}'
             // [v54.944] OGL ma sztywne 39 px na wiersz planety — z paskami pod trzema liczbami potrzeba więcej
-            + 'body.ogc-pl-store #planetList .smallplanet{height:48px!important}body.ogc-pl-store #planetList .smallplanet .ogl_available{row-gap:1px}',
+            + 'body.ogc-pl-store #planetList .smallplanet{height:48px!important}body.ogc-pl-store #planetList .smallplanet .ogl_available{row-gap:1px}'
+            // [55.002] znaczek na księżycu, gdy stacjonują tam statki (ostatni znany stan: strona Floty księżyca / eksport konta)
+            + '#planetList a.moonlink{position:relative}#planetList .ogc-moonfleet{position:absolute;right:-3px;top:-3px;z-index:3;min-width:12px;height:12px;padding:0 2px;box-sizing:border-box;border-radius:6px;background:#1f6f43;border:1px solid #63e0a1;color:#fff;font:700 8px/10px Arial,sans-serif;text-align:center;pointer-events:auto;cursor:help;box-shadow:0 0 0 1px rgba(0,0,0,.6)}',
         decorate: function() {
             const hasOgl = !!document.querySelector('#planetList .ogl_available'); document.body.classList.toggle('ogc-pl-store', this.on() && hasOgl);
-            if (!this.on()) { document.querySelectorAll('.ogc-sb, .ogc-store').forEach(x => x.remove()); return; }
+            if (!this.on()) { document.querySelectorAll('.ogc-sb, .ogc-store, .ogc-moonfleet').forEach(x => x.remove()); return; }
             if (!document.getElementById('ogc-store-css')) { const st = document.createElement('style'); st.id = 'ogc-store-css'; st.textContent = this.css; (document.head || document.documentElement).appendChild(st); }
             const NM = { m: 'Metal', c: 'Kryształ', d: 'Deuter' }, OGL = { m: 'ogl_metal', c: 'ogl_crystal', d: 'ogl_deut' };
-            this._Rc = App.Storage.get('ogc_planet_resources', {}) || {};   // [v54.986] jeden odczyt pamięci na całe rysowanie (było 6 na planetę)
+            this._Rc = App.Storage.get('ogc_planet_resources', {}) || {};
+            const FB = App.Storage.get('ogc_fleet_by_planet', {}) || {}, C = App.Config.costs || {};   // [v54.986] jeden odczyt pamięci na całe rysowanie (było 6 na planetę)
             try {
             document.querySelectorAll('#planetList .smallplanet').forEach(sp => {
                 const ko = sp.querySelector('.planet-koords'), co = ko ? (String(ko.textContent).match(/\d+:\d+:\d+/) || [''])[0] : ''; if (!co) return;
+                {   // [55.002] statki stacjonujące na księżycu → znaczek z liczbą statków (dymek: skład)
+                    const ml = sp.querySelector('a.moonlink'), ships = FB['[' + co + ']m'] || {}, ids = Object.keys(ships).filter(id => +ships[id] > 0), n = ids.reduce((a, id) => a + (+ships[id] || 0), 0);
+                    let mb = ml && ml.querySelector(':scope > .ogc-moonfleet');
+                    if (!ml || !n) { if (mb) mb.remove(); }
+                    else { const txt = n >= 1e6 ? Math.round(n / 1e5) / 10 + 'M' : n >= 1e3 ? Math.round(n / 100) / 10 + 'k' : String(n), tip = 'Na księżycu stacjonuje ' + n.toLocaleString('pl-PL') + ' statków (ostatni znany stan):\n' + ids.map(id => ((C[id] && C[id].name) || id) + ': ' + (+ships[id]).toLocaleString('pl-PL')).join('\n');
+                        if (!mb) { mb = document.createElement('span'); mb.className = 'ogc-moonfleet'; ml.appendChild(mb); } if (mb.textContent !== txt) mb.textContent = txt; if (mb.title !== tip) mb.title = tip; }
+                }
                 [['a.planetlink', ''], ['a.moonlink', 'm']].forEach(([sel, suf]) => {
                     const link = sp.querySelector(sel); if (!link) return; const key = '[' + co + ']' + suf, av = link.querySelector('.ogl_available');
                     if (av) {   // OGL: pasek pod jego liczbą

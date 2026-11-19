@@ -4,9 +4,14 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.001
+        Co nowego — v55.002
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🥧 Rozkład punktów — obrona</b>: liczona z dokładnych danych Imperium. Odczyt z tekstu tabeli gubił cyfry (2 064 106 wyrzutni → 2), przez co obrona planety wychodziła np. 1,0K zamiast ~6 mln pkt.</li>
+        <li style="margin-bottom: 5px;"><b>🥧 Rozkład punktów — Planety</b>: w kolejności panelu planet w grze (nie według sumy).</li>
+        <li style="margin-bottom: 5px;"><b>📋 Lista zdarzeń MT</b>: ⚙ otwiera kalkulator zawrócenia (FS) od razu, także przy schowanej sekcji Floty; ustawione zawrócenie widać pod misją („⚠ ZAWRÓĆ O … 🛬 …”, ✕ usuwa).</li>
+        <li style="margin-bottom: 5px;"><b>🪐 Lista planet</b>: znaczek na księżycu, na którym stacjonują statki (liczba, w dymku skład; ostatni znany stan ze strony Floty księżyca / eksportu konta).</li>
+        <li style="margin-bottom: 5px;"><b>Belka</b>: ⚙ Opcje tylko w zakładce Narzędzia (były w każdej zakładce).</li>
         <li style="margin-bottom: 5px;"><b>Kafelek Ekspedycje (Teraz)</b>: zysk dnia w MSU jak „Razem MSU” w oknie Ekspedycji — surowce (K×1,5, D×3) + złom zdobytej floty × stawka złomu. Wcześniej zwykła suma M+K+D bez floty (np. 6,2 mld zamiast 8,52 mld).</li>
         <li style="margin-bottom: 5px;"><b>📈 Zwrot: Wzmocnienie Odkrywcy Kaeleshów</b> (badanie FŻ 14218) w rankingu — +0,2% / poziom znalezisk surowców i statków z ekspedycji (× bonus poziomu FŻ i wzmacniacze planety), jak w OGameNexus. Tylko klasa Odkrywca, gdy liczysz ekspedycje.</li>
         <li style="margin-bottom: 5px;"><b>Jednostki</b>: kafelki i Cele piszą „mln / mld / tys.” jak Zwrot (było „kk” i „G”), np. „2,99 mld MSU”.</li>

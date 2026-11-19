@@ -52,7 +52,7 @@
             Object.keys(R0).forEach(k => { R[k] = R0[k]; });
             // pełny odczyt Imperium (wszystkie budynki, FŻ i obrona planet / księżyców) — najpełniejsze źródło
             Object.keys(EB).forEach(k => { const e = EB[k] || {}; if (!/^\[\d+:\d+:\d+\]m?$/.test(k)) return; const r = Object.assign({}, R[k] || {});
-                r.bld = Object.assign({}, r.bld || {}, e.bld || {}); if (e.lfb && Object.keys(e.lfb).length) r.lfb = Object.assign({}, r.lfb || {}, e.lfb); if (e.def && Object.keys(e.def).length) r.def = Object.assign({}, e.def); R[k] = r; });
+                r.bld = Object.assign({}, r.bld || {}, e.bld || {}); if (e.lfb && Object.keys(e.lfb).length) r.lfb = Object.assign({}, r.lfb || {}, e.lfb); if (e.def && Object.keys(e.def).length && !(r.def && Object.keys(r.def).length)) r.def = Object.assign({}, e.def); R[k] = r; });   // [55.002] obrona: dokładne liczby z danych Imperium (JSON) mają pierwszeństwo — odczyt z tekstu komórek gubił cyfry (100 222 → 200, 2 064 106 → 2)
             Object.keys(F).forEach(c => {
                 const f = F[c] || {}; if (!/^\[\d+:\d+:\d+\]$/.test(c) || !(f.mines || f.lfb)) return;
                 const r = Object.assign({}, R[c] || {}); r.bld = Object.assign({}, r.bld || {}, f.mines || {});
@@ -160,9 +160,17 @@
             if (!D.fromRank) warn += ' <b>Brak migawki punktów — statki liczone z floty, badania = 0.</b>';
             return h + '<div class="ft">Źródła: ranking (dokładne) · Imperium ⟳ (poziomy → koszt ÷ 1000) · statki = suma − reszta.' + warn + '</div>';
         },
+        // [55.002] kolejność planet jak w panelu planet gry: z listy na stronie (zapisywana), inaczej ostatnio zapamiętana
+        planetOrder: function() {
+            const live = Array.prototype.map.call(document.querySelectorAll('#planetList .smallplanet'), el => { const m = /\d+:\d+:\d+/.exec((el.querySelector('.planet-koords') || {}).textContent || ''); return m ? '[' + m[0] + ']' : ''; }).filter(Boolean);
+            if (live.length) { const old = App.Storage.get('ogc_planet_order', []) || []; if (JSON.stringify(old) !== JSON.stringify(live)) App.Storage.set('ogc_planet_order', live); return live; }
+            const st = App.Storage.get('ogc_planet_order', []); return Array.isArray(st) ? st : [];
+        },
         _plHtml: function(D) {
             const gc = 'grid-template-columns:70px minmax(70px,1fr) 58px 58px 58px 54px 62px';
-            const P = D.planets.slice().sort((a, b) => b.t - a.t);
+            // [55.002] kolejność jak panel planet w grze (zapamiętana przy każdym widoku listy); planety spoza listy — na końcu, wg sumy
+            const ord = this.planetOrder(), pos = c => { const i = ord.indexOf(c); return i < 0 ? 1e9 : i; };
+            const P = D.planets.slice().sort((a, b) => (pos(a.c) - pos(b.c)) || (b.t - a.t));
             if (!P.length) return '<div class="ft"><b>Brak danych planet — otwórz Imperium i kliknij ⟳.</b></div>';
             const gal = c => { const m = c.match(/(\d+):(\d+):(\d+)/); return m ? 'index.php?page=ingame&component=galaxy&galaxy=' + m[1] + '&system=' + m[2] + '&position=' + m[3] : '#'; };
             let h = '<div class="gt"><div class="g h" style="' + gc + '"><span>Koord.</span><span>Planeta</span><span>Kopalnie</span><span>Budynki</span><span>FŻ</span><span>Obrona</span><span>Suma</span></div>';

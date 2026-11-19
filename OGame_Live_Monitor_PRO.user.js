@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.001
+// @version      55.002
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.001';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.002';
 
     const App = {};
 
@@ -217,9 +217,14 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.001
+        Co nowego — v55.002
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🥧 Rozkład punktów — obrona</b>: liczona z dokładnych danych Imperium. Odczyt z tekstu tabeli gubił cyfry (2 064 106 wyrzutni → 2), przez co obrona planety wychodziła np. 1,0K zamiast ~6 mln pkt.</li>
+        <li style="margin-bottom: 5px;"><b>🥧 Rozkład punktów — Planety</b>: w kolejności panelu planet w grze (nie według sumy).</li>
+        <li style="margin-bottom: 5px;"><b>📋 Lista zdarzeń MT</b>: ⚙ otwiera kalkulator zawrócenia (FS) od razu, także przy schowanej sekcji Floty; ustawione zawrócenie widać pod misją („⚠ ZAWRÓĆ O … 🛬 …”, ✕ usuwa).</li>
+        <li style="margin-bottom: 5px;"><b>🪐 Lista planet</b>: znaczek na księżycu, na którym stacjonują statki (liczba, w dymku skład; ostatni znany stan ze strony Floty księżyca / eksportu konta).</li>
+        <li style="margin-bottom: 5px;"><b>Belka</b>: ⚙ Opcje tylko w zakładce Narzędzia (były w każdej zakładce).</li>
         <li style="margin-bottom: 5px;"><b>Kafelek Ekspedycje (Teraz)</b>: zysk dnia w MSU jak „Razem MSU” w oknie Ekspedycji — surowce (K×1,5, D×3) + złom zdobytej floty × stawka złomu. Wcześniej zwykła suma M+K+D bez floty (np. 6,2 mld zamiast 8,52 mld).</li>
         <li style="margin-bottom: 5px;"><b>📈 Zwrot: Wzmocnienie Odkrywcy Kaeleshów</b> (badanie FŻ 14218) w rankingu — +0,2% / poziom znalezisk surowców i statków z ekspedycji (× bonus poziomu FŻ i wzmacniacze planety), jak w OGameNexus. Tylko klasa Odkrywca, gdy liczysz ekspedycje.</li>
         <li style="margin-bottom: 5px;"><b>Jednostki</b>: kafelki i Cele piszą „mln / mld / tys.” jak Zwrot (było „kk” i „G”), np. „2,99 mld MSU”.</li>
@@ -3955,7 +3960,8 @@
                     planets.forEach(p => {
                         const c = coordsOfPlanet(p); if (!c || !buildPerPlanet[c]) return; const def = {};
                         p.querySelectorAll('.values.defence.groupdefence > div').forEach(d => {   // stan = pierwszy węzeł tekstowy („725.547”), bez <span class="active"> (w toku)
-                            const id = cellId(d), tn = Array.prototype.filter.call(d.childNodes, n => n.nodeType === 3).map(n => n.textContent).join(''), n = parseInt(String(tn).replace(/[^\d]/g, ''), 10);
+                            // [55.002] cały tekst komórki bez znaczników „w toku” (.active) — same węzły tekstowe gubiły cyfry schowane w <span> (100 222 → 200)
+                            const id = cellId(d), cl = d.cloneNode(true); cl.querySelectorAll('.active, .undermark, .overmark').forEach(x => x.remove()); const tn = (cl.textContent || '').trim().split(/\s+/)[0] || '', n = parseInt(String(tn).replace(/[^\d]/g, ''), 10);
                             if (id && n > 0) def[id] = n; });
                         EB[c] = { bld: Object.assign({}, buildPerPlanet[c]), lfb: Object.assign({}, lfbPerPlanet[c] || {}), def: def, ts: now };
                     });
@@ -7053,9 +7059,9 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             ['teraz', 'Teraz', '#63e0a1', ['ogc-fleet-toolbar-btn', 'ogc-news-toolbar-btn']],
             ['rozwoj', 'Rozwój', '#ff9f5a', ['ogc-stats-btn-tb', 'ogc-goal-btn-tb', 'ogc-amort-btn-tb', 'ogc-strat-open-btn']],
             ['flota', 'Flota', '#5b9dff', ['ogc-expe-btn-tb', 'ogc-anom-btn-tb']],   // [v54.990] Anomalie → Flota, Księżyc i Kolonie → Narzędzia
-            ['narz', 'Narzędzia', '#cbdcf0', ['ogc-trade-btn-tb', 'ogc-moon-btn-tb', 'ogc-colo-btn-tb', 'ogc-export-btn-tb', 'ogc-layout-btn-tb', 'ogc-checklist-btn']]
+            ['narz', 'Narzędzia', '#cbdcf0', ['ogc-trade-btn-tb', 'ogc-moon-btn-tb', 'ogc-colo-btn-tb', 'ogc-export-btn-tb', 'ogc-layout-btn-tb', 'ogc-checklist-btn', 'ogc-settings-btn']]   // [55.002] ⚙ Opcje tylko w Narzędziach
         ],
-        ALWAYS: ['ogc-settings-btn'],
+        ALWAYS: [],   // [55.002] Opcje były w każdej zakładce — teraz tylko w Narzędziach
         // [v54.990] Rozwój: Stan / Cele / FŻ pokazują po JEDNEJ sekcji (Imperium surowce / Cele / Formy życia). Drugi klik tego samego = zamknij.
         //   Okna „Ustaw cel” i „Strategie FŻ” zostają — przyciski „+ Cel” i „Strategie” w nagłówkach tych sekcji.
         SUB_KEY: 'ogc_tb_sub', SUB: { 'ogc-stats-btn-tb': 'imperium_surowce', 'ogc-goal-btn-tb': 'cele', 'ogc-strat-open-btn': 'lf' },
@@ -7067,11 +7073,11 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
         _close: function(id) { const b = document.getElementById(this.SUB[id] ? 'ogc-stats-btn-tb' : id); if (!b) return; this._pass = true; try { b.click(); } finally { this._pass = false; } },
         _excl: function(e) {
             if (!this.on()) return; const b = e.target.closest && e.target.closest('button[id]'); if (!b) return; const id = b.id, g = this.groupOf(id);
-            if (!g || this.ALWAYS.indexOf(id) >= 0 || id === 'ogc-checklist-btn') return;
+            if (!g || this.ALWAYS.indexOf(id) >= 0 || id === 'ogc-checklist-btn' || id === 'ogc-settings-btn') return;   // Opcje nie zamykają narzędzi
             setTimeout(() => { try {
                 if (App.UI.syncToolbar) App.UI.syncToolbar(); if (!this._isOn(id)) return;
                 const G = this.GROUPS.find(x => x[0] === g), done = {}; done[this._item(id)] = 1;
-                G[3].forEach(o => { const it = this._item(o); if (done[it] || o === 'ogc-checklist-btn') return; done[it] = 1; if (this._isOn(o)) this._close(o); });
+                G[3].forEach(o => { const it = this._item(o); if (done[it] || o === 'ogc-checklist-btn' || o === 'ogc-settings-btn') return; done[it] = 1; if (this._isOn(o)) this._close(o); });   // [55.002] narzędzie nie zamyka Opcji
                 if (App.UI.syncToolbar) App.UI.syncToolbar(); this.apply();
             } catch (er) { App.Logger.error('TbGroups.excl', er); } }, 80);
         },
@@ -11956,7 +11962,7 @@ Object.assign(App.UI, {
             };
 
             document.addEventListener('mousedown', (e) => {
-                if (App.State.ui.customCalendar.style.display === 'block' && !App.State.ui.customCalendar.contains(e.target) && !e.target.closest('.ogame-recall-setup-btn')) App.State.ui.customCalendar.style.display = 'none';
+                if (App.State.ui.customCalendar.style.display === 'block' && !App.State.ui.customCalendar.contains(e.target) && !e.target.closest('.ogame-recall-setup-btn, [data-fs]')) App.State.ui.customCalendar.style.display = 'none';
                 if (App.State.ui.settingsPopup && App.State.ui.settingsPopup.style.display === 'block' && !App.State.ui.settingsPopup.contains(e.target) && !e.target.closest('#ogc-settings-btn') && !(App.WinPin && App.WinPin.pinned('settings'))) App.State.ui.settingsPopup.style.display = 'none';
                 if (App.State.ui.incomePopup && App.State.ui.incomePopup.style.display === 'block' && !App.State.ui.incomePopup.contains(e.target) && !e.target.closest('.ogc-inc-btn')) App.State.ui.incomePopup.style.display = 'none';
 
@@ -12001,25 +12007,28 @@ Object.assign(App.UI, {
                 const deleteRecallBtn = e.target.closest('.ogame-recall-delete-btn'); if (deleteRecallBtn) { e.stopPropagation(); let fUid = deleteRecallBtn.getAttribute('data-fuid'); if (App.State.recallTargets[fUid]) { delete App.State.recallTargets[fUid]; App.Storage.set('ogame_recall_timers', App.State.recallTargets); App.Core.engine(true); } return; }
                 const headerEl = e.target.closest('.group-header'); if (headerEl && !e.target.closest('.ogc-icon-btn')) { if (App.State._groupDragEndedAt && Date.now() - App.State._groupDragEndedAt < 400) { App.State._groupDragEndedAt = 0; return; } let key = headerEl.getAttribute('data-key'), storageKey = App.State.isMiniView ? 'ogame_mini_col_' + key : 'ogame_live_col_' + key; App.Storage.setRaw(storageKey, !(App.Storage.getRaw(storageKey) === 'true')); App.Core.engine(true); return; }
 
-                const calcPos = (rect, mX, mY) => { let popX = mX + 15, popY = mY - 15; if (popX + rect.width > window.innerWidth) popX = window.innerWidth - rect.width - 15; if (popY + rect.height > window.innerHeight) popY = window.innerHeight - rect.height - 15; popX = Math.max(8, popX); popY = Math.max(8, popY); return { x: popX, y: popY }; };
-
                 const gearBtn = e.target.closest('.ogame-recall-setup-btn');
                 if (gearBtn) {
                     e.stopPropagation();
-                    let fUid = gearBtn.getAttribute('data-fuid'), fStart = parseInt(gearBtn.getAttribute('data-fstart')), fArrival = parseInt(gearBtn.getAttribute('data-farrival'));
-                    if (!fStart || isNaN(fStart) || fStart <= 0) return App.UI.dialog("Błąd! Zwiń i rozwiń listę zdarzeń aby zczytać czasy.", "Brak Danych", "#ff9f5a");
-                    App.State.activeModalState = { fUid: fUid, fStart: fStart, fArrival: fArrival };
-                    document.getElementById('ogc-start-time').value = App.Utils.formatDateAndClock(fStart);
-                    let absoluteNow = Math.floor(Date.now() / 1000) + App.State.serverUnixOffset;
-                    App.State.selectedDate = new Date((absoluteNow + 86400) * 1000);
-                    App.State.renderMonth = App.State.selectedDate.getMonth(); App.State.renderYear = App.State.selectedDate.getFullYear();
-                    document.getElementById('ogc-hh').value = '07'; document.getElementById('ogc-mm').value = '00'; document.getElementById('ogc-ss').value = '00';
-                    App.State.selectedDate.setHours(7, 0, 0, 0); buildCalendarGrid();
-                    App.State.ui.customCalendar.style.display = 'block';
-                    let pos = calcPos(App.State.ui.customCalendar.getBoundingClientRect(), e.clientX, e.clientY);
-                    App.State.ui.customCalendar.style.left = pos.x + 'px'; App.State.ui.customCalendar.style.top = pos.y + 'px';
+                    App.UI.openRecallCalc(gearBtn.getAttribute('data-fuid'), parseInt(gearBtn.getAttribute('data-fstart')), parseInt(gearBtn.getAttribute('data-farrival')), e.clientX, e.clientY);
                 }
             });
+            // [55.002] kalkulator zawracania (FS) jako osobna funkcja — otwierany też z listy zdarzeń MT, bez sekcji Floty w panelu
+            //   (wcześniej ⚙ w liście przekazywał klik do panelu i nic się nie działo, gdy Floty były schowane)
+            App.UI.openRecallCalc = (fUid, fStart, fArrival, cx, cy) => {
+                if (!fStart || isNaN(fStart) || fStart <= 0) return App.UI.dialog("Błąd! Zwiń i rozwiń listę zdarzeń aby zczytać czasy.", "Brak Danych", "#ff9f5a");
+                const calcPos = (rect, mX, mY) => { let popX = mX + 15, popY = mY - 15; if (popX + rect.width > window.innerWidth) popX = window.innerWidth - rect.width - 15; if (popY + rect.height > window.innerHeight) popY = window.innerHeight - rect.height - 15; popX = Math.max(8, popX); popY = Math.max(8, popY); return { x: popX, y: popY }; };
+                App.State.activeModalState = { fUid: fUid, fStart: fStart, fArrival: fArrival };
+                document.getElementById('ogc-start-time').value = App.Utils.formatDateAndClock(fStart);
+                let absoluteNow = Math.floor(Date.now() / 1000) + App.State.serverUnixOffset;
+                App.State.selectedDate = new Date((absoluteNow + 86400) * 1000);
+                App.State.renderMonth = App.State.selectedDate.getMonth(); App.State.renderYear = App.State.selectedDate.getFullYear();
+                document.getElementById('ogc-hh').value = '07'; document.getElementById('ogc-mm').value = '00'; document.getElementById('ogc-ss').value = '00';
+                App.State.selectedDate.setHours(7, 0, 0, 0); buildCalendarGrid();
+                App.State.ui.customCalendar.style.display = 'block';
+                let pos = calcPos(App.State.ui.customCalendar.getBoundingClientRect(), cx || window.innerWidth / 2, cy || 120);
+                App.State.ui.customCalendar.style.left = pos.x + 'px'; App.State.ui.customCalendar.style.top = pos.y + 'px';
+            };
         },
         setupGoalCalculator: function() {
             let presetEl = document.getElementById('goal-preset'),
@@ -13789,16 +13798,26 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             + '.ogl_metal .ogc-sb.warn b,.ogl_crystal .ogc-sb.warn b,.ogl_deut .ogc-sb.warn b{background:#f2c14e}.ogl_metal .ogc-sb.full b,.ogl_crystal .ogc-sb.full b,.ogl_deut .ogc-sb.full b{background:#ff5a5a}'
             + '.ogc-sb.none{background:repeating-linear-gradient(90deg,rgba(255,255,255,.18) 0 3px,transparent 3px 6px)}.ogc-store{display:flex;gap:2px;width:100%;margin-top:1px}.ogc-store .ogc-sb{flex:1}'
             // [v54.944] OGL ma sztywne 39 px na wiersz planety — z paskami pod trzema liczbami potrzeba więcej
-            + 'body.ogc-pl-store #planetList .smallplanet{height:48px!important}body.ogc-pl-store #planetList .smallplanet .ogl_available{row-gap:1px}',
+            + 'body.ogc-pl-store #planetList .smallplanet{height:48px!important}body.ogc-pl-store #planetList .smallplanet .ogl_available{row-gap:1px}'
+            // [55.002] znaczek na księżycu, gdy stacjonują tam statki (ostatni znany stan: strona Floty księżyca / eksport konta)
+            + '#planetList a.moonlink{position:relative}#planetList .ogc-moonfleet{position:absolute;right:-3px;top:-3px;z-index:3;min-width:12px;height:12px;padding:0 2px;box-sizing:border-box;border-radius:6px;background:#1f6f43;border:1px solid #63e0a1;color:#fff;font:700 8px/10px Arial,sans-serif;text-align:center;pointer-events:auto;cursor:help;box-shadow:0 0 0 1px rgba(0,0,0,.6)}',
         decorate: function() {
             const hasOgl = !!document.querySelector('#planetList .ogl_available'); document.body.classList.toggle('ogc-pl-store', this.on() && hasOgl);
-            if (!this.on()) { document.querySelectorAll('.ogc-sb, .ogc-store').forEach(x => x.remove()); return; }
+            if (!this.on()) { document.querySelectorAll('.ogc-sb, .ogc-store, .ogc-moonfleet').forEach(x => x.remove()); return; }
             if (!document.getElementById('ogc-store-css')) { const st = document.createElement('style'); st.id = 'ogc-store-css'; st.textContent = this.css; (document.head || document.documentElement).appendChild(st); }
             const NM = { m: 'Metal', c: 'Kryształ', d: 'Deuter' }, OGL = { m: 'ogl_metal', c: 'ogl_crystal', d: 'ogl_deut' };
-            this._Rc = App.Storage.get('ogc_planet_resources', {}) || {};   // [v54.986] jeden odczyt pamięci na całe rysowanie (było 6 na planetę)
+            this._Rc = App.Storage.get('ogc_planet_resources', {}) || {};
+            const FB = App.Storage.get('ogc_fleet_by_planet', {}) || {}, C = App.Config.costs || {};   // [v54.986] jeden odczyt pamięci na całe rysowanie (było 6 na planetę)
             try {
             document.querySelectorAll('#planetList .smallplanet').forEach(sp => {
                 const ko = sp.querySelector('.planet-koords'), co = ko ? (String(ko.textContent).match(/\d+:\d+:\d+/) || [''])[0] : ''; if (!co) return;
+                {   // [55.002] statki stacjonujące na księżycu → znaczek z liczbą statków (dymek: skład)
+                    const ml = sp.querySelector('a.moonlink'), ships = FB['[' + co + ']m'] || {}, ids = Object.keys(ships).filter(id => +ships[id] > 0), n = ids.reduce((a, id) => a + (+ships[id] || 0), 0);
+                    let mb = ml && ml.querySelector(':scope > .ogc-moonfleet');
+                    if (!ml || !n) { if (mb) mb.remove(); }
+                    else { const txt = n >= 1e6 ? Math.round(n / 1e5) / 10 + 'M' : n >= 1e3 ? Math.round(n / 100) / 10 + 'k' : String(n), tip = 'Na księżycu stacjonuje ' + n.toLocaleString('pl-PL') + ' statków (ostatni znany stan):\n' + ids.map(id => ((C[id] && C[id].name) || id) + ': ' + (+ships[id]).toLocaleString('pl-PL')).join('\n');
+                        if (!mb) { mb = document.createElement('span'); mb.className = 'ogc-moonfleet'; ml.appendChild(mb); } if (mb.textContent !== txt) mb.textContent = txt; if (mb.title !== tip) mb.title = tip; }
+                }
                 [['a.planetlink', ''], ['a.moonlink', 'm']].forEach(([sel, suf]) => {
                     const link = sp.querySelector(sel); if (!link) return; const key = '[' + co + ']' + suf, av = link.querySelector('.ogl_available');
                     if (av) {   // OGL: pasek pod jego liczbą
@@ -14022,7 +14041,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             Object.keys(R0).forEach(k => { R[k] = R0[k]; });
             // pełny odczyt Imperium (wszystkie budynki, FŻ i obrona planet / księżyców) — najpełniejsze źródło
             Object.keys(EB).forEach(k => { const e = EB[k] || {}; if (!/^\[\d+:\d+:\d+\]m?$/.test(k)) return; const r = Object.assign({}, R[k] || {});
-                r.bld = Object.assign({}, r.bld || {}, e.bld || {}); if (e.lfb && Object.keys(e.lfb).length) r.lfb = Object.assign({}, r.lfb || {}, e.lfb); if (e.def && Object.keys(e.def).length) r.def = Object.assign({}, e.def); R[k] = r; });
+                r.bld = Object.assign({}, r.bld || {}, e.bld || {}); if (e.lfb && Object.keys(e.lfb).length) r.lfb = Object.assign({}, r.lfb || {}, e.lfb); if (e.def && Object.keys(e.def).length && !(r.def && Object.keys(r.def).length)) r.def = Object.assign({}, e.def); R[k] = r; });   // [55.002] obrona: dokładne liczby z danych Imperium (JSON) mają pierwszeństwo — odczyt z tekstu komórek gubił cyfry (100 222 → 200, 2 064 106 → 2)
             Object.keys(F).forEach(c => {
                 const f = F[c] || {}; if (!/^\[\d+:\d+:\d+\]$/.test(c) || !(f.mines || f.lfb)) return;
                 const r = Object.assign({}, R[c] || {}); r.bld = Object.assign({}, r.bld || {}, f.mines || {});
@@ -14130,9 +14149,17 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             if (!D.fromRank) warn += ' <b>Brak migawki punktów — statki liczone z floty, badania = 0.</b>';
             return h + '<div class="ft">Źródła: ranking (dokładne) · Imperium ⟳ (poziomy → koszt ÷ 1000) · statki = suma − reszta.' + warn + '</div>';
         },
+        // [55.002] kolejność planet jak w panelu planet gry: z listy na stronie (zapisywana), inaczej ostatnio zapamiętana
+        planetOrder: function() {
+            const live = Array.prototype.map.call(document.querySelectorAll('#planetList .smallplanet'), el => { const m = /\d+:\d+:\d+/.exec((el.querySelector('.planet-koords') || {}).textContent || ''); return m ? '[' + m[0] + ']' : ''; }).filter(Boolean);
+            if (live.length) { const old = App.Storage.get('ogc_planet_order', []) || []; if (JSON.stringify(old) !== JSON.stringify(live)) App.Storage.set('ogc_planet_order', live); return live; }
+            const st = App.Storage.get('ogc_planet_order', []); return Array.isArray(st) ? st : [];
+        },
         _plHtml: function(D) {
             const gc = 'grid-template-columns:70px minmax(70px,1fr) 58px 58px 58px 54px 62px';
-            const P = D.planets.slice().sort((a, b) => b.t - a.t);
+            // [55.002] kolejność jak panel planet w grze (zapamiętana przy każdym widoku listy); planety spoza listy — na końcu, wg sumy
+            const ord = this.planetOrder(), pos = c => { const i = ord.indexOf(c); return i < 0 ? 1e9 : i; };
+            const P = D.planets.slice().sort((a, b) => (pos(a.c) - pos(b.c)) || (b.t - a.t));
             if (!P.length) return '<div class="ft"><b>Brak danych planet — otwórz Imperium i kliknij ⟳.</b></div>';
             const gal = c => { const m = c.match(/(\d+):(\d+):(\d+)/); return m ? 'index.php?page=ingame&component=galaxy&galaxy=' + m[1] + '&system=' + m[2] + '&position=' + m[3] : '#'; };
             let h = '<div class="gt"><div class="g h" style="' + gc + '"><span>Koord.</span><span>Planeta</span><span>Kopalnie</span><span>Budynki</span><span>FŻ</span><span>Obrona</span><span>Suma</span></div>';
@@ -14222,6 +14249,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             + '#ogc-evt-tip{position:fixed;z-index:100002;display:none;min-width:150px;max-width:260px;padding:6px 8px;background:#0d1520;border:1px solid #1c3450;border-radius:7px;box-shadow:0 6px 20px rgba(0,0,0,.6);font:11px Arial,sans-serif;color:#cbdcf0;pointer-events:none}#ogc-evt-tip div{display:flex;justify-content:space-between;gap:10px;line-height:1.5}#ogc-evt-tip b{color:#fff}'
             + '#ogc-evt-mtlist a.ogc-gal{color:#9fc4e8;text-decoration:none}#ogc-evt-mtlist a.ogc-gal:hover{color:#fff;text-decoration:underline}#ogc-evt-mtlist [data-ogc-tip]{cursor:help}#ogc-evt-mtlist .ogc-cd{color:rgb(var(--mc))}#ogc-evt-mtlist{margin:0}#ogc-evt-mtlist .ogc-mttable,#ogc-evt-mtlist .ogc-mttable>tbody{display:block;width:100%;font-size:11px}'
             // [v54.952] statki 48→62 px i odliczanie 86→92 px + „safe” — przy przepełnieniu ucinało PIERWSZĄ cyfrę (844 089 → „44 089”)
+            + 'body.ogc-evt-mt #eventboxContent tr.ogc-mtrecall{display:block;margin:0 0 2px;padding:3px 9px;border-left:3px solid #ff6b7a;background:#13233a;font:700 10.5px Arial,sans-serif;color:#ff6b7a}body.ogc-evt-mt #eventboxContent tr.ogc-mtrecall>td{display:block;padding:0;border:0;background:transparent}body.ogc-evt-mt #eventboxContent tr.ogc-mtrecall b{color:#fff;font-family:monospace;background:rgba(0,0,0,.4);padding:1px 5px;border-radius:2px}body.ogc-evt-mt #eventboxContent tr.ogc-mtrecall .in{color:#f2c14e;font-weight:400}body.ogc-evt-mt #eventboxContent tr.ogc-mtrecall .ret{color:#63e0a1}body.ogc-evt-mt #eventboxContent tr.ogc-mtrecall .x{cursor:pointer;color:#fff;background:#ff6b7a;border-radius:3px;padding:0 5px;margin-left:6px}'   // [55.002] pasek zawrócenia pod misją
             + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow{grid-template-columns:78px 58px 20px 64px minmax(44px,1fr) 62px 16px minmax(44px,1fr) 64px 58px 18px 18px 20px!important;gap:1px}'
             + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.detailsFleet{justify-content:flex-start!important}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.detailsFleet>span{margin-left:auto;white-space:nowrap}'   // [v54.998] „safe” bez Safari: przy przepełnieniu widać początek liczby
             + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-dir{grid-column:7;justify-content:center;background-color:transparent;color:rgb(var(--mc));font-weight:700}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-res{grid-column:10;justify-content:flex-end;overflow:hidden;white-space:nowrap;font-size:10.5px}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-rc{grid-column:11;justify-content:center;background-color:transparent}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-fs{grid-column:12;justify-content:center;background-color:transparent}body.ogc-evt-mt #eventboxContent .ogc-mtrow>.ogc-bell{grid-column:13}'
@@ -14306,7 +14334,12 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                         + '<td class="destFleet" title="' + E(d.n || f.destNameOnly || '') + '">' + E(d.n || f.destNameOnly || '') + '</td><td class="destCoords">' + this._gal(d.c || f.coordsOnly || '', f.dHref) + '</td>'
                         + '<td class="ogc-res"' + tipA + '>' + (hasR ? '<i class="sum">' + this._k1((+r.m || 0) + (+r.c || 0) + (+r.d || 0)) + '</i>' : '') + '</td>'
                         + '<td class="ogc-rc">' + (f.recallId && !g.ret ? '<span data-recall="' + E(f.recallId) + '" title="Zawróć flotę">↩</span>' : '') + '</td>'
-                        + '<td class="ogc-fs">' + (!g.ret && f.startTime > 0 && f.ownFs !== false ? '<span data-fs="' + E(f.uid) + '" title="Kalkulator zawrócenia (FS)">⚙</span>' : '') + '</td></tr>';
+                        + '<td class="ogc-fs">' + (!g.ret && f.startTime > 0 && f.ownFs !== false ? '<span data-fs="' + E(f.uid) + '" data-fst="' + (+f.startTime || 0) + '" data-farr="' + (+f.arrival || 0) + '" title="Kalkulator zawrócenia (FS)">⚙</span>' : '') + '</td></tr>';
+                    // [55.002] ustawione zawrócenie (kalkulator FS) — pasek pod misją, jak w sekcji Floty panelu
+                    { let rd = (App.State.recallTargets || {})[f.uid]; if (typeof rd === 'number') rd = { clickUnix: rd, targetUnix: 0 };
+                      const nowS = Math.floor(Date.now() / 1000) + (App.State.serverUnixOffset || 0);
+                      if (!g.ret && rd && rd.clickUnix > nowS) h += '<tr class="ogc-mtrecall"><td><span class="w">⚠ ZAWRÓĆ O</span> <b>' + E(App.Utils.formatDateAndClock(rd.clickUnix)) + '</b> <span class="in" data-arr="' + rd.clickUnix + '">' + this._left(rd.clickUnix - nowS) + '</span>'
+                        + (rd.targetUnix > 0 ? ' <span class="ret">🛬 ' + E(App.Utils.formatDateAndClock(rd.targetUnix)) + '</span>' : '') + ' <span class="x" data-recdel="' + E(f.uid) + '" title="Usuń zawrócenie">✕</span></td></tr>'; }
                 });
             });
             return '<table class="ogc-mttable"><tbody>' + h + '</tbody></table>';
@@ -14335,7 +14368,9 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 x.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY, pageX: e.pageX, pageY: e.pageY })); return true; };
             const rc = t.closest('[data-recall]'); if (rc) { e.preventDefault(); e.stopPropagation(); const id = rc.getAttribute('data-recall');
                 if (!fwd('.ogc-recall-fleet[data-recall-id="' + id + '"]')) { const nat = document.querySelector('a.recallFleet[data-fleet-id="' + id + '"]'); if (nat && confirm('Zawrócić tę flotę?')) nat.click(); } return; }
-            const fs = t.closest('[data-fs]'); if (fs) { e.preventDefault(); e.stopPropagation(); fwd('.ogame-recall-setup-btn[data-fuid="' + fs.getAttribute('data-fs') + '"]'); }
+            const rdel = t.closest('[data-recdel]'); if (rdel) { e.preventDefault(); e.stopPropagation(); const u = rdel.getAttribute('data-recdel'); if (App.State.recallTargets && App.State.recallTargets[u]) { delete App.State.recallTargets[u]; App.Storage.set('ogame_recall_timers', App.State.recallTargets); try { App.Core.engine(true); } catch (_) { /* panel */ } } hold._sig = null; this.renderMT(hold); return; }   // [55.002] ✕ na pasku zawrócenia
+            const fs = t.closest('[data-fs]'); if (fs) { e.preventDefault(); e.stopPropagation();   // [55.002] kalkulator otwierany wprost (wcześniej tylko przez przycisk w sekcji Floty panelu — gdy schowana, nic)
+                if (App.UI && App.UI.openRecallCalc) App.UI.openRecallCalc(fs.getAttribute('data-fs'), +fs.getAttribute('data-fst'), +fs.getAttribute('data-farr'), e.clientX, e.clientY); else fwd('.ogame-recall-setup-btn[data-fuid="' + fs.getAttribute('data-fs') + '"]'); }
         },
         applyView: function() {
             const box = document.getElementById('eventboxContent'), tbl = box && box.querySelector('#eventContent'), mtOn = this.on();

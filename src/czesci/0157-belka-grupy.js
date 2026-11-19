@@ -22,9 +22,9 @@
             ['teraz', 'Teraz', '#63e0a1', ['ogc-fleet-toolbar-btn', 'ogc-news-toolbar-btn']],
             ['rozwoj', 'Rozwój', '#ff9f5a', ['ogc-stats-btn-tb', 'ogc-goal-btn-tb', 'ogc-amort-btn-tb', 'ogc-strat-open-btn']],
             ['flota', 'Flota', '#5b9dff', ['ogc-expe-btn-tb', 'ogc-anom-btn-tb']],   // [v54.990] Anomalie → Flota, Księżyc i Kolonie → Narzędzia
-            ['narz', 'Narzędzia', '#cbdcf0', ['ogc-trade-btn-tb', 'ogc-moon-btn-tb', 'ogc-colo-btn-tb', 'ogc-export-btn-tb', 'ogc-layout-btn-tb', 'ogc-checklist-btn']]
+            ['narz', 'Narzędzia', '#cbdcf0', ['ogc-trade-btn-tb', 'ogc-moon-btn-tb', 'ogc-colo-btn-tb', 'ogc-export-btn-tb', 'ogc-layout-btn-tb', 'ogc-checklist-btn', 'ogc-settings-btn']]   // [55.002] ⚙ Opcje tylko w Narzędziach
         ],
-        ALWAYS: ['ogc-settings-btn'],
+        ALWAYS: [],   // [55.002] Opcje były w każdej zakładce — teraz tylko w Narzędziach
         // [v54.990] Rozwój: Stan / Cele / FŻ pokazują po JEDNEJ sekcji (Imperium surowce / Cele / Formy życia). Drugi klik tego samego = zamknij.
         //   Okna „Ustaw cel” i „Strategie FŻ” zostają — przyciski „+ Cel” i „Strategie” w nagłówkach tych sekcji.
         SUB_KEY: 'ogc_tb_sub', SUB: { 'ogc-stats-btn-tb': 'imperium_surowce', 'ogc-goal-btn-tb': 'cele', 'ogc-strat-open-btn': 'lf' },
@@ -36,11 +36,11 @@
         _close: function(id) { const b = document.getElementById(this.SUB[id] ? 'ogc-stats-btn-tb' : id); if (!b) return; this._pass = true; try { b.click(); } finally { this._pass = false; } },
         _excl: function(e) {
             if (!this.on()) return; const b = e.target.closest && e.target.closest('button[id]'); if (!b) return; const id = b.id, g = this.groupOf(id);
-            if (!g || this.ALWAYS.indexOf(id) >= 0 || id === 'ogc-checklist-btn') return;
+            if (!g || this.ALWAYS.indexOf(id) >= 0 || id === 'ogc-checklist-btn' || id === 'ogc-settings-btn') return;   // Opcje nie zamykają narzędzi
             setTimeout(() => { try {
                 if (App.UI.syncToolbar) App.UI.syncToolbar(); if (!this._isOn(id)) return;
                 const G = this.GROUPS.find(x => x[0] === g), done = {}; done[this._item(id)] = 1;
-                G[3].forEach(o => { const it = this._item(o); if (done[it] || o === 'ogc-checklist-btn') return; done[it] = 1; if (this._isOn(o)) this._close(o); });
+                G[3].forEach(o => { const it = this._item(o); if (done[it] || o === 'ogc-checklist-btn' || o === 'ogc-settings-btn') return; done[it] = 1; if (this._isOn(o)) this._close(o); });   // [55.002] narzędzie nie zamyka Opcji
                 if (App.UI.syncToolbar) App.UI.syncToolbar(); this.apply();
             } catch (er) { App.Logger.error('TbGroups.excl', er); } }, 80);
         },
