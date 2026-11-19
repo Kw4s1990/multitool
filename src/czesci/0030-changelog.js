@@ -4,9 +4,10 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.005
+        Co nowego — v55.006
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>📋 Lista zdarzeń MT</b>: boczne krawędzie ramki ciągną się od nagłówka do stopki jak w liście gry (tło środka ramki z gry); szersza kolumna odliczania — „23g 59m 59s” się mieści.</li>
         <li style="margin-bottom: 5px;"><b>📋 Lista zdarzeń MT</b>: bez pustego paska u góry (nad pierwszą grupą) i u dołu (nad stopką ramki) — przylega jak lista gry.</li>
         <li style="margin-bottom: 5px;"><b>📋 Lista zdarzeń MT</b>: bez przerw między grupami lotów i z ciemnym tłem komórek — jak lista zdarzeń gry.</li>
         <li style="margin-bottom: 5px;"><b>📋 Lista zdarzeń MT</b>: mieści się w ramce gry (10 px marginesu jak w grze, wcześniej wchodziła na ramkę), czcionka 10 px, węższe stałe kolumny — więcej miejsca na nazwy.</li>
