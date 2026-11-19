@@ -38,9 +38,10 @@ function run([name, file, args, checks, limit]) {
     return new Promise((resolve) => {
         const t0 = Date.now();
         if (file === 'lint') {
-            const bin = process.env.OGC_ESLINT || path.join(ROOT, 'node_modules', '.bin', 'eslint');
+            // ESLint przez Node (bin/eslint.js) — .bin/eslint to skrypt powłoki, którego spawn nie uruchomi na Windows (ENOENT)
+            const bin = process.env.OGC_ESLINT || path.join(ROOT, 'node_modules', 'eslint', 'bin', 'eslint.js');
             if (!fs.existsSync(bin)) return resolve({ name, ok: true, skipped: 'brak ESLint (npm install albo OGC_ESLINT=ścieżka)', failed: [], out: '' });
-            const q = spawn(bin, ['--no-eslintrc', '-c', path.join(__dirname, 'eslint.json'), '-f', 'json', SRC], { cwd: ROOT }); let js = '';
+            const q = spawn(process.execPath, [bin, '--no-eslintrc', '-c', path.join(__dirname, 'eslint.json'), '-f', 'json', SRC], { cwd: ROOT }); let js = '';
             q.stdout.on('data', (d) => { js += d; });
             q.on('close', () => { let out; try { const r = JSON.parse(js)[0]; out = `${r.errorCount} błędów, ${r.warningCount} ostrzeżeń\n` + r.messages.map((m) => `${m.line}:${m.column} ${m.message} [${m.ruleId}]`).join('\n'); } catch (e) { out = 'błąd ESLint: ' + js.slice(0, 300); }
                 const failed = checks.filter((re) => !re.test(out)); resolve({ name, ok: !failed.length, code: 0, failed, out, s: ((Date.now() - t0) / 1000).toFixed(1) }); });

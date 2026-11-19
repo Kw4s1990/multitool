@@ -361,7 +361,7 @@
                         if (!techObsSet && tObs > 0) st.techObs[r] = tObs;
                         const crNow = cr && cr[r] > 0 ? cr[r] / base[r] : 0;
                         P.crawl.pc[r] = crN > 0 && crNow > 0 ? crNow / crN : 0.0002 * (s.cls === 'collector' ? 1.5 : 1);
-                        P.cls[r] = clsRow && clsRow[r] > 0 ? clsRow[r] / base[r] : 0;
+                        P.cls[r] = clsRow && clsRow[r] > 0 ? clsRow[r] / base[r] : (s.est && s.cls === 'collector' ? 0.25 : 0);   // [v54.952] szacunek: Zbieracz +25%
                         P.other[r] = Math.max(0, kObs - 1 - P.local[r] - tObs - pObs - crNow - P.cls[r]);
                     });
                     if (tf) techObsSet = true;
@@ -385,7 +385,23 @@
                         if (er > 0 || es > 0) st.etech.push({ p: p, id: String(id), lvl: t.lvl, cur: { er: er, es: es }, per: { er: er / t.lvl, es: es / t.lvl } });
                     });
                 });
-                if (st.tech.length) A.RES.forEach(r => {
+                // [v54.952] Bez odczytu Bonusów FŻ: badania FŻ z poziomów zapisanych w Imperium (fresh.lft) × domyślny % / poziom (≈).
+                //   Wcześniej badania FŻ wypadały z modelu całkowicie — K bez nich, więc zwrot kopalń i plazmy był zawyżony (dłuższy),
+                //   a badań FŻ nie było w rankingu. Po otwarciu Formy życia → Bonusy liczy się dokładnie jak dotąd.
+                if (!st.tech.length && fresh && A && A.LFT_BASE) {
+                    const lfLv = A.lfLv || {}, ampF = P => Object.keys(P.amp || {}).reduce((f, id) => f * (1 + ((P.amp[id].a || 0) / 100) * (P.amp[id].lvl || 0)), 1);
+                    Object.keys(st.planets).forEach(p => {
+                        const F = fresh[p], P = st.planets[p]; if (!F || !F.lft) return;
+                        Object.keys(F.lft).forEach(id => {
+                            const L = parseInt(F.lft[id], 10) || 0, b = A.LFT_BASE[id]; if (!(L > 0) || !b) return;
+                            const lv = parseInt(lfLv[+String(id)[1]], 10) || 0, per = {}, cur = {};
+                            Object.keys(b).forEach(r => { per[r] = b[r] / 100 * (1 + lv / 1000) * ampF(P); cur[r] = per[r] * L; });
+                            st.tech.push({ p: p, id: String(id), lvl: L, cur: cur, per: per, approx: true });
+                        });
+                    });
+                    if (st.tech.length) st.techApprox = true;
+                }
+                if (st.tech.length && !st.techApprox) A.RES.forEach(r => {
                     const sum = this.techTotal(st, r), obs = st.techObs[r] || 0;
                     if (obs > 0 && Math.abs(sum - obs) > 0.0015) st.warn.push('lft-stale');
                 });
@@ -674,9 +690,16 @@
         // [v54.870] Planety bez odczytu Ustawień surowców → odczyt SZACOWANY ze wzorów gry (est: true, w tabeli „≈”):
         //   baza kopalni = 30/20/10 · L · 1,1^L · prędkość (metal/kryształ × pozycja, deuter × (1,44 − 0,004 · Tmax)),
         //   poziomy kopalń i budynków FŻ z Imperium / stron budowy, budynki FŻ z domyślnym % na poziom. Energii nie liczymy.
+        // [v54.952] Klasa postaci z paska gry (#characterclass: miner / warrior / explorer); zapamiętana dla stron bez paska.
+        playerClass: function() {
+            const el = document.querySelector('#characterclass .characterclass, .sprite.characterclass'), s = el ? String(el.className) : '';
+            const k = /\bminer\b/.test(s) ? 'collector' : /\bwarrior\b/.test(s) ? 'general' : /\bexplorer\b/.test(s) ? 'discoverer' : '';
+            if (k) { App.Storage.setRaw('ogc_player_class', k); return k; }
+            return App.Storage.getRaw('ogc_player_class', '') || '';
+        },
         estimateRs: function(rs, ids, fresh, speed) {
             const out = {}, pr = App.Storage.get('ogc_planet_resources', {}) || {}, tc = App.Storage.get('ogc_planet_temp_cache', {}) || {};
-            const plasma = parseInt((App.Storage.get('ogc_research_levels', {}) || {}).plasma_tech, 10) || 0;
+            const plasma = parseInt((App.Storage.get('ogc_research_levels', {}) || {}).plasma_tech, 10) || 0, cls = this.playerClass();
             Object.keys(ids || {}).forEach(c => {
                 if (/m$/.test(c) || rs[c] || !/^\[\d+:\d+:\d+\]$/.test(c)) return;
                 const F = fresh[c] || {}, R = pr[c] || {}, bld = R.bld || {}, L = {};
@@ -690,8 +713,9 @@
                 Object.keys(lfb).forEach(id => { if (/^1[1-4]1\d\d$/.test(id)) rows[id] = { lvl: parseInt(lfb[id], 10) || 0 }; });
                 if (plasma > 0) rows['122'] = { lvl: plasma };
                 const nm = ((ids[c] && typeof ids[c] === 'object' && ids[c].name) || R.name || '');
-                out[c] = { est: true, name: nm, lvl: L, mine: mine, rows: rows, hourly: null, efree: 1e15, ts: Math.max(F.minesTs || 0, F.lfbTs || 0, 1),
-                           crawl: F.crawl != null ? { n: F.crawl, max: 0 } : null };
+                // [v54.952] klasa z gry (Zbieracz: +25% kopalń i ×1,5 pełzaczy) i limit pełzaczy 8 × Σ poziomów kopalń — wcześniej szacunek pomijał oba
+                out[c] = { est: true, name: nm, lvl: L, mine: mine, rows: rows, hourly: null, efree: 1e15, ts: Math.max(F.minesTs || 0, F.lfbTs || 0, 1), cls: cls,
+                           crawl: F.crawl != null ? { n: F.crawl, max: 8 * (L['1'] + L['2'] + L['3']) } : null };
             });
             return out;
         },
@@ -1136,6 +1160,7 @@
             }
             const lftErr = lftR && lftR.totals ? this._lftCheck(lftR) : ''; if (lftErr) w.push('Odczyt Bonusów FŻ jest niepełny (' + lftErr + ') — <a href="index.php?page=ingame&component=lfbonuses">otwórz Bonusy FŻ</a> jeszcze raz i poczekaj, aż strona się doczyta.');
             if (!st.tech.length) w.push('Brak listy badań FŻ — <a href="index.php?page=ingame&component=lfbonuses">otwórz Formy życia → Bonusy</a> (badania FŻ nie trafią do rankingu).');
+            else if (st.techApprox) w.push('≈ Badania FŻ z poziomów w Imperium × domyślny % na poziom (bez odczytu Bonusów FŻ). Dokładnie: <a href="index.php?page=ingame&component=lfbonuses">otwórz Formy życia → Bonusy</a>.');
             const ids = App.Storage.get('ogc_planet_ids', {}) || {}, miss = Object.keys(ids).filter(c => !/m$/.test(c) && !st.planets[c]);   // księżyce (klucz z „m”) nie mają kopalń
             const est = Object.keys(st.planets).filter(c => st.planets[c].est).sort();
             if (est.length) w.push('≈ Szacunek ze wzorów gry dla ' + est.length + ' planet(y) bez odczytu Ustawień surowców (bez bonusów klasy, przedmiotów i badań FŻ tej planety). Dokładnie: otwórz Surowce → Ustawienia surowców na: '

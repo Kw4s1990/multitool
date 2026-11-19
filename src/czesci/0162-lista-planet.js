@@ -50,7 +50,8 @@
             const sid = { m: '22', c: '23', d: '24' }[k], pk = { m: 'prodM', c: 'prodC', d: 'prodD' }[k], b = r.bld || {};
             const cap = (r.cap && +r.cap[k] > 0) ? +r.cap[k] : b[sid] != null ? this._capOf(b[sid]) : 0; if (!(cap > 0)) return null;
             const prod = +r[pk] || 0, h = Math.max(0, (Date.now() - (r.ts || Date.now())) / 3600000);
-            const v = shown != null ? shown : Math.min(cap, (+r[k] || 0) + prod * h);
+            // [v54.952] stan ponad pojemnością (np. dowóz flotą) zostaje jak jest — wcześniej dymek pokazywał samą pojemność
+            const v0 = +r[k] || 0, v = shown != null ? shown : v0 >= cap ? v0 : Math.min(cap, v0 + prod * h);
             return { v: v, cap: cap, f: v / cap, prod: prod };
         },
         // Stan surowców planety teraz (dla Celów): zapis + produkcja od zapisu, nie ponad magazyn.
@@ -63,7 +64,7 @@
         },
         _tip: function(nm, s) {
             const left = s.prod > 0 && s.v < s.cap ? (s.cap - s.v) / s.prod : 0, hh = Math.floor(left), mm = Math.round((left - hh) * 60);
-            return nm + ': ' + this._f(s.v) + ' / ' + this._f(s.cap) + ' (' + Math.round(s.f * 100) + '%)' + (s.f >= 0.999 ? ' — magazyn pełny' : left > 0 ? ' · pełny za ' + (hh >= 24 ? Math.floor(hh / 24) + 'd ' + (hh % 24) + 'g' : hh + 'g ' + mm + 'min') : '');
+            return nm + ': ' + this._f(s.v) + ' / ' + this._f(s.cap) + ' (' + Math.round(s.f * 100) + '%)' + (s.f > 1.001 ? ' — ponad pojemność magazynu' : s.f >= 0.999 ? ' — magazyn pełny' : left > 0 ? ' · pełny za ' + (hh >= 24 ? Math.floor(hh / 24) + 'd ' + (hh % 24) + 'g' : hh + 'g ' + mm + 'min') : '');
         },
         _bar: function(s) { const cl = s.f >= 0.999 ? ' full' : s.f >= this.WARN ? ' warn' : ''; return '<i class="ogc-sb' + cl + '"><b style="width:' + Math.min(100, Math.round(s.f * 100)) + '%"></b></i>'; },
         css: '.ogc-sb{display:block;height:3px;margin-top:1px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden;pointer-events:none}.ogc-sb b{display:block;height:100%;background:#4f8fc9;border-radius:2px}'

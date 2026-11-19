@@ -2366,6 +2366,18 @@
                     Object.keys(buildPerPlanet).forEach(c => { const b = buildPerPlanet[c] || {}; ['22', '23', '24'].forEach(id => { if (b[id] != null && R[c]) { R[c].bld = Object.assign({}, R[c].bld || {}); if (R[c].bld[id] !== b[id]) { R[c].bld[id] = b[id]; ch = true; } } }); });
                     if (ch) App.Storage.set('ogc_planet_resources', R);
                 } catch (eSt) { App.Logger.error('readEmpire.storage', eSt); }
+                try {   // [v54.952] PEŁNE poziomy budynków + liczba obrony każdej planety / księżyca → Rozkład punktów (ogc_empire_bld).
+                    //   Osobny klucz, nie ogc_planet_resources — tam wpis bez stanu surowców dałby fałszywe paski magazynów (0%).
+                    const EB = App.Storage.get('ogc_empire_bld', {}) || {}, now = Date.now();
+                    planets.forEach(p => {
+                        const c = coordsOfPlanet(p); if (!c || !buildPerPlanet[c]) return; const def = {};
+                        p.querySelectorAll('.values.defence.groupdefence > div').forEach(d => {   // stan = pierwszy węzeł tekstowy („725.547”), bez <span class="active"> (w toku)
+                            const id = cellId(d), tn = Array.prototype.filter.call(d.childNodes, n => n.nodeType === 3).map(n => n.textContent).join(''), n = parseInt(String(tn).replace(/[^\d]/g, ''), 10);
+                            if (id && n > 0) def[id] = n; });
+                        EB[c] = { bld: Object.assign({}, buildPerPlanet[c]), lfb: Object.assign({}, lfbPerPlanet[c] || {}), def: def, ts: now };
+                    });
+                    App.Storage.set('ogc_empire_bld', EB);
+                } catch (eEb) { App.Logger.error('readEmpire.empireBld', eEb); }
                 try {
                     let storedLike = {};
                     let allCoords = {};

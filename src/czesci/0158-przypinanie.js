@@ -16,6 +16,12 @@
             { k: 'settings', n: 'Opcje', sel: '#ogc-settings-popup', head: null, drag: false, open: () => App.WinPin._click('ogc-settings-btn') }
         ],
         _click: function(id) { const b = document.getElementById(id); if (b) b.click(); },
+        // [v54.952] Okno na wierzch: przy otwarciu i po kliknięciu. Wcześniej Analiza konta (z-index 9999999) zasłaniała
+        //   Amortyzację / Anomalie (1000001) — po odświeżeniu strony nowo otwarte okno lądowało pod spodem.
+        FRONT: '#ogc-amort, #ogc-anom',
+        _z: 10000000,
+        front: function(el) { if (!el) return; this._z = Math.min(this._z + 1, 2147483000); el.style.zIndex = String(this._z); },
+        _frontSel: function() { return this.W.map(w => w.sel).concat(this.FRONT).join(', '); },
         get: function(k) { return Object.assign({ pin: true, l: '', t: '', open: false }, App.Storage.get('ogc_win_' + k, null) || {}); },
         set: function(k, o) { App.Storage.set('ogc_win_' + k, Object.assign(this.get(k), o)); },
         pinned: function() { return true; },   // [v54.881] każde okno zapamiętuje położenie (bez pinezki)
@@ -38,7 +44,7 @@
                 const el = document.querySelector(w.sel); if (!el) return;
                 this._decorate(w, el);
                 const vis = this._vis(el), was = el.dataset.ogcPinVis === '1';
-                if (vis && !was) { el.dataset.ogcPinVis = '1'; if (this.pinned(w.k)) { this._apply(w, el); this.set(w.k, { open: true }); } }
+                if (vis && !was) { el.dataset.ogcPinVis = '1'; this.front(el); if (this.pinned(w.k)) { this._apply(w, el); this.set(w.k, { open: true }); } }
                 else if (!vis && was) { el.dataset.ogcPinVis = ''; if (this.pinned(w.k) && !this._unloading) this.set(w.k, { open: false }); }
             });
         },
@@ -46,6 +52,9 @@
             try {
                 document.addEventListener('mouseup', () => { const k = this._drag; this._drag = null; if (!k || !this.pinned(k)) return; const w = this.W.find(x => x.k === k), el = w && document.querySelector(w.sel); if (el) this.set(k, { l: el.style.left, t: el.style.top }); });
                 window.addEventListener('beforeunload', () => { this._unloading = true; });
+                document.addEventListener('mousedown', (e) => { const el = e.target && e.target.closest && e.target.closest(this._frontSel()); if (el) this.front(el); }, true);
+                // Zwrot / Anomalie mają własne okna (poza W) — na wierzch, gdy się pojawią
+                const seen = new WeakSet(); setInterval(() => { document.querySelectorAll(this.FRONT).forEach(el => { const v = this._vis(el); if (v && !seen.has(el)) { seen.add(el); this.front(el); } else if (!v) seen.delete(el); }); }, 300);
                 this.tick(); setInterval(() => this.tick(), 600);
                 // przypięte i otwarte przed odświeżeniem → otwórz ponownie (po zbudowaniu panelu)
                 setTimeout(() => { this.W.forEach(w => { const s = this.get(w.k); if (!s.pin || !s.open) return; const el = document.querySelector(w.sel); if (el && this._vis(el)) return; try { w.open(); } catch (e) { App.Logger.error('WinPin.open ' + w.k, e); } }); this.tick(); }, 900);

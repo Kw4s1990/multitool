@@ -23,7 +23,7 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   // stan „pilne”: wstawiamy wiersz z klasą jak gorące wydarzenie; „handel gotowy”: element ogc-trade-ready; potem sprzątamy
   await p.evaluate(() => { const d = document.createElement('div'); d.className = 'ogc-trade-ready'; d.id = 'tst-tr'; document.getElementById('customOgamePanelFull').appendChild(d); }); await p.waitForTimeout(2600); const s1 = await st();
   await p.evaluate(() => { const d = document.createElement('div'); d.className = 'ogc-evt-item ogc-hot'; d.id = 'tst-hot'; document.getElementById('customOgamePanelFull').appendChild(d); }); await p.waitForTimeout(2600); const s2 = await st();
-  await p.evaluate(() => { ['tst-tr', 'tst-hot'].forEach(id => document.getElementById(id).remove()); }); await p.waitForTimeout(2600); const s3 = await st();
+  await p.evaluate(() => { ['tst-tr', 'tst-hot'].forEach(id => document.getElementById(id).remove()); }); await p.waitForTimeout(4500); /* kwadracik: co ≥2 s + takt silnika — 2,6 s bywało za mało */ const s3 = await st();
   // animacje bez końca: z gorącymi wierszami, checklistą i paczką w sklepie nie może być żadnej (poza przesuwem tytułu po najechaniu)
   await p.evaluate(() => { const box = document.getElementById('customOgamePanelFull'); ['ogc-danger-row', 'ogc-evt-end', 'ogc-trade-ready', 'ogc-dt-hint', 'ogc-checklist-alert'].forEach(c => { const d = document.createElement('div'); d.className = c; d.textContent = c; box.appendChild(d); }); });
   await p.waitForTimeout(500);

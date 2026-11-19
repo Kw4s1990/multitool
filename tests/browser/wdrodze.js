@@ -50,7 +50,11 @@ const page = (comp, cp, ev) => { const co = cp === '222' ? '4:253:8' : '5:125:8'
   EV = true; await p.goto(base + 'overview&cp=111'); await p.waitForTimeout(2500);
   await p.evaluate(() => window.__App.GoalPlus.decoratePlanetList());
   const b2 = await p.evaluate(() => { const x = document.querySelector('#planet-222 .ogc-gpb-box'); return x ? { t: x.textContent, tip: Array.from(x.querySelectorAll('.ogc-gpb')).map(e => e.getAttribute('title')).join(' | ') } : null; });
-  t(b2 && b2.t === '🎯1✈' && /Transport w drodze: M 17\.052\.722/.test(b2.tip) && /przylot/.test(b2.tip), 'znaczki po wysyłce: 🎯1 (niebieski) + ✈ z ładunkiem i przylotem · ' + JSON.stringify(b2));
+  // [v54.962] przy liście planet MT ✈ z ładunkiem pokazuje licznik lotów karty (dymek: misja, skąd, przylot, ładunek); bez listy MT — znaczek Celów jak dotąd
+  const fl2 = await p.evaluate(() => { const x = document.querySelector('#planet-222 .ogc-fls .ogc-fl.n'); return x ? { t: x.textContent, tip: x.title } : null; });
+  const mtList = await p.evaluate(() => document.body.classList.contains('ogc-pl-mt'));
+  t(mtList ? (b2 && b2.t === '🎯1' && fl2 && /1/.test(fl2.t) && /M 17[\s\u00a0.]052[\s\u00a0.]722/.test(fl2.tip) && /\d\d:\d\d/.test(fl2.tip))
+    : (b2 && b2.t === '🎯1✈' && /Transport w drodze: M 17\.052\.722/.test(b2.tip) && /przylot/.test(b2.tip)), 'znaczki po wysyłce: 🎯1 (niebieski) + ✈ z ładunkiem i przylotem · ' + JSON.stringify({ b2, fl2, mtList }));
   t(!errs.length, 'błędy: ' + JSON.stringify(errs.slice(0, 3)));
   console.log(bad ? '✖ niezgodnych: ' + bad : 'OK'); await b.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error('✖', e.message); process.exit(1); });

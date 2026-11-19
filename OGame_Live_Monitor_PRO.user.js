@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.951
+// @version      54.982
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.951';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.982';
 
     const App = {};
 
@@ -217,10 +217,15 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.951
+        Co nowego — v54.982
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>🥧 Rozkład punktów</b> w oknie Analiza konta (Imperium › Surowce › ANALIZA): <b>Konto</b> — kopalnie, budynki planet i księżyców, FŻ, badania, statki, obrona z wykresem; Niezniszczalne i W budowie z liczbą miejsc w rankingu. <b>Planety</b> — punkty każdej planety z księżycem. <b>Flota</b> — statki na planetach i w locie, punkty i udział.</li>
+        <li style="margin-bottom: 5px;"><b>↩ Powrót do wersji 54.952</b>: bez listy planet MT i funkcji skopiowanych z OGLight (zbiórka, ekspedycje, skróty, dane w tle). Zostają paski magazynów wstrzykiwane do listy planet OGLight / gry.</li>
+        <li style="margin-bottom: 5px;"><b>📈 Zwrot (amortyzacja)</b>: planety szacowane ze wzorów liczą teraz <b>klasę Zbieracz</b> (+25% kopalń, pełzacze ×1,5) i <b>limit pełzaczy</b> (8 × suma poziomów kopalń); bez odczytu Bonusów FŻ badania FŻ wchodzą z poziomów w Imperium (≈) zamiast wypadać z modelu.</li>
+        <li style="margin-bottom: 5px;"><b>🥧 Rozkład punktów</b>: poziomy wszystkich budynków, FŻ i obrony z Imperium (wcześniej tylko magazyny jednej planety → statki zawyżone ~10×). Bez pełnych poziomów statki liczone z floty, reszta jako „Bez danych”, z ostrzeżeniem. Nazwy planet z listy planet; procenty bez czerwonego przekreślenia na stronie Imperium.</li>
+        <li style="margin-bottom: 5px;"><b>📋 Lista MT</b>: pełna liczba statków (było ucięte „44 089” zamiast 844 089) i pełne nazwy planet / księżyców w dymkach.</li>
+        <li style="margin-bottom: 5px;"><b>📦 Magazyny</b>: stan ponad pojemnością pokazany jak jest (np. 1,6 mld / 751,7 mln — „ponad pojemność magazynu”).</li>
+        <li style="margin-bottom: 5px;"><b>Okna</b>: otwierane / kliknięte okno idzie na wierzch (Analiza konta nie zasłania już Zwrotu).</li>
     </ul>
     <div style="margin-top: 12px; font-size: 11px; color: #8298af; text-align: right;">
         <i>Dobrego lotu! ~ Wujek Kwas</i>
@@ -3931,6 +3936,18 @@
                     Object.keys(buildPerPlanet).forEach(c => { const b = buildPerPlanet[c] || {}; ['22', '23', '24'].forEach(id => { if (b[id] != null && R[c]) { R[c].bld = Object.assign({}, R[c].bld || {}); if (R[c].bld[id] !== b[id]) { R[c].bld[id] = b[id]; ch = true; } } }); });
                     if (ch) App.Storage.set('ogc_planet_resources', R);
                 } catch (eSt) { App.Logger.error('readEmpire.storage', eSt); }
+                try {   // [v54.952] PEŁNE poziomy budynków + liczba obrony każdej planety / księżyca → Rozkład punktów (ogc_empire_bld).
+                    //   Osobny klucz, nie ogc_planet_resources — tam wpis bez stanu surowców dałby fałszywe paski magazynów (0%).
+                    const EB = App.Storage.get('ogc_empire_bld', {}) || {}, now = Date.now();
+                    planets.forEach(p => {
+                        const c = coordsOfPlanet(p); if (!c || !buildPerPlanet[c]) return; const def = {};
+                        p.querySelectorAll('.values.defence.groupdefence > div').forEach(d => {   // stan = pierwszy węzeł tekstowy („725.547”), bez <span class="active"> (w toku)
+                            const id = cellId(d), tn = Array.prototype.filter.call(d.childNodes, n => n.nodeType === 3).map(n => n.textContent).join(''), n = parseInt(String(tn).replace(/[^\d]/g, ''), 10);
+                            if (id && n > 0) def[id] = n; });
+                        EB[c] = { bld: Object.assign({}, buildPerPlanet[c]), lfb: Object.assign({}, lfbPerPlanet[c] || {}), def: def, ts: now };
+                    });
+                    App.Storage.set('ogc_empire_bld', EB);
+                } catch (eEb) { App.Logger.error('readEmpire.empireBld', eEb); }
                 try {
                     let storedLike = {};
                     let allCoords = {};
@@ -4669,7 +4686,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                         if (!techObsSet && tObs > 0) st.techObs[r] = tObs;
                         const crNow = cr && cr[r] > 0 ? cr[r] / base[r] : 0;
                         P.crawl.pc[r] = crN > 0 && crNow > 0 ? crNow / crN : 0.0002 * (s.cls === 'collector' ? 1.5 : 1);
-                        P.cls[r] = clsRow && clsRow[r] > 0 ? clsRow[r] / base[r] : 0;
+                        P.cls[r] = clsRow && clsRow[r] > 0 ? clsRow[r] / base[r] : (s.est && s.cls === 'collector' ? 0.25 : 0);   // [v54.952] szacunek: Zbieracz +25%
                         P.other[r] = Math.max(0, kObs - 1 - P.local[r] - tObs - pObs - crNow - P.cls[r]);
                     });
                     if (tf) techObsSet = true;
@@ -4693,7 +4710,23 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                         if (er > 0 || es > 0) st.etech.push({ p: p, id: String(id), lvl: t.lvl, cur: { er: er, es: es }, per: { er: er / t.lvl, es: es / t.lvl } });
                     });
                 });
-                if (st.tech.length) A.RES.forEach(r => {
+                // [v54.952] Bez odczytu Bonusów FŻ: badania FŻ z poziomów zapisanych w Imperium (fresh.lft) × domyślny % / poziom (≈).
+                //   Wcześniej badania FŻ wypadały z modelu całkowicie — K bez nich, więc zwrot kopalń i plazmy był zawyżony (dłuższy),
+                //   a badań FŻ nie było w rankingu. Po otwarciu Formy życia → Bonusy liczy się dokładnie jak dotąd.
+                if (!st.tech.length && fresh && A && A.LFT_BASE) {
+                    const lfLv = A.lfLv || {}, ampF = P => Object.keys(P.amp || {}).reduce((f, id) => f * (1 + ((P.amp[id].a || 0) / 100) * (P.amp[id].lvl || 0)), 1);
+                    Object.keys(st.planets).forEach(p => {
+                        const F = fresh[p], P = st.planets[p]; if (!F || !F.lft) return;
+                        Object.keys(F.lft).forEach(id => {
+                            const L = parseInt(F.lft[id], 10) || 0, b = A.LFT_BASE[id]; if (!(L > 0) || !b) return;
+                            const lv = parseInt(lfLv[+String(id)[1]], 10) || 0, per = {}, cur = {};
+                            Object.keys(b).forEach(r => { per[r] = b[r] / 100 * (1 + lv / 1000) * ampF(P); cur[r] = per[r] * L; });
+                            st.tech.push({ p: p, id: String(id), lvl: L, cur: cur, per: per, approx: true });
+                        });
+                    });
+                    if (st.tech.length) st.techApprox = true;
+                }
+                if (st.tech.length && !st.techApprox) A.RES.forEach(r => {
                     const sum = this.techTotal(st, r), obs = st.techObs[r] || 0;
                     if (obs > 0 && Math.abs(sum - obs) > 0.0015) st.warn.push('lft-stale');
                 });
@@ -4982,9 +5015,16 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
         // [v54.870] Planety bez odczytu Ustawień surowców → odczyt SZACOWANY ze wzorów gry (est: true, w tabeli „≈”):
         //   baza kopalni = 30/20/10 · L · 1,1^L · prędkość (metal/kryształ × pozycja, deuter × (1,44 − 0,004 · Tmax)),
         //   poziomy kopalń i budynków FŻ z Imperium / stron budowy, budynki FŻ z domyślnym % na poziom. Energii nie liczymy.
+        // [v54.952] Klasa postaci z paska gry (#characterclass: miner / warrior / explorer); zapamiętana dla stron bez paska.
+        playerClass: function() {
+            const el = document.querySelector('#characterclass .characterclass, .sprite.characterclass'), s = el ? String(el.className) : '';
+            const k = /\bminer\b/.test(s) ? 'collector' : /\bwarrior\b/.test(s) ? 'general' : /\bexplorer\b/.test(s) ? 'discoverer' : '';
+            if (k) { App.Storage.setRaw('ogc_player_class', k); return k; }
+            return App.Storage.getRaw('ogc_player_class', '') || '';
+        },
         estimateRs: function(rs, ids, fresh, speed) {
             const out = {}, pr = App.Storage.get('ogc_planet_resources', {}) || {}, tc = App.Storage.get('ogc_planet_temp_cache', {}) || {};
-            const plasma = parseInt((App.Storage.get('ogc_research_levels', {}) || {}).plasma_tech, 10) || 0;
+            const plasma = parseInt((App.Storage.get('ogc_research_levels', {}) || {}).plasma_tech, 10) || 0, cls = this.playerClass();
             Object.keys(ids || {}).forEach(c => {
                 if (/m$/.test(c) || rs[c] || !/^\[\d+:\d+:\d+\]$/.test(c)) return;
                 const F = fresh[c] || {}, R = pr[c] || {}, bld = R.bld || {}, L = {};
@@ -4998,8 +5038,9 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 Object.keys(lfb).forEach(id => { if (/^1[1-4]1\d\d$/.test(id)) rows[id] = { lvl: parseInt(lfb[id], 10) || 0 }; });
                 if (plasma > 0) rows['122'] = { lvl: plasma };
                 const nm = ((ids[c] && typeof ids[c] === 'object' && ids[c].name) || R.name || '');
-                out[c] = { est: true, name: nm, lvl: L, mine: mine, rows: rows, hourly: null, efree: 1e15, ts: Math.max(F.minesTs || 0, F.lfbTs || 0, 1),
-                           crawl: F.crawl != null ? { n: F.crawl, max: 0 } : null };
+                // [v54.952] klasa z gry (Zbieracz: +25% kopalń i ×1,5 pełzaczy) i limit pełzaczy 8 × Σ poziomów kopalń — wcześniej szacunek pomijał oba
+                out[c] = { est: true, name: nm, lvl: L, mine: mine, rows: rows, hourly: null, efree: 1e15, ts: Math.max(F.minesTs || 0, F.lfbTs || 0, 1), cls: cls,
+                           crawl: F.crawl != null ? { n: F.crawl, max: 8 * (L['1'] + L['2'] + L['3']) } : null };
             });
             return out;
         },
@@ -5444,6 +5485,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             }
             const lftErr = lftR && lftR.totals ? this._lftCheck(lftR) : ''; if (lftErr) w.push('Odczyt Bonusów FŻ jest niepełny (' + lftErr + ') — <a href="index.php?page=ingame&component=lfbonuses">otwórz Bonusy FŻ</a> jeszcze raz i poczekaj, aż strona się doczyta.');
             if (!st.tech.length) w.push('Brak listy badań FŻ — <a href="index.php?page=ingame&component=lfbonuses">otwórz Formy życia → Bonusy</a> (badania FŻ nie trafią do rankingu).');
+            else if (st.techApprox) w.push('≈ Badania FŻ z poziomów w Imperium × domyślny % na poziom (bez odczytu Bonusów FŻ). Dokładnie: <a href="index.php?page=ingame&component=lfbonuses">otwórz Formy życia → Bonusy</a>.');
             const ids = App.Storage.get('ogc_planet_ids', {}) || {}, miss = Object.keys(ids).filter(c => !/m$/.test(c) && !st.planets[c]);   // księżyce (klucz z „m”) nie mają kopalń
             const est = Object.keys(st.planets).filter(c => st.planets[c].est).sort();
             if (est.length) w.push('≈ Szacunek ze wzorów gry dla ' + est.length + ' planet(y) bez odczytu Ustawień surowców (bez bonusów klasy, przedmiotów i badań FŻ tej planety). Dokładnie: otwórz Surowce → Ustawienia surowców na: '
@@ -6715,6 +6757,12 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             { k: 'settings', n: 'Opcje', sel: '#ogc-settings-popup', head: null, drag: false, open: () => App.WinPin._click('ogc-settings-btn') }
         ],
         _click: function(id) { const b = document.getElementById(id); if (b) b.click(); },
+        // [v54.952] Okno na wierzch: przy otwarciu i po kliknięciu. Wcześniej Analiza konta (z-index 9999999) zasłaniała
+        //   Amortyzację / Anomalie (1000001) — po odświeżeniu strony nowo otwarte okno lądowało pod spodem.
+        FRONT: '#ogc-amort, #ogc-anom',
+        _z: 10000000,
+        front: function(el) { if (!el) return; this._z = Math.min(this._z + 1, 2147483000); el.style.zIndex = String(this._z); },
+        _frontSel: function() { return this.W.map(w => w.sel).concat(this.FRONT).join(', '); },
         get: function(k) { return Object.assign({ pin: true, l: '', t: '', open: false }, App.Storage.get('ogc_win_' + k, null) || {}); },
         set: function(k, o) { App.Storage.set('ogc_win_' + k, Object.assign(this.get(k), o)); },
         pinned: function() { return true; },   // [v54.881] każde okno zapamiętuje położenie (bez pinezki)
@@ -6737,7 +6785,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 const el = document.querySelector(w.sel); if (!el) return;
                 this._decorate(w, el);
                 const vis = this._vis(el), was = el.dataset.ogcPinVis === '1';
-                if (vis && !was) { el.dataset.ogcPinVis = '1'; if (this.pinned(w.k)) { this._apply(w, el); this.set(w.k, { open: true }); } }
+                if (vis && !was) { el.dataset.ogcPinVis = '1'; this.front(el); if (this.pinned(w.k)) { this._apply(w, el); this.set(w.k, { open: true }); } }
                 else if (!vis && was) { el.dataset.ogcPinVis = ''; if (this.pinned(w.k) && !this._unloading) this.set(w.k, { open: false }); }
             });
         },
@@ -6745,6 +6793,9 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             try {
                 document.addEventListener('mouseup', () => { const k = this._drag; this._drag = null; if (!k || !this.pinned(k)) return; const w = this.W.find(x => x.k === k), el = w && document.querySelector(w.sel); if (el) this.set(k, { l: el.style.left, t: el.style.top }); });
                 window.addEventListener('beforeunload', () => { this._unloading = true; });
+                document.addEventListener('mousedown', (e) => { const el = e.target && e.target.closest && e.target.closest(this._frontSel()); if (el) this.front(el); }, true);
+                // Zwrot / Anomalie mają własne okna (poza W) — na wierzch, gdy się pojawią
+                const seen = new WeakSet(); setInterval(() => { document.querySelectorAll(this.FRONT).forEach(el => { const v = this._vis(el); if (v && !seen.has(el)) { seen.add(el); this.front(el); } else if (!v) seen.delete(el); }); }, 300);
                 this.tick(); setInterval(() => this.tick(), 600);
                 // przypięte i otwarte przed odświeżeniem → otwórz ponownie (po zbudowaniu panelu)
                 setTimeout(() => { this.W.forEach(w => { const s = this.get(w.k); if (!s.pin || !s.open) return; const el = document.querySelector(w.sel); if (el && this._vis(el)) return; try { w.open(); } catch (e) { App.Logger.error('WinPin.open ' + w.k, e); } }); this.tick(); }, 900);
@@ -13059,7 +13110,8 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             const sid = { m: '22', c: '23', d: '24' }[k], pk = { m: 'prodM', c: 'prodC', d: 'prodD' }[k], b = r.bld || {};
             const cap = (r.cap && +r.cap[k] > 0) ? +r.cap[k] : b[sid] != null ? this._capOf(b[sid]) : 0; if (!(cap > 0)) return null;
             const prod = +r[pk] || 0, h = Math.max(0, (Date.now() - (r.ts || Date.now())) / 3600000);
-            const v = shown != null ? shown : Math.min(cap, (+r[k] || 0) + prod * h);
+            // [v54.952] stan ponad pojemnością (np. dowóz flotą) zostaje jak jest — wcześniej dymek pokazywał samą pojemność
+            const v0 = +r[k] || 0, v = shown != null ? shown : v0 >= cap ? v0 : Math.min(cap, v0 + prod * h);
             return { v: v, cap: cap, f: v / cap, prod: prod };
         },
         // Stan surowców planety teraz (dla Celów): zapis + produkcja od zapisu, nie ponad magazyn.
@@ -13072,7 +13124,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
         },
         _tip: function(nm, s) {
             const left = s.prod > 0 && s.v < s.cap ? (s.cap - s.v) / s.prod : 0, hh = Math.floor(left), mm = Math.round((left - hh) * 60);
-            return nm + ': ' + this._f(s.v) + ' / ' + this._f(s.cap) + ' (' + Math.round(s.f * 100) + '%)' + (s.f >= 0.999 ? ' — magazyn pełny' : left > 0 ? ' · pełny za ' + (hh >= 24 ? Math.floor(hh / 24) + 'd ' + (hh % 24) + 'g' : hh + 'g ' + mm + 'min') : '');
+            return nm + ': ' + this._f(s.v) + ' / ' + this._f(s.cap) + ' (' + Math.round(s.f * 100) + '%)' + (s.f > 1.001 ? ' — ponad pojemność magazynu' : s.f >= 0.999 ? ' — magazyn pełny' : left > 0 ? ' · pełny za ' + (hh >= 24 ? Math.floor(hh / 24) + 'd ' + (hh % 24) + 'g' : hh + 'g ' + mm + 'min') : '');
         },
         _bar: function(s) { const cl = s.f >= 0.999 ? ' full' : s.f >= this.WARN ? ' warn' : ''; return '<i class="ogc-sb' + cl + '"><b style="width:' + Math.min(100, Math.round(s.f * 100)) + '%"></b></i>'; },
         css: '.ogc-sb{display:block;height:3px;margin-top:1px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden;pointer-events:none}.ogc-sb b{display:block;height:100%;background:#4f8fc9;border-radius:2px}'
@@ -13275,7 +13327,19 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             '44': [20000, 20000, 1000, 2], '41': [20000, 40000, 20000, 2], '42': [20000, 40000, 20000, 2], '43': [2000000, 4000000, 2000000, 2] },
         SHIPS: ['202', '203', '204', '205', '206', '207', '215', '211', '213', '214', '218', '219', '208', '209', '210', '212', '217'],
         CATS: [['mines', 'Kopalnie', '#ff9f5a'], ['bld', 'Budynki planet', '#5b9dff'], ['moon', 'Budynki księżyców', '#8298af'], ['lfb', 'Budynki FŻ', '#3fd8ea'],
-            ['lfr', 'Badania FŻ', '#f2c14e'], ['res', 'Badania', '#a97bff'], ['ships', 'Statki', '#ff6b7a'], ['def', 'Obrona', '#63e0a1']],
+            ['lfr', 'Badania FŻ', '#f2c14e'], ['res', 'Badania', '#a97bff'], ['ships', 'Statki', '#ff6b7a'], ['def', 'Obrona', '#63e0a1'],
+            ['unk', 'Bez danych (budynki?)', '#3a4a5c']],   // [v54.952] ranking − znane kategorie, gdy brak poziomów budynków ze wszystkich planet
+        // [v54.952] liczba planet konta: z listy planet (gdy jest na stronie), inaczej ostatnio zapamiętana
+        planetCount: function() {
+            const n = document.querySelectorAll('#planetList .smallplanet').length;
+            if (n) { App.Storage.set('ogc_pl_count', n); return n; }
+            return +App.Storage.get('ogc_pl_count', 0) || 0;
+        },
+        // [v54.952] nazwa planety z listy planet gry (gdy Imperium jej nie zapisało)
+        _plName: function(c) {
+            const p = App.PlanetList && App.PlanetList.planets ? App.PlanetList.planets().find(x => x.coords === c) : null;
+            return p ? p.name : '';
+        },
         // punkty z poziomów 1..L (suma kosztów ÷ 1000); lf = koszt FŻ (× poziom)
         lvlPts: function(b, L, lf) {
             if (!b || !(L > 0)) return 0; let s = 0;
@@ -13291,15 +13355,34 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             Object.keys((r && r.def) || {}).forEach(id => { o.def += this.unitPts(id, +r.def[id] || 0); });
             return o;
         },
+        // [v54.952] Poziomy: ogc_planet_resources + świeże poziomy kopalń / budynków FŻ z Amortyzacji (ogc_amort_fresh —
+        //   zapisywane z Imperium, Zaopatrzenia, Budynków FŻ dla każdej planety). Wcześniej Rozkład widział tylko magazyny jednej planety.
+        _levels: function() {
+            const R0 = App.Storage.get('ogc_planet_resources', {}) || {}, F = App.Storage.get('ogc_amort_fresh', {}) || {}, EB = App.Storage.get('ogc_empire_bld', {}) || {}, R = {};
+            Object.keys(R0).forEach(k => { R[k] = R0[k]; });
+            // pełny odczyt Imperium (wszystkie budynki, FŻ i obrona planet / księżyców) — najpełniejsze źródło
+            Object.keys(EB).forEach(k => { const e = EB[k] || {}; if (!/^\[\d+:\d+:\d+\]m?$/.test(k)) return; const r = Object.assign({}, R[k] || {});
+                r.bld = Object.assign({}, r.bld || {}, e.bld || {}); if (e.lfb && Object.keys(e.lfb).length) r.lfb = Object.assign({}, r.lfb || {}, e.lfb); if (e.def && Object.keys(e.def).length) r.def = Object.assign({}, e.def); R[k] = r; });
+            Object.keys(F).forEach(c => {
+                const f = F[c] || {}; if (!/^\[\d+:\d+:\d+\]$/.test(c) || !(f.mines || f.lfb)) return;
+                const r = Object.assign({}, R[c] || {}); r.bld = Object.assign({}, r.bld || {}, f.mines || {});
+                if (f.lfb && Object.keys(f.lfb).length) r.lfb = Object.assign({}, r.lfb || {}, f.lfb);
+                R[c] = r;
+            });
+            return R;
+        },
         last: function() { const log = App.Storage.get('ogc_points_log', []); return Array.isArray(log) && log.length ? log[log.length - 1] : null; },
         compute: function(cur) {
             cur = cur || this.last();
-            const R = App.Storage.get('ogc_planet_resources', {}) || {}, planets = {}, v = { mines: 0, bld: 0, moon: 0, lfb: 0, lfr: 0, res: 0, ships: 0, def: 0 };
-            let haveLv = false, haveMoon = false, moons = 0;
+            const R = this._levels(), planets = {}, v = { mines: 0, bld: 0, moon: 0, lfb: 0, lfr: 0, res: 0, ships: 0, def: 0, unk: 0 };
+            let haveLv = false, haveMoon = false, moons = 0, withMines = 0;
             Object.keys(R).forEach(k => {
                 const r = R[k]; if (!r || !/^\[\d+:\d+:\d+\]m?$/.test(k)) return; const moon = /m$/.test(k), c = k.replace(/m$/, ''), o = this._body(r);
                 if (moon) moons++;
                 if (r.bld && Object.keys(r.bld).length) { haveLv = true; if (moon) haveMoon = true; }
+                // [v54.952] same magazyny (z dymków surowców) albo same kopalnie (Amortyzacja) to za mało — planeta z pełnymi poziomami
+                //   = kopalnie + budynki stacji (fabryka robotów), czyli odczyt Imperium. Inaczej brakujące budynki szły do „statków”.
+                if (!moon && r.bld && r.bld['1'] != null && r.bld['14'] != null) withMines++;
                 const P = planets[c] = planets[c] || { c: c, n: '', moon: false, mines: 0, bld: 0, lfb: 0, def: 0 };
                 if (moon) P.moon = true; else P.n = r.name || P.n;
                 P.mines += o.mines; P.bld += o.bld; P.lfb += o.lfb; P.def += o.def;
@@ -13310,10 +13393,14 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             v.lfr = (cur && cur.lfR) || 0; v.res = (cur && cur.res) || 0;
             const fl = this.fleet(), total = (cur && cur.total) || 0;
             const rest = v.mines + v.bld + v.moon + v.lfb + v.lfr + v.res + v.def;
-            v.ships = total ? Math.max(0, total - rest) : fl.pts;
+            // [v54.952] „statki = suma − reszta” tylko przy pełnych poziomach budynków. Bez nich reszta rankingu to głównie
+            //   brakujące budynki (wcześniej trafiały do statków: np. 46M zamiast 4,7M) — statki z floty, różnica jako „Bez danych”.
+            const nAll = this.planetCount(), lvFull = withMines > 0 && (!nAll || withMines >= nAll);
+            if (total && lvFull) v.ships = Math.max(0, total - rest);
+            else { v.ships = fl.pts; if (total) v.unk = Math.max(0, total - rest - fl.pts); }
             const sum = total || (rest + v.ships), ip = this.inProd(), near = App.Storage.get('ogc_hs_near', null);
             const indes = Math.max(0, sum - v.ships - v.def);
-            return { cur: cur, v: v, sum: sum, fromRank: !!total, haveLv: haveLv, moonMissing: moons > 0 && !haveMoon, lfbCalc: lfbCalc,
+            return { cur: cur, v: v, sum: sum, fromRank: !!total, haveLv: haveLv, lvFull: lvFull, withMines: withMines, nAll: nAll, moonMissing: moons > 0 && !haveMoon, lfbCalc: lfbCalc,
                 planets: Object.keys(planets).map(k => planets[k]).map(p => Object.assign(p, { t: p.mines + p.bld + p.lfb + p.def })),
                 fleet: fl, indes: indes, ip: ip,
                 lose: this.places(near, cur, sum - v.ships - v.def), gain: this.places(near, cur, sum + ip) };
@@ -13354,7 +13441,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 + '<text x="50" y="49" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" font-family="Arial">' + this._f(sum) + '</text><text x="50" y="60" text-anchor="middle" font-size="6" fill="#9fb4ca" font-family="Arial">' + label + '</text></svg>';
         },
         css: '#ogc-ps{margin-bottom:10px;border-radius:8px;border:1px solid #13233a;background:#060c16;padding:9px 11px}#ogc-ps .hd{display:flex;align-items:center;gap:8px;cursor:pointer}#ogc-ps .hd b{color:#dbe8f6;font-size:11px;flex:1}#ogc-ps .tabs{display:flex;border:1px solid #13233a;border-radius:6px;overflow:hidden}#ogc-ps .tabs span{padding:4px 10px;font-size:10px;color:#9fb4ca;cursor:pointer}#ogc-ps .tabs span.on{background:#13233a;color:#fff;font-weight:700}'
-            + '#ogc-ps .bd{display:flex;gap:12px;align-items:flex-start;margin-top:9px}#ogc-ps .tb{flex:1;min-width:0}#ogc-ps .r{display:grid;grid-template-columns:10px minmax(0,1fr) 64px 46px;gap:6px;align-items:center;padding:4px 3px;border-bottom:1px solid #0b1524;font-size:10px}#ogc-ps .r i{width:9px;height:9px;border-radius:50%}#ogc-ps .r em{color:#7d93ab;font-size:8px;font-style:normal}#ogc-ps .r b{color:#fff;text-align:right;font-family:monospace}#ogc-ps .r s{text-decoration:none;color:#9fb4ca;text-align:right;font-family:monospace}'
+            + '#ogc-ps .bd{display:flex;gap:12px;align-items:flex-start;margin-top:9px}#ogc-ps .tb{flex:1;min-width:0}#ogc-ps .r{display:grid;grid-template-columns:10px minmax(0,1fr) 64px 46px;gap:6px;align-items:center;padding:4px 3px;border-bottom:1px solid #0b1524;font-size:10px}#ogc-ps .r i{width:9px;height:9px;border-radius:50%}#ogc-ps .r em{color:#7d93ab;font-size:8px;font-style:normal}#ogc-ps .r b{color:#fff;text-align:right;font-family:monospace}#ogc-ps .r .pc{color:#9fb4ca;text-align:right;font-family:monospace}'
             + '#ogc-ps .ogc-ps-pie{width:140px;height:140px;flex-shrink:0}#ogc-ps .kf{display:flex;gap:7px;margin-top:9px;flex-wrap:wrap}#ogc-ps .kf>div{flex:1;min-width:150px;border-radius:7px;padding:7px 9px}#ogc-ps .kf .t{font-size:8px;font-weight:700;text-transform:uppercase}#ogc-ps .kf .v{color:#fff;font-family:monospace;font-size:14px;font-weight:800;margin-top:2px}#ogc-ps .kf .v span{color:#9fb4ca;font-size:9px}#ogc-ps .kf .s{color:#9fb4ca;font-size:9px;margin-top:2px}'
             + '#ogc-ps .gt{overflow-x:auto;margin-top:9px}#ogc-ps .g{display:grid;gap:4px;padding:5px 3px;font-size:10px;border-bottom:1px solid #0b1524;align-items:center;min-width:430px}#ogc-ps .g.h{font-size:8px;color:#7d93ab;text-transform:uppercase;font-weight:700;border-bottom-color:#13233a}#ogc-ps .g>*{text-align:right;font-family:monospace}#ogc-ps .g>:nth-child(-n+2){text-align:left;font-family:Arial,sans-serif}#ogc-ps .g a{color:#9fc4e8;text-decoration:none}#ogc-ps .ft{color:#7d93ab;font-size:9px;margin-top:8px;line-height:1.45}#ogc-ps .ft b{color:#f2c14e;font-weight:400}',
         html: function(cur) {
@@ -13367,16 +13454,18 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             return h + '</div>';
         },
         _accHtml: function(D) {
-            const v = D.v, sum = D.sum, parts = this.CATS.map(c => ({ k: c[0], n: c[1], col: c[2], v: v[c[0]] }));
-            const src = { lfb: D.cur && D.cur.lfB ? 'ranking' : 'Imperium', lfr: 'ranking', res: 'ranking', ships: D.fromRank ? 'reszta' : 'z floty' };
-            let t = parts.map(p => '<div class="r"><i style="background:' + p.col + '"></i><span>' + p.n + (src[p.k] ? ' <em>· ' + src[p.k] + '</em>' : '') + '</span><b title="' + this._full(p.v) + '">' + this._f(p.v) + '</b><s>' + this._pct(p.v, sum) + '</s></div>').join('');
-            t += '<div class="r" style="border:0;font-weight:700"><span></span><span style="color:#dbe8f6">Suma' + (D.fromRank ? ' (ranking)' : '') + '</span><b style="color:#5b9dff" title="' + this._full(sum) + '">' + this._f(sum) + '</b><s>100%</s></div>';
+            // [v54.952] procenty w <span class="pc"> zamiast <s> — CSS Imperium gry rysuje na <s> czerwone przekreślenie (s::before)
+            const v = D.v, sum = D.sum, parts = this.CATS.filter(c => c[0] !== 'unk' || v.unk > 0).map(c => ({ k: c[0], n: c[1], col: c[2], v: v[c[0]] }));
+            const src = { lfb: D.cur && D.cur.lfB ? 'ranking' : 'Imperium', lfr: 'ranking', res: 'ranking', ships: D.fromRank && D.lvFull ? 'reszta' : 'z floty', unk: 'ranking − reszta' };
+            let t = parts.map(p => '<div class="r"><i style="background:' + p.col + '"></i><span>' + p.n + (src[p.k] ? ' <em>· ' + src[p.k] + '</em>' : '') + '</span><b title="' + this._full(p.v) + '">' + this._f(p.v) + '</b><span class="pc">' + this._pct(p.v, sum) + '</span></div>').join('');
+            t += '<div class="r" style="border:0;font-weight:700"><span></span><span style="color:#dbe8f6">Suma' + (D.fromRank ? ' (ranking)' : '') + '</span><b style="color:#5b9dff" title="' + this._full(sum) + '">' + this._f(sum) + '</b><span class="pc">100%</span></div>';
             const pl = (x, w) => x ? (x.d === 0 ? 'bez zmiany miejsca (#' + x.to + ')' : (x.d > 0 ? '+' : '−') + Math.abs(x.d) + ' ' + (Math.abs(x.d) === 1 ? 'miejsce' : 'miejsc') + (x.cut ? ' lub więcej' : '') + ' (#' + D.cur.rTot + ' → #' + x.to + ')') : 'miejsca: zrób migawkę punktów' + w;
             let h = '<div class="bd"><div class="tb">' + t + '</div>' + this._donut(parts, sum, 'punktów') + '</div>'
                 + '<div class="kf"><div style="background:rgba(99,224,161,.08);border:1px solid rgba(99,224,161,.3)"><div class="t" style="color:#63e0a1">Niezniszczalne</div><div class="v">' + this._f(D.indes) + ' <span>' + this._pct(D.indes, sum) + '</span></div><div class="s">po utracie floty i obrony: ' + pl(D.lose, '') + '</div></div>'
                 + '<div style="background:rgba(242,193,78,.08);border:1px solid rgba(242,193,78,.3)"><div class="t" style="color:#f2c14e">W budowie</div><div class="v">+' + this._f(D.ip) + ' <span>' + this._pct(D.ip, sum) + '</span></div><div class="s">po ukończeniu kolejek: ' + (D.ip > 0 ? pl(D.gain, '') : 'brak kolejek') + '</div></div></div>';
             let warn = '';
-            if (!D.haveLv) warn = ' <b>Brak poziomów budynków — otwórz Imperium i kliknij ⟳.</b>';
+            if (!D.haveLv || !D.withMines) warn = ' <b>Brak poziomów budynków — otwórz Imperium i kliknij ⟳. Do tego czasu statki liczone z floty.</b>';
+            else if (!D.lvFull) warn = ' <b>Poziomy budynków tylko z ' + D.withMines + ' z ' + D.nAll + ' planet — otwórz Imperium i kliknij ⟳. Do tego czasu statki liczone z floty.</b>';
             else if (D.moonMissing) warn = ' <b>Księżyce: brak danych — otwórz Imperium › Księżyce.</b>';
             if (!D.fromRank) warn += ' <b>Brak migawki punktów — statki liczone z floty, badania = 0.</b>';
             return h + '<div class="ft">Źródła: ranking (dokładne) · Imperium ⟳ (poziomy → koszt ÷ 1000) · statki = suma − reszta.' + warn + '</div>';
@@ -13387,9 +13476,11 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             if (!P.length) return '<div class="ft"><b>Brak danych planet — otwórz Imperium i kliknij ⟳.</b></div>';
             const gal = c => { const m = c.match(/(\d+):(\d+):(\d+)/); return m ? 'index.php?page=ingame&component=galaxy&galaxy=' + m[1] + '&system=' + m[2] + '&position=' + m[3] : '#'; };
             let h = '<div class="gt"><div class="g h" style="' + gc + '"><span>Koord.</span><span>Planeta</span><span>Kopalnie</span><span>Budynki</span><span>FŻ</span><span>Obrona</span><span>Suma</span></div>';
-            P.forEach(p => { h += '<div class="g" style="' + gc + '"><a href="' + gal(p.c) + '">' + p.c + '</a><span>' + this._e(p.n || '—') + (p.moon ? ' <em style="color:#7d93ab;font-size:8px;font-style:normal">+ księżyc</em>' : '') + '</span>'
+            P.forEach(p => { h += '<div class="g" style="' + gc + '"><a href="' + gal(p.c) + '">' + p.c + '</a><span>' + this._e(p.n || this._plName(p.c) || '—') + (p.moon ? ' <em style="color:#7d93ab;font-size:8px;font-style:normal">+ księżyc</em>' : '') + '</span>'
                 + '<span style="color:#ff9f5a">' + this._f(p.mines) + '</span><span style="color:#5b9dff">' + this._f(p.bld) + '</span><span style="color:#3fd8ea">' + this._f(p.lfb) + '</span><span style="color:#63e0a1">' + this._f(p.def) + '</span><b style="color:#fff" title="' + this._full(p.t) + '">' + this._f(p.t) + '</b></div>'; });
-            return h + '</div><div class="ft">Punkty planety razem z jej księżycem, z poziomów w Imperium (koszt ÷ 1000). Badania i flota są wspólne dla konta — patrz Konto / Flota.</div>';
+            // [v54.952] ostrzeżenie, gdy Imperium zapisało poziomy tylko z części planet
+            const miss = D.nAll && D.withMines < D.nAll ? ' <b>Poziomy budynków tylko z ' + D.withMines + ' z ' + D.nAll + ' planet — otwórz Imperium i kliknij ⟳.</b>' : '';
+            return h + '</div><div class="ft">' + (miss ? miss.trim() + '<br>' : '') + 'Punkty planety razem z jej księżycem, z poziomów w Imperium (koszt ÷ 1000). Badania i flota są wspólne dla konta — patrz Konto / Flota.</div>';
         },
         _flHtml: function(D) {
             const F = D.fleet; if (!F.rows.length) return '<div class="ft"><b>Brak danych floty — otwórz Imperium i kliknij ⟳ (albo wejdź na Flotę na każdej planecie).</b></div>';
@@ -13399,8 +13490,9 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             let h = '<div class="bd"><div class="tb gt" style="margin:0"><div class="g h" style="' + gc + '"><span></span><span>Statek</span><span>Na planetach</span><span>W locie</span><span>Razem</span><span>Punkty</span><span>%</span></div>';
             F.rows.forEach((r, i) => { h += '<div class="g" style="' + gc + '"><i style="width:9px;height:9px;border-radius:50%;background:' + parts[i].col + '"></i><span>' + this._e(r.name) + '</span><span>' + this._full(r.home) + '</span><span style="color:' + (r.air ? '#3fd8ea' : '#3a5a72') + '">' + (r.air ? this._full(r.air) : '—') + '</span><b style="color:#fff">' + this._full(r.n) + '</b><span>' + this._f(r.p) + '</span><span style="color:#9fb4ca">' + this._pct(r.p, F.pts) + '</span></div>'; });
             h += '</div>' + this._donut(parts, F.pts, 'pkt floty') + '</div>';
-            const diff = D.fromRank ? D.v.ships - F.pts : 0;
-            return h + '<div class="ft">Policzone z floty: <span style="color:#fff">' + this._f(F.pts) + '</span>' + (D.fromRank ? ' · wg rankingu (reszta): <span style="color:#fff">' + this._f(D.v.ships) + '</span>' + (Math.abs(diff) > Math.max(1000, F.pts * 0.03) ? ' <b>— różnica ' + this._f(diff) + ': część floty nieodczytana (wejdź na Flotę na planetach/księżycach albo ⟳ w Imperium).</b>' : '') : '')
+            // [v54.952] porównanie z rankingiem tylko przy pełnych poziomach budynków — inaczej różnica to brakujące budynki, nie flota
+            const cmp = D.fromRank && D.lvFull, diff = cmp ? D.v.ships - F.pts : 0;
+            return h + '<div class="ft">Policzone z floty: <span style="color:#fff">' + this._f(F.pts) + '</span>' + (D.fromRank && !D.lvFull ? ' · porównanie z rankingiem po wczytaniu poziomów budynków ze wszystkich planet (Imperium ⟳)' : '') + (cmp ? ' · wg rankingu (reszta): <span style="color:#fff">' + this._f(D.v.ships) + '</span>' + (Math.abs(diff) > Math.max(1000, F.pts * 0.03) ? ' <b>— różnica ' + this._f(diff) + ': część floty nieodczytana (wejdź na Flotę na planetach/księżycach albo ⟳ w Imperium).</b>' : '') : '')
                 + '<br>Na planetach: ⟳ Imperium / strona Floty · w locie: lista zdarzeń.</div>';
         },
         // podpięcie kliknięć po każdym renderze okna (render = przerysowanie okna Analizy konta)
@@ -13469,7 +13561,9 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
         tabsCss: '#ogc-evt-tabs{display:flex;gap:4px;margin:4px 0 6px;font:11px Arial,sans-serif}#ogc-evt-tabs.inhead{position:absolute;left:8px;top:50%;transform:translateY(-50%);margin:0;z-index:5}#ogc-evt-tabs.inhead span{padding:1px 8px;font-size:10px}#eventHeader{position:relative}#ogc-evt-tabs span{cursor:pointer;padding:3px 10px;border:1px solid #1c3450;border-radius:6px;background:#111c2a;color:#8298af}#ogc-evt-tabs span.on{background:#13233a;color:#8fe9f3;border-color:rgba(70,210,235,.45)}'
             + '#ogc-evt-tip{position:fixed;z-index:100002;display:none;min-width:150px;max-width:260px;padding:6px 8px;background:#0d1520;border:1px solid #1c3450;border-radius:7px;box-shadow:0 6px 20px rgba(0,0,0,.6);font:11px Arial,sans-serif;color:#cbdcf0;pointer-events:none}#ogc-evt-tip div{display:flex;justify-content:space-between;gap:10px;line-height:1.5}#ogc-evt-tip b{color:#fff}'
             + '#ogc-evt-mtlist a.ogc-gal{color:#9fc4e8;text-decoration:none}#ogc-evt-mtlist a.ogc-gal:hover{color:#fff;text-decoration:underline}#ogc-evt-mtlist [data-ogc-tip]{cursor:help}#ogc-evt-mtlist .ogc-cd{color:rgb(var(--mc))}#ogc-evt-mtlist{margin:0}#ogc-evt-mtlist .ogc-mttable,#ogc-evt-mtlist .ogc-mttable>tbody{display:block;width:100%;font-size:11px}'
-            + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow{grid-template-columns:86px 58px 20px 64px minmax(44px,1fr) 48px 16px minmax(44px,1fr) 64px 58px 18px 18px 20px!important;gap:1px}'
+            // [v54.952] statki 48→62 px i odliczanie 86→92 px + „safe” — przy przepełnieniu ucinało PIERWSZĄ cyfrę (844 089 → „44 089”)
+            + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow{grid-template-columns:92px 58px 20px 64px minmax(44px,1fr) 62px 16px minmax(44px,1fr) 64px 58px 18px 18px 20px!important;gap:1px}'
+            + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.detailsFleet{justify-content:safe flex-end!important}'
             + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-dir{grid-column:7;justify-content:center;background-color:transparent;color:rgb(var(--mc));font-weight:700}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-res{grid-column:10;justify-content:flex-end;overflow:hidden;white-space:nowrap;font-size:10.5px}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-rc{grid-column:11;justify-content:center;background-color:transparent}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-fs{grid-column:12;justify-content:center;background-color:transparent}body.ogc-evt-mt #eventboxContent .ogc-mtrow>.ogc-bell{grid-column:13}'
             + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res i{font-style:normal}body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res .sum{color:#f2c14e}body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res .m{color:#c9d3df}body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res .c{color:#7fb4ff}body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res .d{color:#63e0a1}body.ogc-evt-mt #eventboxContent .ogc-mtrow [data-recall],body.ogc-evt-mt #eventboxContent .ogc-mtrow [data-fs]{cursor:pointer;color:#8fe9f3}body.ogc-evt-mt #eventboxContent .ogc-mtrow [data-recall]:hover,body.ogc-evt-mt #eventboxContent .ogc-mtrow [data-fs]:hover{color:#fff}'
             + 'body.ogc-evt-mt #eventboxContent tr.ogc-mtgrp{--mc:130,152,175;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 8px;margin-top:4px;border-left:3px solid rgb(var(--mc));background:linear-gradient(90deg,rgba(var(--mc),.28),#0d1520 70%);cursor:pointer;font-size:10.5px;font-weight:700;letter-spacing:.4px;color:#fff}'
@@ -13498,6 +13592,8 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             const rows = document.querySelectorAll('#eventContent tr.eventFleet'); if (!rows.length) return null;
             const st = App.Storage.get('ogame_live_flights_v35', []) || [], byRaw = {}; st.forEach(f => { if (f && f._rawId) byRaw[f._rawId] = f; });
             const txt = el => el ? String(el.textContent || '').replace(/\s+/g, ' ').trim() : '', num = x => parseInt(String(x || '').replace(/\D/g, ''), 10) || 0;
+            // [v54.952] pełna nazwa z dymka gry (span[data-tooltip-title]) — tekst komórki gra skraca („M Mystery...”)
+            const nm = el => { const s = el && el.querySelector(':scope > span[data-tooltip-title], :scope > span[title]'), t = s ? String(s.getAttribute('data-tooltip-title') || s.getAttribute('title') || '').trim() : ''; return t && !/[<>]/.test(t) ? t : txt(el); };
             return Array.prototype.map.call(rows, tr => {
                 const id = parseInt(String(tr.id || '').replace(/\D/g, ''), 10) || 0, mt = tr.getAttribute('data-mission-type') || '0', ret = tr.getAttribute('data-return-flight') === 'true';
                 const img = tr.querySelector('.missionFleet img'), tt = img ? String(img.getAttribute('data-tooltip-title') || img.getAttribute('title') || '') : '';
@@ -13508,7 +13604,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 const details = mvt.replace(/\s+/g, ' ').replace(/&nbsp;/g, ' ').replace(/<\/tr>/g, '\n').replace(/<[^>]+>/g, ' ').replace(/[ \t]+/g, ' ').split('\n').map(x => x.trim()).filter(x => /:\s*[\d.]/.test(x)); const dl = details.length >= 4 ? details.slice(0, -4) : details;   // ostatnie 4 = ładunek (M/K/D/żywność) — osobno
                 const rc = tr.querySelector('a.recallFleet[data-fleet-id]'), M = byRaw[id] || {}, oa = tr.querySelector('.coordsOrigin a'), da = tr.querySelector('.destCoords a');
                 return { rowId: id, missionType: mt, isReturn: ret, hostile: !!tr.querySelector('.countDown .hostile'), arrival: parseInt(tr.getAttribute('data-arrival-time'), 10) || 0, missionName: mName || M.missionName || '',
-                    iconUrl: img ? img.getAttribute('src') : '', origin: txt(tr.querySelector('.originFleet')) + ' ' + txt(tr.querySelector('.coordsOrigin')), dest: (txt(tr.querySelector('.destFleet'))) + ' ' + txt(tr.querySelector('.destCoords')),
+                    iconUrl: img ? img.getAttribute('src') : '', origin: nm(tr.querySelector('.originFleet')) + ' ' + txt(tr.querySelector('.coordsOrigin')), dest: nm(tr.querySelector('.destFleet')) + ' ' + txt(tr.querySelector('.destCoords')),
                     shipsTotal: num(txt(tr.querySelector('.detailsFleet'))), res: (cargo[0] || cargo[1] || cargo[2] || !M.res) ? { m: cargo[0], c: cargo[1], d: cargo[2] } : M.res, details: dl.length ? dl.join('\n') : (M.details || ''), recallId: rc ? rc.getAttribute('data-fleet-id') : '', uid: M.uid || ('g' + id), startTime: M.startTime || 0, ownFs: !!M.uid, oHref: oa ? oa.getAttribute('href') : '', dHref: da ? da.getAttribute('href') : '' };
             });
         },
