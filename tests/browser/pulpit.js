@@ -32,7 +32,7 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   t(s && s.vis && s.afterTb && Object.keys(s.T).length === 7, 'pulpit w zakładce Teraz, pod przyciskami, 7 kafelków · ' + JSON.stringify(s && Object.keys(s.T)));
   t(/^3:[0-3]\d \| 2 w locie · Transport \(powrót\) → Alfa/.test(s.T.floty || ''), 'Floty: odliczanie do najbliższego lotu, liczba w locie (bez wrogich) · ' + s.T.floty);
   t(/Wroga flota → Beta \[2:200:8\].*za 2\d:\d\d/.test(s.alert), 'wroga flota: czerwony pasek nad kafelkami · ' + s.alert);
-  t(/^4,0G MSU \| M 2,0G · K 300,0kk · D 500,0kk · pełne magazyny: 1/.test(s.T.imperium || ''), 'Imperium: MSU wg kursu 3:2:1 (M + K×1,5 + D×3), M/K/D, pełne magazyny · ' + s.T.imperium);
+  t(/^3,95G MSU \| M 2,0G · K 300,0kk · D 500,0kk · pełne magazyny: 1/.test(s.T.imperium || ''), 'Imperium: MSU wg kursu 3:2:1 (M + K×1,5 + D×3), M/K/D, pełne magazyny · ' + s.T.imperium);
   t(/^za 20g \d+min \| Relokacje · trwa 2 · wkrótce 1/.test(s.T.wydarz || ''), 'Wydarzenia z zapisanego harmonogramu (sekcja zwinięta): najszybciej kończące się · ' + s.T.wydarz);
   t(await p.evaluate(() => getComputedStyle(document.querySelector('#ogc-dash .tile[data-dk="wydarz"] .v')).color) === 'rgb(242, 193, 78)', 'Wydarzenia: kończy się w ciągu doby → żółte');
   t(/^#212 \| 98,8kk pkt · \+1,8kk\/d/.test(s.T.punkty || ''), 'Punkty: miejsce, suma, tempo na dobę · ' + s.T.punkty);

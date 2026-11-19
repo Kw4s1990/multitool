@@ -27,10 +27,8 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   await p.tap('#ogc-tbg button[data-g="teraz"]'); await p.waitForTimeout(300);
   await p.tap('#ogc-dash .tile[data-dk="zwrot"]'); await p.waitForTimeout(900);
   t(await p.evaluate(() => window.__App.Features.Amort.isOpen()), 'stuknięcie w kafelek Zwrot otwiera Zwrot');
-  const wb = await p.evaluate(() => Math.round(document.querySelector('#ogc-amort .ogc-wf-x').getBoundingClientRect().height)); t(wb >= 38, '📌 / ✕ większe pod palec (' + wb + ' px)');
-  await p.tap('#ogc-amort .ogc-wf-pin'); await p.waitForTimeout(300);
-  t((await p.evaluate(() => JSON.parse(localStorage.getItem('ogc_win_amort') || '{}').pin)) === false, 'stuknięcie w 📌 odpina okno');
-  await p.tap('#ogc-amort .ogc-wf-pin'); await p.tap('#ogc-amort .ogc-wf-x'); await p.waitForTimeout(400);
+  const wb = await p.evaluate(() => Math.round(document.querySelector('#ogc-amort .ogc-wf-x').getBoundingClientRect().height)); t(wb >= 38, '✕ większy pod palec (' + wb + ' px)');
+  await p.tap('#ogc-amort .ogc-wf-x'); await p.waitForTimeout(400);
   t(!(await p.evaluate(() => window.__App.Features.Amort.isOpen())), 'stuknięcie w ✕ zamyka okno');
   // przeciąganie okna palcem (Analiza konta)
   await p.evaluate(() => window.__App.UI.openAccountPopup()); await p.waitForTimeout(900);

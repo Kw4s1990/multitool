@@ -37,7 +37,8 @@
                 Object.keys(R).forEach(k => { if (!/^\[\d+:\d+:\d+\]m?$/.test(k) || (known && !ids[k.replace(/m$/, '')])) return; const r = R[k] || {}; ['m', 'c', 'd'].forEach(x => { t[x] += +r[x] || 0; });
                     if (App.PlanetList && App.PlanetList._store) ['m', 'c', 'd'].forEach(x => { const s = App.PlanetList._store(k, x, null, true); if (s && s.f >= 0.999) full++; }); });
                 const q = App.Storage.get('ogc_trade_ratio', { m: 3, c: 2, d: 1 }) || {}, rm = +q.m || 3, msu = t.m + t.c * rm / (+q.c || 2) + t.d * rm / (+q.d || 1);   // [v54.990] MSU wg kursu z Handlu (3:2:1 → K×1,5, D×3)
-                r = { v: this._k(msu) + ' MSU', warn: full ? '#f2c14e' : '', s: 'M ' + this._k(t.m) + ' · K ' + this._k(t.c) + ' · D ' + this._k(t.d) + (full ? ' · pełne magazyny: ' + full : '') }; } catch (e) { r = { v: '—', s: 'brak danych' }; } finally { if (PL) PL._Rc = null; } return r; });
+                r = { v: (msu >= 1e9 ? (msu / 1e9).toFixed(2).replace('.', ',') + 'G' : this._k(msu)) + ' MSU',   // [v54.996] 2 miejsca jak w Imperium surowce (2,97G, a nie 3,0G)
+                     warn: full ? '#f2c14e' : '', s: 'M ' + this._k(t.m) + ' · K ' + this._k(t.c) + ' · D ' + this._k(t.d) + (full ? ' · pełne magazyny: ' + full : '') }; } catch (e) { r = { v: '—', s: 'brak danych' }; } finally { if (PL) PL._Rc = null; } return r; });
             try { const log = App.Storage.get('ogc_points_log', []) || [], c = log[log.length - 1], p = log[log.length - 2];
                 const pd = c && p && c.ts > p.ts ? (c.total - p.total) / ((c.ts - p.ts) / 864e5) : 0;
                 D.punkty = c ? { v: c.rTot ? '#' + c.rTot : this._k(c.total), s: this._k(c.total) + ' pkt' + (pd ? ' · ' + (pd > 0 ? '+' : '') + this._k(pd) + '/d' : '') } : { v: '—', s: 'otwórz Analizę konta (migawka punktów)' }; } catch (e) { D.punkty = { v: '—', s: 'brak danych' }; }
