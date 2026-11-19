@@ -51,6 +51,16 @@ const html = '<!doctype html><html><head><meta charset="utf-8"><style>#customOga
   const fit = await p.evaluate(() => { const h = document.getElementById('ogc-evt-mtlist'), R = h.getBoundingClientRect(); return Array.prototype.every.call(h.querySelectorAll('tr.ogc-mtrow td, tr.ogc-mtgrp td'), td => { const r = td.getBoundingClientRect(); return r.width === 0 || r.right <= R.right + 1; }); });
   const rr = await p.evaluate(() => { const td = document.querySelector('#ogc-evt-mtlist tr.ogc-mtrow td.ogc-res'); return td ? { t: td.textContent, fits: td.scrollWidth <= td.clientWidth + 1 } : null; });
   t(rr && /20\.7M/.test(rr.t) && rr.fits, 'ładunek z dymka gry (12M + 6M + 2,69M = 20.7M) mieści się w kolumnie · ' + JSON.stringify(rr));
+  // v54.998: duże liczby i długie odliczanie mieszczą się w kolumnach (na telefonie „105 276” → „05 276”, „49min. 41sek” bez kropki)
+  const big = await p.evaluate(() => { const E = window.__App.EventList, h = document.getElementById('ogc-evt-mtlist'), out = { cells: [] };
+    out.fmt = [E._leftS(49 * 60 + 41), E._leftS(23 * 3600 + 59 * 60 + 59), E._leftS(2 * 86400 + 3 * 3600 + 15 * 60), E._ships(105276), E._ships(1105276), E._ships(250000000)];
+    h.querySelectorAll('tr.ogc-mtrow').forEach(tr => { const cd = tr.querySelector('td.countDown span'), sh = tr.querySelector('td.detailsFleet span');
+      cd.textContent = E._leftS(23 * 3600 + 59 * 60 + 59); sh.textContent = E._ships(999999); });
+    h.querySelectorAll('tr.ogc-mtrow').forEach(tr => { const cd = tr.querySelector('td.countDown'), sh = tr.querySelector('td.detailsFleet'), sp = sh.querySelector('span');
+      out.cells.push({ cd: cd.scrollWidth <= cd.clientWidth + 1, sh: sp.getBoundingClientRect().left >= sh.getBoundingClientRect().left - 0.5 && sp.getBoundingClientRect().right <= sh.getBoundingClientRect().right + 0.5 }); });
+    return out; });
+  t(JSON.stringify(big.fmt.map(s => s.replace(/[  ]/g, ' '))) === JSON.stringify(['49m 41s', '23g 59m 59s', '2d 3g 15m', '105 276', '1,11 mln', '250 mln']) && big.cells.length && big.cells.every(c => c.cd && c.sh),
+    'krótkie odliczanie („49m 41s”, „23g 59m 59s”) i liczba statków (999 999 / „1,11 mln”) mieszczą się w kolumnach · ' + JSON.stringify(big));
   const tipT = await p.evaluate(() => { const c = document.querySelector('#ogc-evt-mtlist tr.ogc-mtrow td.detailsFleet[data-ogc-tip*="Duży"]'); if (!c) return null; c.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); const tp = document.getElementById('ogc-evt-tip');
     const a = c.closest('tr').querySelector('td.coordsOrigin a.ogc-gal'), d = c.closest('tr').querySelector('td.destCoords a.ogc-gal'); return { vis: tp && tp.style.display === 'block', txt: tp ? tp.textContent : '', oa: a ? a.getAttribute('href') : '', da: d ? d.getAttribute('href') : '' }; });
   t(tipT && tipT.vis && /Duży transporter360/.test(tipT.txt) && /Metal12/.test(tipT.txt.replace(/[\s\u00a0]/g, '')) && (tipT.txt.match(/Metal/g) || []).length === 1, 'dymek floty w liście MT: skład statków i ładunek (raz) · ' + (tipT && tipT.txt));

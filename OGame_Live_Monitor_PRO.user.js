@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.997
+// @version      54.998
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.997';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.998';
 
     const App = {};
 
@@ -217,9 +217,10 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.997
+        Co nowego — v54.998
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>📋 Lista zdarzeń MT</b>: duże liczby statków nie tracą już pierwszych cyfr na telefonie (było „05 276” zamiast 105 276), od miliona skrót „1,11 mln” z pełną liczbą w dymku; krótsze odliczanie w wierszu („49m 41s”, „23g 59m 59s”) — długie „49min. 41sek.” się nie mieściło.</li>
         <li style="margin-bottom: 5px;"><b>📈 Zwrot: Kolektorowe Wzmocnienie Rock'talów</b> (badanie FŻ 12218) w rankingu — +0,2% / poziom do bonusów klasy Zbieracz (+25% kopalń i +50% bonusu pełzaczy na wszystkich planetach), × bonus poziomu FŻ i wzmacniacze planety. Liczone dla klasy Zbieracz, gdy badanie jest odblokowane na planecie.</li>
         <li style="margin-bottom: 5px;"><b>Belka</b>: Rozwój (5 przycisków) i Narzędzia (6) mieszczą się w jednym rzędzie — wcześniej Zwrot / Opcje spadały do drugiego rzędu.</li>
         <li style="margin-bottom: 5px;"><b>Belka</b>: przy Celach / FŻ nie świeci się już dodatkowo Stan; Układy podświetlone, gdy ich okienko jest otwarte; podpowiedź pod belką wymienia tylko widoczne przyciski, w tej samej kolejności.</li>
@@ -14154,7 +14155,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             + '#ogc-evt-mtlist a.ogc-gal{color:#9fc4e8;text-decoration:none}#ogc-evt-mtlist a.ogc-gal:hover{color:#fff;text-decoration:underline}#ogc-evt-mtlist [data-ogc-tip]{cursor:help}#ogc-evt-mtlist .ogc-cd{color:rgb(var(--mc))}#ogc-evt-mtlist{margin:0}#ogc-evt-mtlist .ogc-mttable,#ogc-evt-mtlist .ogc-mttable>tbody{display:block;width:100%;font-size:11px}'
             // [v54.952] statki 48→62 px i odliczanie 86→92 px + „safe” — przy przepełnieniu ucinało PIERWSZĄ cyfrę (844 089 → „44 089”)
             + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow{grid-template-columns:92px 58px 20px 64px minmax(44px,1fr) 62px 16px minmax(44px,1fr) 64px 58px 18px 18px 20px!important;gap:1px}'
-            + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.detailsFleet{justify-content:safe flex-end!important}'
+            + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.detailsFleet{justify-content:flex-start!important}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.detailsFleet>span{margin-left:auto;white-space:nowrap}'   // [v54.998] „safe” bez Safari: przy przepełnieniu widać początek liczby
             + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-dir{grid-column:7;justify-content:center;background-color:transparent;color:rgb(var(--mc));font-weight:700}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-res{grid-column:10;justify-content:flex-end;overflow:hidden;white-space:nowrap;font-size:10.5px}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-rc{grid-column:11;justify-content:center;background-color:transparent}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-fs{grid-column:12;justify-content:center;background-color:transparent}body.ogc-evt-mt #eventboxContent .ogc-mtrow>.ogc-bell{grid-column:13}'
             + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res i{font-style:normal}body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res .sum{color:#f2c14e}body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res .m{color:#c9d3df}body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res .c{color:#7fb4ff}body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res .d{color:#63e0a1}body.ogc-evt-mt #eventboxContent .ogc-mtrow [data-recall],body.ogc-evt-mt #eventboxContent .ogc-mtrow [data-fs]{cursor:pointer;color:#8fe9f3}body.ogc-evt-mt #eventboxContent .ogc-mtrow [data-recall]:hover,body.ogc-evt-mt #eventboxContent .ogc-mtrow [data-fs]:hover{color:#fff}'
             + 'body.ogc-evt-mt #eventboxContent tr.ogc-mtgrp{--mc:130,152,175;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 8px;margin-top:4px;border-left:3px solid rgb(var(--mc));background:linear-gradient(90deg,rgba(var(--mc),.28),#0d1520 70%);cursor:pointer;font-size:10.5px;font-weight:700;letter-spacing:.4px;color:#fff}'
@@ -14171,6 +14172,14 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             const d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
             return d ? d + 'd ' + h + 'g ' + m + 'min.' : h ? h + 'g ' + m + 'min. ' + s + 'sek.' : m ? m + 'min. ' + s + 'sek.' : s + 'sek.';
         },
+        // [v54.998] Krótkie odliczanie w wierszu (kolumna 92 px): „49m 41s”, „23g 59m 59s”, „2d 3g 15m” — pełne „49min. 41sek.” nie mieściło się (na telefonie ucięte).
+        _leftS: function(sec) {
+            sec = Math.max(0, Math.floor(sec)); if (sec <= 0) return 'wykonano';
+            const d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+            return d ? d + 'd ' + h + 'g ' + m + 'm' : h ? h + 'g ' + m + 'm ' + s + 's' : m ? m + 'm ' + s + 's' : s + 's';
+        },
+        // [v54.998] Liczba statków: do 999 999 pełna, od miliona skrót („1,11 mln”) — pełna liczba w dymku floty
+        _ships: function(v) { v = +v || 0; return v >= 1e6 ? (v / 1e6).toFixed(v >= 1e8 ? 0 : 2).replace('.', ',') + ' mln' : v.toLocaleString('pl-PL'); },
         _k: v => { v = +v || 0; return v >= 1e9 ? (v / 1e9).toFixed(2) + 'G' : v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(1) + 'k' : String(Math.round(v)); },
         // [v54.949] Współrzędne jako link do Galaktyki (jak w liście gry); dymek floty — własny (działa w okienku gry i na telefonie).
         _gal: function(c, href) { const m = /(\d+):(\d+):(\d+)/.exec(c || ''); if (!m) return this._esc(c || ''); const h = (href && href !== '#') ? href : ('index.php?page=ingame&component=galaxy&galaxy=' + m[1] + '&system=' + m[2] + '&position=' + m[3]);
@@ -14217,13 +14226,14 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 g.fl.forEach(f => {
                     const o = this._split(f.origin), d = this._split(f.dest), r = f.res || {}, hasR = r.m || r.c || r.d;
                     const tip = (f.details || '') + (hasR ? (f.details ? '\n' : '') + 'Metal: ' + (r.m || 0).toLocaleString('pl-PL') + '\nKryształ: ' + (r.c || 0).toLocaleString('pl-PL') + '\nDeuter: ' + (r.d || 0).toLocaleString('pl-PL') : '');
-                    const tipA = tip ? ' data-ogc-tip="' + E(tip) + '"' : '';
+                    const tipS = (+f.shipsTotal || 0) >= 1e6 ? 'Statki: ' + (+f.shipsTotal).toLocaleString('pl-PL') + (tip ? '\n' : '') + tip : tip;   // [v54.998] skrót „mln” → pełna liczba w dymku
+                    const tipA = tip ? ' data-ogc-tip="' + E(tip) + '"' : '', tipSA = tipS ? ' data-ogc-tip="' + E(tipS) + '"' : '';
                     h += '<tr class="eventFleet ogc-mtrow" id="ogc-mtrow-' + String(f.uid || f._rawId || f.arrival).replace(/\D/g, '') + '" data-mission-type="' + E(g.mt) + '" data-return-flight="' + g.ret + '" data-arrival-time="' + f.arrival + '">'
-                        + '<td class="countDown"><span class="' + (g.hos ? 'hostile' : 'ogc-cd') + ' textBeefy" data-arr="' + f.arrival + '">' + this._left(f.arrival - now) + '</span></td>'
+                        + '<td class="countDown"><span class="' + (g.hos ? 'hostile' : 'ogc-cd') + ' textBeefy" data-arr="' + f.arrival + '" data-s="1">' + this._leftS(f.arrival - now) + '</span></td>'
                         + '<td class="arrivalTime">' + tm(f.arrival) + '</td>'
                         + '<td class="missionFleet">' + (f.iconUrl ? '<img src="' + E(f.iconUrl) + '" alt="" title="' + E(f.missionName || '') + (f.isReturn ? ' (R)' : '') + '">' : '') + '</td>'
                         + '<td class="coordsOrigin">' + this._gal(o.c, f.oHref) + '</td><td class="originFleet" title="' + E(o.n) + '">' + E(o.n) + '</td>'
-                        + '<td class="detailsFleet"' + tipA + '><span>' + (+f.shipsTotal || 0).toLocaleString('pl-PL') + '</span></td>'
+                        + '<td class="detailsFleet"' + tipSA + '><span>' + this._ships(f.shipsTotal) + '</span></td>'
                         + '<td class="ogc-dir"' + tipA + '>' + (g.ret ? '←' : '➜') + '</td>'
                         + '<td class="destFleet" title="' + E(d.n || f.destNameOnly || '') + '">' + E(d.n || f.destNameOnly || '') + '</td><td class="destCoords">' + this._gal(d.c || f.coordsOnly || '', f.dHref) + '</td>'
                         + '<td class="ogc-res"' + tipA + '>' + (hasR ? '<i class="sum">' + this._k1((+r.m || 0) + (+r.c || 0) + (+r.d || 0)) + '</i>' : '') + '</td>'
@@ -14237,7 +14247,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             const html = this.mtHtml(), sig = html.replace(/data-arr="\d+">[^<]*</g, '');
             if (hold._sig !== sig) { hold._sig = sig; hold.innerHTML = html || '<div class="ogc-evt-hint">Brak lotów zapisanych przez Multitool.</div>'; this.apply(); }
             const now = Math.floor(Date.now() / 1000);
-            hold.querySelectorAll('[data-arr]').forEach(el => { el.textContent = this._left((parseInt(el.getAttribute('data-arr'), 10) || 0) - now); });
+            hold.querySelectorAll('[data-arr]').forEach(el => { const s = (parseInt(el.getAttribute('data-arr'), 10) || 0) - now; el.textContent = el.hasAttribute('data-s') ? this._leftS(s) : this._left(s); });
             if (!hold._fw) { hold._fw = true; hold.addEventListener('click', e => this.mtClick(e, hold));
                 hold.addEventListener('mouseover', e => { const c = e.target.closest && e.target.closest('[data-ogc-tip]'); if (c) this.tipShow(c); });
                 hold.addEventListener('mouseout', e => { const c = e.target.closest && e.target.closest('[data-ogc-tip]'); if (c && !c.contains(e.relatedTarget)) { const tp = document.getElementById('ogc-evt-tip'); if (tp) tp.style.display = 'none'; } }); }
