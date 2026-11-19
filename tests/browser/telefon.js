@@ -20,6 +20,7 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   let bad = 0; const t = (ok, m) => { if (!ok) bad++; console.log((ok ? '✔ ' : '✖ ') + m); };
   await p.goto('https://s259-pl.ogame.gameforge.com/game/index.php?page=ingame&component=overview&cp=111'); await p.waitForTimeout(5000);
   t(await p.evaluate(() => matchMedia('(pointer: coarse)').matches), 'emulacja telefonu: ekran dotykowy');
+  t(await p.evaluate(() => (document.getElementById('ogc-env-badge') || {}).textContent === '📱 Telefon' && document.documentElement.classList.contains('ogc-mobile')), 'w nagłówku znaczek „📱 Telefon” (rozpoznanie jak w Cache Helperze)');
   const h = await p.evaluate(() => Math.round(document.querySelector('#ogc-tbg button').getBoundingClientRect().height)); t(h >= 42, 'zakładki większe pod palec (' + h + ' px)');
   await p.tap('#ogc-tbg button[data-g="rozwoj"]'); await p.waitForTimeout(300);
   t(await p.evaluate(() => document.querySelector('#ogc-tbg button.cur').getAttribute('data-g')) === 'rozwoj', 'stuknięcie w zakładkę Rozwój przełącza');

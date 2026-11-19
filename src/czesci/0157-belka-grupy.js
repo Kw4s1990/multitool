@@ -1,4 +1,14 @@
     // ============================================================
+    // [v54.992] ROZPOZNANIE URZĄDZENIA (jak w Cache Helperze): telefon / tablet = ekran dotykowy albo okno węższe niż 800 px.
+    //   Znaczek „📱 Telefon” / „💻 PC” w nagłówku panelu; klasa html.ogc-mobile włącza większe pola do stuknięcia.
+    // ============================================================
+    App.Env = (function() {
+        let m = false; try { m = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.innerWidth < 800); } catch (_) { /* brak window */ }
+        try { document.documentElement.classList.toggle('ogc-mobile', m); } catch (_) { /* brak DOM */ }
+        return { isMobile: m, badge: function() { return '<span id="ogc-env-badge" title="' + (m ? 'Telefon / tablet (ekran dotykowy) — większe przyciski, okna przesuwane palcem' : 'Komputer (mysz)') + '" style="display:inline-block; margin-left:6px; padding:1px 6px; border-radius:9px; font-size:9px; font-weight:700; vertical-align:1px; '
+            + (m ? 'background:rgba(255,159,90,.15); color:#ff9f5a; border:1px solid rgba(255,159,90,.45);' : 'background:rgba(255,255,255,.04); color:#9fb4ca; border:1px solid #1d3550;') + '">' + (m ? '📱 Telefon' : '💻 PC') + '</span>'; } };
+    })();
+    // ============================================================
     // [v54.987] BELKA W GRUPACH — etap 1 reorganizacji panelu (makieta „A — 4 zakładki”).
     //   Zamiast 13 ikon naraz: 4 zakładki Teraz / Rozwój / Flota / Narzędzia, a pod nimi tylko przyciski wybranej.
     //   Przyciski są TE SAME (przenoszone, nie tworzone od nowa) — każdy robi dokładnie to co wcześniej,

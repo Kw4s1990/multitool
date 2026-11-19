@@ -220,7 +220,7 @@
         Co nowego — v54.992
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>📱 Telefon</b> (etap 4 nowego panelu): okna (Analiza konta, Ekspedycje, Księżyc, Kolonie, Strategie FŻ, Dane, Złom, wypięte sekcje) można <b>przesuwać palcem</b> — wcześniej tylko myszą; pozycja się zapamiętuje. <b>Stuknięcie w nagłówek</b> panelu zwija go i rozwija (wcześniej działało tylko myszą). Na ekranie dotykowym większe zakładki, przyciski belki, kafelki oraz 📌 / ✕ w oknach. Przesuwanie Zwrotu i Anomalii palcem nie przewija przy tym strony.</li>
+        <li style="margin-bottom: 5px;"><b>📱 Telefon</b> (etap 4 nowego panelu): okna (Analiza konta, Ekspedycje, Księżyc, Kolonie, Strategie FŻ, Dane, Złom, wypięte sekcje) można <b>przesuwać palcem</b> — wcześniej tylko myszą; pozycja się zapamiętuje. <b>Stuknięcie w nagłówek</b> panelu zwija go i rozwija (wcześniej działało tylko myszą). Na ekranie dotykowym większe zakładki, przyciski belki, kafelki oraz 📌 / ✕ w oknach. Przesuwanie Zwrotu i Anomalii palcem nie przewija przy tym strony. W nagłówku znaczek <b>📱 Telefon</b> / <b>💻 PC</b> — rozpoznanie urządzenia jak w Cache Helperze (ekran dotykowy albo okno węższe niż 800 px).</li>
     </ul>
     <div style="margin-top: 12px; font-size: 11px; color: #8298af; text-align: right;">
         <i>Dobrego lotu! ~ Wujek Kwas</i>
@@ -6873,6 +6873,16 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
         }
     };
     // ============================================================
+    // [v54.992] ROZPOZNANIE URZĄDZENIA (jak w Cache Helperze): telefon / tablet = ekran dotykowy albo okno węższe niż 800 px.
+    //   Znaczek „📱 Telefon” / „💻 PC” w nagłówku panelu; klasa html.ogc-mobile włącza większe pola do stuknięcia.
+    // ============================================================
+    App.Env = (function() {
+        let m = false; try { m = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.innerWidth < 800); } catch (_) { /* brak window */ }
+        try { document.documentElement.classList.toggle('ogc-mobile', m); } catch (_) { /* brak DOM */ }
+        return { isMobile: m, badge: function() { return '<span id="ogc-env-badge" title="' + (m ? 'Telefon / tablet (ekran dotykowy) — większe przyciski, okna przesuwane palcem' : 'Komputer (mysz)') + '" style="display:inline-block; margin-left:6px; padding:1px 6px; border-radius:9px; font-size:9px; font-weight:700; vertical-align:1px; '
+            + (m ? 'background:rgba(255,159,90,.15); color:#ff9f5a; border:1px solid rgba(255,159,90,.45);' : 'background:rgba(255,255,255,.04); color:#9fb4ca; border:1px solid #1d3550;') + '">' + (m ? '📱 Telefon' : '💻 PC') + '</span>'; } };
+    })();
+    // ============================================================
     // [v54.987] BELKA W GRUPACH — etap 1 reorganizacji panelu (makieta „A — 4 zakładki”).
     //   Zamiast 13 ikon naraz: 4 zakładki Teraz / Rozwój / Flota / Narzędzia, a pod nimi tylko przyciski wybranej.
     //   Przyciski są TE SAME (przenoszone, nie tworzone od nowa) — każdy robi dokładnie to co wcześniej,
@@ -7082,13 +7092,12 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             + '.ogc-wf-pin.ogc-wf-on{color:#f2c14e!important;border-color:#5a4a20!important}.ogc-wf-pin:not(.ogc-wf-on){filter:grayscale(1);opacity:.65!important}'
             // [v54.992] Telefon / tablet (ekran dotykowy): większe pola do stuknięcia, nagłówki okien przesuwane palcem bez przewijania strony
             + ':is(#ogc-amort,#ogc-anom) .am-head,.ogc-detach-h{touch-action:none}'
-            + '@media (pointer: coarse){'
-            + '#customOgamePanelFull #ogc-tbg button{min-height:42px!important;font-size:13px!important}'
-            + '#customOgamePanelFull .ogc-toolbar > button{min-height:46px!important}'
-            + '.ogc-wf-btn.ogc-wf-btn{min-width:38px!important;height:38px!important;font-size:16px!important}'
-            + '#ogc-dash .tile{min-height:80px}#ogc-dash .tile .v{font-size:17px}#ogc-dash .tile .s{font-size:10.5px}#ogc-dash .foot button{padding:7px 11px;font-size:11px}'
-            + '.ogc-detach-h{height:42px!important}.ogc-detach-h button{padding:7px 11px!important}.ogc-detach-r{width:28px!important;height:28px!important}'
-            + '}',
+            // telefon / tablet (App.Env: dotyk albo wąskie okno) — html.ogc-mobile
+            + 'html.ogc-mobile #customOgamePanelFull #ogc-tbg button{min-height:42px!important;font-size:13px!important}'
+            + 'html.ogc-mobile #customOgamePanelFull .ogc-toolbar > button{min-height:46px!important}'
+            + 'html.ogc-mobile .ogc-wf-btn.ogc-wf-btn{min-width:38px!important;height:38px!important;font-size:16px!important}'
+            + 'html.ogc-mobile #ogc-dash .tile{min-height:80px}html.ogc-mobile #ogc-dash .tile .v{font-size:17px}html.ogc-mobile #ogc-dash .tile .s{font-size:10.5px}html.ogc-mobile #ogc-dash .foot button{padding:7px 11px;font-size:11px}'
+            + 'html.ogc-mobile .ogc-detach-h{height:42px!important}html.ogc-mobile .ogc-detach-h button{padding:7px 11px!important}html.ogc-mobile .ogc-detach-r{width:28px!important;height:28px!important}',
         _pinTitle: function(on) { return on ? 'Przypięte — okno pamięta miejsce i otwiera się samo po przeładowaniu strony. Kliknij, żeby odpiąć.' : 'Nieprzypięte — po przeładowaniu strony okno się nie otworzy. Kliknij, żeby przypiąć.'; },
         decorate: function(w, el) {
             const cl = el.querySelector(w.close); if (!cl) return;
@@ -10478,7 +10487,7 @@ Object.assign(App.UI, {
 
             const titleBox = document.createElement('div'); titleBox.style.pointerEvents = 'none'; titleBox.style.display = 'flex'; titleBox.style.alignItems = 'center';
             const title = document.createElement('span');
-            title.innerHTML = `MultiTool <span style="color:#a97bff; font-size:10px; font-weight:600; margin-left:5px; opacity:0.85;">v${SCRIPT_VERSION}</span><span id="ogc-rec-dot" title="Nagrywanie diagnostyczne WŁĄCZONE (Ustawienia → Pamięć skryptu)" style="display:none; color:#ff4d4d; font-size:9px; margin-left:6px; font-weight:700;">● REC</span>`;
+            title.innerHTML = `MultiTool <span style="color:#a97bff; font-size:10px; font-weight:600; margin-left:5px; opacity:0.85;">v${SCRIPT_VERSION}</span>${App.Env ? App.Env.badge() : ''}<span id="ogc-rec-dot" title="Nagrywanie diagnostyczne WŁĄCZONE (Ustawienia → Pamięć skryptu)" style="display:none; color:#ff4d4d; font-size:9px; margin-left:6px; font-weight:700;">● REC</span>`;
             title.style.cssText = 'color:#fff; font-weight:700; font-size:12px; letter-spacing:-0.01em;';
             title.style.marginLeft = '0';
 

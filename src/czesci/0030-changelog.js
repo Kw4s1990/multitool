@@ -7,7 +7,7 @@
         Co nowego — v54.992
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>📱 Telefon</b> (etap 4 nowego panelu): okna (Analiza konta, Ekspedycje, Księżyc, Kolonie, Strategie FŻ, Dane, Złom, wypięte sekcje) można <b>przesuwać palcem</b> — wcześniej tylko myszą; pozycja się zapamiętuje. <b>Stuknięcie w nagłówek</b> panelu zwija go i rozwija (wcześniej działało tylko myszą). Na ekranie dotykowym większe zakładki, przyciski belki, kafelki oraz 📌 / ✕ w oknach. Przesuwanie Zwrotu i Anomalii palcem nie przewija przy tym strony.</li>
+        <li style="margin-bottom: 5px;"><b>📱 Telefon</b> (etap 4 nowego panelu): okna (Analiza konta, Ekspedycje, Księżyc, Kolonie, Strategie FŻ, Dane, Złom, wypięte sekcje) można <b>przesuwać palcem</b> — wcześniej tylko myszą; pozycja się zapamiętuje. <b>Stuknięcie w nagłówek</b> panelu zwija go i rozwija (wcześniej działało tylko myszą). Na ekranie dotykowym większe zakładki, przyciski belki, kafelki oraz 📌 / ✕ w oknach. Przesuwanie Zwrotu i Anomalii palcem nie przewija przy tym strony. W nagłówku znaczek <b>📱 Telefon</b> / <b>💻 PC</b> — rozpoznanie urządzenia jak w Cache Helperze (ekran dotykowy albo okno węższe niż 800 px).</li>
     </ul>
     <div style="margin-top: 12px; font-size: 11px; color: #8298af; text-align: right;">
         <i>Dobrego lotu! ~ Wujek Kwas</i>

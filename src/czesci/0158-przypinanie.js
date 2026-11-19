@@ -83,13 +83,12 @@
             + '.ogc-wf-pin.ogc-wf-on{color:#f2c14e!important;border-color:#5a4a20!important}.ogc-wf-pin:not(.ogc-wf-on){filter:grayscale(1);opacity:.65!important}'
             // [v54.992] Telefon / tablet (ekran dotykowy): większe pola do stuknięcia, nagłówki okien przesuwane palcem bez przewijania strony
             + ':is(#ogc-amort,#ogc-anom) .am-head,.ogc-detach-h{touch-action:none}'
-            + '@media (pointer: coarse){'
-            + '#customOgamePanelFull #ogc-tbg button{min-height:42px!important;font-size:13px!important}'
-            + '#customOgamePanelFull .ogc-toolbar > button{min-height:46px!important}'
-            + '.ogc-wf-btn.ogc-wf-btn{min-width:38px!important;height:38px!important;font-size:16px!important}'
-            + '#ogc-dash .tile{min-height:80px}#ogc-dash .tile .v{font-size:17px}#ogc-dash .tile .s{font-size:10.5px}#ogc-dash .foot button{padding:7px 11px;font-size:11px}'
-            + '.ogc-detach-h{height:42px!important}.ogc-detach-h button{padding:7px 11px!important}.ogc-detach-r{width:28px!important;height:28px!important}'
-            + '}',
+            // telefon / tablet (App.Env: dotyk albo wąskie okno) — html.ogc-mobile
+            + 'html.ogc-mobile #customOgamePanelFull #ogc-tbg button{min-height:42px!important;font-size:13px!important}'
+            + 'html.ogc-mobile #customOgamePanelFull .ogc-toolbar > button{min-height:46px!important}'
+            + 'html.ogc-mobile .ogc-wf-btn.ogc-wf-btn{min-width:38px!important;height:38px!important;font-size:16px!important}'
+            + 'html.ogc-mobile #ogc-dash .tile{min-height:80px}html.ogc-mobile #ogc-dash .tile .v{font-size:17px}html.ogc-mobile #ogc-dash .tile .s{font-size:10.5px}html.ogc-mobile #ogc-dash .foot button{padding:7px 11px;font-size:11px}'
+            + 'html.ogc-mobile .ogc-detach-h{height:42px!important}html.ogc-mobile .ogc-detach-h button{padding:7px 11px!important}html.ogc-mobile .ogc-detach-r{width:28px!important;height:28px!important}',
         _pinTitle: function(on) { return on ? 'Przypięte — okno pamięta miejsce i otwiera się samo po przeładowaniu strony. Kliknij, żeby odpiąć.' : 'Nieprzypięte — po przeładowaniu strony okno się nie otworzy. Kliknij, żeby przypiąć.'; },
         decorate: function(w, el) {
             const cl = el.querySelector(w.close); if (!cl) return;

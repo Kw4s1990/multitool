@@ -3261,7 +3261,7 @@ Object.assign(App.UI, {
 
             const titleBox = document.createElement('div'); titleBox.style.pointerEvents = 'none'; titleBox.style.display = 'flex'; titleBox.style.alignItems = 'center';
             const title = document.createElement('span');
-            title.innerHTML = `MultiTool <span style="color:#a97bff; font-size:10px; font-weight:600; margin-left:5px; opacity:0.85;">v${SCRIPT_VERSION}</span><span id="ogc-rec-dot" title="Nagrywanie diagnostyczne WŁĄCZONE (Ustawienia → Pamięć skryptu)" style="display:none; color:#ff4d4d; font-size:9px; margin-left:6px; font-weight:700;">● REC</span>`;
+            title.innerHTML = `MultiTool <span style="color:#a97bff; font-size:10px; font-weight:600; margin-left:5px; opacity:0.85;">v${SCRIPT_VERSION}</span>${App.Env ? App.Env.badge() : ''}<span id="ogc-rec-dot" title="Nagrywanie diagnostyczne WŁĄCZONE (Ustawienia → Pamięć skryptu)" style="display:none; color:#ff4d4d; font-size:9px; margin-left:6px; font-weight:700;">● REC</span>`;
             title.style.cssText = 'color:#fff; font-weight:700; font-size:12px; letter-spacing:-0.01em;';
             title.style.marginLeft = '0';
 
