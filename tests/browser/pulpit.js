@@ -51,8 +51,16 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   await p.click('#ogc-tbg button[data-g="rozwoj"]'); await p.waitForTimeout(300); s = await st(); t(s && !s.vis, 'w zakładce Rozwój pulpitu nie widać');
   await p.click('#ogc-tbg button[data-g="teraz"]');
   await p.evaluate(() => { const pn = document.getElementById('customOgamePanelFull'); pn.classList.add('ogc-rolled-up'); });
-  t(await p.evaluate(() => { const tb = document.querySelector('#customOgamePanelFull .ogc-toolbar'), d = document.getElementById('ogc-dash'); return getComputedStyle(tb).display !== 'none' && getComputedStyle(d).display === 'none'; }), 'panel zwinięty do paska: widać rząd przycisków, pulpit schowany');
-  await p.evaluate(() => { document.getElementById('customOgamePanelFull').classList.remove('ogc-rolled-up'); localStorage.setItem('ogc_dash', 'false'); window.__App.Dash.render(); });
+  t(await p.evaluate(() => { const pn = document.getElementById('customOgamePanelFull'); return Array.from(pn.children).filter(x => getComputedStyle(x).display !== 'none').length === 1 && getComputedStyle(pn.firstElementChild).display !== 'none'; }), 'panel zwinięty do paska: widać tylko nagłówek (bez zakładek, przycisków i pulpitu)');
+  await p.evaluate(() => { document.getElementById('customOgamePanelFull').classList.remove('ogc-rolled-up'); });
+  // klik w nagłówek: zwija do samego nagłówka; drugi klik przywraca poprzedni stan (zakładka Rozwój + otwarty Stan)
+  await p.click('#ogc-tbg button[data-g="rozwoj"]'); await p.evaluate(() => { if (!window.__App.State.isStatsOpen) document.getElementById('ogc-stats-btn-tb').click(); }); await p.waitForTimeout(400);
+  const hdr = await p.evaluate(() => { const r = document.getElementById('customOgamePanelFull').firstElementChild.getBoundingClientRect(); return { x: r.left + 60, y: r.top + r.height / 2 }; });
+  const clickHdr = async () => { await p.mouse.move(hdr.x, hdr.y); await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(400); };
+  await clickHdr(); const r1 = await p.evaluate(() => ({ rolled: document.getElementById('customOgamePanelFull').classList.contains('ogc-rolled-up'), vis: Array.from(document.getElementById('customOgamePanelFull').children).filter(x => getComputedStyle(x).display !== 'none').length }));
+  await clickHdr(); const r2 = await p.evaluate(() => ({ rolled: document.getElementById('customOgamePanelFull').classList.contains('ogc-rolled-up'), stats: getComputedStyle(document.getElementById('ogc-stats-container')).display !== 'none', tab: document.querySelector('#ogc-tbg button.cur').getAttribute('data-g') }));
+  t(r1.rolled && r1.vis === 1 && !r2.rolled && r2.stats && r2.tab === 'rozwoj', 'klik w nagłówek: sam nagłówek; drugi klik: wraca poprzedni panel (Rozwój, Stan otwarty) · ' + JSON.stringify([r1, r2]));
+  await p.evaluate(() => { localStorage.setItem('ogc_dash', 'false'); window.__App.Dash.render(); });
   t(await p.evaluate(() => !document.getElementById('ogc-dash') && !!document.getElementById('ogc-set-dash')), 'wyłącznik w Opcjach: pulpit znika');
   if (process.env.SHOT) { await p.evaluate(() => { localStorage.setItem('ogc_dash', 'true'); localStorage.setItem('ogc_dash_hidden', '[]'); window.__App.Dash.render(); }); await p.waitForTimeout(400); await p.locator('#customOgamePanelFull').screenshot({ path: process.env.SHOT }); }
   t(!errs.length, 'bez błędów JS · ' + errs.slice(0, 3).join(' | '));
