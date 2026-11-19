@@ -31,11 +31,13 @@
             + '#customOgamePanelFull .ogc-toolbar.ogc-tbg-on .ogc-tab-lbl{display:block!important}'
             // [v54.988] zawartość panelu wg zakładki (sekcje przeniesione do osobnych okien nie są w panelu — nie dotyczy ich)
             + ['teraz', 'rozwoj', 'flota', 'narz'].map(g => '#customOgamePanelFull[data-tbg-cur="' + g + '"] [data-tbg]:not([data-tbg="' + g + '"])').join(',') + '{display:none!important}'
+            // [v54.989] panel zwinięty do paska: dalej widać rząd przycisków (zakładki stanęły przed nim i zabierały jego miejsce)
+            + '#customOgamePanelFull.ogc-rolled-up > div.ogc-toolbar.ogc-tbg-on[class]{display:grid!important}#customOgamePanelFull.ogc-rolled-up > #ogc-tbg[id]{display:none!important}'
             + '#ogc-tbg-hint{display:none;padding:10px 12px;font-size:11px;color:#8fa3b8;line-height:1.5;border-bottom:1px solid var(--sep,#0f1c2e)}#ogc-tbg-hint.show{display:block}#ogc-tbg-hint b{color:#dce9f6}',
         // sekcje panelu → zakładka (Teraz: Wydarzenia + Floty, Rozwój: Stan = Imperium / Cele / FŻ, Narzędzia: Handel)
         _tagSections: function(panel) {
             const T = [[document.getElementById('ogc-event-badge'), 'teraz'], [document.getElementById('ogc-fleet-header'), 'teraz'], [App.State.ui && App.State.ui.content, 'teraz'],
-                [document.getElementById('ogc-stats-container'), 'rozwoj'], [document.getElementById('ogc-trade-calc'), 'narz']];
+                [document.getElementById('ogc-stats-container'), 'rozwoj'], [document.getElementById('ogc-trade-calc'), 'narz'], [document.getElementById('ogc-dash'), 'teraz']];
             T.forEach(([el, g]) => { if (!el) return; if (el.parentNode === panel && el.getAttribute('data-tbg') !== g) el.setAttribute('data-tbg', g); if (el.parentNode !== panel && el.hasAttribute('data-tbg')) el.removeAttribute('data-tbg');
                 // [v54.988] sekcja z innej zakładki właśnie się rozwinęła (przycisk, przypięte okno, skrót) → przejdź na jej zakładkę, żeby nie była ukryta
                 const shown = el.style.display !== 'none';

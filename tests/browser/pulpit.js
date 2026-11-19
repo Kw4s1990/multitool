@@ -1,0 +1,53 @@
+// v54.989: pulpit z kafelkami w zakładce Teraz — skróty na żywo, klik = to samo co przycisk, Układ, alarm wrogiej floty, wyłącznik.
+const { chromium } = require('playwright'); const fs = require('fs');
+const script = fs.readFileSync(process.argv[2], 'utf8'), version = (/@version\s+(\S+)/.exec(script) || [])[1];
+const PL = [['111', '1:100:5', 'Alfa'], ['222', '2:200:8', 'Beta']];
+const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
+<meta name="ogame-planet-id" content="${cp}"><meta name="ogame-player-id" content="900"><meta name="ogame-player-name" content="Tester"><meta name="ogame-universe" content="s259-pl.ogame.gameforge.com">
+<meta name="ogame-universe-speed" content="8"><meta name="ogame-universe-speed-fleet-peaceful" content="8"><meta name="ogame-planet-coordinates" content="${PL.find(p => p[0] === cp)[1]}"><meta name="ogame-planet-type" content="planet"><meta name="ogame-timestamp" content="${Math.floor(Date.now() / 1000)}"></head>
+<body id="${comp}"><div id="left"><ul id="menuTable">${['overview', 'resources', 'research', 'shipyard', 'fleetdispatch', 'galaxy', 'empire'].map(c => `<li><a class="menubutton" href="?page=ingame&component=${c}"><span class="textlabel">${c}</span></a></li>`).join('')}</ul></div>
+<div id="resourcesbar"><div id="resources_metal" data-raw="1500000">1.500.000</div><div id="resources_crystal" data-raw="900000">900.000</div><div id="resources_deuterium" data-raw="400000">400.000</div><div id="resources_energy" data-raw="5000">5.000</div><div id="resources_darkmatter" data-raw="12000">12.000</div></div>
+<div id="planetList">${PL.map(([id, c, n]) => `<div class="smallplanet" id="planet-${id}"><a class="planetlink" href="?page=ingame&component=overview&cp=${id}"><span class="planet-name">${n}</span><span class="planet-koords">[${c}]</span></a></div>`).join('')}</div>
+<div id="eventboxContent"><table id="eventContent"><tbody></tbody></table></div><div id="middle"><div id="inhalt"><h2>${comp}</h2></div></div></body></html>`;
+(async () => {
+  const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1400, height: 1000 } });
+  await ctx.route('**/*', r => r.request().resourceType() === 'document' ? r.fulfill({ contentType: 'text/html', body: page('overview', '111') }) : r.fulfill({ status: 404, body: '' }));
+  await ctx.addInitScript(([script, version]) => {
+    if (!sessionStorage.getItem('seed')) { sessionStorage.setItem('seed', '1'); const now = Math.floor(Date.now() / 1000);
+      localStorage.setItem('ogame_live_flights_v35', JSON.stringify([{ uid: 'a', arrival: now + 214, missionType: '3', missionName: 'Transport', isReturn: true, dest: 'Alfa [1:100:5]', themeKey: 'friendly', isOwn: true },
+        { uid: 'b', arrival: now + 1861, missionType: '15', missionName: 'Ekspedycja', dest: '[1:100:16]', themeKey: 'friendly', isOwn: true }, { uid: 'c', arrival: now + 1400, missionName: 'Atak', dest: 'Beta [2:200:8]', themeKey: 'hostile' }]));
+      localStorage.setItem('ogc_planet_resources', JSON.stringify({ '[1:100:5]': { m: 2e9, c: 3e8, d: 5e8, ts: Date.now(), cap: { m: 2e9, c: 1e9, d: 1e9 } } }));
+      localStorage.setItem('ogc_points_log', JSON.stringify([{ ts: Date.now() - 864e5, total: 97e6, rTot: 214 }, { ts: Date.now(), total: 98.8e6, rTot: 212 }])); }
+    window.GM_info = { script: { version, name: 'test' }, scriptHandler: 'Tampermonkey' }; window.GM_xmlhttpRequest = (o) => { setTimeout(() => o.onerror && o.onerror({ status: 0 }), 10); return { abort() {} }; };
+    document.addEventListener('DOMContentLoaded', () => { new Function(script.replace('const App = {};', 'const App = window.__App = {};'))(); });
+  }, [script, version]);
+  const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
+  let bad = 0; const t = (ok, m) => { if (!ok) bad++; console.log((ok ? '✔ ' : '✖ ') + m); };
+  await p.goto('https://s259-pl.ogame.gameforge.com/game/index.php?page=ingame&component=overview&cp=111'); await p.waitForTimeout(5000);
+  const st = () => p.evaluate(() => { const d = document.getElementById('ogc-dash'); if (!d) return null; const T = {}; d.querySelectorAll('.tile').forEach(x => { T[x.getAttribute('data-dk')] = x.querySelector('.v').textContent + ' | ' + x.querySelector('.s').textContent; });
+    return { vis: getComputedStyle(d).display !== 'none', T, alert: (d.querySelector('.alert') || {}).textContent || '', afterTb: !!(d.previousElementSibling && /ogc-toolbar|ogc-tbg-hint/.test(d.previousElementSibling.className + ' ' + d.previousElementSibling.id)) }; });
+  let s = await st();
+  t(s && s.vis && s.afterTb && Object.keys(s.T).length === 7, 'pulpit w zakładce Teraz, pod przyciskami, 7 kafelków · ' + JSON.stringify(s && Object.keys(s.T)));
+  t(/^3:[0-3]\d \| 2 w locie · Transport \(powrót\) → Alfa/.test(s.T.floty || ''), 'Floty: odliczanie do najbliższego lotu, liczba w locie (bez wrogich) · ' + s.T.floty);
+  t(/Wroga flota → Beta \[2:200:8\].*za 2\d:\d\d/.test(s.alert), 'wroga flota: czerwony pasek nad kafelkami · ' + s.alert);
+  t(/^2,8G \| M 2,0G · K 300,0kk · D 500,0kk · pełne magazyny: 1/.test(s.T.imperium || ''), 'Imperium: suma, M/K/D, pełne magazyny · ' + s.T.imperium);
+  t(/^#212 \| 98,8kk pkt · \+1,8kk\/d/.test(s.T.punkty || ''), 'Punkty: miejsce, suma, tempo na dobę · ' + s.T.punkty);
+  const sec1 = s.T.floty; await p.waitForTimeout(1300); s = await st(); t(s.T.floty !== sec1, 'odliczanie idzie co sekundę');
+  await p.click('#ogc-dash .tile[data-dk="zwrot"]'); await p.waitForTimeout(700);
+  t(await p.evaluate(() => window.__App.Features.Amort.isOpen()), 'klik w Zwrot otwiera Zwrot (jak przycisk)');
+  await p.click('#ogc-dash .tile[data-dk="punkty"]'); await p.waitForTimeout(600);
+  t(await p.evaluate(() => { const x = document.getElementById('ogc-acct-popup'); return !!(x && x.style.display === 'block'); }), 'klik w Punkty otwiera Analizę konta');
+  await p.evaluate(() => { document.getElementById('ogc-acct-popup').style.display = 'none'; });
+  await p.click('#ogc-dash [data-dlay]'); await p.click('#ogc-dash [data-dt="wydarz"]'); await p.click('#ogc-dash [data-dlay]');
+  s = await st(); t(!s.T.wydarz && Object.keys(s.T).length === 6, 'Układ: kafelek Wydarzenia schowany');
+  await p.reload(); await p.waitForTimeout(4500); s = await st(); t(s && !s.T.wydarz, 'po przeładowaniu układ zapamiętany');
+  await p.click('#ogc-tbg button[data-g="rozwoj"]'); await p.waitForTimeout(300); s = await st(); t(s && !s.vis, 'w zakładce Rozwój pulpitu nie widać');
+  await p.click('#ogc-tbg button[data-g="teraz"]');
+  await p.evaluate(() => { const pn = document.getElementById('customOgamePanelFull'); pn.classList.add('ogc-rolled-up'); });
+  t(await p.evaluate(() => { const tb = document.querySelector('#customOgamePanelFull .ogc-toolbar'), d = document.getElementById('ogc-dash'); return getComputedStyle(tb).display !== 'none' && getComputedStyle(d).display === 'none'; }), 'panel zwinięty do paska: widać rząd przycisków, pulpit schowany');
+  await p.evaluate(() => { document.getElementById('customOgamePanelFull').classList.remove('ogc-rolled-up'); localStorage.setItem('ogc_dash', 'false'); window.__App.Dash.render(); });
+  t(await p.evaluate(() => !document.getElementById('ogc-dash') && !!document.getElementById('ogc-set-dash')), 'wyłącznik w Opcjach: pulpit znika');
+  if (process.env.SHOT) { await p.evaluate(() => { localStorage.setItem('ogc_dash', 'true'); localStorage.setItem('ogc_dash_hidden', '[]'); window.__App.Dash.render(); }); await p.waitForTimeout(400); await p.locator('#customOgamePanelFull').screenshot({ path: process.env.SHOT }); }
+  t(!errs.length, 'bez błędów JS · ' + errs.slice(0, 3).join(' | '));
+  await b.close(); console.log(bad ? '✖ niezgodnych: ' + bad : 'OK'); process.exit(bad ? 1 : 0);
+})().catch(e => { console.error('✖', e.message); process.exit(1); });
