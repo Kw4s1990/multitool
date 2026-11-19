@@ -29,19 +29,19 @@ const html = '<!doctype html><html><head><meta name="ogame-planet-id" content="1
   await p.reload(); await p.waitForTimeout(5000);
   const w2 = await p.evaluate(() => { const i = document.getElementById('ogc-detach-imperium_surowce'), r = i && i.getBoundingClientRect(); return { imp: !!i && /Imperium Surowce/i.test(i.textContent), l: r && Math.round(r.left), t: r && Math.round(r.top), flt: !!document.querySelector('#ogc-detach-floty #ogc-fleet-header') }; });
   // [v54.994] w panelu ramka „wypięte — wróć”; nagłówek okna: 📌 + ⇤
-  const ph = await p.evaluate(() => ({ n: document.querySelectorAll('#customOgamePanelFull .ogc-dt-ph').length, pin: !!document.querySelector('#ogc-detach-floty .ogc-dt-pin.ogc-wf-on'), dock: !!document.querySelector('#ogc-detach-floty .ogc-dt-dock') }));
+  const ph = await p.evaluate(() => ({ n: document.querySelectorAll('#customOgamePanelFull .ogc-dt-ph').length, pin: !document.querySelector('#ogc-detach-floty .ogc-dt-pin'), dock: !!document.querySelector('#ogc-detach-floty .ogc-dt-dock') }));
   // Floty: odepnij 📌 → po przeładowaniu wraca do panelu; Imperium: ⇤ (wróć) z okna, Cele nie ruszane
-  await p.evaluate(() => document.querySelector('#ogc-detach-floty .ogc-dt-pin').click()); await p.reload(); await p.waitForTimeout(5000);
+  await p.reload(); await p.waitForTimeout(5000);
   const w4 = await p.evaluate(() => ({ flt: !!document.getElementById('ogc-detach-floty'), imp: !!document.getElementById('ogc-detach-imperium_surowce') }));
-  await p.evaluate(() => { document.querySelector('#ogc-detach-imperium_surowce .ogc-dt-dock').click(); }); await p.waitForTimeout(1500);
+  await p.evaluate(() => { document.querySelector('#ogc-detach-imperium_surowce .ogc-dt-dock').click(); document.querySelector('#ogc-detach-floty .ogc-dt-dock').click(); }); await p.waitForTimeout(1500);
   const w3 = await p.evaluate(() => ({ win: document.querySelectorAll('.ogc-detach').length, impInPanel: !!document.querySelector('#ogc-stats-content [data-section="imperium_surowce"]'), fltInPanel: !!document.querySelector('#customOgamePanelFull #ogc-fleet-header') }));
   let bad = 0; const t = (ok, m) => { console.log((ok ? '✔ ' : '✖ ') + m); if (!ok) bad++; };
   t(['imperium_surowce', 'cele', 'floty'].every(k => btns.includes(k)), 'przyciski ⇱ w nagłówkach: ' + JSON.stringify(btns));
   t(w1.imp && !w1.impInPanel && w1.flt && !w1.fltInPanel, 'odpięte: Imperium i Floty w osobnych oknach, nie w panelu ' + JSON.stringify(w1));
   t(acct, 'klik w odpiętym oknie działa jak w panelu (ANALIZA otwiera Analizę konta)');
   t(w2.imp && w2.flt && Math.abs(w2.l - pos1.l) <= 1 && Math.abs(w2.t - pos1.t) <= 1, 'po odświeżeniu okna wracają w to samo miejsce ' + JSON.stringify([pos1, w2]));
-  t(ph.n === 2 && ph.pin && ph.dock, 'w panelu ramka „wypięte — Wróć do panelu” (2), w oknie 📌 (przypięte) i ⇤ · ' + JSON.stringify(ph));
-  t(!w4.flt && w4.imp, 'odpięte 📌 Floty po przeładowaniu wracają do panelu, przypięte Imperium zostaje w oknie · ' + JSON.stringify(w4));
+  t(ph.n === 2 && ph.pin && ph.dock, 'w panelu ramka „wypięte — Wróć do panelu” (2), w oknie ⇤ (bez 📌) · ' + JSON.stringify(ph));
+  t(w4.flt && w4.imp, 'po przeładowaniu wypięte sekcje zostają w oknach (jak Cele) · ' + JSON.stringify(w4));
   t(w3.win === 0 && w3.impInPanel && w3.fltInPanel && !(await p.evaluate(() => document.querySelectorAll('.ogc-dt-ph').length)), '⇤ wraca do panelu (ramka znika) ' + JSON.stringify(w3));
   t(!errs.length, 'błędy: ' + JSON.stringify(errs.slice(0, 3)));
   console.log(bad ? '✖ niezgodnych: ' + bad : 'OK'); await b.close(); process.exit(bad ? 1 : 0);

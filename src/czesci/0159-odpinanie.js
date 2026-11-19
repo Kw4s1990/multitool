@@ -34,7 +34,7 @@
             if (this.win[d.k]) return this.win[d.k];
             this._ensureCss();
             const s = this.get(d.k), el = document.createElement('div'); el.className = 'ogc-detach'; el.id = 'ogc-detach-' + d.k;
-            el.innerHTML = '<div class="ogc-detach-h"><span>' + d.n + '</span><button type="button" class="ogc-wf-btn ogc-wf-pin ogc-dt-pin" style="margin-left:auto" aria-label="Przypnij okno">📌</button><button type="button" class="ogc-wf-btn ogc-dt-dock" title="Wróć do panelu" aria-label="Wróć do panelu">⇤</button></div><div class="ogc-detach-b"></div><div class="ogc-detach-r" title="Przeciągnij, żeby zmienić rozmiar"></div>';
+            el.innerHTML = '<div class="ogc-detach-h"><span>' + d.n + '</span><button type="button" class="ogc-wf-btn ogc-dt-dock" style="margin-left:auto" title="Wróć do panelu" aria-label="Wróć do panelu">⇤</button></div><div class="ogc-detach-b"></div><div class="ogc-detach-r" title="Przeciągnij, żeby zmienić rozmiar"></div>';
             const w0 = s.w > 0 ? s.w : 360, h0 = s.h > 0 ? s.h : 0;
             el.style.width = Math.min(w0, window.innerWidth - 8) + 'px'; if (h0) el.style.height = Math.min(h0, window.innerHeight - 8) + 'px'; else el.style.maxHeight = '80vh';
             const l = s.l ? parseInt(s.l, 10) : Math.max(8, window.innerWidth - w0 - 30 - 40 * Object.keys(this.win).length), t = s.t ? parseInt(s.t, 10) : 80 + 30 * Object.keys(this.win).length;
@@ -43,8 +43,6 @@
             const head = el.querySelector('.ogc-detach-h'), body = el.querySelector('.ogc-detach-b'), rs = el.querySelector('.ogc-detach-r');
             // [v54.994] wspólna ramka: 📌 przypięte = zostaje wypięte po przeładowaniu strony; odpięte = po przeładowaniu wraca do panelu. ⇤ = wróć do panelu teraz.
             head.querySelector('.ogc-dt-dock').addEventListener('click', (e) => { e.stopPropagation(); this.dock(d.k); });
-            const pinB = head.querySelector('.ogc-dt-pin'), pinSync = () => { const on = this.get(d.k).pin !== false; pinB.classList.toggle('ogc-wf-on', on); pinB.title = on ? 'Przypięte — po przeładowaniu strony sekcja zostaje w tym oknie. Kliknij, żeby odpiąć.' : 'Nieprzypięte — po przeładowaniu strony sekcja wróci do panelu. Kliknij, żeby przypiąć.'; };
-            pinB.addEventListener('click', (e) => { e.stopPropagation(); this.set(d.k, { pin: this.get(d.k).pin === false }); pinSync(); }); pinSync();
             head.querySelectorAll('button').forEach(b => { b.addEventListener('mousedown', e => e.stopPropagation()); b.addEventListener('touchstart', e => e.stopPropagation(), { passive: true }); });
             try { App.UI.makeDraggable(el, head, { ignore: 'button', onEnd: () => this.set(d.k, { l: el.style.left, t: el.style.top }) }); } catch (_) { /* bez przeciągania */ }
             let st = null;
@@ -106,7 +104,7 @@
                 // ⇱ / klik w przycisk — przed obsługą zwijania nagłówka sekcji
                 document.addEventListener('click', (e) => { const bk = e.target.closest && e.target.closest('[data-dtback]'); if (bk) { e.stopPropagation(); e.preventDefault(); this.dock(bk.getAttribute('data-dtback')); } }, true);
                 document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('.ogc-detach-btn'); if (!b) return; e.stopPropagation(); e.preventDefault(); this.detach(b.getAttribute('data-detach')); }, true);
-                this.S.forEach(d => { const g = this.get(d.k); if (g.on && g.pin === false) this.set(d.k, { on: false }); else if (g.on) this.detach(d.k); });   // [v54.994] nieprzypięte wracają do panelu
+                this.S.forEach(d => { if (this.on(d.k)) this.detach(d.k); });   // [v54.996] bez pinezki: wypięte zostają wypięte, dopóki nie klikniesz ⇤
                 this._decorateNodes(); setInterval(() => this.tick(), 2000);
             } catch (e) { App.Logger.error('Detach.setup', e); }
         }

@@ -64,6 +64,11 @@
             + '#ogc-tbg button:hover{background:rgba(255,255,255,.03);color:#dce9f6}#ogc-tbg button.cur{background:#13233a;border-color:#2a4a72;color:#fff}'
             + '#ogc-tbg button i{position:absolute;top:4px;right:5px;width:6px;height:6px;border-radius:50%;display:none}#ogc-tbg button i.open{display:block}#ogc-tbg button i.alert{display:block;background:#ff9f5a!important}'
             + '#customOgamePanelFull .ogc-toolbar.ogc-tbg-on > button.ogc-tbg-off{display:none!important}'
+            // [v54.996] przyciski zakładki równo pośrodku; kwadracik stanu przy lewej krawędzi (wcześniej zajmował całą pierwszą kolumnę → puste miejsce)
+            + '#customOgamePanelFull .ogc-toolbar.ogc-tbg-on{display:flex!important;justify-content:center!important;position:relative!important}'
+            + '#customOgamePanelFull .ogc-toolbar.ogc-tbg-on > button{flex:0 1 92px!important}'
+            + '#customOgamePanelFull.ogc-rolled-up > .ogc-toolbar.ogc-tbg-on{display:none!important}'   // zwinięty panel = sam nagłówek
+            + '#customOgamePanelFull .ogc-toolbar.ogc-tbg-on > #ogc-state-sq{position:absolute!important;left:8px;top:50%;margin:-4px 0 0 0!important}'
             // [v54.988] motyw panelu nadpisywał styl zakładek (#customOgamePanelFull button {…!important}) — mocniejsze reguły
             + '#customOgamePanelFull #ogc-tbg button{background:transparent!important;border:1px solid transparent!important;color:#9fb4ca!important;box-shadow:none!important}'
             + '#customOgamePanelFull #ogc-tbg button:hover{background:rgba(255,255,255,.04)!important;color:#dce9f6!important}'

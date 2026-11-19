@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.995
+// @version      54.996
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.995';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.996';
 
     const App = {};
 
@@ -217,10 +217,10 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.995
+        Co nowego — v54.996
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>🗔 Układy okien</b> (Narzędzia → Układy): zapisz otwarte okna i wypięte sekcje z ich miejscem i rozmiarem pod nazwą (np. „Rano”), przywróć jednym kliknięciem — okna spoza układu się zamkną. Do 12 układów.</li><li style="margin-bottom: 5px;"><b>📋 Eksport</b> w zakładce Narzędzia — otwiera Opcje od razu na karcie Eksportu konta.</li><li style="margin-bottom: 5px;"><b>Kwadracik stanu</b>: kliknięcie przechodzi do zakładki Teraz (tam pasek wrogiej floty i kafelki).</li><li style="margin-bottom: 5px;"><b>🧬 Strategie FŻ</b>: w oknie zakładki <b>Strategie · Bonusy FŻ</b> — Bonusy to ta sama sekcja Formy życia co w panelu.</li><li style="margin-bottom: 5px;"><b>Handel</b> pamięta, czy był zwinięty. Porządki: usunięty martwy odczyt czasu lotu ekspedycji (nic się nie zmienia w wynikach).</li>
+        <li style="margin-bottom: 5px;"><b>Okna bez migania</b>: okno z zapamiętanym miejscem (Opcje, Analiza konta, Ekspedycje, Księżyc, Kolonie, Strategie FŻ…) pojawia się od razu na swoim miejscu — wcześniej mignęło na środku ekranu i dopiero po chwili skakało.</li><li style="margin-bottom: 5px;"><b>Bez pinezek</b>: każde okno i wypięta sekcja zachowują się jak Cele — wracają po przeładowaniu strony w to samo miejsce, dopóki ich nie zamkniesz ✕ (sekcje: ⇤). Naprawione: otwarte okna z jednej zakładki (np. Księżyc i Kolonie) oraz Strategie FŻ znikały po przeładowaniu.</li><li style="margin-bottom: 5px;"><b>Belka</b>: przyciski zakładki równo pośrodku, kwadracik stanu przy lewej krawędzi (bez pustego miejsca).</li><li style="margin-bottom: 5px;"><b>Pulpit</b>: MSU w kafelku Imperium z dwoma miejscami po przecinku (2,97G — tak samo jak w Imperium surowce; wcześniej 3,0G z zaokrąglenia). Pozycja okna przesuniętego palcem znów się zapamiętuje.</li>
     </ul>
     <div style="margin-top: 12px; font-size: 11px; color: #8298af; text-align: right;">
         <i>Dobrego lotu! ~ Wujek Kwas</i>
@@ -6836,7 +6836,8 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 Object.keys(R).forEach(k => { if (!/^\[\d+:\d+:\d+\]m?$/.test(k) || (known && !ids[k.replace(/m$/, '')])) return; const r = R[k] || {}; ['m', 'c', 'd'].forEach(x => { t[x] += +r[x] || 0; });
                     if (App.PlanetList && App.PlanetList._store) ['m', 'c', 'd'].forEach(x => { const s = App.PlanetList._store(k, x, null, true); if (s && s.f >= 0.999) full++; }); });
                 const q = App.Storage.get('ogc_trade_ratio', { m: 3, c: 2, d: 1 }) || {}, rm = +q.m || 3, msu = t.m + t.c * rm / (+q.c || 2) + t.d * rm / (+q.d || 1);   // [v54.990] MSU wg kursu z Handlu (3:2:1 → K×1,5, D×3)
-                r = { v: this._k(msu) + ' MSU', warn: full ? '#f2c14e' : '', s: 'M ' + this._k(t.m) + ' · K ' + this._k(t.c) + ' · D ' + this._k(t.d) + (full ? ' · pełne magazyny: ' + full : '') }; } catch (e) { r = { v: '—', s: 'brak danych' }; } finally { if (PL) PL._Rc = null; } return r; });
+                r = { v: (msu >= 1e9 ? (msu / 1e9).toFixed(2).replace('.', ',') + 'G' : this._k(msu)) + ' MSU',   // [v54.996] 2 miejsca jak w Imperium surowce (2,97G, a nie 3,0G)
+                     warn: full ? '#f2c14e' : '', s: 'M ' + this._k(t.m) + ' · K ' + this._k(t.c) + ' · D ' + this._k(t.d) + (full ? ' · pełne magazyny: ' + full : '') }; } catch (e) { r = { v: '—', s: 'brak danych' }; } finally { if (PL) PL._Rc = null; } return r; });
             try { const log = App.Storage.get('ogc_points_log', []) || [], c = log[log.length - 1], p = log[log.length - 2];
                 const pd = c && p && c.ts > p.ts ? (c.total - p.total) / ((c.ts - p.ts) / 864e5) : 0;
                 D.punkty = c ? { v: c.rTot ? '#' + c.rTot : this._k(c.total), s: this._k(c.total) + ' pkt' + (pd ? ' · ' + (pd > 0 ? '+' : '') + this._k(pd) + '/d' : '') } : { v: '—', s: 'otwórz Analizę konta (migawka punktów)' }; } catch (e) { D.punkty = { v: '—', s: 'brak danych' }; }
@@ -6998,6 +6999,11 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             + '#ogc-tbg button:hover{background:rgba(255,255,255,.03);color:#dce9f6}#ogc-tbg button.cur{background:#13233a;border-color:#2a4a72;color:#fff}'
             + '#ogc-tbg button i{position:absolute;top:4px;right:5px;width:6px;height:6px;border-radius:50%;display:none}#ogc-tbg button i.open{display:block}#ogc-tbg button i.alert{display:block;background:#ff9f5a!important}'
             + '#customOgamePanelFull .ogc-toolbar.ogc-tbg-on > button.ogc-tbg-off{display:none!important}'
+            // [v54.996] przyciski zakładki równo pośrodku; kwadracik stanu przy lewej krawędzi (wcześniej zajmował całą pierwszą kolumnę → puste miejsce)
+            + '#customOgamePanelFull .ogc-toolbar.ogc-tbg-on{display:flex!important;justify-content:center!important;position:relative!important}'
+            + '#customOgamePanelFull .ogc-toolbar.ogc-tbg-on > button{flex:0 1 92px!important}'
+            + '#customOgamePanelFull.ogc-rolled-up > .ogc-toolbar.ogc-tbg-on{display:none!important}'   // zwinięty panel = sam nagłówek
+            + '#customOgamePanelFull .ogc-toolbar.ogc-tbg-on > #ogc-state-sq{position:absolute!important;left:8px;top:50%;margin:-4px 0 0 0!important}'
             // [v54.988] motyw panelu nadpisywał styl zakładek (#customOgamePanelFull button {…!important}) — mocniejsze reguły
             + '#customOgamePanelFull #ogc-tbg button{background:transparent!important;border:1px solid transparent!important;color:#9fb4ca!important;box-shadow:none!important}'
             + '#customOgamePanelFull #ogc-tbg button:hover{background:rgba(255,255,255,.04)!important;color:#dce9f6!important}'
@@ -7097,24 +7103,34 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             { k: 'data', n: 'Dane', sel: '#ogc-data-popup', head: '#ogc-data-header', drag: true, open: () => App.UI.openDataPopup && App.UI.openDataPopup() },
             { k: 'settings', n: 'Opcje', sel: '#ogc-settings-popup', head: null, drag: false, open: () => App.WinPin._click('ogc-settings-btn') }
         ],
-        _click: function(id) { const b = document.getElementById(id); if (b) b.click(); },
+        // [v54.996] przywracanie okien omija reguły belki w grupach (jedna rzecz w zakładce, FŻ → sekcja) — wcześniej po przeładowaniu przypięte okna z jednej zakładki zamykały się nawzajem, a Strategie FŻ w ogóle nie wracały
+        _click: function(id) { const b = document.getElementById(id); if (!b) return; const G = App.TbGroups; if (G) G._pass = true; try { b.click(); } finally { if (G) G._pass = false; } },
         // [v54.952] Okno na wierzch: przy otwarciu i po kliknięciu. Wcześniej Analiza konta (z-index 9999999) zasłaniała
         //   Amortyzację / Anomalie (1000001) — po odświeżeniu strony nowo otwarte okno lądowało pod spodem.
         FRONT: '#ogc-amort, #ogc-anom',
         _z: 10000000,
         front: function(el) { if (!el) return; this._z = Math.min(this._z + 1, 2147483000); el.style.zIndex = String(this._z); },
         _frontSel: function() { return this.W.map(w => w.sel).concat(this.FRONT).join(', '); },
-        get: function(k) { return Object.assign({ pin: true, l: '', t: '', open: false }, App.Storage.get('ogc_win_' + k, null) || {}); },
+        get: function(k) { return Object.assign({ l: '', t: '', open: false }, App.Storage.get('ogc_win_' + k, null) || {}, { pin: true }); },   // [v54.996] bez pinezki — zawsze przypięte
         set: function(k, o) { App.Storage.set('ogc_win_' + k, Object.assign(this.get(k), o)); },
         pinned: function() { return true; },   // [v54.881] każde okno zapamiętuje położenie (bez pinezki)
         _vis: function(el) { return !!el && el.style.display !== 'none' && getComputedStyle(el).display !== 'none'; },
         _head: function(w, el) { return (w.head && el.querySelector(w.head)) || el.firstElementChild; },
         // [v54.881] Bez pinezki: każde okno zapamiętuje położenie (po przeciągnięciu) i wraca po odświeżeniu, dopóki go nie zamkniesz.
+        // [v54.996] Bez migania: zapamiętane miejsce ustawiane W TEJ SAMEJ chwili, w której okno się pokazuje (obserwator zmian stylu
+        //   działa przed narysowaniem klatki). Wcześniej okno pojawiało się na środku i dopiero przy kolejnym sprawdzeniu (do 0,6 s) skakało na swoje miejsce.
+        _onShow: function(w, el) {
+            const vis = this._vis(el), was = el.dataset.ogcPinVis === '1'; if (vis === was) return;
+            if (vis) { el.dataset.ogcPinVis = '1'; this.front(el); if (this.pinned(w.k)) { this._apply(w, el); this.set(w.k, { open: true }); } }
+            else { el.dataset.ogcPinVis = ''; if (this.pinned(w.k) && !this._unloading) this.set(w.k, { open: false }); }
+        },
         _decorate: function(w, el) {
             if (el.dataset.ogcPin) return; el.dataset.ogcPin = '1';
+            try { new MutationObserver(() => this._onShow(w, el)).observe(el, { attributes: true, attributeFilter: ['style', 'class'] }); } catch (_) { /* zostaje sprawdzanie co 0,6 s */ }
             const head = this._head(w, el); if (!head) return;
             if (!w.drag) { try { head.style.cursor = 'move'; App.UI.makeDraggable(el, head, { ignore: 'button, a, input, select, textarea, label' }); } catch (_) { /* bez przeciągania */ } }
-            head.addEventListener('mousedown', () => { this._drag = w.k; }); head.addEventListener('touchstart', () => { this._drag = w.k; }, { passive: true });   // [v54.992] palcem też
+            // [v54.996] na całym oknie (nie na nagłówku): część okien buduje nagłówek od nowa przy każdym odświeżeniu treści i nasłuch ginął
+            el.addEventListener('mousedown', () => { this._drag = w.k; }); el.addEventListener('touchstart', () => { this._drag = w.k; }, { passive: true });
         },
         _apply: function(w, el) {
             const s = this.get(w.k); if (!s.pin || !s.l || !s.t) return;
@@ -7124,10 +7140,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
         tick: function() {
             this.W.forEach(w => {
                 const el = document.querySelector(w.sel); if (!el) return;
-                this._decorate(w, el);
-                const vis = this._vis(el), was = el.dataset.ogcPinVis === '1';
-                if (vis && !was) { el.dataset.ogcPinVis = '1'; this.front(el); if (this.pinned(w.k)) { this._apply(w, el); this.set(w.k, { open: true }); } }
-                else if (!vis && was) { el.dataset.ogcPinVis = ''; if (this.pinned(w.k) && !this._unloading) this.set(w.k, { open: false }); }
+                this._decorate(w, el); this._onShow(w, el);
             });
         },
         setup: function() {
@@ -7139,6 +7152,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 // Zwrot / Anomalie mają własne okna (poza W) — na wierzch, gdy się pojawią
                 const seen = new WeakSet(); setInterval(() => { document.querySelectorAll(this.FRONT).forEach(el => { const v = this._vis(el); if (v && !seen.has(el)) { seen.add(el); this.front(el); } else if (!v) seen.delete(el); }); }, 300);
                 this.tick(); setInterval(() => this.tick(), 600);
+                try { new MutationObserver(ms => { if (ms.some(m => Array.prototype.some.call(m.addedNodes, n => n.nodeType === 1 && /-popup$/.test(n.id || '')))) this.tick(); }).observe(document.body, { childList: true }); } catch (_) { /* jak wyżej */ }   // [v54.996] nowe okno → od razu na swoje miejsce
                 // przypięte i otwarte przed odświeżeniem → otwórz ponownie (po zbudowaniu panelu)
                 setTimeout(() => { this.W.forEach(w => { const s = this.get(w.k); if (!s.pin || !s.open) return; const el = document.querySelector(w.sel); if (el && this._vis(el)) return; try { w.open(); } catch (e) { App.Logger.error('WinPin.open ' + w.k, e); } }); this.tick(); }, 900);
             } catch (e) { App.Logger.error('WinPin.setup', e); }
@@ -7146,7 +7160,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
     };
 
     // ============================================================
-    // [v54.991] WSPÓLNA RAMKA OKIEN — etap 3 reorganizacji panelu. W prawym rogu nagłówka każdego okna te same przyciski:
+    // [v54.991] WSPÓLNA RAMKA OKIEN — etap 3 reorganizacji panelu. [v54.996] Pinezki usunięte: każde okno wraca po przeładowaniu w to samo miejsce (jak Cele), dopóki go nie zamkniesz ✕. Dawny opis:
     //   📌 przypnij (żółta = przypięte: okno pamięta miejsce i otwiera się samo po przeładowaniu strony; szara = otwiera się
     //   na środku i nie wraca po przeładowaniu) oraz ✕ zamknij (dotychczasowy przycisk okna, tylko w jednym stylu).
     //   Domyślnie wszystkie okna przypięte — jak dotąd. Własne przyciski narzędzi (⟳ w Zwrocie itd.) zostają przed nimi.
@@ -7159,10 +7173,9 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             { k: 'data', sel: '#ogc-data-popup', close: '#ogc-data-close' },
             { k: 'amort', sel: '#ogc-amort', close: '.am-head .am-x[title^="Zamknij"]' }, { k: 'anom', sel: '#ogc-anom', close: '.am-head .am-x[title^="Zamknij"]' }
         ],
-        pinned: function(k) { return App.WinPin.get(k).pin !== false; },
+        pinned: function() { return true; },   // [v54.996] pinezki usunięte — każde okno wraca po przeładowaniu, dopóki go nie zamkniesz ✕
         css: '.ogc-wf-btn.ogc-wf-btn{display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;min-width:26px!important;height:26px!important;padding:0 5px!important;margin:0 0 0 4px!important;border-radius:6px!important;border:1px solid #1d3550!important;background:rgba(255,255,255,.03)!important;color:#9fb4ca!important;font:13px/1 Arial,sans-serif!important;cursor:pointer!important;opacity:1!important;flex-shrink:0!important;text-decoration:none!important}'
             + '.ogc-wf-btn.ogc-wf-btn:hover{background:rgba(255,255,255,.08)!important;color:#fff!important;border-color:#3f6ea3!important}'
-            + '.ogc-wf-pin.ogc-wf-on{color:#f2c14e!important;border-color:#5a4a20!important}.ogc-wf-pin:not(.ogc-wf-on){filter:grayscale(1);opacity:.65!important}'
             // [v54.992] Telefon / tablet (ekran dotykowy): większe pola do stuknięcia, nagłówki okien przesuwane palcem bez przewijania strony
             + ':is(#ogc-amort,#ogc-anom) .am-head,.ogc-detach-h{touch-action:none}'
             // telefon / tablet (App.Env: dotyk albo wąskie okno) — html.ogc-mobile
@@ -7171,18 +7184,10 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             + 'html.ogc-mobile .ogc-wf-btn.ogc-wf-btn{min-width:38px!important;height:38px!important;font-size:16px!important}'
             + 'html.ogc-mobile #ogc-dash .tile{min-height:80px}html.ogc-mobile #ogc-dash .tile .v{font-size:17px}html.ogc-mobile #ogc-dash .tile .s{font-size:10.5px}html.ogc-mobile #ogc-dash .foot button{padding:7px 11px;font-size:11px}'
             + 'html.ogc-mobile .ogc-detach-h{height:42px!important}html.ogc-mobile .ogc-detach-h button{padding:7px 11px!important}html.ogc-mobile .ogc-detach-r{width:28px!important;height:28px!important}',
-        _pinTitle: function(on) { return on ? 'Przypięte — okno pamięta miejsce i otwiera się samo po przeładowaniu strony. Kliknij, żeby odpiąć.' : 'Nieprzypięte — po przeładowaniu strony okno się nie otworzy. Kliknij, żeby przypiąć.'; },
         decorate: function(w, el) {
             const cl = el.querySelector(w.close); if (!cl) return;
             if (!cl.classList.contains('ogc-wf-btn')) { cl.classList.add('ogc-wf-btn', 'ogc-wf-x'); if (!cl.getAttribute('aria-label')) cl.setAttribute('aria-label', 'Zamknij'); }
-            let pin = cl.parentNode.querySelector(':scope > .ogc-wf-pin');
-            if (!pin) {
-                pin = document.createElement('button'); pin.type = 'button'; pin.className = 'ogc-wf-btn ogc-wf-pin'; pin.textContent = '📌'; pin.setAttribute('data-wf', w.k);
-                pin.addEventListener('mousedown', e => e.stopPropagation());
-                pin.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); const on = !this.pinned(w.k); App.WinPin.set(w.k, { pin: on, open: on && App.WinPin._vis(el) }); this.decorate(w, el); });
-                cl.parentNode.insertBefore(pin, cl);
-            }
-            const on = this.pinned(w.k); if (pin.classList.contains('ogc-wf-on') !== on) { pin.classList.toggle('ogc-wf-on', on); pin.title = this._pinTitle(on); pin.setAttribute('aria-pressed', String(on)); pin.setAttribute('aria-label', on ? 'Odepnij okno' : 'Przypnij okno'); }
+            const old = cl.parentNode.querySelector(':scope > .ogc-wf-pin'); if (old) old.remove();   // [v54.996] bez 📌
         },
         tick: function() { this.W.forEach(w => { const el = document.querySelector(w.sel); if (el && App.WinPin._vis(el)) { try { this.decorate(w, el); } catch (e) { App.Logger.error('WinFrame.' + w.k, e); } } }); },
         setup: function() {
@@ -7331,7 +7336,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             if (this.win[d.k]) return this.win[d.k];
             this._ensureCss();
             const s = this.get(d.k), el = document.createElement('div'); el.className = 'ogc-detach'; el.id = 'ogc-detach-' + d.k;
-            el.innerHTML = '<div class="ogc-detach-h"><span>' + d.n + '</span><button type="button" class="ogc-wf-btn ogc-wf-pin ogc-dt-pin" style="margin-left:auto" aria-label="Przypnij okno">📌</button><button type="button" class="ogc-wf-btn ogc-dt-dock" title="Wróć do panelu" aria-label="Wróć do panelu">⇤</button></div><div class="ogc-detach-b"></div><div class="ogc-detach-r" title="Przeciągnij, żeby zmienić rozmiar"></div>';
+            el.innerHTML = '<div class="ogc-detach-h"><span>' + d.n + '</span><button type="button" class="ogc-wf-btn ogc-dt-dock" style="margin-left:auto" title="Wróć do panelu" aria-label="Wróć do panelu">⇤</button></div><div class="ogc-detach-b"></div><div class="ogc-detach-r" title="Przeciągnij, żeby zmienić rozmiar"></div>';
             const w0 = s.w > 0 ? s.w : 360, h0 = s.h > 0 ? s.h : 0;
             el.style.width = Math.min(w0, window.innerWidth - 8) + 'px'; if (h0) el.style.height = Math.min(h0, window.innerHeight - 8) + 'px'; else el.style.maxHeight = '80vh';
             const l = s.l ? parseInt(s.l, 10) : Math.max(8, window.innerWidth - w0 - 30 - 40 * Object.keys(this.win).length), t = s.t ? parseInt(s.t, 10) : 80 + 30 * Object.keys(this.win).length;
@@ -7340,8 +7345,6 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             const head = el.querySelector('.ogc-detach-h'), body = el.querySelector('.ogc-detach-b'), rs = el.querySelector('.ogc-detach-r');
             // [v54.994] wspólna ramka: 📌 przypięte = zostaje wypięte po przeładowaniu strony; odpięte = po przeładowaniu wraca do panelu. ⇤ = wróć do panelu teraz.
             head.querySelector('.ogc-dt-dock').addEventListener('click', (e) => { e.stopPropagation(); this.dock(d.k); });
-            const pinB = head.querySelector('.ogc-dt-pin'), pinSync = () => { const on = this.get(d.k).pin !== false; pinB.classList.toggle('ogc-wf-on', on); pinB.title = on ? 'Przypięte — po przeładowaniu strony sekcja zostaje w tym oknie. Kliknij, żeby odpiąć.' : 'Nieprzypięte — po przeładowaniu strony sekcja wróci do panelu. Kliknij, żeby przypiąć.'; };
-            pinB.addEventListener('click', (e) => { e.stopPropagation(); this.set(d.k, { pin: this.get(d.k).pin === false }); pinSync(); }); pinSync();
             head.querySelectorAll('button').forEach(b => { b.addEventListener('mousedown', e => e.stopPropagation()); b.addEventListener('touchstart', e => e.stopPropagation(), { passive: true }); });
             try { App.UI.makeDraggable(el, head, { ignore: 'button', onEnd: () => this.set(d.k, { l: el.style.left, t: el.style.top }) }); } catch (_) { /* bez przeciągania */ }
             let st = null;
@@ -7403,7 +7406,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 // ⇱ / klik w przycisk — przed obsługą zwijania nagłówka sekcji
                 document.addEventListener('click', (e) => { const bk = e.target.closest && e.target.closest('[data-dtback]'); if (bk) { e.stopPropagation(); e.preventDefault(); this.dock(bk.getAttribute('data-dtback')); } }, true);
                 document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('.ogc-detach-btn'); if (!b) return; e.stopPropagation(); e.preventDefault(); this.detach(b.getAttribute('data-detach')); }, true);
-                this.S.forEach(d => { const g = this.get(d.k); if (g.on && g.pin === false) this.set(d.k, { on: false }); else if (g.on) this.detach(d.k); });   // [v54.994] nieprzypięte wracają do panelu
+                this.S.forEach(d => { if (this.on(d.k)) this.detach(d.k); });   // [v54.996] bez pinezki: wypięte zostają wypięte, dopóki nie klikniesz ⇤
                 this._decorateNodes(); setInterval(() => this.tick(), 2000);
             } catch (e) { App.Logger.error('Detach.setup', e); }
         }
