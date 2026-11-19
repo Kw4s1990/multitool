@@ -62,19 +62,37 @@
         // ── klik w kafelek: to samo, co dotychczasowe przyciski ──
         _btn: function(id) { const b = document.getElementById(id); if (b) b.click(); return !!b; },
         _toGroup: function(g) { if (App.TbGroups && App.TbGroups.on()) { App.Storage.setRaw(App.TbGroups.TAB_KEY, g); App.TbGroups.apply(); } },
+        // [v54.990] Kafelek = przełącznik: klik otwiera, drugi klik zamyka (Floty, Wydarzenia, Zwrot, Ekspedycje, Punkty).
+        //   Cele / Imperium przechodzą do zakładki Rozwój i pokazują swoją sekcję (tam zamyka je ten sam przycisk Cele / Stan).
+        isOpen: function(k) {
+            const vis = el => !!(el && el.style.display !== 'none' && el.style.display !== '');
+            if (k === 'floty' || k === 'hostile') return !App.Storage.getBool('ogc_hide_fleet', false);
+            if (k === 'wydarz') { const eb = App.State.ui && App.State.ui.eventBadge; return !!(eb && eb.style.display !== 'none' && !App.Storage.getBool('ogc_events_hidden', false)); }
+            if (k === 'zwrot') return !!(App.Features.Amort && App.Features.Amort.isOpen());
+            if (k === 'ekspe') return vis(document.getElementById('ogc-expe-popup'));
+            if (k === 'punkty') { const x = document.getElementById('ogc-acct-popup'); return !!(x && x.style.display === 'block'); }
+            return false;
+        },
         go: function(k) {
-            const show = (hideKey, btnId) => { if (App.Storage.getBool(hideKey, false)) this._btn(btnId); };
-            if (k === 'floty' || k === 'hostile') { show('ogc_hide_fleet', 'ogc-fleet-toolbar-btn'); const h = document.getElementById('ogc-fleet-header'); if (h) h.scrollIntoView({ block: 'nearest' }); }
-            else if (k === 'wydarz') { const eb = App.State.ui && App.State.ui.eventBadge; if (!(eb && eb.style.display !== 'none')) this._btn('ogc-news-toolbar-btn'); }
-            else if (k === 'cele' || k === 'imperium') { this._toGroup('rozwoj'); if (!App.State.isStatsOpen) this._btn('ogc-stats-btn-tb');
-                const hd = document.querySelector('.ogc-section-header[data-section="' + (k === 'cele' ? 'cele' : 'imperium_surowce') + '"]'); if (hd) hd.scrollIntoView({ block: 'nearest' }); }
-            else if (k === 'zwrot') { if (!(App.Features.Amort && App.Features.Amort.isOpen())) this._btn('ogc-amort-btn-tb'); }
-            else if (k === 'ekspe') { const e = document.getElementById('ogc-expe-popup'); if (!(e && e.style.display !== 'none')) this._btn('ogc-expe-btn-tb'); }
+            if (k === 'hostile') { if (!this.isOpen('floty')) this._btn('ogc-fleet-toolbar-btn'); const h = document.getElementById('ogc-fleet-header'); if (h) h.scrollIntoView({ block: 'nearest' }); return; }
+            const open = this.isOpen(k);
+            if (k === 'floty') { this._btn('ogc-fleet-toolbar-btn'); if (!open) { const h = document.getElementById('ogc-fleet-header'); if (h) h.scrollIntoView({ block: 'nearest' }); } }
+            else if (k === 'wydarz') this._btn('ogc-news-toolbar-btn');
+            else if (k === 'zwrot') this._btn('ogc-amort-btn-tb');
+            else if (k === 'ekspe') this._btn('ogc-expe-btn-tb');
             else if (k === 'punkty') { if (App.UI.openAccountPopup) App.UI.openAccountPopup(); }
+            else if (k === 'cele' || k === 'imperium') {
+                const sec = k === 'cele' ? 'cele' : 'imperium_surowce', TG = App.TbGroups;
+                if (TG && TG.on()) { App.Storage.setRaw(TG.SUB_KEY, sec); App.Storage.setRaw('ogc_sec_' + sec + '_collapsed', 'false'); this._toGroup('rozwoj'); }
+                if (!App.State.isStatsOpen) this._btn('ogc-stats-btn-tb');
+                const hd = document.querySelector('.ogc-section-header[data-section="' + sec + '"]'), body = hd && hd.nextElementSibling;
+                if (body && body.classList.contains('collapsed')) { body.classList.remove('collapsed'); const tg = hd.querySelector('.ogc-section-toggle'); if (tg) tg.innerHTML = '▼'; }
+                if (hd) hd.scrollIntoView({ block: 'nearest' }); if (TG) TG.apply();
+            }
         },
         css: '#ogc-dash{padding:7px 7px 3px;border-bottom:1px solid var(--sep,#0f1c2e)}#ogc-dash .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}'
             + '#ogc-dash .tile{all:unset;box-sizing:border-box;display:block;cursor:pointer;min-height:66px;padding:7px 9px;border-radius:8px;border:1px solid #13233a;background:#0b1524;color:#cbdcf0;font-family:Arial,sans-serif}'
-            + '#ogc-dash .tile:hover{border-color:#2a4a72}#ogc-dash .tile:focus-visible{outline:2px solid #3fd8ea}#ogc-dash .tile.wide{grid-column:1 / -1}#ogc-dash .tile .h{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:700}'
+            + '#ogc-dash .tile:hover{border-color:#2a4a72}#ogc-dash .tile.on{border-color:#3f6ea3;background:#10203a}#ogc-dash .tile:focus-visible{outline:2px solid #3fd8ea}#ogc-dash .tile.wide{grid-column:1 / -1}#ogc-dash .tile .h{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:700}'
             + '#ogc-dash .tile .v{display:block;margin-top:3px;font:800 15px/1.2 monospace;color:#fff}#ogc-dash .tile .s{display:block;margin-top:2px;font-size:9.5px;color:#9fb4ca;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
             + '#ogc-dash .alert{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;cursor:pointer;margin-bottom:6px;padding:8px 10px;border-radius:8px;background:rgba(255,107,122,.12);border:1px solid rgba(255,107,122,.5);font-family:Arial,sans-serif}'
             + '#ogc-dash .alert b{color:#ff6b7a;font-size:11px}#ogc-dash .alert span{color:#e7b9bf;font-size:10px}#ogc-dash .alert i{width:10px;height:10px;border-radius:3px;background:#ff6b7a;flex-shrink:0}'
@@ -86,7 +104,7 @@
             if (D.hostile) h += '<button type="button" class="alert" data-dk="hostile"><i></i><b>Wroga flota' + (D.hostile.n > 1 ? ' (' + D.hostile.n + ')' : '') + ' → ' + this._e(D.hostile.s) + '</b><span data-arr="' + D.hostile.arr + '">za ' + this._left(D.hostile.arr - Date.now() / 1000) + '</span></button>';
             const vis = this.TILES.filter(t => hid.indexOf(t[0]) < 0);
             h += '<div class="grid">' + vis.map((t, i) => { const d = D[t[0]] || { v: '—', s: '' };
-                return '<button type="button" class="tile' + (t[0] === 'floty' || (i === vis.length - 1 && vis.filter(x => x[0] !== 'floty').length % 2) ? ' wide' : '') + '" data-dk="' + t[0] + '" title="' + this._e(t[1] + ': ' + (d.tip || d.s)) + '"><span class="h" style="color:' + t[2] + '">' + t[1] + '</span>'
+                return '<button type="button" class="tile' + (this.isOpen(t[0]) ? ' on' : '') + (t[0] === 'floty' || (i === vis.length - 1 && vis.filter(x => x[0] !== 'floty').length % 2) ? ' wide' : '') + '" data-dk="' + t[0] + '" title="' + this._e(t[1] + ': ' + (d.tip || d.s)) + '"><span class="h" style="color:' + t[2] + '">' + t[1] + '</span>'
                     + '<span class="v"' + (d.warn ? ' style="color:' + d.warn + '"' : '') + (d.arr ? ' data-arr="' + d.arr + '"' : '') + '>' + this._e(d.v) + '</span><span class="s">' + this._e(d.s) + '</span></button>'; }).join('') + '</div>';
             h += '<div class="foot">' + (lay ? '<span>Pokaż / ukryj:</span>' + this.TILES.map(t => '<button type="button" data-dt="' + t[0] + '" class="' + (hid.indexOf(t[0]) >= 0 ? 'off' : '') + '">' + (hid.indexOf(t[0]) >= 0 ? '+ ' : '✓ ') + t[1] + '</button>').join('') : '')
                 + '<button type="button" class="lay" data-dlay="1">' + (lay ? 'Gotowe' : 'Układ') + '</button></div>';

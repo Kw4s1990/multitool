@@ -41,7 +41,24 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   t(await p.evaluate(() => document.querySelector('#ogc-tbg button[data-g="rozwoj"] i').className === 'open'), 'kropka na Rozwoju — Zwrot otwarty, choć widać Flotę');
   s = await vis(); t(s.expe && !s.amort, 'Flota: Ekspedycje, Księżyc, Kolonie');
   z = await sec(); t(!z.fleet && !z.stats && z.hint && /Ekspe/.test(await p.evaluate(() => document.getElementById('ogc-tbg-hint').textContent)), 'Flota: pusty panel → podpowiedź z listą przycisków · ' + JSON.stringify(z));
-  await p.click('#ogc-tbg button[data-g="narz"]'); s = await vis(); t(s.trade && !s.expe, 'Narzędzia: Handel, Anomalie, Start');
+  t(await p.evaluate(() => { const v = id => { const x = document.getElementById(id); return !!(x && getComputedStyle(x).display !== 'none'); }; return v('ogc-anom-btn-tb') && !v('ogc-moon-btn-tb') && !v('ogc-colo-btn-tb'); }), 'Flota: Ekspedycje + Anomalie (Księżyc i Kolonie w Narzędziach)');
+  // jedna rzecz otwarta w zakładce: Ekspedycje → Anomalie zamyka Ekspedycje
+  await p.click('#ogc-expe-btn-tb'); await p.waitForTimeout(500); const e1 = await p.evaluate(() => { const x = document.getElementById('ogc-expe-popup'); return !!(x && x.style.display !== 'none'); });
+  await p.click('#ogc-anom-btn-tb'); await p.waitForTimeout(600);
+  const e2 = await p.evaluate(() => ({ expe: (() => { const x = document.getElementById('ogc-expe-popup'); return !!(x && x.style.display !== 'none'); })(), anom: !!(window.__App.Features.Anom && window.__App.Features.Anom.isOpen()) }));
+  t(e1 && !e2.expe && e2.anom, 'w zakładce otwarta jedna rzecz: otwarcie Anomalii zamyka Ekspedycje · ' + JSON.stringify([e1, e2]));
+  await p.evaluate(() => document.getElementById('ogc-anom-btn-tb').click()); await p.waitForTimeout(300);
+  await p.click('#ogc-tbg button[data-g="narz"]'); s = await vis(); t(s.trade && !s.expe && await p.evaluate(() => getComputedStyle(document.getElementById('ogc-moon-btn-tb')).display !== 'none'), 'Narzędzia: Handel, Księżyc, Kolonie, Start');
+  // Rozwój: Cele pokazuje tylko sekcję Cele, drugi klik zamyka; Stan → tylko Imperium; Zwrot zamyka sekcje
+  await p.click('#ogc-tbg button[data-g="rozwoj"]'); await p.evaluate(() => { const c = document.getElementById('ogc-stats-container'); c.style.display = 'none'; window.__App.State.isStatsOpen = false; });
+  const secs = () => p.evaluate(() => { const o = {}; document.querySelectorAll('#ogc-stats-container .ogc-section-header[data-section]').forEach(h => { o[h.getAttribute('data-section')] = getComputedStyle(h.parentNode).display !== 'none' && getComputedStyle(h).display !== 'none'; }); o.open = getComputedStyle(document.getElementById('ogc-stats-container')).display !== 'none'; return o; });
+  await p.evaluate(() => document.getElementById('ogc-goal-btn-tb').click()); await p.waitForTimeout(500); let q = await secs();
+  t(q.open && q.cele && !q.imperium_surowce && !q.lf && await p.evaluate(() => !!document.querySelector('.ogc-section-header[data-section="cele"] .ogc-open-goalcfg')), 'Rozwój › Cele: tylko sekcja Cele (z przyciskiem „+ Cel”) · ' + JSON.stringify(q));
+  await p.evaluate(() => document.getElementById('ogc-goal-btn-tb').click()); await p.waitForTimeout(400); q = await secs(); t(!q.open, 'Cele drugi raz → zamknięte · ' + JSON.stringify(q));
+  await p.evaluate(() => document.getElementById('ogc-stats-btn-tb').click()); await p.waitForTimeout(500); q = await secs(); t(q.open && !q.cele, 'Stan: bez sekcji Cele (tylko Imperium surowce) · ' + JSON.stringify(q));
+  if (!(await p.evaluate(() => window.__App.Features.Amort.isOpen()))) await p.evaluate(() => document.getElementById('ogc-amort-btn-tb').click()); await p.waitForTimeout(600); q = await secs();
+  t(!q.open && await p.evaluate(() => window.__App.Features.Amort.isOpen()), 'Rozwój: otwarcie Zwrotu zamyka Stan (jedna rzecz naraz) · ' + JSON.stringify(q));
+  await p.click('#ogc-tbg button[data-g="narz"]');
   await p.reload(); await p.waitForTimeout(4500); s = await vis();
   t(s.tabs.indexOf('Narzędzia*') >= 0, 'po przeładowaniu: zapamiętana zakładka');
   await p.evaluate(() => { localStorage.setItem('ogc_tb_groups', 'false'); window.__App.TbGroups.apply(); }); s = await vis();

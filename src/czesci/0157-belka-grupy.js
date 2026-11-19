@@ -11,10 +11,41 @@
         GROUPS: [
             ['teraz', 'Teraz', '#63e0a1', ['ogc-fleet-toolbar-btn', 'ogc-news-toolbar-btn']],
             ['rozwoj', 'Rozwój', '#ff9f5a', ['ogc-stats-btn-tb', 'ogc-goal-btn-tb', 'ogc-amort-btn-tb', 'ogc-strat-open-btn']],
-            ['flota', 'Flota', '#5b9dff', ['ogc-expe-btn-tb', 'ogc-moon-btn-tb', 'ogc-colo-btn-tb']],
-            ['narz', 'Narzędzia', '#cbdcf0', ['ogc-trade-btn-tb', 'ogc-anom-btn-tb', 'ogc-checklist-btn']]
+            ['flota', 'Flota', '#5b9dff', ['ogc-expe-btn-tb', 'ogc-anom-btn-tb']],   // [v54.990] Anomalie → Flota, Księżyc i Kolonie → Narzędzia
+            ['narz', 'Narzędzia', '#cbdcf0', ['ogc-trade-btn-tb', 'ogc-moon-btn-tb', 'ogc-colo-btn-tb', 'ogc-checklist-btn']]
         ],
         ALWAYS: ['ogc-settings-btn'],
+        // [v54.990] Rozwój: Stan / Cele / FŻ pokazują po JEDNEJ sekcji (Imperium surowce / Cele / Formy życia). Drugi klik tego samego = zamknij.
+        //   Okna „Ustaw cel” i „Strategie FŻ” zostają — przyciski „+ Cel” i „Strategie” w nagłówkach tych sekcji.
+        SUB_KEY: 'ogc_tb_sub', SUB: { 'ogc-stats-btn-tb': 'imperium_surowce', 'ogc-goal-btn-tb': 'cele', 'ogc-strat-open-btn': 'lf' },
+        sub: function() { return App.Storage.getRaw(this.SUB_KEY, 'imperium_surowce'); },
+        // [v54.990] W każdej zakładce otwarta tylko JEDNA rzecz: otwarcie przycisku zamyka inne otwarte z tej samej grupy
+        //   (Teraz: Floty / Wydarzenia · Rozwój: Stan-Cele-FŻ / Zwrot · Flota: Ekspedycje / Anomalie · Narzędzia: Handel / Księżyc / Kolonie).
+        _item: function(id) { return this.SUB[id] ? 'stats' : id; },
+        _isOn: function(id) { if (this.SUB[id]) return !!App.State.isStatsOpen; const b = document.getElementById(id); return !!(b && b.classList.contains('is-on')); },
+        _close: function(id) { const b = document.getElementById(this.SUB[id] ? 'ogc-stats-btn-tb' : id); if (!b) return; this._pass = true; try { b.click(); } finally { this._pass = false; } },
+        _excl: function(e) {
+            if (!this.on()) return; const b = e.target.closest && e.target.closest('button[id]'); if (!b) return; const id = b.id, g = this.groupOf(id);
+            if (!g || this.ALWAYS.indexOf(id) >= 0 || id === 'ogc-checklist-btn') return;
+            setTimeout(() => { try {
+                if (App.UI.syncToolbar) App.UI.syncToolbar(); if (!this._isOn(id)) return;
+                const G = this.GROUPS.find(x => x[0] === g), done = {}; done[this._item(id)] = 1;
+                G[3].forEach(o => { const it = this._item(o); if (done[it] || o === 'ogc-checklist-btn') return; done[it] = 1; if (this._isOn(o)) this._close(o); });
+                if (App.UI.syncToolbar) App.UI.syncToolbar(); this.apply();
+            } catch (er) { App.Logger.error('TbGroups.excl', er); } }, 80);
+        },
+        _subClick: function(e) {
+            if (!this.on()) return; const b = e.target.closest && e.target.closest('button[id]'); if (!b || !this.SUB[b.id]) return;
+            e.stopPropagation(); e.preventDefault();
+            const want = this.SUB[b.id], st = App.State.ui && App.State.ui.statsContainer, open = !!(st && st.style.display === 'block');
+            const sb = document.getElementById('ogc-stats-btn-tb'), clickStats = () => setTimeout(() => { if (sb) { this._pass = true; try { sb.click(); } finally { this._pass = false; } } this.apply(); }, 0);   // odłożone: przeglądarka ignoruje .click() na przycisku, którego kliknięcie właśnie trwa (Stan)
+            if (open && this.sub() === want) { clickStats(); this.apply(); return; }   // ten sam przycisk drugi raz → zamknij
+            App.Storage.setRaw(this.SUB_KEY, want); App.Storage.setRaw('ogc_sec_' + want + '_collapsed', 'false');
+            if (!open) clickStats();
+            const hd = st && st.querySelector('.ogc-section-header[data-section="' + want + '"]'), body = hd && hd.nextElementSibling;
+            if (body && body.classList.contains('collapsed')) { body.classList.remove('collapsed'); const tg = hd.querySelector('.ogc-section-toggle'); if (tg) tg.innerHTML = '▼'; }
+            this.apply();
+        },
         on: function() { return App.Storage.getRaw(this.KEY, 'true') !== 'false'; },
         cur: function() { const t = App.Storage.getRaw(this.TAB_KEY, 'teraz'); return this.GROUPS.some(g => g[0] === t) ? t : 'teraz'; },
         groupOf: function(id) { const g = this.GROUPS.find(x => x[3].indexOf(id) >= 0); return g ? g[0] : ''; },
@@ -33,6 +64,8 @@
             + ['teraz', 'rozwoj', 'flota', 'narz'].map(g => '#customOgamePanelFull[data-tbg-cur="' + g + '"] [data-tbg]:not([data-tbg="' + g + '"])').join(',') + '{display:none!important}'
             // [v54.989] panel zwinięty do paska: dalej widać rząd przycisków (zakładki stanęły przed nim i zabierały jego miejsce)
             + '#customOgamePanelFull.ogc-rolled-up > div.ogc-toolbar.ogc-tbg-on[class]{display:grid!important}#customOgamePanelFull.ogc-rolled-up > #ogc-tbg[id]{display:none!important}'
+            + ['imperium_surowce', 'cele', 'lf'].map(x => '#customOgamePanelFull[data-tbg-cur="rozwoj"][data-tbg-sub="' + x + '"] #ogc-stats-container div:has(> .ogc-section-header[data-section]:not([data-section="' + x + '"]))').join(',') + '{display:none!important}'
+            + '#customOgamePanelFull[data-tbg-cur="rozwoj"] .ogc-toolbar > button.ogc-tbg-sub{opacity:1!important;border-bottom-color:var(--tab-c,#3fd8ea)!important;background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--tab-c,#3fd8ea) 14%,transparent))!important}'
             + '#ogc-tbg-hint{display:none;padding:10px 12px;font-size:11px;color:#8fa3b8;line-height:1.5;border-bottom:1px solid var(--sep,#0f1c2e)}#ogc-tbg-hint.show{display:block}#ogc-tbg-hint b{color:#dce9f6}',
         // sekcje panelu → zakładka (Teraz: Wydarzenia + Floty, Rozwój: Stan = Imperium / Cele / FŻ, Narzędzia: Handel)
         _tagSections: function(panel) {
@@ -51,7 +84,7 @@
             let bar = document.getElementById('ogc-tbg');
             if (!this.on()) {   // stara belka: wszystko widoczne
                 if (bar) bar.remove(); tb.classList.remove('ogc-tbg-on'); tb.querySelectorAll('.ogc-tbg-off').forEach(b => b.classList.remove('ogc-tbg-off'));
-                const pn = document.getElementById('customOgamePanelFull'); if (pn) pn.removeAttribute('data-tbg-cur'); const hn = document.getElementById('ogc-tbg-hint'); if (hn) hn.remove(); return;
+                const pn = document.getElementById('customOgamePanelFull'); if (pn) { pn.removeAttribute('data-tbg-cur'); pn.removeAttribute('data-tbg-sub'); } tb.querySelectorAll('.ogc-tbg-sub').forEach(b => b.classList.remove('ogc-tbg-sub')); const hn = document.getElementById('ogc-tbg-hint'); if (hn) hn.remove(); return;
             }
             if (!document.getElementById('ogc-tbg-css')) { const st = document.createElement('style'); st.id = 'ogc-tbg-css'; st.textContent = this.css; (document.head || document.documentElement).appendChild(st); }
             if (!bar) {
@@ -63,6 +96,9 @@
             tb.classList.add('ogc-tbg-on');
             const panel = document.getElementById('customOgamePanelFull'), T = panel ? this._tagSections(panel) : [], cur = this.cur();
             if (panel) { if (panel.getAttribute('data-tbg-cur') !== cur) panel.setAttribute('data-tbg-cur', cur);
+                const sb = this.sub(); if (panel.getAttribute('data-tbg-sub') !== sb) panel.setAttribute('data-tbg-sub', sb);
+                const so = !!(App.State.isStatsOpen); Object.keys(this.SUB).forEach(id => { const x = document.getElementById(id); if (x) x.classList.toggle('ogc-tbg-sub', so && this.SUB[id] === sb); });
+                if (!tb._tbgSub) { tb._tbgSub = true; tb.addEventListener('click', e => { if (!this._pass) { this._excl(e); this._subClick(e); } }, true); }
                 // podpowiedź, gdy w zakładce nic nie jest rozwinięte (np. Flota, albo Rozwój przy zamkniętym Stanie)
                 let hint = document.getElementById('ogc-tbg-hint'); if (!hint) { hint = document.createElement('div'); hint.id = 'ogc-tbg-hint'; }
                 if (hint.previousElementSibling !== tb) tb.parentNode.insertBefore(hint, tb.nextSibling);
@@ -78,7 +114,7 @@
             this.GROUPS.forEach(g => {
                 const btn = bar.querySelector('button[data-g="' + g[0] + '"]'); if (!btn) return; const dot = btn.querySelector('i');
                 if (btn.classList.contains('cur') !== (g[0] === cur)) { btn.classList.toggle('cur', g[0] === cur); btn.setAttribute('aria-selected', String(g[0] === cur)); }
-                const open = g[3].some(id => { const x = document.getElementById(id); return !!(x && x.classList.contains('is-on') && id !== 'ogc-fleet-toolbar-btn' && id !== 'ogc-news-toolbar-btn' && id !== 'ogc-stats-btn-tb'); });
+                const open = g[3].some(id => { const x = document.getElementById(id); return !!(x && x.classList.contains('is-on') && id !== 'ogc-fleet-toolbar-btn' && id !== 'ogc-news-toolbar-btn' && !this.SUB[id]); });
                 const cl = document.getElementById('ogc-checklist-btn'), alert = g[0] === 'narz' && !!(cl && cl.style.display !== 'none' && cl.classList.contains('ogc-checklist-alert'));
                 const cls = alert ? 'alert' : open ? 'open' : ''; if (dot && dot.className !== cls) dot.className = cls;
             });

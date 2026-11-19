@@ -3604,6 +3604,9 @@ Object.assign(App.UI, {
                 // [v54.704] Przycisk ANALIZA (Imperium Surowce) → osobne okno Analiza konta (rozwój punktów).
                 const anaBtn = e.target.closest('.ogc-open-expe-analiza');
                 if (anaBtn) { e.stopPropagation(); if (App.UI.openAccountPopup) App.UI.openAccountPopup(); return; }
+                // [v54.990] „+ Cel” (okno Ustaw cel) i „Strategie” (okno Strategii FŻ) w nagłówkach sekcji — przyciski Cele / FŻ na belce w grupach pokazują sekcje
+                if (e.target.closest('.ogc-open-goalcfg')) { e.stopPropagation(); const cfg = document.getElementById('ogc-goal-config'); if (cfg) { cfg.style.display = cfg.style.display === 'block' ? 'none' : 'block'; if (cfg.style.display === 'block') cfg.scrollIntoView({ block: 'nearest' }); App.UI.syncToolbar(); } return; }
+                if (e.target.closest('.ogc-open-strat')) { e.stopPropagation(); const sb = document.getElementById('ogc-strat-open-btn'); if (sb && sb.onclick) sb.onclick({ stopPropagation() {}, preventDefault() {}, target: sb }); return; }
                 // [v54.548] LF category header — must check BEFORE ogc-section-header handler
                 // because ogc-lf-cat-header also has class ogc-section-header
                 const catHeader = e.target.closest('.ogc-lf-cat-header');
@@ -5795,6 +5798,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                                     Formy Życia
                                     <span class="ogc-sec-count">(Bonus)</span>
                                 </span>
+                                <span class="ogc-open-strat" title="Strategie i buildy Form Życia" style="cursor:pointer; margin-left:auto; margin-right:8px; font-size:9px; font-weight:800; letter-spacing:0.5px; color:#a97bff; border:1px solid rgba(169,123,255,0.45); border-radius:5px; padding:2px 7px;">STRATEGIE</span>
                                 <span class="ogc-section-toggle">${_lfIcon}</span>
                             </div>
                             <div class="ogc-section-body ${_lfCollapsed ? 'collapsed' : ''}" style="max-height:2000px;">
@@ -5875,7 +5879,8 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                         <span class="ogc-sec-label" style="color:#ff9f5a;">
                             <span class="ogc-sec-icon">🎯</span> Cele
                         </span>
-                        <span class="ogc-open-scrap" title="Flota jako złom → wlicz do celu" style="cursor:pointer; margin-left:auto; margin-right:8px; font-size:12px; opacity:0.75;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.75'">🛠️</span>
+                        <span class="ogc-open-goalcfg" title="Ustaw nowy cel (kalkulator celu)" style="cursor:pointer; margin-left:auto; margin-right:8px; font-size:9px; font-weight:800; letter-spacing:0.5px; color:#ff9f5a; border:1px solid rgba(255,159,90,0.45); border-radius:5px; padding:2px 7px;">＋ CEL</span>
+                        <span class="ogc-open-scrap" title="Flota jako złom → wlicz do celu" style="cursor:pointer; margin-left:0; margin-right:8px; font-size:12px; opacity:0.75;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.75'">🛠️</span>
                         <span class="ogc-section-toggle">${toggleIconCele}</span>
                     </div>
                     <div class="ogc-section-body ${isCollapsedCele ? 'collapsed' : ''}" style="max-height:5000px;">

@@ -39,6 +39,9 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   const sec1 = s.T.floty; await p.waitForTimeout(1300); s = await st(); t(s.T.floty !== sec1, 'odliczanie idzie co sekundę');
   await p.click('#ogc-dash .tile[data-dk="zwrot"]'); await p.waitForTimeout(700);
   t(await p.evaluate(() => window.__App.Features.Amort.isOpen()), 'klik w Zwrot otwiera Zwrot (jak przycisk)');
+  t(await p.evaluate(() => document.querySelector('#ogc-dash .tile[data-dk="zwrot"]').classList.contains('on')), 'kafelek otwartego Zwrotu wyróżniony');
+  await p.click('#ogc-dash .tile[data-dk="zwrot"]'); await p.waitForTimeout(600);
+  t(await p.evaluate(() => !window.__App.Features.Amort.isOpen()), 'drugi klik w Zwrot zamyka Zwrot');
   await p.click('#ogc-dash .tile[data-dk="punkty"]'); await p.waitForTimeout(600);
   t(await p.evaluate(() => { const x = document.getElementById('ogc-acct-popup'); return !!(x && x.style.display === 'block'); }), 'klik w Punkty otwiera Analizę konta');
   await p.evaluate(() => { document.getElementById('ogc-acct-popup').style.display = 'none'; });
