@@ -55,7 +55,8 @@
         syncStateSquare: function() {
             const sq = document.getElementById('ogc-state-sq'); if (!sq) return;
             const why = [], has = (sel) => !!document.querySelector(sel);
-            if (has('.ogc-danger-row')) why.push('niebezpieczeństwo na liście flot');
+            // [v54.985] atak / wroga flota z zapisanych lotów (wcześniej szukało klasy .ogc-danger-row, której nic nie nadawało — kwadracik nie reagował)
+            try { const now = Date.now() / 1000; if ((App.Storage.get('ogame_live_flights_v35', []) || []).some(f => f && f.themeKey === 'hostile' && f.arrival > now)) why.push('wroga flota w drodze'); } catch (_) {}
             if (has('.ogc-hot')) why.push('gorące wydarzenie');
             if (has('.ogc-evt-end')) why.push('wydarzenie kończy się dziś');
             const cl = document.getElementById('ogc-checklist-btn'), warn = !!(cl && cl.classList.contains('ogc-checklist-alert'));
@@ -268,8 +269,6 @@
                 .ogc-evt-x:hover { color:var(--danger); }
 
                 /* ── ETA bar ── */
-                .ogc-eta-bar-wrap { height:2px; background:rgba(0,0,0,0.45); flex-shrink:0; }
-                .ogc-eta-bar-fill { height:100%; width:0%; transition:width 1s linear; }
 
                 /* ── Sat / Trade containers ── */
                 #ogc-sat-calc {
@@ -323,18 +322,8 @@
                 .ogc-copy-btn:hover { opacity:1; }
                 /* [v54.570] Klasy komórek pełnego wiersza floty — zastępują powtarzany inline */
                 .ogc-fleet-table { width:100%; border-collapse:collapse; font-size:11px; text-align:left; }
-                .ogc-fr-time   { padding:3px 6px; font-weight:bold; color:#63e0a1; white-space:nowrap; width:65px; }
-                .ogc-fr-clock  { padding:3px 6px; color:#8298af; white-space:nowrap; width:110px; }
-                .ogc-fr-origin { padding:3px 6px; white-space:nowrap; display:flex; align-items:center; height:26px; }
-                .ogc-fr-arrow  { padding:3px 6px; text-align:center; font-weight:bold; width:15px; }
-                .ogc-fr-dest   { padding:3px 6px; white-space:nowrap; }
                 /* [v54.571] Klasy wiersza MINI floty */
                 .ogc-fleet-table-mini { width:100%; border-collapse:collapse; font-size:10px; text-align:left; background:rgba(0,0,0,0.2); }
-                .ogc-mr-time  { padding:2px 8px; font-weight:bold; color:#63e0a1; width:60px; font-family:monospace; white-space:nowrap; }
-                .ogc-mr-clock { padding:2px 4px; color:var(--t2,#5d7188); font-family:monospace; font-size:9px; white-space:nowrap; width:52px; }
-                .ogc-mr-arrow { padding:2px 2px; text-align:center; font-weight:bold; width:12px; }
-                .ogc-mr-dest  { padding:2px 4px; white-space:nowrap; display:flex; align-items:center; height:22px; overflow:hidden; }
-                .ogc-mr-coord { padding:2px 6px; font-family:monospace; color:var(--t2,#5d7188); text-align:right; white-space:nowrap; }
                 .ogc-scroll-title { display:block; overflow:hidden; white-space:nowrap; }
                 .ogc-scroll-title.scrolling { animation:ogc-marquee var(--ogc-dur,8s) linear infinite; }
 
@@ -364,7 +353,6 @@
                 .ogc-dt-hint { text-decoration:underline dotted; color:#ff9f5a; font-weight:bold; font-size:9px; margin-right:6px; white-space:nowrap; cursor:pointer; }
                 @keyframes ogc-cl-pulse { 0%,100%{ background:rgba(255,159,90,0.22); box-shadow:0 0 0 rgba(255,159,90,0); } 50%{ background:rgba(255,159,90,0.6); box-shadow:0 0 8px rgba(255,159,90,0.85); } }
                 .ogc-checklist-alert { background:rgba(255,159,90,0.35) !important; box-shadow:inset 0 0 0 1px #ff9f5a; border-color:#ff9f5a !important; color:#fff !important; }
-                .ogc-danger-row  { background:rgba(255,107,122,0.3); }
                 .ogc-trade-ready { text-shadow:0 0 6px rgba(99,224,161,0.45); }
                 /* [v54.859] kwadracik stanu na belce zamiast migania: czerwony = pilne, pomarańczowy = brak konfiguracji, zielony = handel gotowy, szary = spokój */
                 #ogc-state-sq { display:inline-block; width:8px; height:8px; border-radius:2px; background:#3a4350; margin:0 6px 0 2px; flex-shrink:0; vertical-align:middle; box-shadow:0 0 0 1px rgba(0,0,0,0.5); }

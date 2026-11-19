@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.984
+// @version      54.986
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.984';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.986';
 
     const App = {};
 
@@ -217,10 +217,10 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.984
+        Co nowego — v54.986
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>🎯 Cele</b>: „wszystkie cele” jako kreski jak przy magazynach — cała kreska to surowce na koncie (planety, księżyce, w locie), wypełnienie to ile zużyją cele (zielona: starczy, żółta: ≥ 90%, czerwona: brakuje). Liczby w k / kk / G z jednym miejscem po przecinku.</li><li style="margin-bottom: 5px;"><b>📦 Magazyny na księżycach</b>: pasek pojawia się dopiero, gdy na księżycu jest dany surowiec (przy zerach bez paska).</li>
+        <li style="margin-bottom: 5px;"><b>🟥 Kwadracik stanu na belce</b> zapala się przy wrogiej flocie w drodze (wcześniej nie reagował na atak).</li><li style="margin-bottom: 5px;"><b>🧹 Porządki</b>: usunięty martwy CSS (stare wiersze lotów, lista planet MT) i nieużywane klucze pamięci (stary tryb panelu, znacznik skanu Wymiany).</li><li style="margin-bottom: 5px;"><b>📦 Magazyny z OGLight</b>: paski liczone na żywo z naszego zapisu stanu i wydobycia (bez zapytań do gry) zamiast z liczb OGL — liczba OGL tylko, gdy nie mamy własnego stanu planety. Odświeżanie co 2 s, jeden odczyt pamięci na całe rysowanie.</li>
     </ul>
     <div style="margin-top: 12px; font-size: 11px; color: #8298af; text-align: right;">
         <i>Dobrego lotu! ~ Wujek Kwas</i>
@@ -766,7 +766,7 @@
         // Rama do bezpiecznych, przyrostowych migracji kluczy między wersjami.
         // Uruchamiana raz na starcie; bez zdefiniowanych migracji tylko ustawia
         // baseline. Dodając migrację: zwiększ SCHEMA_VERSION i dopisz blok if (cur < N).
-        SCHEMA_VERSION: 3,
+        SCHEMA_VERSION: 4,
         migrate: function() {
             try {
                 let cur = parseInt(localStorage.getItem('ogc_schema_version') || '0', 10) || 0;
@@ -775,6 +775,8 @@
                 if (cur < 2) { ['ogc_empire_ajax_dead_until', 'ogc_expe_deut_log', 'ogc_deut_by_mission', 'ogc_expe_deut_per'].forEach(k => { try { localStorage.removeItem(k); } catch (_) {} }); }
                 // [v54.947] v3: sprzątanie po usuniętym trybie MT (lista planet MT, belka, zbieranie, konto, skróty, panel Floty).
                 if (cur < 3) { ['ogc_collect', 'ogc_collect_cfg', 'ogc_keep', 'ogc_keys_on', 'ogc_keys_bar', 'ogc_keys_fill', 'ogc_last_fleet', 'ogc_expe_chain', 'ogc_expe_cfg', 'ogc_server_top', 'ogc_acc_tab', 'ogc_fleetbox_keep_open', 'ogc_planet_style_mt', 'ogc_pl_queues', 'ogc_planet_visits'].forEach(k => { try { localStorage.removeItem(k); } catch (_) {} }); }
+                // [v54.985] v4: martwe klucze (zapisywane, nigdy nieczytane): stary tryb panelu i znacznik skanu Wymiany przedmiotów.
+                if (cur < 4) { ['ogc_panel_pos', 'ogc_launcher_mode', 'ogc_ie_last_scan'].forEach(k => { try { localStorage.removeItem(k); } catch (_) {} }); }
                 localStorage.setItem('ogc_schema_version', String(this.SCHEMA_VERSION));
                 App.Logger.info('Storage schema baseline v' + this.SCHEMA_VERSION);
             } catch (e) { App.Logger.error('storage.migrate', e); }
@@ -4085,9 +4087,7 @@
         },
 
         applyMode: function() {
-            // Panel zawsze latający; minimalizacja (bubble/menu) niezależna. Migracja starego stanu.
-            App.Storage.setRaw('ogc_panel_pos', 'floating');
-            App.Storage.setRaw('ogc_launcher_mode', false);
+            // Panel zawsze latający; minimalizacja (bubble/menu) niezależna.
 
             let minMode = App.Storage.getRaw('ogc_minimize_mode', 'bubble'); // 'bubble' | 'menu'
             let panel   = document.getElementById('customOgamePanelFull');
@@ -6199,7 +6199,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 'ogc_fs_reserve', 'ogc_goals', 'ogc_buffs', 'ogc_cost_reduction', 'ogc_dt_cap', 'ogc_dt_cap_set', 'ogc_plan_mode', 'ogc_trade_base',
                 'ogc_trade_ratio', 'ogc_trade_detail_open', 'ogc_last_empire_fetch', 'ogc_accountinfo_dead_until', 'ogc_empire_html_dead_until',
                 'ogc_last_update_check', 'ogc_last_seen_changelog', 'ogc_research_levels', 'ogc_lf_buildings', 'ogc_lf_bonuses_v2',
-                'ogc_fleet_by_planet', 'ogc_planet_ids', 'ogc_server_settings', 'ogc_reminders', 'ogc_ie_claimed_until', 'ogc_ie_ack', 'ogc_ie_last_scan', 'ogc_ie_last_notif'];
+                'ogc_fleet_by_planet', 'ogc_planet_ids', 'ogc_server_settings', 'ogc_reminders', 'ogc_ie_claimed_until', 'ogc_ie_ack', 'ogc_ie_last_notif'];
             const stany = {};
             SMALL.forEach(k => {
                 const v = localStorage.getItem(k); if (v === null) return;
@@ -6959,7 +6959,8 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
         syncStateSquare: function() {
             const sq = document.getElementById('ogc-state-sq'); if (!sq) return;
             const why = [], has = (sel) => !!document.querySelector(sel);
-            if (has('.ogc-danger-row')) why.push('niebezpieczeństwo na liście flot');
+            // [v54.985] atak / wroga flota z zapisanych lotów (wcześniej szukało klasy .ogc-danger-row, której nic nie nadawało — kwadracik nie reagował)
+            try { const now = Date.now() / 1000; if ((App.Storage.get('ogame_live_flights_v35', []) || []).some(f => f && f.themeKey === 'hostile' && f.arrival > now)) why.push('wroga flota w drodze'); } catch (_) {}
             if (has('.ogc-hot')) why.push('gorące wydarzenie');
             if (has('.ogc-evt-end')) why.push('wydarzenie kończy się dziś');
             const cl = document.getElementById('ogc-checklist-btn'), warn = !!(cl && cl.classList.contains('ogc-checklist-alert'));
@@ -7172,8 +7173,6 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 .ogc-evt-x:hover { color:var(--danger); }
 
                 /* ── ETA bar ── */
-                .ogc-eta-bar-wrap { height:2px; background:rgba(0,0,0,0.45); flex-shrink:0; }
-                .ogc-eta-bar-fill { height:100%; width:0%; transition:width 1s linear; }
 
                 /* ── Sat / Trade containers ── */
                 #ogc-sat-calc {
@@ -7227,18 +7226,8 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 .ogc-copy-btn:hover { opacity:1; }
                 /* [v54.570] Klasy komórek pełnego wiersza floty — zastępują powtarzany inline */
                 .ogc-fleet-table { width:100%; border-collapse:collapse; font-size:11px; text-align:left; }
-                .ogc-fr-time   { padding:3px 6px; font-weight:bold; color:#63e0a1; white-space:nowrap; width:65px; }
-                .ogc-fr-clock  { padding:3px 6px; color:#8298af; white-space:nowrap; width:110px; }
-                .ogc-fr-origin { padding:3px 6px; white-space:nowrap; display:flex; align-items:center; height:26px; }
-                .ogc-fr-arrow  { padding:3px 6px; text-align:center; font-weight:bold; width:15px; }
-                .ogc-fr-dest   { padding:3px 6px; white-space:nowrap; }
                 /* [v54.571] Klasy wiersza MINI floty */
                 .ogc-fleet-table-mini { width:100%; border-collapse:collapse; font-size:10px; text-align:left; background:rgba(0,0,0,0.2); }
-                .ogc-mr-time  { padding:2px 8px; font-weight:bold; color:#63e0a1; width:60px; font-family:monospace; white-space:nowrap; }
-                .ogc-mr-clock { padding:2px 4px; color:var(--t2,#5d7188); font-family:monospace; font-size:9px; white-space:nowrap; width:52px; }
-                .ogc-mr-arrow { padding:2px 2px; text-align:center; font-weight:bold; width:12px; }
-                .ogc-mr-dest  { padding:2px 4px; white-space:nowrap; display:flex; align-items:center; height:22px; overflow:hidden; }
-                .ogc-mr-coord { padding:2px 6px; font-family:monospace; color:var(--t2,#5d7188); text-align:right; white-space:nowrap; }
                 .ogc-scroll-title { display:block; overflow:hidden; white-space:nowrap; }
                 .ogc-scroll-title.scrolling { animation:ogc-marquee var(--ogc-dur,8s) linear infinite; }
 
@@ -7268,7 +7257,6 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 .ogc-dt-hint { text-decoration:underline dotted; color:#ff9f5a; font-weight:bold; font-size:9px; margin-right:6px; white-space:nowrap; cursor:pointer; }
                 @keyframes ogc-cl-pulse { 0%,100%{ background:rgba(255,159,90,0.22); box-shadow:0 0 0 rgba(255,159,90,0); } 50%{ background:rgba(255,159,90,0.6); box-shadow:0 0 8px rgba(255,159,90,0.85); } }
                 .ogc-checklist-alert { background:rgba(255,159,90,0.35) !important; box-shadow:inset 0 0 0 1px #ff9f5a; border-color:#ff9f5a !important; color:#fff !important; }
-                .ogc-danger-row  { background:rgba(255,107,122,0.3); }
                 .ogc-trade-ready { text-shadow:0 0 6px rgba(99,224,161,0.45); }
                 /* [v54.859] kwadracik stanu na belce zamiast migania: czerwony = pilne, pomarańczowy = brak konfiguracji, zielony = handel gotowy, szary = spokój */
                 #ogc-state-sq { display:inline-block; width:8px; height:8px; border-radius:2px; background:#3a4350; margin:0 6px 0 2px; flex-shrink:0; vertical-align:middle; box-shadow:0 0 0 1px rgba(0,0,0,0.5); }
@@ -13025,7 +13013,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             try {
                 const B = this.planetBadges();
                 if (!document.getElementById('ogc-gpb-css')) { const st = document.createElement('style'); st.id = 'ogc-gpb-css';
-                    st.textContent = '.ogc-gpb{font:700 10px/1 Arial,sans-serif;cursor:help;text-shadow:0 0 2px #000,0 0 3px #000}#planetList .smallplanet{position:relative}#planetList .ogc-gpb-box{position:absolute;left:1px;bottom:1px;z-index:5;display:flex;gap:2px;pointer-events:auto}#planetList.ogc-gpb-ogl .ogc-gpb-box{left:100%;bottom:3px;margin-left:4px;padding:1px 3px;border-radius:4px;background:rgba(13,21,32,.85);white-space:nowrap}#planetList.ogc-gpb-ogl .ogc-gpb{font-size:11px}#ogc-planets .ogc-gpb-in{display:inline-flex;gap:3px;margin-left:4px;vertical-align:1px}';
+                    st.textContent = '.ogc-gpb{font:700 10px/1 Arial,sans-serif;cursor:help;text-shadow:0 0 2px #000,0 0 3px #000}#planetList .smallplanet{position:relative}#planetList .ogc-gpb-box{position:absolute;left:1px;bottom:1px;z-index:5;display:flex;gap:2px;pointer-events:auto}#planetList.ogc-gpb-ogl .ogc-gpb-box{left:100%;bottom:3px;margin-left:4px;padding:1px 3px;border-radius:4px;background:rgba(13,21,32,.85);white-space:nowrap}#planetList.ogc-gpb-ogl .ogc-gpb{font-size:11px}';
                     document.head.appendChild(st); }
                 const pl = document.getElementById('planetList');   // [v54.906] OGLight przerobił listę → znaczki obok księżyca, za prawą krawędzią (jak wskaźniki OGL)
                 if (pl) pl.classList.toggle('ogc-gpb-ogl', !!pl.querySelector('[class*="ogl_"]'));
@@ -13122,13 +13110,15 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             const s = String((sp[1] || {}).textContent || '').trim().toUpperCase(), mul = { K: 1e3, M: 1e6, G: 1e9, B: 1e9, T: 1e12, MLD: 1e9, MLN: 1e6 }[s] || 1; return n * mul;
         },
         // Stan, pojemność i produkcja magazynu (k = m / c / d) planety albo księżyca.
-        _store: function(key, k, shown) {
-            const R = App.Storage.get('ogc_planet_resources', {}) || {}, r = R[key]; if (!r) return null;
+        // [v54.986] own = przy OGLight licz z naszego zapisu stanu i wydobycia (bez zapytań); liczba OGL tylko gdy nie mamy własnego stanu
+        _store: function(key, k, shown, own) {
+            const R = this._Rc || App.Storage.get('ogc_planet_resources', {}) || {}, r = R[key]; if (!r) return null;
             const sid = { m: '22', c: '23', d: '24' }[k], pk = { m: 'prodM', c: 'prodC', d: 'prodD' }[k], b = r.bld || {};
             const cap = (r.cap && +r.cap[k] > 0) ? +r.cap[k] : b[sid] != null ? this._capOf(b[sid]) : 0; if (!(cap > 0)) return null;
             const prod = +r[pk] || 0, h = Math.max(0, (Date.now() - (r.ts || Date.now())) / 3600000);
             // [v54.952] stan ponad pojemnością (np. dowóz flotą) zostaje jak jest — wcześniej dymek pokazywał samą pojemność
-            const v0 = +r[k] || 0, v = shown != null ? shown : v0 >= cap ? v0 : Math.min(cap, v0 + prod * h);
+            const mine = own && r[k] != null && isFinite(+r[k]) && r.ts > 0;
+            const v0 = +r[k] || 0, v = shown != null && !mine ? shown : v0 >= cap ? v0 : Math.min(cap, v0 + prod * h);
             return { v: v, cap: cap, f: v / cap, prod: prod };
         },
         // Stan surowców planety teraz (dla Celów): zapis + produkcja od zapisu, nie ponad magazyn.
@@ -13155,12 +13145,14 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             if (!this.on()) { document.querySelectorAll('.ogc-sb, .ogc-store').forEach(x => x.remove()); return; }
             if (!document.getElementById('ogc-store-css')) { const st = document.createElement('style'); st.id = 'ogc-store-css'; st.textContent = this.css; (document.head || document.documentElement).appendChild(st); }
             const NM = { m: 'Metal', c: 'Kryształ', d: 'Deuter' }, OGL = { m: 'ogl_metal', c: 'ogl_crystal', d: 'ogl_deut' };
+            this._Rc = App.Storage.get('ogc_planet_resources', {}) || {};   // [v54.986] jeden odczyt pamięci na całe rysowanie (było 6 na planetę)
+            try {
             document.querySelectorAll('#planetList .smallplanet').forEach(sp => {
                 const ko = sp.querySelector('.planet-koords'), co = ko ? (String(ko.textContent).match(/\d+:\d+:\d+/) || [''])[0] : ''; if (!co) return;
                 [['a.planetlink', ''], ['a.moonlink', 'm']].forEach(([sel, suf]) => {
                     const link = sp.querySelector(sel); if (!link) return; const key = '[' + co + ']' + suf, av = link.querySelector('.ogl_available');
                     if (av) {   // OGL: pasek pod jego liczbą
-                        ['m', 'c', 'd'].forEach(k => { const el = av.querySelector('.' + OGL[k]); if (!el) return; const s = this._store(key, k, this._oglNum(el)); let bar = el.querySelector(':scope > .ogc-sb');
+                        ['m', 'c', 'd'].forEach(k => { const el = av.querySelector('.' + OGL[k]); if (!el) return; const s = this._store(key, k, this._oglNum(el), true); let bar = el.querySelector(':scope > .ogc-sb');
                             if (suf && (!s || !(s.v > 0))) { if (bar) bar.remove(); el.removeAttribute('title'); return; }   // [v54.984] księżyc: pasek dopiero, gdy jest tam ten surowiec   // [v54.946] księżyc bez znanej pojemności — bez paska (zwykle same zera)
                             if (!s) { const h0 = '<i class="ogc-sb none"></i>'; if (!bar || bar.outerHTML !== h0) { if (bar) bar.remove(); el.insertAdjacentHTML('beforeend', h0); } el.title = NM[k] + ': brak pojemności magazynu — otwórz raz Podgląd imperium (wszystkie planety) albo tę planetę'; return; }   // [v54.945]
                             const h = this._bar(s); if (!bar || bar.outerHTML !== h) { if (bar) bar.remove(); el.insertAdjacentHTML('beforeend', h); } el.title = this._tip(NM[k], s); });
@@ -13172,6 +13164,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                     }
                 });
             });
+            } finally { this._Rc = null; }
         },
         setup: function() {
             try {
@@ -13181,7 +13174,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 //   zamiast tego najpóźniej 300 ms po zmianie dorysowujemy paski (bez zmian = bez ruszania DOM, więc bez pętli).
                 let pend = false; const run = () => { pend = false; try { this.decorate(); } catch (e) { App.Logger.error('PlanetList.decorate', e); } };
                 if (pl) new MutationObserver(() => { if (!pend) { pend = true; setTimeout(run, 300); } }).observe(pl, { childList: true, subtree: true, characterData: true });
-                setInterval(() => { if (!document.hidden) run(); }, 3000);
+                setInterval(() => { if (!document.hidden) run(); }, 2000);   // [v54.986] paski z naszego wydobycia — co 2 s
             } catch (e) { App.Logger.error('PlanetList.setup', e); }
         }
     };
@@ -14268,7 +14261,6 @@ let groupList = [];
                 if (actionVisible) {
                     // jest co odebrać / wymienić → dostępne TERAZ
                     App.Storage.setRaw('ogc_ie_claimed_until', '0');
-                    App.Storage.setRaw('ogc_ie_last_scan', Date.now().toString());
                     return;
                 }
                 // brak akcji → odebrane; wyznacz czas następnej oferty z "Wróć o godz. HH:MM"
@@ -14288,7 +14280,6 @@ let groupList = [];
                     // overlay bez akcji i bez godziny → traktuj jako odebrane na ~1h (bezpieczny bufor)
                     App.Storage.setRaw('ogc_ie_claimed_until', (Date.now() + 3600000).toString());
                 }
-                App.Storage.setRaw('ogc_ie_last_scan', Date.now().toString());
             } catch (e) { App.Logger.error('scanIE', e); }
         },
         // Monit pojawia się i wraca aż do AKCEPTACJI lub wykrycia odebrania nagrody.
@@ -14522,9 +14513,6 @@ let groupList = [];
                 if (ch) App.Storage.set('ogc_goals', gl);
             } catch (_) {}
         } catch (eNm) {}
-        // Wymuś panel latający (migracja starego stanu).
-        App.Storage.setRaw('ogc_panel_pos', 'floating');
-        App.Storage.setRaw('ogc_launcher_mode', false);
         App.UI.injectStyles();
         App.UI.buildModals();
 

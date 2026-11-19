@@ -11,9 +11,7 @@
         },
 
         applyMode: function() {
-            // Panel zawsze latający; minimalizacja (bubble/menu) niezależna. Migracja starego stanu.
-            App.Storage.setRaw('ogc_panel_pos', 'floating');
-            App.Storage.setRaw('ogc_launcher_mode', false);
+            // Panel zawsze latający; minimalizacja (bubble/menu) niezależna.
 
             let minMode = App.Storage.getRaw('ogc_minimize_mode', 'bubble'); // 'bubble' | 'menu'
             let panel   = document.getElementById('customOgamePanelFull');

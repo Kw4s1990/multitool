@@ -24,12 +24,15 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   await p.evaluate(() => { const d = document.createElement('div'); d.className = 'ogc-trade-ready'; d.id = 'tst-tr'; document.getElementById('customOgamePanelFull').appendChild(d); }); await p.waitForTimeout(2600); const s1 = await st();
   await p.evaluate(() => { const d = document.createElement('div'); d.className = 'ogc-evt-item ogc-hot'; d.id = 'tst-hot'; document.getElementById('customOgamePanelFull').appendChild(d); }); await p.waitForTimeout(2600); const s2 = await st();
   await p.evaluate(() => { ['tst-tr', 'tst-hot'].forEach(id => document.getElementById(id).remove()); }); await p.waitForTimeout(4500); /* kwadracik: co ≥2 s + takt silnika — 2,6 s bywało za mało */ const s3 = await st();
+  // [v54.985] wroga flota w drodze (z zapisanych lotów) → alarm; po jej dolocie spokój
+  await p.evaluate(() => { const L = JSON.parse(localStorage.getItem('ogame_live_flights_v35') || '[]'); L.push({ uid: 'tst-h', themeKey: 'hostile', arrival: Math.floor(Date.now() / 1000) + 600, missionType: '1' }); localStorage.setItem('ogame_live_flights_v35', JSON.stringify(L)); }); await p.waitForTimeout(2600); const s4 = await st();
+  await p.evaluate(() => { const L = JSON.parse(localStorage.getItem('ogame_live_flights_v35') || '[]').filter(f => f.uid !== 'tst-h'); localStorage.setItem('ogame_live_flights_v35', JSON.stringify(L)); }); await p.waitForTimeout(2600);
   // animacje bez końca: z gorącymi wierszami, checklistą i paczką w sklepie nie może być żadnej (poza przesuwem tytułu po najechaniu)
   await p.evaluate(() => { const box = document.getElementById('customOgamePanelFull'); ['ogc-danger-row', 'ogc-evt-end', 'ogc-trade-ready', 'ogc-dt-hint', 'ogc-checklist-alert'].forEach(c => { const d = document.createElement('div'); d.className = c; d.textContent = c; box.appendChild(d); }); });
   await p.waitForTimeout(500);
   const inf = await p.evaluate(() => document.getAnimations().filter(a => a.effect && a.effect.getTiming && a.effect.getTiming().iterations === Infinity).map(a => (a.animationName || '?') + '@' + ((a.effect.target && a.effect.target.className) || '')).slice(0, 5));
-  console.log('stan na starcie:', s0); console.log('handel gotowy:', s1); console.log('gorące wydarzenie:', s2); console.log('po sprzątnięciu:', s3);
+  console.log('stan na starcie:', s0); console.log('handel gotowy:', s1); console.log('gorące wydarzenie:', s2); console.log('po sprzątnięciu:', s3); console.log('wroga flota:', s4);
   console.log('animacje bez końca:', inf.length ? inf.join(' | ') : 'brak'); console.log('błędy:', JSON.stringify(errs.slice(0, 3)));
-  const ok = s0 !== 'BRAK' && (/^warn/.test(s0) ? /^warn/.test(s1) : /^ok/.test(s1)) && /^alert/.test(s2) && !/^alert/.test(s3) && !inf.length && !errs.length;
+  const ok = s0 !== 'BRAK' && (/^warn/.test(s0) ? /^warn/.test(s1) : /^ok/.test(s1)) && /^alert/.test(s2) && !/^alert/.test(s3) && /^alert/.test(s4) && /wroga flota/.test(s4) && !inf.length && !errs.length;
   console.log(ok ? 'OK' : '✖ kwadracik stanu / animacje'); await b.close(); process.exit(ok ? 0 : 1);
 })().catch(e => { console.error('✖', e.message); process.exit(1); });

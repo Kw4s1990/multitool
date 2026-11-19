@@ -45,13 +45,15 @@
             const s = String((sp[1] || {}).textContent || '').trim().toUpperCase(), mul = { K: 1e3, M: 1e6, G: 1e9, B: 1e9, T: 1e12, MLD: 1e9, MLN: 1e6 }[s] || 1; return n * mul;
         },
         // Stan, pojemność i produkcja magazynu (k = m / c / d) planety albo księżyca.
-        _store: function(key, k, shown) {
-            const R = App.Storage.get('ogc_planet_resources', {}) || {}, r = R[key]; if (!r) return null;
+        // [v54.986] own = przy OGLight licz z naszego zapisu stanu i wydobycia (bez zapytań); liczba OGL tylko gdy nie mamy własnego stanu
+        _store: function(key, k, shown, own) {
+            const R = this._Rc || App.Storage.get('ogc_planet_resources', {}) || {}, r = R[key]; if (!r) return null;
             const sid = { m: '22', c: '23', d: '24' }[k], pk = { m: 'prodM', c: 'prodC', d: 'prodD' }[k], b = r.bld || {};
             const cap = (r.cap && +r.cap[k] > 0) ? +r.cap[k] : b[sid] != null ? this._capOf(b[sid]) : 0; if (!(cap > 0)) return null;
             const prod = +r[pk] || 0, h = Math.max(0, (Date.now() - (r.ts || Date.now())) / 3600000);
             // [v54.952] stan ponad pojemnością (np. dowóz flotą) zostaje jak jest — wcześniej dymek pokazywał samą pojemność
-            const v0 = +r[k] || 0, v = shown != null ? shown : v0 >= cap ? v0 : Math.min(cap, v0 + prod * h);
+            const mine = own && r[k] != null && isFinite(+r[k]) && r.ts > 0;
+            const v0 = +r[k] || 0, v = shown != null && !mine ? shown : v0 >= cap ? v0 : Math.min(cap, v0 + prod * h);
             return { v: v, cap: cap, f: v / cap, prod: prod };
         },
         // Stan surowców planety teraz (dla Celów): zapis + produkcja od zapisu, nie ponad magazyn.
@@ -78,12 +80,14 @@
             if (!this.on()) { document.querySelectorAll('.ogc-sb, .ogc-store').forEach(x => x.remove()); return; }
             if (!document.getElementById('ogc-store-css')) { const st = document.createElement('style'); st.id = 'ogc-store-css'; st.textContent = this.css; (document.head || document.documentElement).appendChild(st); }
             const NM = { m: 'Metal', c: 'Kryształ', d: 'Deuter' }, OGL = { m: 'ogl_metal', c: 'ogl_crystal', d: 'ogl_deut' };
+            this._Rc = App.Storage.get('ogc_planet_resources', {}) || {};   // [v54.986] jeden odczyt pamięci na całe rysowanie (było 6 na planetę)
+            try {
             document.querySelectorAll('#planetList .smallplanet').forEach(sp => {
                 const ko = sp.querySelector('.planet-koords'), co = ko ? (String(ko.textContent).match(/\d+:\d+:\d+/) || [''])[0] : ''; if (!co) return;
                 [['a.planetlink', ''], ['a.moonlink', 'm']].forEach(([sel, suf]) => {
                     const link = sp.querySelector(sel); if (!link) return; const key = '[' + co + ']' + suf, av = link.querySelector('.ogl_available');
                     if (av) {   // OGL: pasek pod jego liczbą
-                        ['m', 'c', 'd'].forEach(k => { const el = av.querySelector('.' + OGL[k]); if (!el) return; const s = this._store(key, k, this._oglNum(el)); let bar = el.querySelector(':scope > .ogc-sb');
+                        ['m', 'c', 'd'].forEach(k => { const el = av.querySelector('.' + OGL[k]); if (!el) return; const s = this._store(key, k, this._oglNum(el), true); let bar = el.querySelector(':scope > .ogc-sb');
                             if (suf && (!s || !(s.v > 0))) { if (bar) bar.remove(); el.removeAttribute('title'); return; }   // [v54.984] księżyc: pasek dopiero, gdy jest tam ten surowiec   // [v54.946] księżyc bez znanej pojemności — bez paska (zwykle same zera)
                             if (!s) { const h0 = '<i class="ogc-sb none"></i>'; if (!bar || bar.outerHTML !== h0) { if (bar) bar.remove(); el.insertAdjacentHTML('beforeend', h0); } el.title = NM[k] + ': brak pojemności magazynu — otwórz raz Podgląd imperium (wszystkie planety) albo tę planetę'; return; }   // [v54.945]
                             const h = this._bar(s); if (!bar || bar.outerHTML !== h) { if (bar) bar.remove(); el.insertAdjacentHTML('beforeend', h); } el.title = this._tip(NM[k], s); });
@@ -95,6 +99,7 @@
                     }
                 });
             });
+            } finally { this._Rc = null; }
         },
         setup: function() {
             try {
@@ -104,7 +109,7 @@
                 //   zamiast tego najpóźniej 300 ms po zmianie dorysowujemy paski (bez zmian = bez ruszania DOM, więc bez pętli).
                 let pend = false; const run = () => { pend = false; try { this.decorate(); } catch (e) { App.Logger.error('PlanetList.decorate', e); } };
                 if (pl) new MutationObserver(() => { if (!pend) { pend = true; setTimeout(run, 300); } }).observe(pl, { childList: true, subtree: true, characterData: true });
-                setInterval(() => { if (!document.hidden) run(); }, 3000);
+                setInterval(() => { if (!document.hidden) run(); }, 2000);   // [v54.986] paski z naszego wydobycia — co 2 s
             } catch (e) { App.Logger.error('PlanetList.setup', e); }
         }
     };

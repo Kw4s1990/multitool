@@ -1879,7 +1879,7 @@
                 'ogc_fs_reserve', 'ogc_goals', 'ogc_buffs', 'ogc_cost_reduction', 'ogc_dt_cap', 'ogc_dt_cap_set', 'ogc_plan_mode', 'ogc_trade_base',
                 'ogc_trade_ratio', 'ogc_trade_detail_open', 'ogc_last_empire_fetch', 'ogc_accountinfo_dead_until', 'ogc_empire_html_dead_until',
                 'ogc_last_update_check', 'ogc_last_seen_changelog', 'ogc_research_levels', 'ogc_lf_buildings', 'ogc_lf_bonuses_v2',
-                'ogc_fleet_by_planet', 'ogc_planet_ids', 'ogc_server_settings', 'ogc_reminders', 'ogc_ie_claimed_until', 'ogc_ie_ack', 'ogc_ie_last_scan', 'ogc_ie_last_notif'];
+                'ogc_fleet_by_planet', 'ogc_planet_ids', 'ogc_server_settings', 'ogc_reminders', 'ogc_ie_claimed_until', 'ogc_ie_ack', 'ogc_ie_last_notif'];
             const stany = {};
             SMALL.forEach(k => {
                 const v = localStorage.getItem(k); if (v === null) return;
