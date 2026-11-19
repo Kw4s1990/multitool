@@ -996,6 +996,7 @@
                             <div class="ogc-set-row"><label for="ogc-set-hide-prod">${App.I18N.t('setHideP')}</label><input type="checkbox" id="ogc-set-hide-prod"></div>
                             <div class="ogc-set-row"><label for="ogc-set-hide-fleet">${App.I18N.t('setHideF')}</label><input type="checkbox" id="ogc-set-hide-fleet"></div>
                             <div class="ogc-set-row"><label for="ogc-set-show-fleet-info">Pokaż statki i surowce we flotach</label><input type="checkbox" id="ogc-set-show-fleet-info"></div>
+                            <div class="ogc-set-row"><label for="ogc-set-tb-groups" title="Belka podzielona na 4 zakładki: Teraz / Rozwój / Flota / Narzędzia — pod zakładką tylko jej przyciski. Wyłączone = stara belka ze wszystkimi ikonami naraz. Funkcje te same.">🗂 Belka w grupach (Teraz / Rozwój / Flota / Narzędzia)</label><input type="checkbox" id="ogc-set-tb-groups"></div>
                             <div class="ogc-set-row"><label for="ogc-set-planet-mt" title="Pod liczbą metalu / kryształu / deuteru na liście planet (OGLight albo gra) cienki pasek zapełnienia magazynu: żółty od 90 %, czerwony przy pełnym. W dymku stan, pojemność i za ile się zapełni.">📦 Magazyny na liście planet (OGL / gra)</label><input type="checkbox" id="ogc-set-planet-mt"></div>
                             <div class="ogc-set-sublabel">Po minimalizacji — pokaż</div>
                             <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:6px;">
@@ -2626,6 +2627,7 @@
             const _settingsCheckboxMap = [
                 { id: 'ogc-set-hide-fleet',       key: 'ogc_hide_fleet',        onToggle: () => { App.UI.applyFleetVisibility(); App.UI.syncFleetToolbarBtn(); App.Core.engine(true); } },
                 { id: 'ogc-set-show-fleet-info',  key: 'ogc_show_fleet_info',   onToggle: () => App.Core.engine(true) },
+                { id: 'ogc-set-tb-groups',        key: 'ogc_tb_groups',         onToggle: () => { if (App.TbGroups) App.TbGroups.apply(); } },   // [v54.987] belka w grupach
                 { id: 'ogc-set-planet-mt',        key: 'ogc_pl_store',          onToggle: () => { if (App.PlanetList) App.PlanetList.decorate(); } },   // [v54.943] paski magazynów na liście OGL / gry
                 { id: 'ogc-set-hide-forum-events', key: 'ogc_hide_forum_events', onToggle: () => App.UI.updateEventBadge() },
                 { id: 'ogc-set-hide-news',         key: 'ogc_hide_news',         onToggle: () => App.UI.updateEventBadge() },
@@ -3134,6 +3136,7 @@ Object.assign(App.UI, {
                 document.getElementById('ogc-set-hide-fleet').checked = App.Storage.getBool('ogc_hide_fleet', false);
                 document.getElementById('ogc-set-show-fleet-info').checked = App.Storage.getBool('ogc_show_fleet_info', true);
                 { const pm = document.getElementById('ogc-set-planet-mt'); if (pm) pm.checked = App.Storage.getRaw('ogc_pl_store', 'true') !== 'false'; }
+                { const tg = document.getElementById('ogc-set-tb-groups'); if (tg) tg.checked = App.Storage.getRaw('ogc_tb_groups', 'true') !== 'false'; }
                 document.getElementById('ogc-set-hide-clock').checked = App.Storage.getBool('ogc_hide_clock', false);
                 document.getElementById('ogc-set-autofade').checked   = App.Storage.getBool('ogc_auto_opacity', true);
                 document.getElementById('ogc-set-hide-prod').checked  = App.Storage.getBool('ogc_hide_prod', false);
