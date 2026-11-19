@@ -25,18 +25,24 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   let s = await vis();
   t(s.tabs.join(',') === 'Teraz*,Rozwój,Flota,Narzędzia' && s.barBeforeTb, '4 zakładki nad przyciskami, domyślnie Teraz · ' + s.tabs.join(','));
   t(s.fleet && s.news && !s.amort && !s.expe && !s.trade && s.set, 'Teraz: Floty + Wydarzenia (+ Opcje zawsze), reszta schowana · ' + JSON.stringify(s));
+  const sec = () => p.evaluate(() => { const d = el => !!(el && getComputedStyle(el).display !== 'none'); const tab = document.querySelector('#ogc-tbg button.cur');
+    return { fleet: d(document.getElementById('ogc-fleet-header')), news: d(document.getElementById('ogc-event-badge')), stats: d(document.getElementById('ogc-stats-container')), hint: d(document.getElementById('ogc-tbg-hint')), bg: tab ? getComputedStyle(tab).backgroundColor : '' }; });
+  await p.evaluate(() => { const c = document.getElementById('ogc-stats-container'); if (c) c.style.display = 'block'; window.__App.State.isStatsOpen = true; window.__App.TbGroups.apply(); });
+  let z = await sec(); t(z.fleet && !z.stats && z.bg === 'rgb(19, 35, 58)', 'Teraz: w panelu Floty (i Wydarzenia), bez Imperium/Celów; wybrana zakładka podświetlona · ' + JSON.stringify(z));
   await p.click('#ogc-tbg button[data-g="rozwoj"]'); s = await vis();
   t(!s.fleet && s.amort && s.goal && s.set, 'Rozwój: Zwrot, Cele, Stan, FŻ · ' + JSON.stringify(s));
+  z = await sec(); t(!z.fleet && z.stats && !z.hint, 'Rozwój: w panelu Imperium surowce / Cele / FŻ, bez Flot · ' + JSON.stringify(z));
   await p.click('#ogc-amort-btn-tb'); await p.waitForTimeout(600);
   t(await p.evaluate(() => !!(window.__App.Features.Amort && window.__App.Features.Amort.isOpen())), 'przycisk w zakładce działa jak wcześniej (Zwrot się otwiera)');
   await p.click('#ogc-tbg button[data-g="flota"]'); await p.waitForTimeout(1300);
   t(await p.evaluate(() => document.querySelector('#ogc-tbg button[data-g="rozwoj"] i').className === 'open'), 'kropka na Rozwoju — Zwrot otwarty, choć widać Flotę');
   s = await vis(); t(s.expe && !s.amort, 'Flota: Ekspedycje, Księżyc, Kolonie');
+  z = await sec(); t(!z.fleet && !z.stats && z.hint && /Ekspe/.test(await p.evaluate(() => document.getElementById('ogc-tbg-hint').textContent)), 'Flota: pusty panel → podpowiedź z listą przycisków · ' + JSON.stringify(z));
   await p.click('#ogc-tbg button[data-g="narz"]'); s = await vis(); t(s.trade && !s.expe, 'Narzędzia: Handel, Anomalie, Start');
   await p.reload(); await p.waitForTimeout(4500); s = await vis();
   t(s.tabs.indexOf('Narzędzia*') >= 0, 'po przeładowaniu: zapamiętana zakładka');
   await p.evaluate(() => { localStorage.setItem('ogc_tb_groups', 'false'); window.__App.TbGroups.apply(); }); s = await vis();
-  t(!s.tabs.length && s.fleet && s.amort && s.expe && s.trade && s.set, 'wyłącznik w Opcjach: stara belka, wszystkie ikony widoczne · ' + JSON.stringify(s));
+  t(!s.tabs.length && (await sec()).fleet && !(await p.evaluate(() => document.getElementById('customOgamePanelFull').hasAttribute('data-tbg-cur'))) && s.fleet && s.amort && s.expe && s.trade && s.set, 'wyłącznik w Opcjach: stara belka, wszystkie ikony widoczne · ' + JSON.stringify(s));
   t(await p.evaluate(() => !!document.getElementById('ogc-set-tb-groups')), 'w Opcjach jest przełącznik „Belka w grupach”');
   if (process.env.SHOT) { await p.evaluate(() => { localStorage.setItem('ogc_tb_groups', 'true'); localStorage.setItem('ogc_tb_group', 'rozwoj'); window.__App.TbGroups.apply(); }); await p.waitForTimeout(300);
     await p.locator('#customOgamePanelFull').screenshot({ path: process.env.SHOT, clip: undefined }); }

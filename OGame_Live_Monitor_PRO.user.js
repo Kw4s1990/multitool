@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.987
+// @version      54.988
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.987';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.988';
 
     const App = {};
 
@@ -217,10 +217,10 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.987
+        Co nowego — v54.988
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>🗂 Belka w grupach</b> (etap 1 nowego panelu): zamiast 13 ikon — 4 zakładki <b>Teraz / Rozwój / Flota / Narzędzia</b>, pod zakładką tylko jej przyciski. Te same przyciski i funkcje co wcześniej; Opcje zawsze widoczne. Kropka na zakładce = coś z niej jest otwarte (pomarańczowa przy Narzędziach = brakuje konfiguracji). Zapamiętuje ostatnią zakładkę. Opcje → „Belka w grupach” wyłączone = stara belka.</li>
+        <li style="margin-bottom: 5px;"><b>🗂 Belka w grupach — poprawki</b>: zakładka pokazuje w panelu tylko swoje sekcje (Teraz: Wydarzenia i Floty · Rozwój: Imperium surowce, Cele, Formy życia · Narzędzia: Handel); wybrana zakładka jest podświetlona; podpisy pod przyciskami wróciły; gdy w zakładce nic nie jest rozwinięte — podpowiedź, co w niej jest. Przeniesione do osobnych okien sekcje zostają tam, gdzie są.</li>
     </ul>
     <div style="margin-top: 12px; font-size: 11px; color: #8298af; text-align: right;">
         <i>Dobrego lotu! ~ Wujek Kwas</i>
@@ -6759,22 +6759,49 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             + '#ogc-tbg button{position:relative;min-height:30px;padding:0 4px;border-radius:6px;border:1px solid transparent;background:transparent;color:#9fb4ca;font:700 11px/1 Arial,sans-serif;cursor:pointer;letter-spacing:.02em}'
             + '#ogc-tbg button:hover{background:rgba(255,255,255,.03);color:#dce9f6}#ogc-tbg button.cur{background:#13233a;border-color:#2a4a72;color:#fff}'
             + '#ogc-tbg button i{position:absolute;top:4px;right:5px;width:6px;height:6px;border-radius:50%;display:none}#ogc-tbg button i.open{display:block}#ogc-tbg button i.alert{display:block;background:#ff9f5a!important}'
-            + '#customOgamePanelFull .ogc-toolbar.ogc-tbg-on > button.ogc-tbg-off{display:none!important}',
+            + '#customOgamePanelFull .ogc-toolbar.ogc-tbg-on > button.ogc-tbg-off{display:none!important}'
+            // [v54.988] motyw panelu nadpisywał styl zakładek (#customOgamePanelFull button {…!important}) — mocniejsze reguły
+            + '#customOgamePanelFull #ogc-tbg button{background:transparent!important;border:1px solid transparent!important;color:#9fb4ca!important;box-shadow:none!important}'
+            + '#customOgamePanelFull #ogc-tbg button:hover{background:rgba(255,255,255,.04)!important;color:#dce9f6!important}'
+            + '#customOgamePanelFull #ogc-tbg button.cur{background:#13233a!important;border-color:#3f6ea3!important;color:#fff!important;box-shadow:inset 0 -2px 0 var(--g-c,#3fd8ea)!important}'
+            // mniej przycisków naraz → podpisy zawsze widoczne
+            + '#customOgamePanelFull .ogc-toolbar.ogc-tbg-on .ogc-tab-lbl{display:block!important}'
+            // [v54.988] zawartość panelu wg zakładki (sekcje przeniesione do osobnych okien nie są w panelu — nie dotyczy ich)
+            + ['teraz', 'rozwoj', 'flota', 'narz'].map(g => '#customOgamePanelFull[data-tbg-cur="' + g + '"] [data-tbg]:not([data-tbg="' + g + '"])').join(',') + '{display:none!important}'
+            + '#ogc-tbg-hint{display:none;padding:10px 12px;font-size:11px;color:#8fa3b8;line-height:1.5;border-bottom:1px solid var(--sep,#0f1c2e)}#ogc-tbg-hint.show{display:block}#ogc-tbg-hint b{color:#dce9f6}',
+        // sekcje panelu → zakładka (Teraz: Wydarzenia + Floty, Rozwój: Stan = Imperium / Cele / FŻ, Narzędzia: Handel)
+        _tagSections: function(panel) {
+            const T = [[document.getElementById('ogc-event-badge'), 'teraz'], [document.getElementById('ogc-fleet-header'), 'teraz'], [App.State.ui && App.State.ui.content, 'teraz'],
+                [document.getElementById('ogc-stats-container'), 'rozwoj'], [document.getElementById('ogc-trade-calc'), 'narz']];
+            T.forEach(([el, g]) => { if (el && el.parentNode === panel && el.getAttribute('data-tbg') !== g) el.setAttribute('data-tbg', g); if (el && el.parentNode !== panel && el.hasAttribute('data-tbg')) el.removeAttribute('data-tbg'); });
+            return T;
+        },
         apply: function() {
             const tb = document.querySelector('#customOgamePanelFull .ogc-toolbar'); if (!tb) return;
             let bar = document.getElementById('ogc-tbg');
             if (!this.on()) {   // stara belka: wszystko widoczne
-                if (bar) bar.remove(); tb.classList.remove('ogc-tbg-on'); tb.querySelectorAll('.ogc-tbg-off').forEach(b => b.classList.remove('ogc-tbg-off')); return;
+                if (bar) bar.remove(); tb.classList.remove('ogc-tbg-on'); tb.querySelectorAll('.ogc-tbg-off').forEach(b => b.classList.remove('ogc-tbg-off'));
+                const pn = document.getElementById('customOgamePanelFull'); if (pn) pn.removeAttribute('data-tbg-cur'); const hn = document.getElementById('ogc-tbg-hint'); if (hn) hn.remove(); return;
             }
             if (!document.getElementById('ogc-tbg-css')) { const st = document.createElement('style'); st.id = 'ogc-tbg-css'; st.textContent = this.css; (document.head || document.documentElement).appendChild(st); }
             if (!bar) {
                 bar = document.createElement('div'); bar.id = 'ogc-tbg'; bar.setAttribute('role', 'tablist'); bar.setAttribute('aria-label', 'Działy Multitoola');
-                bar.innerHTML = this.GROUPS.map(g => '<button type="button" role="tab" data-g="' + g[0] + '" title="' + g[1] + ': ' + g[3].map(id => this._label(id)).filter(Boolean).join(', ') + '">' + g[1] + '<i style="background:' + g[2] + '"></i></button>').join('');
+                bar.innerHTML = this.GROUPS.map(g => '<button type="button" role="tab" data-g="' + g[0] + '" style="--g-c:' + g[2] + '" title="' + g[1] + ': ' + g[3].map(id => this._label(id)).filter(Boolean).join(', ') + '">' + g[1] + '<i style="background:' + g[2] + '"></i></button>').join('');
                 bar.addEventListener('click', e => { const b = e.target.closest('button[data-g]'); if (!b) return; e.stopPropagation(); App.Storage.setRaw(this.TAB_KEY, b.getAttribute('data-g')); this.apply(); });
                 tb.parentNode.insertBefore(bar, tb);
             } else if (bar.nextElementSibling !== tb) tb.parentNode.insertBefore(bar, tb);
             tb.classList.add('ogc-tbg-on');
-            const cur = this.cur();
+            const cur = this.cur(), panel = document.getElementById('customOgamePanelFull');
+            if (panel) { if (panel.getAttribute('data-tbg-cur') !== cur) panel.setAttribute('data-tbg-cur', cur);
+                const T = this._tagSections(panel);
+                // podpowiedź, gdy w zakładce nic nie jest rozwinięte (np. Flota, albo Rozwój przy zamkniętym Stanie)
+                let hint = document.getElementById('ogc-tbg-hint'); if (!hint) { hint = document.createElement('div'); hint.id = 'ogc-tbg-hint'; }
+                if (hint.previousElementSibling !== tb) tb.parentNode.insertBefore(hint, tb.nextSibling);
+                const anyShown = T.some(([el, g]) => el && g === cur && el.parentNode === panel && el.style.display !== 'none');
+                const G = this.GROUPS.find(g => g[0] === cur), names = G[3].map(id => this._label(id)).filter(Boolean);
+                const txt = '<b>' + G[1] + '</b>: ' + (names.length ? names.join(' · ') : '') + ' — wybierz przycisk powyżej.';
+                if (hint.innerHTML !== txt) hint.innerHTML = txt; hint.classList.toggle('show', !anyShown);
+            }
             Array.prototype.forEach.call(tb.children, b => {
                 if (b.tagName !== 'BUTTON') return; const g = this.groupOf(b.id), hide = !!g && g !== cur && this.ALWAYS.indexOf(b.id) < 0;
                 if (b.classList.contains('ogc-tbg-off') !== hide) b.classList.toggle('ogc-tbg-off', hide);
@@ -6782,7 +6809,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             this.GROUPS.forEach(g => {
                 const btn = bar.querySelector('button[data-g="' + g[0] + '"]'); if (!btn) return; const dot = btn.querySelector('i');
                 if (btn.classList.contains('cur') !== (g[0] === cur)) { btn.classList.toggle('cur', g[0] === cur); btn.setAttribute('aria-selected', String(g[0] === cur)); }
-                const open = g[3].some(id => { const x = document.getElementById(id); return !!(x && x.classList.contains('is-on') && id !== 'ogc-fleet-toolbar-btn' && id !== 'ogc-news-toolbar-btn'); });
+                const open = g[3].some(id => { const x = document.getElementById(id); return !!(x && x.classList.contains('is-on') && id !== 'ogc-fleet-toolbar-btn' && id !== 'ogc-news-toolbar-btn' && id !== 'ogc-stats-btn-tb'); });
                 const cl = document.getElementById('ogc-checklist-btn'), alert = g[0] === 'narz' && !!(cl && cl.style.display !== 'none' && cl.classList.contains('ogc-checklist-alert'));
                 const cls = alert ? 'alert' : open ? 'open' : ''; if (dot && dot.className !== cls) dot.className = cls;
             });
