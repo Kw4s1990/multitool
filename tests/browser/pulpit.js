@@ -44,6 +44,11 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
     localStorage.setItem('ogame_live_flights_v35', '[]');
     localStorage.setItem('ogc_planet_resources', JSON.stringify({ '[1:100:5]': { m: 1e9, c: 0, d: 0, prodM: 1e8, ts: Date.now() - 3600000, cap: { m: 5e9, c: 1e9, d: 1e9 } } }));
     const D = window.__App.Dash; D._c = {}; const im = D.data().imperium; localStorage.setItem('ogc_planet_resources', kr); localStorage.setItem('ogame_live_flights_v35', kf); D._c = {}; return im.v + ' | ' + im.s; });
+  // [55.001] Ekspedycje dziś = „Razem MSU” z okna Ekspedycji: surowce M + K×1,5 + D×3 + złom floty × 81% (wcześniej zwykła suma M+K+D)
+  const ex = await p.evaluate(() => { const kh = localStorage.getItem('ogc_expe_history'), ts = Math.floor(Date.now() / 1000) - 60;
+    localStorage.setItem('ogc_expe_history', JSON.stringify({ a: { ts: ts, coords: '[1:100:16]', result: 'res', m: 1e9, c: 2e8, d: 1e8 }, b: { ts: ts + 5, coords: '[1:100:16]', result: 'ships', ships: { 203: 100000 } } }));
+    const D = window.__App.Dash; D._c = {}; const t = D.data().ekspe; if (kh == null) localStorage.removeItem('ogc_expe_history'); else localStorage.setItem('ogc_expe_history', kh); D._c = {}; return t.v + ' | ' + t.s; });
+  t(/^\+2,8 mld MSU \| dziś · 2 wynik/.test(ex), 'Ekspedycje dziś w MSU jak okno: 1 mld + 0,2×1,5 + 0,1×3 = 1,6 mld + złom 100k DT (6000 M + 6000 K → 1,5 mld MSU × 81%) = 2,8 mld MSU · ' + ex);
   // [v55.000] tryb diagnostyczny: window.__MT tylko po włączeniu, tylko odczyt; wyłączenie usuwa
   const dev = await p.evaluate(() => { const D = window.__App.DevApi, out = { before: typeof window.__MT };
     localStorage.setItem('ogc_dev_api', 'true'); D.apply(); out.on = typeof window.__MT; out.fns = window.__MT ? ['zwrot', 'model', 'store', 'imperium'].every(k => typeof window.__MT[k] === 'function') : false;

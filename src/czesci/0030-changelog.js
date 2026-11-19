@@ -4,9 +4,10 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.000
+        Co nowego — v55.001
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>Kafelek Ekspedycje (Teraz)</b>: zysk dnia w MSU jak „Razem MSU” w oknie Ekspedycji — surowce (K×1,5, D×3) + złom zdobytej floty × stawka złomu. Wcześniej zwykła suma M+K+D bez floty (np. 6,2 mld zamiast 8,52 mld).</li>
         <li style="margin-bottom: 5px;"><b>📈 Zwrot: Wzmocnienie Odkrywcy Kaeleshów</b> (badanie FŻ 14218) w rankingu — +0,2% / poziom znalezisk surowców i statków z ekspedycji (× bonus poziomu FŻ i wzmacniacze planety), jak w OGameNexus. Tylko klasa Odkrywca, gdy liczysz ekspedycje.</li>
         <li style="margin-bottom: 5px;"><b>Jednostki</b>: kafelki i Cele piszą „mln / mld / tys.” jak Zwrot (było „kk” i „G”), np. „2,99 mld MSU”.</li>
         <li style="margin-bottom: 5px;"><b>Kafelek Imperium</b>: stan surowców TERAZ (zapis + produkcja od zapisu, do pojemności magazynu) — tak samo jak sekcja Stan; wcześniej sam zapis, więc liczby się różniły.</li>

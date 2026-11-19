@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.000
+// @version      55.001
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.000';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.001';
 
     const App = {};
 
@@ -217,9 +217,10 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.000
+        Co nowego — v55.001
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>Kafelek Ekspedycje (Teraz)</b>: zysk dnia w MSU jak „Razem MSU” w oknie Ekspedycji — surowce (K×1,5, D×3) + złom zdobytej floty × stawka złomu. Wcześniej zwykła suma M+K+D bez floty (np. 6,2 mld zamiast 8,52 mld).</li>
         <li style="margin-bottom: 5px;"><b>📈 Zwrot: Wzmocnienie Odkrywcy Kaeleshów</b> (badanie FŻ 14218) w rankingu — +0,2% / poziom znalezisk surowców i statków z ekspedycji (× bonus poziomu FŻ i wzmacniacze planety), jak w OGameNexus. Tylko klasa Odkrywca, gdy liczysz ekspedycje.</li>
         <li style="margin-bottom: 5px;"><b>Jednostki</b>: kafelki i Cele piszą „mln / mld / tys.” jak Zwrot (było „kk” i „G”), np. „2,99 mld MSU”.</li>
         <li style="margin-bottom: 5px;"><b>Kafelek Imperium</b>: stan surowców TERAZ (zapis + produkcja od zapisu, do pojemności magazynu) — tak samo jak sekcja Stan; wcześniej sam zapis, więc liczby się różniły.</li>
@@ -6918,7 +6919,9 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             D.zwrot = this._cached('zwrot', 60000, () => { const A = App.Features.Amort; if (!A || !A.model) return null; const st = A.model(); if (!Object.keys(st.planets || {}).length) return { v: '—', s: 'otwórz Imperium i ⟳' };
                 const b = A.calc.rank(st, A.opts()).filter(x => isFinite(x.days))[0]; return b ? { v: A.fmtDays(b.days), s: A.name(b) + ' ' + b.from + '→' + (b.to || b.from + 1) + ' · ' + (b.p || 'konto') } : { v: '—', s: 'brak kroków' }; }) || { v: '—', s: 'brak danych' };
             D.ekspe = this._cached('ekspe', 30000, () => { const P = App.Features.Passive; if (!P || !P.expeStats) return null; const d0 = new Date(); d0.setHours(0, 0, 0, 0); const s = P.expeStats(null, Math.floor(d0.getTime() / 1000));
-                return { v: s.n ? '+' + this._k((s.m || 0) + (s.c || 0) + (s.d || 0)) : '0', s: 'dziś · ' + s.n + ' wynik' + (s.n === 1 ? '' : s.n > 1 && s.n < 5 ? 'i' : 'ów') + (s.dm ? ' · ' + Math.round(s.dm).toLocaleString('pl-PL') + ' AM' : '') }; }) || { v: '—', s: 'brak danych' };
+                // [55.001] jak „Razem MSU” w oknie Ekspedycji: surowce w MSU (K×1,5, D×3) + złom floty × stawka złomu — wcześniej zwykła suma M+K+D (6,2 mld zamiast 8,52 mld)
+                const sc = App.Storage.get('ogc_scrap', {}), rate = (sc && typeof sc.rate === 'number') ? sc.rate : 0.81, msu = (s.resMSU || 0) + (s.fleetMSU || 0) * rate;
+                return { v: s.n ? '+' + this._k(msu) + ' MSU' : '0', s: 'dziś · ' + s.n + ' wynik' + (s.n === 1 ? '' : s.n > 1 && s.n < 5 ? 'i' : 'ów') + (s.dm ? ' · ' + Math.round(s.dm).toLocaleString('pl-PL') + ' AM' : '') }; }) || { v: '—', s: 'brak danych' };
             D.imperium = this._cached('imperium', 4000, () => { let r; const PL = App.PlanetList;
             try { const R = App.Storage.get('ogc_planet_resources', {}) || {}, t = { m: 0, c: 0, d: 0 }; let full = 0; if (PL) PL._Rc = R;
                 const ids = App.Storage.get('ogc_planet_ids', {}) || {}, known = Object.keys(ids).some(k => !/m$/.test(k));   // [v54.990] tylko planety z aktualnej listy (jak suma Imperium)
