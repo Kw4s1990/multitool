@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.988
+// @version      54.989
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.988';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.989';
 
     const App = {};
 
@@ -217,10 +217,10 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.988
+        Co nowego — v54.989
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>🗂 Belka w grupach — poprawki</b>: zakładka pokazuje w panelu tylko swoje sekcje (Teraz: Wydarzenia i Floty · Rozwój: Imperium surowce, Cele, Formy życia · Narzędzia: Handel); wybrana zakładka jest podświetlona; podpisy pod przyciskami wróciły; gdy w zakładce nic nie jest rozwinięte — podpowiedź, co w niej jest. Gdy sekcja z innej zakładki się rozwinie (przycisk, przypięte okno), belka sama przechodzi na jej zakładkę. Przeniesione do osobnych okien sekcje zostają tam, gdzie są.</li>
+        <li style="margin-bottom: 5px;"><b>📊 Pulpit z kafelkami</b> (etap 2 nowego panelu) w zakładce <b>Teraz</b>: Floty (odliczanie do najbliższego lotu), Cele (czy starczy), Zwrot (najlepszy krok), Ekspedycje (dziś), Imperium (surowce, pełne magazyny), Punkty (miejsce, tempo), Wydarzenia. Wroga flota — czerwony pasek nad kafelkami. Klik w kafelek otwiera to samo co przycisk; „Układ” chowa i pokazuje kafelki. Bez zapytań do gry. Opcje → „Pulpit z kafelkami”.</li><li style="margin-bottom: 5px;"><b>Panel zwinięty do paska</b>: znów widać rząd przycisków (po etapie 1 zakładki zajmowały jego miejsce).</li>
     </ul>
     <div style="margin-top: 12px; font-size: 11px; color: #8298af; text-align: right;">
         <i>Dobrego lotu! ~ Wujek Kwas</i>
@@ -1235,6 +1235,7 @@
         setTimeout(() => { try { App.Features.Anom.setup(); } catch (eAn) { App.Logger.error('Anom.setup', eAn); } }, 160);    // [v54.870] moduł Anomalie
         setTimeout(() => { try { App.Features.Amort.planSetup(); } catch (ePl) { App.Logger.error('Amort.planSetup', ePl); } }, 170);   // [v54.874] czasy budowy z gry
         setTimeout(() => { try { App.TbGroups.setup(); } catch (eTg) { App.Logger.error('TbGroups.setup', eTg); } }, 170);   // [v54.987] belka w grupach
+        setTimeout(() => { try { App.Dash.setup(); } catch (eDs) { App.Logger.error('Dash.setup', eDs); } }, 175);   // [v54.989] pulpit z kafelkami
         setTimeout(() => { try { App.WinPin.setup(); } catch (eWp) { App.Logger.error('WinPin.setup', eWp); } }, 180);   // [v54.879] przypinanie okien
         setTimeout(() => { try { App.Detach.setup(); } catch (eDt) { App.Logger.error('Detach.setup', eDt); } }, 190);   // [v54.880] odpinanie sekcji panelu
         setTimeout(() => { try { App.GoalPlus.setup(); } catch (eGp) { App.Logger.error('GoalPlus.setup', eGp); } }, 200);   // [v54.882] + cel na kafelkach, transport
@@ -6736,6 +6737,107 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
         }
     };
     // ============================================================
+    // [v54.989] PULPIT — etap 2 reorganizacji panelu (makieta „B — Pulpit z kafelkami”).
+    //   Kafelki w zakładce Teraz: skrót na żywo z danych, które skrypt już ma (zero zapytań do gry).
+    //   Klik w kafelek otwiera to samo, co dotychczasowy przycisk (Zwrot, Ekspedycje, Analiza konta…) — nic nie znika.
+    //   Wroga flota → czerwony pasek nad kafelkami. „Układ” = chowanie / pokazywanie kafelków (ogc_dash_hidden).
+    //   Wyłącznik w Opcjach: „Pulpit z kafelkami” (ogc_dash).
+    // ============================================================
+    App.Dash = {
+        KEY: 'ogc_dash', HID_KEY: 'ogc_dash_hidden',
+        TILES: [['floty', 'Floty', '#5b9dff'], ['cele', 'Cele', '#ff9f5a'], ['zwrot', 'Zwrot', '#63e0a1'], ['ekspe', 'Ekspedycje', '#5b9dff'],
+            ['imperium', 'Imperium', '#3fd8ea'], ['punkty', 'Punkty', '#a97bff'], ['wydarz', 'Wydarzenia', '#f2c14e']],
+        on: function() { return App.Storage.getRaw(this.KEY, 'true') !== 'false'; },
+        hidden: function() { const h = App.Storage.get(this.HID_KEY, []); return Array.isArray(h) ? h : []; },
+        _c: {},   // pamięć podręczna wolniejszych kafelków (Zwrot, Ekspedycje)
+        _cached: function(k, ms, fn) { const c = this._c[k]; if (c && Date.now() - c.t < ms) return c.v; let v = null; try { v = fn(); } catch (e) { App.Logger.error('Dash.' + k, e); } this._c[k] = { t: Date.now(), v: v }; return v; },
+        _k: function(n) { return App.GoalPlus && App.GoalPlus._kk ? App.GoalPlus._kk(n) : String(Math.round(+n || 0)); },
+        _left: function(s) { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? h + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0') : m + ':' + String(x).padStart(2, '0'); },
+        _e: function(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); },
+        flights: function() { const now = Date.now() / 1000; return (App.Storage.get('ogame_live_flights_v35', []) || []).filter(f => f && f.arrival > now && !f._dupLeg).sort((a, b) => a.arrival - b.arrival); },
+        // ── dane kafelków: { v: duża liczba, s: opis, warn: kolor ostrzeżenia } ──
+        data: function() {
+            const now = Date.now() / 1000, F = this.flights(), own = F.filter(f => f.themeKey !== 'hostile'), hos = F.filter(f => f.themeKey === 'hostile'), D = {};
+            const nx = own[0];
+            D.floty = own.length ? { v: this._left(nx.arrival - now), arr: nx.arrival, s: own.length + ' w locie · ' + String(nx.missionName || 'lot') + (nx.isReturn ? ' (powrót)' : '') + ' → ' + String(nx.dest || nx.coordsOnly || '').replace(/\s+/g, ' ').trim() } : { v: '—', s: 'brak lotów (lista zdarzeń gry)' };
+            D.hostile = hos.length ? { n: hos.length, arr: hos[0].arrival, s: String(hos[0].dest || hos[0].coordsOnly || '').replace(/\s+/g, ' ').trim() } : null;
+            D.cele = this._cached('cele', 4000, () => { let r;
+            try { const G = App.GoalPlus, S = G ? G.summary() : []; if (S.length) { const T = G.totals(S), miss = S.filter(x => x.miss.m + x.miss.c + x.miss.d > 0 && !x.byFlight), n = S.reduce((a, x) => a + x.n, 0);
+                r = { v: T.ok ? '✔' : '✖', warn: T.ok ? '' : '#ff6b7a', s: n + ' celów · ' + (T.ok ? 'starczy na wszystkie' : 'nie starczy na wszystkie') + (miss.length ? ' · brak na ' + miss.length + ' planet' + (miss.length === 1 ? 'zie' : 'ach') : '') }; }
+                else r = { v: '0', s: 'brak celów — dodaj w Rozwój › Cele' }; } catch (e) { r = { v: '—', s: 'brak danych' }; } return r; });
+            D.zwrot = this._cached('zwrot', 60000, () => { const A = App.Features.Amort; if (!A || !A.model) return null; const st = A.model(); if (!Object.keys(st.planets || {}).length) return { v: '—', s: 'otwórz Imperium i ⟳' };
+                const b = A.calc.rank(st, A.opts()).filter(x => isFinite(x.days))[0]; return b ? { v: A.fmtDays(b.days), s: A.name(b) + ' ' + b.from + '→' + (b.to || b.from + 1) + ' · ' + (b.p || 'konto') } : { v: '—', s: 'brak kroków' }; }) || { v: '—', s: 'brak danych' };
+            D.ekspe = this._cached('ekspe', 30000, () => { const P = App.Features.Passive; if (!P || !P.expeStats) return null; const d0 = new Date(); d0.setHours(0, 0, 0, 0); const s = P.expeStats(null, Math.floor(d0.getTime() / 1000));
+                return { v: s.n ? '+' + this._k((s.m || 0) + (s.c || 0) + (s.d || 0)) : '0', s: 'dziś · ' + s.n + ' wynik' + (s.n === 1 ? '' : s.n > 1 && s.n < 5 ? 'i' : 'ów') + (s.dm ? ' · ' + Math.round(s.dm).toLocaleString('pl-PL') + ' CM' : '') }; }) || { v: '—', s: 'brak danych' };
+            D.imperium = this._cached('imperium', 4000, () => { let r; const PL = App.PlanetList;
+            try { const R = App.Storage.get('ogc_planet_resources', {}) || {}, t = { m: 0, c: 0, d: 0 }; let full = 0; if (PL) PL._Rc = R;
+                Object.keys(R).forEach(k => { if (!/^\[\d+:\d+:\d+\]m?$/.test(k)) return; const r = R[k] || {}; ['m', 'c', 'd'].forEach(x => { t[x] += +r[x] || 0; });
+                    if (App.PlanetList && App.PlanetList._store) ['m', 'c', 'd'].forEach(x => { const s = App.PlanetList._store(k, x, null, true); if (s && s.f >= 0.999) full++; }); });
+                r = { v: this._k(t.m + t.c + t.d), warn: full ? '#f2c14e' : '', s: 'M ' + this._k(t.m) + ' · K ' + this._k(t.c) + ' · D ' + this._k(t.d) + (full ? ' · pełne magazyny: ' + full : '') }; } catch (e) { r = { v: '—', s: 'brak danych' }; } finally { if (PL) PL._Rc = null; } return r; });
+            try { const log = App.Storage.get('ogc_points_log', []) || [], c = log[log.length - 1], p = log[log.length - 2];
+                const pd = c && p && c.ts > p.ts ? (c.total - p.total) / ((c.ts - p.ts) / 864e5) : 0;
+                D.punkty = c ? { v: c.rTot ? '#' + c.rTot : this._k(c.total), s: this._k(c.total) + ' pkt' + (pd ? ' · ' + (pd > 0 ? '+' : '') + this._k(pd) + '/d' : '') } : { v: '—', s: 'otwórz Analizę konta (migawka punktów)' }; } catch (e) { D.punkty = { v: '—', s: 'brak danych' }; }
+            const ev = document.querySelectorAll('#ogc-event-badge .ogc-evt-item'), hot = document.querySelectorAll('#ogc-event-badge .ogc-evt-item.ogc-hot');
+            D.wydarz = { v: String(ev.length), warn: hot.length ? '#f2c14e' : '', s: hot.length ? hot.length + ' gorące / kończy się dziś' : ev.length ? 'wydarzenia i newsy' : 'brak wydarzeń' };
+            return D;
+        },
+        // ── klik w kafelek: to samo, co dotychczasowe przyciski ──
+        _btn: function(id) { const b = document.getElementById(id); if (b) b.click(); return !!b; },
+        _toGroup: function(g) { if (App.TbGroups && App.TbGroups.on()) { App.Storage.setRaw(App.TbGroups.TAB_KEY, g); App.TbGroups.apply(); } },
+        go: function(k) {
+            const show = (hideKey, btnId) => { if (App.Storage.getBool(hideKey, false)) this._btn(btnId); };
+            if (k === 'floty' || k === 'hostile') { show('ogc_hide_fleet', 'ogc-fleet-toolbar-btn'); const h = document.getElementById('ogc-fleet-header'); if (h) h.scrollIntoView({ block: 'nearest' }); }
+            else if (k === 'wydarz') { const eb = App.State.ui && App.State.ui.eventBadge; if (!(eb && eb.style.display !== 'none')) this._btn('ogc-news-toolbar-btn'); }
+            else if (k === 'cele' || k === 'imperium') { this._toGroup('rozwoj'); if (!App.State.isStatsOpen) this._btn('ogc-stats-btn-tb');
+                const hd = document.querySelector('.ogc-section-header[data-section="' + (k === 'cele' ? 'cele' : 'imperium_surowce') + '"]'); if (hd) hd.scrollIntoView({ block: 'nearest' }); }
+            else if (k === 'zwrot') { if (!(App.Features.Amort && App.Features.Amort.isOpen())) this._btn('ogc-amort-btn-tb'); }
+            else if (k === 'ekspe') { const e = document.getElementById('ogc-expe-popup'); if (!(e && e.style.display !== 'none')) this._btn('ogc-expe-btn-tb'); }
+            else if (k === 'punkty') { if (App.UI.openAccountPopup) App.UI.openAccountPopup(); }
+        },
+        css: '#ogc-dash{padding:7px 7px 3px;border-bottom:1px solid var(--sep,#0f1c2e)}#ogc-dash .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}'
+            + '#ogc-dash .tile{all:unset;box-sizing:border-box;display:block;cursor:pointer;min-height:66px;padding:7px 9px;border-radius:8px;border:1px solid #13233a;background:#0b1524;color:#cbdcf0;font-family:Arial,sans-serif}'
+            + '#ogc-dash .tile:hover{border-color:#2a4a72}#ogc-dash .tile:focus-visible{outline:2px solid #3fd8ea}#ogc-dash .tile.wide{grid-column:1 / -1}#ogc-dash .tile .h{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:700}'
+            + '#ogc-dash .tile .v{display:block;margin-top:3px;font:800 15px/1.2 monospace;color:#fff}#ogc-dash .tile .s{display:block;margin-top:2px;font-size:9.5px;color:#9fb4ca;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+            + '#ogc-dash .alert{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;cursor:pointer;margin-bottom:6px;padding:8px 10px;border-radius:8px;background:rgba(255,107,122,.12);border:1px solid rgba(255,107,122,.5);font-family:Arial,sans-serif}'
+            + '#ogc-dash .alert b{color:#ff6b7a;font-size:11px}#ogc-dash .alert span{color:#e7b9bf;font-size:10px}#ogc-dash .alert i{width:10px;height:10px;border-radius:3px;background:#ff6b7a;flex-shrink:0}'
+            + '#ogc-dash .foot{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:5px;font-size:9px;color:#8fa3b8}#ogc-dash .foot button{all:unset;cursor:pointer;padding:2px 7px;border-radius:10px;border:1px solid #13233a;color:#9fb4ca;font:9px Arial,sans-serif}'
+            + '#ogc-dash .foot button.off{border-style:dashed;color:#6f8399}#ogc-dash .foot button.lay{margin-left:auto}',
+        html: function() {
+            const D = this.data(), hid = this.hidden(), lay = !!this._layout;
+            let h = '';
+            if (D.hostile) h += '<button type="button" class="alert" data-dk="hostile"><i></i><b>Wroga flota' + (D.hostile.n > 1 ? ' (' + D.hostile.n + ')' : '') + ' → ' + this._e(D.hostile.s) + '</b><span data-arr="' + D.hostile.arr + '">za ' + this._left(D.hostile.arr - Date.now() / 1000) + '</span></button>';
+            const vis = this.TILES.filter(t => hid.indexOf(t[0]) < 0);
+            h += '<div class="grid">' + vis.map((t, i) => { const d = D[t[0]] || { v: '—', s: '' };
+                return '<button type="button" class="tile' + (t[0] === 'floty' || (i === vis.length - 1 && vis.length % 2) ? ' wide' : '') + '" data-dk="' + t[0] + '" title="' + this._e(t[1] + ': ' + d.s) + '"><span class="h" style="color:' + t[2] + '">' + t[1] + '</span>'
+                    + '<span class="v"' + (d.warn ? ' style="color:' + d.warn + '"' : '') + (d.arr ? ' data-arr="' + d.arr + '"' : '') + '>' + this._e(d.v) + '</span><span class="s">' + this._e(d.s) + '</span></button>'; }).join('') + '</div>';
+            h += '<div class="foot">' + (lay ? '<span>Pokaż / ukryj:</span>' + this.TILES.map(t => '<button type="button" data-dt="' + t[0] + '" class="' + (hid.indexOf(t[0]) >= 0 ? 'off' : '') + '">' + (hid.indexOf(t[0]) >= 0 ? '+ ' : '✓ ') + t[1] + '</button>').join('') : '')
+                + '<button type="button" class="lay" data-dlay="1">' + (lay ? 'Gotowe' : 'Układ') + '</button></div>';
+            return h;
+        },
+        render: function() {
+            const panel = document.getElementById('customOgamePanelFull'), tb = panel && panel.querySelector('.ogc-toolbar'); let box = document.getElementById('ogc-dash');
+            if (!this.on() || !tb) { if (box) box.remove(); return; }
+            if (!document.getElementById('ogc-dash-css')) { const st = document.createElement('style'); st.id = 'ogc-dash-css'; st.textContent = this.css; (document.head || document.documentElement).appendChild(st); }
+            if (!box) { box = document.createElement('div'); box.id = 'ogc-dash'; box.setAttribute('data-tbg', 'teraz'); box.addEventListener('click', e => this._click(e)); }
+            const after = document.getElementById('ogc-tbg-hint') || tb; if (box.previousElementSibling !== after) after.parentNode.insertBefore(box, after.nextSibling);
+            if (box.offsetParent === null && box.innerHTML) return;   // zakładka nieaktywna / panel zwinięty — nie licz na darmo
+            const h = this.html(), sig = h.replace(/data-arr="(\d+)">[^<]*</g, 'data-arr="$1"><');
+            if (box._sig !== sig) { box._sig = sig; box.innerHTML = h; }
+            else box.querySelectorAll('[data-arr]').forEach(el => { const t = this._left(+el.getAttribute('data-arr') - Date.now() / 1000); const txt = el.tagName === 'SPAN' && el.parentNode.classList.contains('alert') ? 'za ' + t : t; if (el.textContent !== txt) el.textContent = txt; });
+        },
+        _click: function(e) {
+            const t = e.target.closest('[data-dk],[data-dt],[data-dlay]'); if (!t) return; e.stopPropagation();
+            if (t.hasAttribute('data-dlay')) { this._layout = !this._layout; }
+            else if (t.hasAttribute('data-dt')) { const k = t.getAttribute('data-dt'), h = this.hidden(), i = h.indexOf(k); if (i >= 0) h.splice(i, 1); else h.push(k); App.Storage.set(this.HID_KEY, h); }
+            else this.go(t.getAttribute('data-dk'));
+            const box = document.getElementById('ogc-dash'); if (box) box._sig = null; this.render();
+        },
+        setup: function() {
+            try { this.render(); setInterval(() => { if (!document.hidden) { try { this.render(); } catch (e) { App.Logger.error('Dash.render', e); } } }, 1000); }
+            catch (e) { App.Logger.error('Dash.setup', e); }
+        }
+    };
+    // ============================================================
     // [v54.987] BELKA W GRUPACH — etap 1 reorganizacji panelu (makieta „A — 4 zakładki”).
     //   Zamiast 13 ikon naraz: 4 zakładki Teraz / Rozwój / Flota / Narzędzia, a pod nimi tylko przyciski wybranej.
     //   Przyciski są TE SAME (przenoszone, nie tworzone od nowa) — każdy robi dokładnie to co wcześniej,
@@ -6768,11 +6870,13 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             + '#customOgamePanelFull .ogc-toolbar.ogc-tbg-on .ogc-tab-lbl{display:block!important}'
             // [v54.988] zawartość panelu wg zakładki (sekcje przeniesione do osobnych okien nie są w panelu — nie dotyczy ich)
             + ['teraz', 'rozwoj', 'flota', 'narz'].map(g => '#customOgamePanelFull[data-tbg-cur="' + g + '"] [data-tbg]:not([data-tbg="' + g + '"])').join(',') + '{display:none!important}'
+            // [v54.989] panel zwinięty do paska: dalej widać rząd przycisków (zakładki stanęły przed nim i zabierały jego miejsce)
+            + '#customOgamePanelFull.ogc-rolled-up > div.ogc-toolbar.ogc-tbg-on[class]{display:grid!important}#customOgamePanelFull.ogc-rolled-up > #ogc-tbg[id]{display:none!important}'
             + '#ogc-tbg-hint{display:none;padding:10px 12px;font-size:11px;color:#8fa3b8;line-height:1.5;border-bottom:1px solid var(--sep,#0f1c2e)}#ogc-tbg-hint.show{display:block}#ogc-tbg-hint b{color:#dce9f6}',
         // sekcje panelu → zakładka (Teraz: Wydarzenia + Floty, Rozwój: Stan = Imperium / Cele / FŻ, Narzędzia: Handel)
         _tagSections: function(panel) {
             const T = [[document.getElementById('ogc-event-badge'), 'teraz'], [document.getElementById('ogc-fleet-header'), 'teraz'], [App.State.ui && App.State.ui.content, 'teraz'],
-                [document.getElementById('ogc-stats-container'), 'rozwoj'], [document.getElementById('ogc-trade-calc'), 'narz']];
+                [document.getElementById('ogc-stats-container'), 'rozwoj'], [document.getElementById('ogc-trade-calc'), 'narz'], [document.getElementById('ogc-dash'), 'teraz']];
             T.forEach(([el, g]) => { if (!el) return; if (el.parentNode === panel && el.getAttribute('data-tbg') !== g) el.setAttribute('data-tbg', g); if (el.parentNode !== panel && el.hasAttribute('data-tbg')) el.removeAttribute('data-tbg');
                 // [v54.988] sekcja z innej zakładki właśnie się rozwinęła (przycisk, przypięte okno, skrót) → przejdź na jej zakładkę, żeby nie była ukryta
                 const shown = el.style.display !== 'none';
@@ -7990,6 +8094,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                             <div class="ogc-set-row"><label for="ogc-set-hide-prod">${App.I18N.t('setHideP')}</label><input type="checkbox" id="ogc-set-hide-prod"></div>
                             <div class="ogc-set-row"><label for="ogc-set-hide-fleet">${App.I18N.t('setHideF')}</label><input type="checkbox" id="ogc-set-hide-fleet"></div>
                             <div class="ogc-set-row"><label for="ogc-set-show-fleet-info">Pokaż statki i surowce we flotach</label><input type="checkbox" id="ogc-set-show-fleet-info"></div>
+                            <div class="ogc-set-row"><label for="ogc-set-dash" title="Kafelki na górze zakładki Teraz: najbliższy lot, cele, najlepszy zwrot, ekspedycje dziś, surowce, punkty, wydarzenia; wroga flota jako czerwony pasek. Klik w kafelek otwiera to samo co przycisk. „Układ” — chowanie kafelków.">📊 Pulpit z kafelkami (zakładka Teraz)</label><input type="checkbox" id="ogc-set-dash"></div>
                             <div class="ogc-set-row"><label for="ogc-set-tb-groups" title="Belka podzielona na 4 zakładki: Teraz / Rozwój / Flota / Narzędzia — pod zakładką tylko jej przyciski. Wyłączone = stara belka ze wszystkimi ikonami naraz. Funkcje te same.">🗂 Belka w grupach (Teraz / Rozwój / Flota / Narzędzia)</label><input type="checkbox" id="ogc-set-tb-groups"></div>
                             <div class="ogc-set-row"><label for="ogc-set-planet-mt" title="Pod liczbą metalu / kryształu / deuteru na liście planet (OGLight albo gra) cienki pasek zapełnienia magazynu: żółty od 90 %, czerwony przy pełnym. W dymku stan, pojemność i za ile się zapełni.">📦 Magazyny na liście planet (OGL / gra)</label><input type="checkbox" id="ogc-set-planet-mt"></div>
                             <div class="ogc-set-sublabel">Po minimalizacji — pokaż</div>
@@ -9621,6 +9726,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             const _settingsCheckboxMap = [
                 { id: 'ogc-set-hide-fleet',       key: 'ogc_hide_fleet',        onToggle: () => { App.UI.applyFleetVisibility(); App.UI.syncFleetToolbarBtn(); App.Core.engine(true); } },
                 { id: 'ogc-set-show-fleet-info',  key: 'ogc_show_fleet_info',   onToggle: () => App.Core.engine(true) },
+                { id: 'ogc-set-dash',             key: 'ogc_dash',              onToggle: () => { if (App.Dash) App.Dash.render(); } },   // [v54.989] pulpit
                 { id: 'ogc-set-tb-groups',        key: 'ogc_tb_groups',         onToggle: () => { if (App.TbGroups) App.TbGroups.apply(); } },   // [v54.987] belka w grupach
                 { id: 'ogc-set-planet-mt',        key: 'ogc_pl_store',          onToggle: () => { if (App.PlanetList) App.PlanetList.decorate(); } },   // [v54.943] paski magazynów na liście OGL / gry
                 { id: 'ogc-set-hide-forum-events', key: 'ogc_hide_forum_events', onToggle: () => App.UI.updateEventBadge() },
@@ -10130,6 +10236,7 @@ Object.assign(App.UI, {
                 document.getElementById('ogc-set-hide-fleet').checked = App.Storage.getBool('ogc_hide_fleet', false);
                 document.getElementById('ogc-set-show-fleet-info').checked = App.Storage.getBool('ogc_show_fleet_info', true);
                 { const pm = document.getElementById('ogc-set-planet-mt'); if (pm) pm.checked = App.Storage.getRaw('ogc_pl_store', 'true') !== 'false'; }
+                { const ds = document.getElementById('ogc-set-dash'); if (ds) ds.checked = App.Storage.getRaw('ogc_dash', 'true') !== 'false'; }
                 { const tg = document.getElementById('ogc-set-tb-groups'); if (tg) tg.checked = App.Storage.getRaw('ogc_tb_groups', 'true') !== 'false'; }
                 document.getElementById('ogc-set-hide-clock').checked = App.Storage.getBool('ogc_hide_clock', false);
                 document.getElementById('ogc-set-autofade').checked   = App.Storage.getBool('ogc_auto_opacity', true);
