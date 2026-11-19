@@ -110,3 +110,106 @@
             } catch (e) { App.Logger.error('WinFrame.setup', e); }
         }
     };
+
+    // ============================================================
+    // [v54.995] UKŁADY OKIEN — „🗔 Układy” w zakładce Narzędzia: zapisz otwarte okna (z miejscem i rozmiarem, także wypięte
+    //   sekcje) pod nazwą, np. „Rano”, i przywróć jednym kliknięciem. Przywrócenie zamyka okna spoza układu.
+    //   Klucz: ogc_layouts = [{ n, ts, w: [{ k, l, t, wd, h }], d: [{ k, l, t, wd, h }] }].
+    // ============================================================
+    App.Layouts = {
+        KEY: 'ogc_layouts',
+        WIN: function() {
+            const F = App.Features, P = App.WinPin, op = {}; (P.W || []).forEach(w => { op[w.k] = w.open; });
+            return App.WinFrame.W.map(w => ({ k: w.k, sel: w.sel, close: w.close,
+                open: w.k === 'amort' ? () => F.Amort && F.Amort.open() : w.k === 'anom' ? () => F.Anom && F.Anom.open() : op[w.k] }));
+        },
+        list: function() { const a = App.Storage.get(this.KEY, []); return Array.isArray(a) ? a : []; },
+        _box: function(el) { const r = el.getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), wd: Math.round(r.width), h: Math.round(r.height) }; },
+        capture: function() {
+            const w = [], d = [];
+            this.WIN().forEach(x => { const el = document.querySelector(x.sel); if (el && App.WinPin._vis(el)) w.push(Object.assign({ k: x.k }, this._box(el))); });
+            const D = App.Detach; if (D) D.S.forEach(s => { if (D.on(s.k) && D.win[s.k]) d.push(Object.assign({ k: s.k }, this._box(D.win[s.k].el))); });
+            return { w: w, d: d };
+        },
+        save: function(name) {
+            name = String(name || '').trim().slice(0, 30) || ('Układ ' + (this.list().length + 1)); const c = this.capture();
+            const L = this.list().filter(x => x.n !== name); L.push({ n: name, ts: Date.now(), w: c.w, d: c.d }); App.Storage.set(this.KEY, L.slice(-12)); return c;
+        },
+        remove: function(i) { const L = this.list(); L.splice(i, 1); App.Storage.set(this.KEY, L); },
+        _place: function(el, b, sizeToo) {
+            const l = Math.max(0, Math.min(b.l, window.innerWidth - 80)), t = Math.max(0, Math.min(b.t, window.innerHeight - 40));
+            el.style.transform = 'none'; el.style.left = l + 'px'; el.style.top = t + 'px'; el.style.right = 'auto'; el.style.bottom = 'auto';
+            if (sizeToo && b.wd > 0) { el.style.boxSizing = 'border-box'; el.style.width = Math.min(b.wd, window.innerWidth - 8) + 'px'; if (b.h > 0) { el.style.height = Math.min(b.h, window.innerHeight - 8) + 'px'; el.style.maxHeight = 'none'; } }
+        },
+        restore: function(i) {
+            const L = this.list()[i]; if (!L) return; const want = {}; (L.w || []).forEach(x => { want[x.k] = x; });
+            this.WIN().forEach(x => {
+                const el = document.querySelector(x.sel), vis = !!(el && App.WinPin._vis(el)), b = want[x.k];
+                if (vis && !b) { const c = el.querySelector(x.close); if (c) c.click(); return; }
+                if (!b) return; if (!vis && x.open) { try { x.open(); } catch (e) { App.Logger.error('Layouts.open ' + x.k, e); } }
+                setTimeout(() => { const e2 = document.querySelector(x.sel); if (!e2) return; this._place(e2, b, x.k === 'amort' || x.k === 'anom');
+                    if (x.k === 'amort' || x.k === 'anom') { App.Storage.set('ogc_' + x.k + '_pos', { l: e2.style.left, t: e2.style.top }); App.Storage.set('ogc_' + x.k + '_size', { w: e2.offsetWidth, h: e2.offsetHeight }); }
+                    else App.WinPin.set(x.k, { l: e2.style.left, t: e2.style.top }); }, 250);
+            });
+            const D = App.Detach; if (D) { const wd = {}; (L.d || []).forEach(x => { wd[x.k] = x; });
+                D.S.forEach(s => { const b = wd[s.k];
+                    if (!b) { if (D.on(s.k)) D.dock(s.k); return; }
+                    if (!D.on(s.k)) D.detach(s.k); const w = D.win[s.k]; if (w) { this._place(w.el, b, true); D.set(s.k, { l: w.el.style.left, t: w.el.style.top, w: w.el.offsetWidth, h: w.el.offsetHeight }); } }); }
+        },
+        _esc: function(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); },
+        popHtml: function() {
+            const L = this.list(), c = this.capture(), n = c.w.length + c.d.length;
+            return '<div class="h">🗔 Układy okien</div>' + (L.length ? L.map((x, i) => '<div class="r"><button type="button" data-ly="' + i + '" title="Przywróć: ' + this._esc(x.n) + ' — ' + ((x.w || []).length + (x.d || []).length) + ' okien">' + this._esc(x.n) + ' <em>' + ((x.w || []).length + (x.d || []).length) + '</em></button><button type="button" class="x" data-lyx="' + i + '" aria-label="Usuń układ">✕</button></div>').join('') : '<div class="e">Brak zapisanych układów.</div>')
+                + '<div class="s"><input type="text" id="ogc-ly-name" maxlength="30" placeholder="Nazwa, np. Rano" aria-label="Nazwa układu"><button type="button" data-lysave="1"' + (n ? '' : ' disabled') + '>Zapisz (' + n + ')</button></div>'
+                + '<div class="e">Zapisuje otwarte okna i wypięte sekcje z ich miejscem i rozmiarem.</div>';
+        },
+        css: '#ogc-layouts-pop{position:fixed;z-index:2147483000;width:250px;padding:9px;border-radius:9px;background:#060c16;border:1px solid #2a4a72;box-shadow:0 12px 36px rgba(0,0,0,.8);font:11px Arial,sans-serif;color:#cbdcf0}'
+            + '#ogc-layouts-pop .h{font-weight:700;color:#fff;margin-bottom:6px}#ogc-layouts-pop .r{display:flex;gap:4px;margin-bottom:4px}#ogc-layouts-pop button{all:unset;box-sizing:border-box;cursor:pointer;padding:7px 9px;border-radius:6px;border:1px solid #1d3550;background:#0b1524;color:#cbdcf0;font:11px Arial,sans-serif}'
+            + '#ogc-layouts-pop .r button:first-child{flex:1}#ogc-layouts-pop em{font-style:normal;color:#8fa3b8;font-size:10px}#ogc-layouts-pop .x{color:#ff6b7a}#ogc-layouts-pop .s{display:flex;gap:4px;margin-top:6px}'
+            + '#ogc-layouts-pop input{flex:1;min-width:0;padding:6px 8px;border-radius:6px;border:1px solid #1d3550;background:#0b1524;color:#fff;font:11px Arial,sans-serif}#ogc-layouts-pop button[disabled]{opacity:.45;cursor:default}#ogc-layouts-pop .e{color:#8fa3b8;font-size:10px;margin-top:4px}',
+        toggle: function(btn) {
+            let p = document.getElementById('ogc-layouts-pop'); if (p) { p.remove(); return; }
+            if (!document.getElementById('ogc-layouts-css')) { const st = document.createElement('style'); st.id = 'ogc-layouts-css'; st.textContent = this.css; document.head.appendChild(st); }
+            p = document.createElement('div'); p.id = 'ogc-layouts-pop'; p.innerHTML = this.popHtml(); document.body.appendChild(p);
+            const r = btn.getBoundingClientRect(); p.style.left = Math.max(4, Math.min(r.left, window.innerWidth - 258)) + 'px'; p.style.top = Math.min(r.bottom + 4, window.innerHeight - p.offsetHeight - 4) + 'px';
+            p.addEventListener('mousedown', e => e.stopPropagation());
+            p.addEventListener('click', e => { e.stopPropagation(); const t = e.target.closest('button'); if (!t) return;
+                if (t.hasAttribute('data-lysave')) { this.save((p.querySelector('#ogc-ly-name') || {}).value); p.innerHTML = this.popHtml(); }
+                else if (t.hasAttribute('data-lyx')) { this.remove(+t.getAttribute('data-lyx')); p.innerHTML = this.popHtml(); }
+                else if (t.hasAttribute('data-ly')) { this.restore(+t.getAttribute('data-ly')); p.remove(); } });
+            setTimeout(() => { const off = e => { if (!p.contains(e.target) && e.target !== btn && !btn.contains(e.target)) { p.remove(); document.removeEventListener('mousedown', off, true); } }; document.addEventListener('mousedown', off, true); }, 0);
+        }
+    };
+
+    // ============================================================
+    // [v54.995] STRATEGIE FŻ + BONUSY w jednym oknie — zakładki „Strategie · Bonusy FŻ” w oknie Strategii.
+    //   Bonusy = ta sama sekcja Formy życia co w panelu (kopia z tymi samymi kliknięciami — lista App.UI._statsL).
+    // ============================================================
+    App.StratTabs = {
+        tick: function() {
+            const pop = document.getElementById('ogc-strat-popup'); if (!pop || !App.WinPin._vis(pop)) return;
+            let bar = pop.querySelector(':scope > .ogc-sb-tabs');
+            if (!bar) { const hd = document.getElementById('ogc-strat-header'); if (!hd) return;
+                bar = document.createElement('div'); bar.className = 'ogc-sb-tabs'; bar.setAttribute('role', 'tablist');
+                bar.innerHTML = '<button type="button" data-sbt="strat" class="on">Strategie</button><button type="button" data-sbt="bon">Bonusy FŻ</button>';
+                hd.parentNode.insertBefore(bar, hd.nextSibling);
+                const box = document.createElement('div'); box.id = 'ogc-strat-bonus'; pop.appendChild(box);
+                (App.UI._statsL || []).forEach(x => { try { box.addEventListener(x[0], x[1], x[2]); } catch (_) { /* jak w panelu */ } });
+                bar.addEventListener('click', e => { const b = e.target.closest('[data-sbt]'); if (!b) return; e.stopPropagation(); this.show(pop, b.getAttribute('data-sbt')); });
+                if (!document.getElementById('ogc-sb-css')) { const st = document.createElement('style'); st.id = 'ogc-sb-css';
+                    st.textContent = '#ogc-strat-popup .ogc-sb-tabs{display:flex;gap:3px;margin:-4px 0 8px;border-bottom:1px solid #13233a}#ogc-strat-popup .ogc-sb-tabs button{all:unset;cursor:pointer;padding:8px 14px;font:700 10.5px Arial,sans-serif;text-transform:uppercase;color:#9fb4ca;border-bottom:2px solid transparent}'
+                        + '#ogc-strat-popup .ogc-sb-tabs button.on{color:#fff;border-bottom-color:#a97bff;background:rgba(169,123,255,.08)}#ogc-strat-bonus{display:none;overflow:auto;flex:1;min-height:0}'
+                        + '#ogc-strat-popup.ogc-sb-bon > :not(#ogc-strat-header):not(.ogc-sb-tabs):not(#ogc-strat-bonus):not(.ogc-wf-btn){display:none!important}#ogc-strat-popup.ogc-sb-bon > #ogc-strat-bonus{display:block}';
+                    document.head.appendChild(st); } }
+        },
+        show: function(pop, t) {
+            pop.classList.toggle('ogc-sb-bon', t === 'bon'); pop.querySelectorAll('.ogc-sb-tabs button').forEach(b => b.classList.toggle('on', b.getAttribute('data-sbt') === t));
+            if (t !== 'bon') return; const box = document.getElementById('ogc-strat-bonus');
+            let hd = document.querySelector('#ogc-stats-content .ogc-section-header[data-section="lf"]') || document.querySelector('.ogc-detach .ogc-section-header[data-section="lf"]');
+            if (!hd) { try { App.UI.renderStats(); } catch (_) { /* panel */ } hd = document.querySelector('#ogc-stats-content .ogc-section-header[data-section="lf"]'); }
+            if (!hd) { box.innerHTML = '<div style="padding:14px;color:#8fa3b8;font-size:11px">Brak odczytu bonusów Form życia — <a href="index.php?page=ingame&component=lfbonuses" style="color:#a97bff">otwórz Formy życia → Bonusy</a>.</div>'; return; }
+            const cl = hd.parentElement.cloneNode(true); const b = cl.querySelector('.ogc-section-body'); if (b) b.classList.remove('collapsed');
+            cl.querySelectorAll('.ogc-detach-btn, .ogc-open-strat').forEach(x => x.remove()); box.textContent = ''; box.appendChild(cl);
+        },
+        setup: function() { try { setInterval(() => { if (!document.hidden) this.tick(); }, 500); } catch (e) { App.Logger.error('StratTabs.setup', e); } }
+    };

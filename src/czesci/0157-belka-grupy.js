@@ -22,7 +22,7 @@
             ['teraz', 'Teraz', '#63e0a1', ['ogc-fleet-toolbar-btn', 'ogc-news-toolbar-btn']],
             ['rozwoj', 'Rozwój', '#ff9f5a', ['ogc-stats-btn-tb', 'ogc-goal-btn-tb', 'ogc-amort-btn-tb', 'ogc-strat-open-btn']],
             ['flota', 'Flota', '#5b9dff', ['ogc-expe-btn-tb', 'ogc-anom-btn-tb']],   // [v54.990] Anomalie → Flota, Księżyc i Kolonie → Narzędzia
-            ['narz', 'Narzędzia', '#cbdcf0', ['ogc-trade-btn-tb', 'ogc-moon-btn-tb', 'ogc-colo-btn-tb', 'ogc-checklist-btn']]
+            ['narz', 'Narzędzia', '#cbdcf0', ['ogc-trade-btn-tb', 'ogc-moon-btn-tb', 'ogc-colo-btn-tb', 'ogc-export-btn-tb', 'ogc-layout-btn-tb', 'ogc-checklist-btn']]
         ],
         ALWAYS: ['ogc-settings-btn'],
         // [v54.990] Rozwój: Stan / Cele / FŻ pokazują po JEDNEJ sekcji (Imperium surowce / Cele / Formy życia). Drugi klik tego samego = zamknij.
@@ -88,8 +88,20 @@
                 if (!el._tbgObs) { el._tbgObs = new MutationObserver(() => { try { this.apply(); } catch (_) {} }); el._tbgObs.observe(el, { attributes: true, attributeFilter: ['style'] }); } });
             return T;
         },
+        // [v54.995] dodatkowe przyciski: 📋 Eksport (Opcje → karta Eksportu konta) i 🗔 Układy (zapisane układy okien); klik w kwadracik stanu → zakładka Teraz
+        _extras: function(tb) {
+            const mk = (id, ic, lbl, title, fn) => { if (document.getElementById(id)) return; const b = document.createElement('button'); b.type = 'button'; b.id = id; b.title = title;
+                b.innerHTML = ic + '<span class="ogc-tab-lbl">' + lbl + '</span>'; b.style.setProperty('--tab-c', '#cbdcf0'); b.addEventListener('click', e => { e.stopPropagation(); fn(b); });
+                const set = document.getElementById('ogc-settings-btn'); tb.insertBefore(b, set && set.parentNode === tb ? set : null); };
+            mk('ogc-export-btn-tb', '📋', 'Eksport', 'Eksport konta (Discord / BBCode) — karta w Opcjach', () => {
+                const sp = document.getElementById('ogc-settings-popup'); if (!(sp && App.WinPin._vis(sp))) { const sb = document.getElementById('ogc-settings-btn'); if (sb) sb.click(); }
+                setTimeout(() => { const c = document.getElementById('ogc-exp-card'); if (!c) return; c.scrollIntoView({ block: 'center' }); c.style.outline = '2px solid #3fd8ea'; c.style.outlineOffset = '2px'; setTimeout(() => { c.style.outline = ''; }, 1800); }, 250); });
+            mk('ogc-layout-btn-tb', '🗔', 'Układy', 'Układy okien: zapisz otwarte okna z miejscem i rozmiarem, przywróć jednym kliknięciem', b => { if (App.Layouts) App.Layouts.toggle(b); });
+            const sq = document.getElementById('ogc-state-sq'); if (sq && !sq._tbg) { sq._tbg = true; sq.style.cursor = 'pointer'; sq.addEventListener('click', e => { e.stopPropagation(); if (this.on()) { App.Storage.setRaw(this.TAB_KEY, 'teraz'); this.apply(); } }); }
+        },
         apply: function() {
             const tb = document.querySelector('#customOgamePanelFull .ogc-toolbar'); if (!tb) return;
+            this._extras(tb);
             let bar = document.getElementById('ogc-tbg');
             if (!this.on()) {   // stara belka: wszystko widoczne
                 if (bar) bar.remove(); tb.classList.remove('ogc-tbg-on'); tb.querySelectorAll('.ogc-tbg-off').forEach(b => b.classList.remove('ogc-tbg-off'));
