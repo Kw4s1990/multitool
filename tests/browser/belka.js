@@ -23,6 +23,7 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
     return { tabs: Array.from(document.querySelectorAll('#ogc-tbg button')).map(x => x.textContent.trim() + (x.classList.contains('cur') ? '*' : '')), barBeforeTb: !!(tb && tb.previousElementSibling && tb.previousElementSibling.id === 'ogc-tbg'),
       fleet: v('ogc-fleet-toolbar-btn'), news: v('ogc-news-toolbar-btn'), amort: v('ogc-amort-btn-tb'), goal: v('ogc-goal-btn-tb'), expe: v('ogc-expe-btn-tb'), trade: v('ogc-trade-btn-tb'), set: v('ogc-settings-btn'), n: tb ? tb.querySelectorAll(':scope > button').length : 0 }; });
   let s = await vis();
+  t(await p.evaluate(() => (document.getElementById('ogc-env-badge') || {}).textContent === '💻 PC' && !document.documentElement.classList.contains('ogc-mobile')), 'na komputerze znaczek „💻 PC”');
   t(s.tabs.join(',') === 'Teraz*,Rozwój,Flota,Narzędzia' && s.barBeforeTb, '4 zakładki nad przyciskami, domyślnie Teraz · ' + s.tabs.join(','));
   t(s.fleet && s.news && !s.amort && !s.expe && !s.trade && s.set, 'Teraz: Floty + Wydarzenia (+ Opcje zawsze), reszta schowana · ' + JSON.stringify(s));
   const sec = () => p.evaluate(() => { const d = el => !!(el && getComputedStyle(el).display !== 'none'); const tab = document.querySelector('#ogc-tbg button.cur');

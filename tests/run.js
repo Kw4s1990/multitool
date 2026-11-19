@@ -15,6 +15,7 @@ const TESTS = [
     ['start na 5 stronach gry: panel, bez błędów, pasywny (bez POST do gry)', 'browser/smoke.js', [SRC], [/OK: wszystkie strony bez błędów/], 200],
     ['kwadracik stanu na belce, bez animacji bez końca', 'browser/kwadracik.js', [SRC], [/^OK$/m], 90],
     ['Zwrot: dokładność kosztów, przyrostów i dni zwrotu (wzory gry, zniżka CBM raz)', 'browser/roikoszt.js', [SRC], [/^OK$/m], 60],
+    ['Telefon (iPhone, dotyk): zakładki, kafelki, ramka okien, przeciąganie palcem, zwijanie', 'browser/telefon.js', [SRC], [/^OK$/m], 90],
     ['Wspólna ramka okien: 📌 przypnij / ✕ zamknij, nieprzypięte nie wraca', 'browser/ramka.js', [SRC], [/^OK$/m], 90],
     ['Pulpit z kafelkami w zakładce Teraz: skróty, klik, Układ, wroga flota, wyłącznik', 'browser/pulpit.js', [SRC], [/^OK$/m], 60],
     ['Belka w grupach: 4 zakładki, te same przyciski, wyłącznik', 'browser/belka.js', [SRC], [/^OK$/m], 60],

@@ -32,7 +32,7 @@
             if (el.dataset.ogcPin) return; el.dataset.ogcPin = '1';
             const head = this._head(w, el); if (!head) return;
             if (!w.drag) { try { head.style.cursor = 'move'; App.UI.makeDraggable(el, head, { ignore: 'button, a, input, select, textarea, label' }); } catch (_) { /* bez przeciągania */ } }
-            head.addEventListener('mousedown', () => { this._drag = w.k; });
+            head.addEventListener('mousedown', () => { this._drag = w.k; }); head.addEventListener('touchstart', () => { this._drag = w.k; }, { passive: true });   // [v54.992] palcem też
         },
         _apply: function(w, el) {
             const s = this.get(w.k); if (!s.pin || !s.l || !s.t) return;
@@ -50,7 +50,8 @@
         },
         setup: function() {
             try {
-                document.addEventListener('mouseup', () => { const k = this._drag; this._drag = null; if (!k || !this.pinned(k)) return; const w = this.W.find(x => x.k === k), el = w && document.querySelector(w.sel); if (el) this.set(k, { l: el.style.left, t: el.style.top }); });
+                const saveDrag = () => { const k = this._drag; this._drag = null; if (!k || !this.pinned(k)) return; const w = this.W.find(x => x.k === k), el = w && document.querySelector(w.sel); if (el) this.set(k, { l: el.style.left, t: el.style.top }); };
+                document.addEventListener('mouseup', saveDrag); document.addEventListener('touchend', saveDrag);   // [v54.992]
                 window.addEventListener('beforeunload', () => { this._unloading = true; });
                 document.addEventListener('mousedown', (e) => { const el = e.target && e.target.closest && e.target.closest(this._frontSel()); if (el) this.front(el); }, true);
                 // Zwrot / Anomalie mają własne okna (poza W) — na wierzch, gdy się pojawią
@@ -79,7 +80,15 @@
         pinned: function(k) { return App.WinPin.get(k).pin !== false; },
         css: '.ogc-wf-btn.ogc-wf-btn{display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;min-width:26px!important;height:26px!important;padding:0 5px!important;margin:0 0 0 4px!important;border-radius:6px!important;border:1px solid #1d3550!important;background:rgba(255,255,255,.03)!important;color:#9fb4ca!important;font:13px/1 Arial,sans-serif!important;cursor:pointer!important;opacity:1!important;flex-shrink:0!important;text-decoration:none!important}'
             + '.ogc-wf-btn.ogc-wf-btn:hover{background:rgba(255,255,255,.08)!important;color:#fff!important;border-color:#3f6ea3!important}'
-            + '.ogc-wf-pin.ogc-wf-on{color:#f2c14e!important;border-color:#5a4a20!important}.ogc-wf-pin:not(.ogc-wf-on){filter:grayscale(1);opacity:.65!important}',
+            + '.ogc-wf-pin.ogc-wf-on{color:#f2c14e!important;border-color:#5a4a20!important}.ogc-wf-pin:not(.ogc-wf-on){filter:grayscale(1);opacity:.65!important}'
+            // [v54.992] Telefon / tablet (ekran dotykowy): większe pola do stuknięcia, nagłówki okien przesuwane palcem bez przewijania strony
+            + ':is(#ogc-amort,#ogc-anom) .am-head,.ogc-detach-h{touch-action:none}'
+            // telefon / tablet (App.Env: dotyk albo wąskie okno) — html.ogc-mobile
+            + 'html.ogc-mobile #customOgamePanelFull #ogc-tbg button{min-height:42px!important;font-size:13px!important}'
+            + 'html.ogc-mobile #customOgamePanelFull .ogc-toolbar > button{min-height:46px!important}'
+            + 'html.ogc-mobile .ogc-wf-btn.ogc-wf-btn{min-width:38px!important;height:38px!important;font-size:16px!important}'
+            + 'html.ogc-mobile #ogc-dash .tile{min-height:80px}html.ogc-mobile #ogc-dash .tile .v{font-size:17px}html.ogc-mobile #ogc-dash .tile .s{font-size:10.5px}html.ogc-mobile #ogc-dash .foot button{padding:7px 11px;font-size:11px}'
+            + 'html.ogc-mobile .ogc-detach-h{height:42px!important}html.ogc-mobile .ogc-detach-h button{padding:7px 11px!important}html.ogc-mobile .ogc-detach-r{width:28px!important;height:28px!important}',
         _pinTitle: function(on) { return on ? 'Przypięte — okno pamięta miejsce i otwiera się samo po przeładowaniu strony. Kliknij, żeby odpiąć.' : 'Nieprzypięte — po przeładowaniu strony okno się nie otworzy. Kliknij, żeby przypiąć.'; },
         decorate: function(w, el) {
             const cl = el.querySelector(w.close); if (!cl) return;
