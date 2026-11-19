@@ -61,3 +61,43 @@
             } catch (e) { App.Logger.error('WinPin.setup', e); }
         }
     };
+
+    // ============================================================
+    // [v54.991] WSPÓLNA RAMKA OKIEN — etap 3 reorganizacji panelu. W prawym rogu nagłówka każdego okna te same przyciski:
+    //   📌 przypnij (żółta = przypięte: okno pamięta miejsce i otwiera się samo po przeładowaniu strony; szara = otwiera się
+    //   na środku i nie wraca po przeładowaniu) oraz ✕ zamknij (dotychczasowy przycisk okna, tylko w jednym stylu).
+    //   Domyślnie wszystkie okna przypięte — jak dotąd. Własne przyciski narzędzi (⟳ w Zwrocie itd.) zostają przed nimi.
+    // ============================================================
+    App.WinFrame = {
+        W: [
+            { k: 'strat', sel: '#ogc-strat-popup', close: '#ogc-strat-close' }, { k: 'expe', sel: '#ogc-expe-popup', close: '#ogc-expe-close' },
+            { k: 'colo', sel: '#ogc-colo-popup', close: '#ogc-colo-close' }, { k: 'moon', sel: '#ogc-moon-popup', close: '#ogc-moon-close' },
+            { k: 'acct', sel: '#ogc-acct-popup', close: '#ogc-acct-close' }, { k: 'scrap', sel: '#ogc-scrap-popup', close: '#ogc-scrap-close' },
+            { k: 'data', sel: '#ogc-data-popup', close: '#ogc-data-close' },
+            { k: 'amort', sel: '#ogc-amort', close: '.am-head .am-x[title^="Zamknij"]' }, { k: 'anom', sel: '#ogc-anom', close: '.am-head .am-x[title^="Zamknij"]' }
+        ],
+        pinned: function(k) { return App.WinPin.get(k).pin !== false; },
+        css: '.ogc-wf-btn.ogc-wf-btn{display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;min-width:26px!important;height:26px!important;padding:0 5px!important;margin:0 0 0 4px!important;border-radius:6px!important;border:1px solid #1d3550!important;background:rgba(255,255,255,.03)!important;color:#9fb4ca!important;font:13px/1 Arial,sans-serif!important;cursor:pointer!important;opacity:1!important;flex-shrink:0!important;text-decoration:none!important}'
+            + '.ogc-wf-btn.ogc-wf-btn:hover{background:rgba(255,255,255,.08)!important;color:#fff!important;border-color:#3f6ea3!important}'
+            + '.ogc-wf-pin.ogc-wf-on{color:#f2c14e!important;border-color:#5a4a20!important}.ogc-wf-pin:not(.ogc-wf-on){filter:grayscale(1);opacity:.65!important}',
+        _pinTitle: function(on) { return on ? 'Przypięte — okno pamięta miejsce i otwiera się samo po przeładowaniu strony. Kliknij, żeby odpiąć.' : 'Nieprzypięte — po przeładowaniu strony okno się nie otworzy. Kliknij, żeby przypiąć.'; },
+        decorate: function(w, el) {
+            const cl = el.querySelector(w.close); if (!cl) return;
+            if (!cl.classList.contains('ogc-wf-btn')) { cl.classList.add('ogc-wf-btn', 'ogc-wf-x'); if (!cl.getAttribute('aria-label')) cl.setAttribute('aria-label', 'Zamknij'); }
+            let pin = cl.parentNode.querySelector(':scope > .ogc-wf-pin');
+            if (!pin) {
+                pin = document.createElement('button'); pin.type = 'button'; pin.className = 'ogc-wf-btn ogc-wf-pin'; pin.textContent = '📌'; pin.setAttribute('data-wf', w.k);
+                pin.addEventListener('mousedown', e => e.stopPropagation());
+                pin.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); const on = !this.pinned(w.k); App.WinPin.set(w.k, { pin: on, open: on && App.WinPin._vis(el) }); this.decorate(w, el); });
+                cl.parentNode.insertBefore(pin, cl);
+            }
+            const on = this.pinned(w.k); if (pin.classList.contains('ogc-wf-on') !== on) { pin.classList.toggle('ogc-wf-on', on); pin.title = this._pinTitle(on); pin.setAttribute('aria-pressed', String(on)); pin.setAttribute('aria-label', on ? 'Odepnij okno' : 'Przypnij okno'); }
+        },
+        tick: function() { this.W.forEach(w => { const el = document.querySelector(w.sel); if (el && App.WinPin._vis(el)) { try { this.decorate(w, el); } catch (e) { App.Logger.error('WinFrame.' + w.k, e); } } }); },
+        setup: function() {
+            try {
+                if (!document.getElementById('ogc-wf-css')) { const st = document.createElement('style'); st.id = 'ogc-wf-css'; st.textContent = this.css; (document.head || document.documentElement).appendChild(st); }
+                this.tick(); setInterval(() => { if (!document.hidden) this.tick(); }, 500);
+            } catch (e) { App.Logger.error('WinFrame.setup', e); }
+        }
+    };

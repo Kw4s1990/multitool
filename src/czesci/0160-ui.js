@@ -360,7 +360,7 @@
                 .ogc-strat-tab.active { filter:brightness(1.2); box-shadow:0 0 5px rgba(255,255,255,0.1); }
 
                 /* ── Roll-up ── */
-                #customOgamePanelFull.ogc-rolled-up > *:not(:first-child):not(:nth-child(2)) { display:none !important; }
+                #customOgamePanelFull.ogc-rolled-up > *:not(:first-child) { display:none !important; }   /* [v54.991] zwinięty = sam nagłówek (nazwa, zegar, FULL, —) */
             `;
             document.head.appendChild(style);
         },
