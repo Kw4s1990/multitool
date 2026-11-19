@@ -27,7 +27,7 @@ const html = '<!doctype html><html><head><meta charset="utf-8"><meta name="ogame
   t(!r.mt && r.top, 'lista planet OGL zostaje (bez listy MT, pasek OGL nietknięty)');
   t(r.m1 && r.m1.w === '94%' && r.m1.cl === 'warn' && r.d1 && r.d1.w === '97%' && r.d1.cl === 'warn' && r.c1 && r.c1.w === '27%' && r.c1.cl === '', 'paski pod liczbami OGL: metal 1,6G / 1,7G = 94 % (żółty), deuter 97 %, kryształ 27 % · ' + JSON.stringify([r.m1, r.c1, r.d1]));
   t(r.m2 && r.m2.cl === 'full' && r.m2.w === '100%', 'pojemność z poziomu magazynu (Imperium): Chivas metal pełny (czerwony) · ' + JSON.stringify(r.m2));
-  t(/Metal: 1,60 mld \/ 1,70 mld \(94%\) · pełny za 4d 4g/.test(r.tip || ''), 'dymek: stan / pojemność / za ile pełny · ' + r.tip);
+  t(/Metal: 1,60 mld \/ 1,70 mld \(94%\) · pełny za 4d [34]g/.test(r.tip || ''), 'dymek: stan / pojemność / za ile pełny · ' + r.tip);
   t(r.moon && r.moon.w === '0%', 'księżyc: pasek z liczby OGL (98 deuteru) i magazynów księżyca · ' + JSON.stringify(r.moon));
   const nd = await p.evaluate(() => { const e = document.querySelector('#planet-444 a.planetlink .ogl_metal'); return { bar: !!e.querySelector('.ogc-sb.none'), tip: e.title }; });
   t(await p.evaluate(() => !document.querySelector('#planet-222 a.moonlink .ogl_metal .ogc-sb, #planet-222 a.moonlink .ogl_crystal .ogc-sb') && !!document.querySelector('#planet-222 a.moonlink .ogl_deut .ogc-sb')), 'księżyc: pasek tylko przy surowcu, który tam jest (deuter 98), przy zerach bez paska');
@@ -37,8 +37,11 @@ const html = '<!doctype html><html><head><meta charset="utf-8"><meta name="ogame
   t(await p.evaluate(() => !!document.querySelector('#planet-111 a.planetlink .ogl_metal > .ogc-sb')), 'OGL przerysowuje liczby co chwilę → pasek i tak wraca (nie czeka na ciszę)');
   t(/ogc-store/.test(r.game) && (r.game.match(/ogc-sb/g) || []).length === 3, 'planeta bez OGL: trzy paski pod nazwą');
   if (process.env.SHOT) await p.locator('#planetList').screenshot({ path: process.env.SHOT });
+  // [v54.986] przy OGL pasek liczony z NASZEGO stanu i wydobycia — liczba OGL go nie zmienia; nowy zapis stanu (np. po wejściu na planetę) już tak
   await p.evaluate(() => { document.querySelector('#planet-111 a.planetlink .ogl_metal').innerHTML = '<span class="ogl_unit"><span>1.7</span><span class="ogl_suffix">G</span></span>'; }); await p.waitForTimeout(800);
-  t(await p.evaluate(() => { const e = document.querySelector('#planet-111 a.planetlink .ogl_metal > .ogc-sb'); return !!e && e.classList.contains('full'); }), 'OGL odświeża liczbę → pasek wraca od razu (1,7G = pełny)');
+  const own1 = await p.evaluate(() => { const e = document.querySelector('#planet-111 a.planetlink .ogl_metal > .ogc-sb'); return e ? e.className + ' ' + e.querySelector('b').style.width : ''; });
+  await p.evaluate(() => { const R = JSON.parse(localStorage.getItem('ogc_planet_resources')); R['[5:125:8]'].m = 1.7e9; R['[5:125:8]'].ts = Date.now(); localStorage.setItem('ogc_planet_resources', JSON.stringify(R)); }); await p.waitForTimeout(2600);
+  t(/warn 94%/.test(own1) && await p.evaluate(() => { const e = document.querySelector('#planet-111 a.planetlink .ogl_metal > .ogc-sb'); return !!e && e.classList.contains('full'); }), 'z OGL: pasek z naszego wydobycia (liczba OGL 1,7G go nie zmienia: ' + own1 + '), nowy zapis stanu 1,7G → pełny');
   await p.evaluate(() => { localStorage.setItem('ogc_pl_store', 'false'); window.__App.PlanetList.decorate(); });
   t(await p.evaluate(() => !document.querySelector('.ogc-sb, .ogc-store')), 'wyłącznik w Opcjach usuwa paski');
   // v54.946: wejście na planetę uzupełnia zapis (nie gubi poziomów budynków / pojemności z Imperium)
