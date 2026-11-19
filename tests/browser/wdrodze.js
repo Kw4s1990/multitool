@@ -31,6 +31,9 @@ const page = (comp, cp, ev) => { const co = cp === '222' ? '4:253:8' : '5:125:8'
   const og = await p.evaluate(() => { const sp = document.getElementById('planet-222'), x = sp.querySelector('.ogc-gpb-box'), a = sp.getBoundingClientRect(), b = x.getBoundingClientRect(); return { cls: document.getElementById('planetList').classList.contains('ogc-gpb-ogl'), right: Math.round(a.right), left: Math.round(b.left), bottom: Math.round(a.bottom - b.bottom) }; });
   t(og.cls && og.left >= og.right && og.bottom >= 0 && og.bottom < 12, 'z OGL: znaczki za prawą krawędzią wiersza (obok księżyca), przy dole · ' + JSON.stringify(og));
   const s0 = await sum(); t(/Dowieź/.test(s0.txt) && s0.fill, 'przed wysyłką: „Dowieź” + „Wyślij surowce” · ' + s0.txt.slice(0, 120));
+  const tot = await p.evaluate(() => { const x = document.querySelector('.ogc-gp-sum .ogc-gp-tot'); return x ? x.textContent.replace(/\s+/g, ' ') : ''; });
+  t(/✔ starczy na wszystkie cele/.test(tot) && /M 18,1 mln \/ 901,0 mln/.test(tot) && /D 8,3 mln \/ 901,0 mln/.test(tot), 'obok Transportu: wszystkie cele — wymagane / posiadane na koncie · ' + tot);
+  if (process.env.SHOT) await p.locator('.ogc-gp-sum').screenshot({ path: process.env.SHOT });
   // 1) zaraz po Twoim „Wyślij” (lista zdarzeń jeszcze bez lotu)
   await p.evaluate(() => document.querySelector('.ogc-gp-sum .ogc-gp-fill').click()); await p.waitForTimeout(2500);
   await p.evaluate(() => document.getElementById('continueToFleet2').click()); await p.waitForTimeout(1200);
@@ -54,7 +57,7 @@ const page = (comp, cp, ev) => { const co = cp === '222' ? '4:253:8' : '5:125:8'
   const fl2 = await p.evaluate(() => { const x = document.querySelector('#planet-222 .ogc-fls .ogc-fl.n'); return x ? { t: x.textContent, tip: x.title } : null; });
   const mtList = await p.evaluate(() => document.body.classList.contains('ogc-pl-mt'));
   t(mtList ? (b2 && b2.t === '🎯1' && fl2 && /1/.test(fl2.t) && /M 17[\s\u00a0.]052[\s\u00a0.]722/.test(fl2.tip) && /\d\d:\d\d/.test(fl2.tip))
-    : (b2 && b2.t === '🎯1✈' && /Transport w drodze: M 17\.052\.722/.test(b2.tip) && /przylot/.test(b2.tip)), 'znaczki po wysyłce: 🎯1 (niebieski) + ✈ z ładunkiem i przylotem · ' + JSON.stringify({ b2, fl2, mtList }));
+    : (b2 && b2.t === '🎯1' && !/Transport w drodze/.test(b2.tip)), 'znaczek po wysyłce: tylko 🎯1 (✈ przy planetach usunięty) · ' + JSON.stringify({ b2, fl2, mtList }));
   t(!errs.length, 'błędy: ' + JSON.stringify(errs.slice(0, 3)));
   console.log(bad ? '✖ niezgodnych: ' + bad : 'OK'); await b.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error('✖', e.message); process.exit(1); });

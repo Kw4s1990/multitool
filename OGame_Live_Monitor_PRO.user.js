@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.982
+// @version      54.983
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.982';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.983';
 
     const App = {};
 
@@ -217,15 +217,10 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.982
+        Co nowego — v54.983
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>↩ Powrót do wersji 54.952</b>: bez listy planet MT i funkcji skopiowanych z OGLight (zbiórka, ekspedycje, skróty, dane w tle). Zostają paski magazynów wstrzykiwane do listy planet OGLight / gry.</li>
-        <li style="margin-bottom: 5px;"><b>📈 Zwrot (amortyzacja)</b>: planety szacowane ze wzorów liczą teraz <b>klasę Zbieracz</b> (+25% kopalń, pełzacze ×1,5) i <b>limit pełzaczy</b> (8 × suma poziomów kopalń); bez odczytu Bonusów FŻ badania FŻ wchodzą z poziomów w Imperium (≈) zamiast wypadać z modelu.</li>
-        <li style="margin-bottom: 5px;"><b>🥧 Rozkład punktów</b>: poziomy wszystkich budynków, FŻ i obrony z Imperium (wcześniej tylko magazyny jednej planety → statki zawyżone ~10×). Bez pełnych poziomów statki liczone z floty, reszta jako „Bez danych”, z ostrzeżeniem. Nazwy planet z listy planet; procenty bez czerwonego przekreślenia na stronie Imperium.</li>
-        <li style="margin-bottom: 5px;"><b>📋 Lista MT</b>: pełna liczba statków (było ucięte „44 089” zamiast 844 089) i pełne nazwy planet / księżyców w dymkach.</li>
-        <li style="margin-bottom: 5px;"><b>📦 Magazyny</b>: stan ponad pojemnością pokazany jak jest (np. 1,6 mld / 751,7 mln — „ponad pojemność magazynu”).</li>
-        <li style="margin-bottom: 5px;"><b>Okna</b>: otwierane / kliknięte okno idzie na wierzch (Analiza konta nie zasłania już Zwrotu).</li>
+        <li style="margin-bottom: 5px;"><b>🎯 Cele</b>: obok „Transport” pasek <b>wszystkie cele: wymagane / posiadane</b> (M / K / D, konto + księżyce + surowce w locie) — zielony: starczy, czerwony: brakuje.</li><li style="margin-bottom: 5px;"><b>Lista planet</b>: usunięty znaczek ✈ (transport w drodze); znaczek 🎯 celu zostaje.</li>
     </ul>
     <div style="margin-top: 12px; font-size: 11px; color: #8298af; text-align: right;">
         <i>Dobrego lotu! ~ Wujek Kwas</i>
@@ -12970,10 +12965,26 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 R.forEach(x => { surplus[best.c][x] -= amt[x]; }); });
             return out.sort((a, b) => (a.p ? 0 : 1) - (b.p ? 0 : 1) || (b.miss.m + b.miss.c + b.miss.d) - (a.miss.m + a.miss.c + a.miss.d));
         },
+        // [v54.983] Wszystkie cele razem: wymagane / posiadane na koncie (planety + księżyce + surowce w locie) — czy starczy na pokrycie.
+        totals: function(S) {
+            const R = ['m', 'c', 'd'], need = { m: 0, c: 0, d: 0 }, have = { m: 0, c: 0, d: 0 }, pr = App.Storage.get('ogc_planet_resources', {}) || {};
+            (S || this.summary()).forEach(G => { R.forEach(r => { need[r] += G.need[r] || 0; }); });
+            Object.keys(pr).forEach(k => { const x = pr[k]; if (!x || !/^\[\d+:\d+:\d+\]m?$/.test(k)) return; R.forEach(r => { have[r] += +x[r] || 0; }); });
+            const P = App.Features.Passive, fl = P && P.sumFlightResources ? P.sumFlightResources() : { m: 0, c: 0, d: 0 }; R.forEach(r => { have[r] += fl[r] || 0; });
+            return { need: need, have: have, ok: R.every(r => have[r] >= need[r]) };
+        },
+        totalsHtml: function(S) {
+            const T = this.totals(S), k = n => { n = +n || 0; const a = Math.abs(n); return a >= 1e9 ? (n / 1e9).toFixed(2).replace('.', ',') + ' mld' : a >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' mln' : a >= 1e3 ? Math.round(n / 1e3) + ' tys.' : String(Math.round(n)); };
+            const cell = (r, n) => { if (!(T.need[r] > 0)) return ''; const ok = T.have[r] >= T.need[r];
+                return '<span style="white-space:nowrap; color:' + (ok ? '#63e0a1' : '#ff6b7a') + '">' + n + ' ' + k(T.need[r]) + ' / ' + k(T.have[r]) + '</span>'; };
+            const parts = [cell('m', 'M'), cell('c', 'K'), cell('d', 'D')].filter(Boolean); if (!parts.length) return '';
+            return '<span class="ogc-gp-tot" title="Wszystkie cele razem: wymagane / posiadane na koncie (planety, księżyce i surowce w locie). Zielone — starczy, czerwone — brakuje." style="display:inline-flex; flex-wrap:wrap; gap:3px 8px; align-items:center; font-size:10px; font-family:monospace; padding:3px 7px; border:1px solid ' + (T.ok ? 'rgba(99,224,161,.4)' : 'rgba(255,107,122,.4)') + '; border-radius:5px; background:#0b1524">'
+                + '<span style="font-family:Arial,sans-serif; color:#8298af">' + (T.ok ? '✔ starczy na wszystkie cele' : '✖ nie starczy na wszystkie cele') + ':</span>' + parts.join('<span style="color:#3a5a72">·</span>') + '</span>';
+        },
         summaryHtml: function() {
             const S = this.summary(); if (!S.length) return ''; const e = this._esc.bind(this), f = this._fmt.bind(this);
             const miss = G => { const t = G.miss.m + G.miss.c + G.miss.d; return t > 0 ? '<span style="color:#ff6b7a">brak: ' + ['m', 'c', 'd'].filter(r => G.miss[r] > 0).map(r => ({ m: 'M', c: 'K', d: 'D' })[r] + ' ' + f(G.miss[r])).join(' · ') + '</span>' : (G.byFlight ? '<span style="color:#7fb4ff">surowce w drodze ✈</span>' : G.bld && G.bld === G.n ? '<span style="color:#f2c14e">🏗️ w budowie</span>' : '<span style="color:#63e0a1">surowce są ✔</span>' + (G.bld ? ' <span style="color:#f2c14e">· 🏗️ ' + G.bld + '</span>' : '')); };
-            return '<div class="ogc-gp-sum" style="margin:4px 0 8px"><div style="margin-bottom:5px">' + this.shipPickerHtml() + '</div>' + S.map(G => {
+            return '<div class="ogc-gp-sum" style="margin:4px 0 8px"><div style="margin-bottom:5px; display:flex; flex-wrap:wrap; align-items:center; gap:5px 8px">' + this.shipPickerHtml() + this.totalsHtml(S) + '</div>' + S.map(G => {
                 const nm = G.p ? (this._planetName(G.p) || '') : 'Konto';
                 const ok = !(G.miss.m + G.miss.c + G.miss.d > 0) && !G.byFlight, act = G.tr ? 'fill' : (ok && G.gi != null ? 'go' : '');   // [v54.901] klik w wiersz: surowce są → cel; brak + dowóz → wypełnij wysyłkę
                 let h = '<div style="border:1px solid rgba(70,210,235,.22); border-radius:7px; margin-bottom:6px; overflow:hidden"><div class="ogc-gp-row' + (act ? ' act' : '') + '" data-act="' + act + '" data-gi="' + (G.gi != null ? G.gi : '') + '"' + (G.tr ? ' data-to="' + e(G.p) + '" data-from="' + e(G.tr.from) + '" data-m="' + G.tr.amt.m + '" data-c="' + G.tr.amt.c + '" data-d="' + G.tr.amt.d + '" data-n="' + G.tr.ships + '" data-ship="' + G.tr.ship + '"' : '')
@@ -12992,16 +13003,14 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
         },
         // Po każdym przerysowaniu Celów (przed odpięciem sekcji): podsumowanie nad listą.
         // [v54.905] Znaczki przy planetach (lista gry / OGLight i lista MT): 🎯 N = cele „to do” tej planety (zielony — surowce są,
-        //   pomarańczowy — brak, niebieski — brakujące lecą), ✈ = transport z surowcami w drodze na planetę. Tylko informacja (dymek).
+        //   pomarańczowy — brak, niebieski — brakujące lecą). Tylko informacja (dymek).
         planetBadges: function() {
             const out = {}, goals = this._goals(), f = this._fmt.bind(this), hm = t => new Date(t * 1000).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
             let S = []; try { S = this.summary(); } catch (_) { S = []; }
             S.forEach(G => { if (!G.p) return; const names = goals.filter(g => g && this.planetOf(g) === G.p && !(App.Features.Amort && App.Features.Amort.goalDone(g))).map(g => '• ' + String(g.name || 'cel'));
                 const miss = G.miss.m + G.miss.c + G.miss.d > 0, allB = G.bld && G.bld === G.n, col = G.byFlight ? '#7fb4ff' : miss ? '#ff9f5a' : allB ? '#f2c14e' : '#63e0a1';
                 out[G.p] = { goal: '<span class="ogc-gpb" style="color:' + col + '" title="' + this._esc('Cele (' + G.n + '): ' + (G.byFlight ? 'surowce w drodze' : miss ? 'brakuje surowców' : allB ? 'w budowie' : 'surowce są' + (G.bld ? ', w budowie: ' + G.bld : '')) + '\n' + names.join('\n')) + '">🎯' + G.n + '</span>' }; });
-            const pr = App.Storage.get('ogc_planet_ids', {}) || {};
-            Object.keys(pr).filter(c => !/m$/.test(c)).forEach(c => { const ib = this.inbound(c); if (!ib.n) return; const o = out[c] = out[c] || {};
-                o.fly = '<span class="ogc-gpb" style="color:#7fb4ff" title="' + this._esc('Transport w drodze: ' + ['m', 'c', 'd'].filter(r => ib[r] > 0).map(r => ({ m: 'M', c: 'K', d: 'D' })[r] + ' ' + f(ib[r])).join(' · ') + (ib.arr ? '\nprzylot ' + hm(ib.arr) : '') + (ib.pending ? '\n(wysłane przed chwilą)' : '')) + '">✈</span>'; });
+            // [v54.983] ✈ przy planetach usunięty (decyzja użytkownika) — „w drodze” widać w podsumowaniu Celów
             return out;
         },
         decoratePlanetList: function() {
@@ -13014,7 +13023,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 if (pl) pl.classList.toggle('ogc-gpb-ogl', !!pl.querySelector('[class*="ogl_"]'));
                 document.querySelectorAll('#planetList .smallplanet').forEach(sp => {
                     const ko = sp.querySelector('.planet-koords'), co = ko ? (String(ko.textContent).match(/\d+:\d+:\d+/) || [''])[0] : ''; let box = sp.querySelector('.ogc-gpb-box');
-                    const b = co && B['[' + co + ']'], h = b ? (b.goal || '') + (b.fly || '') : '';
+                    const b = co && B['[' + co + ']'], h = b ? (b.goal || '') : '';
                     if (!h) { if (box) box.remove(); return; } if (!box) { box = document.createElement('span'); box.className = 'ogc-gpb-box'; sp.appendChild(box); } if (box.innerHTML !== h) box.innerHTML = h; });
                 return B;
             } catch (e) { App.Logger.error('GoalPlus.planetBadges', e); return {}; }
