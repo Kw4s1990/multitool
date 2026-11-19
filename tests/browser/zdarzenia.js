@@ -82,6 +82,12 @@ const html = '<!doctype html><html><head><meta charset="utf-8"><style>#customOga
   const fr = await p.evaluate(() => { const b = document.getElementById('eventboxContent').getBoundingClientRect(), l = document.getElementById('ogc-evt-mtlist').getBoundingClientRect(), row = document.querySelector('#ogc-evt-mtlist tr.ogc-mtrow');
     return { left: Math.round(l.left - b.left), right: Math.round(b.right - l.right), fs: row ? getComputedStyle(row).fontSize : '' }; });
   t(fr.left >= 9 && fr.right >= 9 && fr.fs === '10px', 'lista MT w ramce gry (margines ' + fr.left + ' / ' + fr.right + ' px), czcionka ' + fr.fs);
+  // [55.004] lista MT bez przerw między grupami (jak lista gry) i z ciemnym tłem komórek
+  const gp = await p.evaluate(() => { const h = document.getElementById('ogc-evt-mtlist'), gs = [...h.querySelectorAll('tr.ogc-mtgrp')], out = { gaps: [] };
+    gs.slice(1).forEach(g => { const prev = g.previousElementSibling; if (prev) out.gaps.push(Math.round(g.getBoundingClientRect().top - prev.getBoundingClientRect().bottom)); });
+    const td = h.querySelector('tr.ogc-mtrow>td'); out.bg = td ? getComputedStyle(td).backgroundColor : ''; return out; });
+  t(gp.gaps.length && gp.gaps.every(g => g <= 1) && /rgba\(20, 31, 46/.test(gp.bg), 'lista MT: grupy bez przerwy (≤ 1 px), ciemne tło komórek · ' + JSON.stringify(gp));
+  if (process.env.SHOT_MT) await p.locator('#eventboxContent').screenshot({ path: process.env.SHOT_MT });
   t(cl[1] < cl[0] && cl[2] === cl[0], 'klik w nagłówek grupy zwija / rozwija · ' + JSON.stringify(cl));
   if (process.env.SHOT2) await p.locator('#eventboxContent').screenshot({ path: process.env.SHOT2 });
   await p.evaluate(() => document.querySelector('#ogc-evt-tabs [data-ev="game"]').click()); await p.waitForTimeout(300);

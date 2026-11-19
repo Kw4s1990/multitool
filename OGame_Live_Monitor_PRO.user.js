@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.003
+// @version      55.004
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.003';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.004';
 
     const App = {};
 
@@ -217,9 +217,10 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.003
+        Co nowego — v55.004
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>📋 Lista zdarzeń MT</b>: bez przerw między grupami lotów i z ciemnym tłem komórek — jak lista zdarzeń gry.</li>
         <li style="margin-bottom: 5px;"><b>📋 Lista zdarzeń MT</b>: mieści się w ramce gry (10 px marginesu jak w grze, wcześniej wchodziła na ramkę), czcionka 10 px, węższe stałe kolumny — więcej miejsca na nazwy.</li>
         <li style="margin-bottom: 5px;"><b>🥧 Rozkład punktów — sortowanie Planet</b>: klik w nagłówek kolumny (Planeta, Kopalnie, Budynki, FŻ, Obrona, Suma) sortuje, drugi klik odwraca (▲/▼), „Koord.” wraca do kolejności z panelu planet gry. Wybór jest zapamiętany.</li>
         <li style="margin-bottom: 5px;"><b>🥧 Rozkład punktów — obrona</b>: liczona z dokładnych danych Imperium. Odczyt z tekstu tabeli gubił cyfry (2 064 106 wyrzutni → 2), przez co obrona planety wychodziła np. 1,0K zamiast ~6 mln pkt.</li>
@@ -14262,6 +14263,8 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             + '#ogc-evt-mtlist a.ogc-gal{color:#9fc4e8;text-decoration:none}#ogc-evt-mtlist a.ogc-gal:hover{color:#fff;text-decoration:underline}#ogc-evt-mtlist [data-ogc-tip]{cursor:help}#ogc-evt-mtlist .ogc-cd{color:rgb(var(--mc))}#ogc-evt-mtlist{margin:0 10px 6px;box-sizing:border-box}#ogc-evt-mtlist .ogc-mttable,#ogc-evt-mtlist .ogc-mttable>tbody{display:block;width:100%;font-size:10px}'
             // [v54.952] statki 48→62 px i odliczanie 86→92 px + „safe” — przy przepełnieniu ucinało PIERWSZĄ cyfrę (844 089 → „44 089”)
             + 'body.ogc-evt-mt #eventboxContent tr.ogc-mtrecall{display:block;margin:0 0 2px;padding:3px 9px;border-left:3px solid #ff6b7a;background:#13233a;font:700 10.5px Arial,sans-serif;color:#ff6b7a}body.ogc-evt-mt #eventboxContent tr.ogc-mtrecall>td{display:block;padding:0;border:0;background:transparent}body.ogc-evt-mt #eventboxContent tr.ogc-mtrecall b{color:#fff;font-family:monospace;background:rgba(0,0,0,.4);padding:1px 5px;border-radius:2px}body.ogc-evt-mt #eventboxContent tr.ogc-mtrecall .in{color:#f2c14e;font-weight:400}body.ogc-evt-mt #eventboxContent tr.ogc-mtrecall .ret{color:#63e0a1}body.ogc-evt-mt #eventboxContent tr.ogc-mtrecall .x{cursor:pointer;color:#fff;background:#ff6b7a;border-radius:3px;padding:0 5px;margin-left:6px}'   // [55.002] pasek zawrócenia pod misją
+            + 'body.ogc-evt-mt #eventboxContent tr.ogc-mtgrp{margin-top:0!important}body.ogc-evt-mt #eventboxContent tr.ogc-mtgrp+tr.ogc-mtrow,body.ogc-evt-mt #eventboxContent tr.ogc-mtrow+tr.ogc-mtgrp{border-top:1px solid #05090f}'   // [55.004] bez przerwy między grupami — jak lista gry
+            + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow{background:#070c13!important}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td{background-color:rgba(20,31,46,.94)!important}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td:empty{background-color:rgba(20,31,46,.94)!important}'   // [55.004] ciemne tło komórek jak w grze, ciemniejsze szczeliny jako separatory
             + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow{grid-template-columns:70px 50px 18px 58px minmax(40px,1fr) 58px 14px minmax(40px,1fr) 58px 50px 16px 16px 18px!important;gap:1px;font-size:10px!important}'   // [55.003] mieści się w ramce gry, czcionka 10 px
             + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.detailsFleet{justify-content:flex-start!important}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.detailsFleet>span{margin-left:auto;white-space:nowrap}'   // [v54.998] „safe” bez Safari: przy przepełnieniu widać początek liczby
             + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-dir{grid-column:7;justify-content:center;background-color:transparent;color:rgb(var(--mc));font-weight:700}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-res{grid-column:10;justify-content:flex-end;overflow:hidden;white-space:nowrap;font-size:10.5px}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-rc{grid-column:11;justify-content:center;background-color:transparent}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-fs{grid-column:12;justify-content:center;background-color:transparent}body.ogc-evt-mt #eventboxContent .ogc-mtrow>.ogc-bell{grid-column:13}'
