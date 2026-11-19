@@ -80,13 +80,26 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   // 3) Zwrot → 🎯 cel przy pierwszym wierszu rankingu; drugi raz się nie doda
   await p.evaluate(() => document.getElementById('ogc-amort-btn-tb').click()); await p.waitForTimeout(1500);
   await p.evaluate(() => { const t = document.querySelector('#ogc-amort .am-tab[data-t="rank"]'); if (t) t.click(); }); await p.waitForTimeout(800);
-  const nBtn = await p.evaluate(() => document.querySelectorAll('#ogc-amort .am-goalbtn[data-goal]').length);
+  const nBtn = await p.evaluate(() => document.querySelectorAll('#ogc-amort tr .am-goalbtn[data-goal]').length);
   const firstRow = await p.evaluate(() => { const r = document.querySelector('#ogc-amort tr.am-row'); return r ? r.textContent.replace(/\s+/g, ' ').trim() : ''; });
   await p.evaluate(() => document.querySelector('#ogc-amort .am-goalbtn[data-goal]').click()); await p.waitForTimeout(800);
-  const after = await p.evaluate(() => ({ on: document.querySelectorAll('#ogc-amort .am-goalbtn.on').length, tab: (document.querySelector('#ogc-amort .am-tab.active') || {}).textContent }));
+  const after = await p.evaluate(() => ({ on: document.querySelectorAll('#ogc-amort tr .am-goalbtn.on').length, tab: (document.querySelector('#ogc-amort .am-tab.active') || {}).textContent }));
   const goals = await LS('ogc_goals'), g = goals[goals.length - 1];
   console.log('przyciski 🎯:', nBtn, '· 1. wiersz:', firstRow.slice(0, 80), '· nowy cel:', JSON.stringify(g), '· po kliknięciu:', JSON.stringify(after));
   const goalOk = nBtn > 3 && goals.length === 2 && g.roi && g.lT === g.lF + 1 && (g.m + g.c + g.d) > 0 && /\(Poz\. \d+→\d+\)/.test(g.name) && after.on === 1 && /Ranking/i.test(after.tab || '');
+  // [v54.993] boczny panel: klik w 2. wiersz Rankingu → panel z jego nazwą, dalej zakładka Ranking; Kolejne kroki → panel kroku
+  const r2 = await p.evaluate(() => { const r = Array.from(document.querySelectorAll('#ogc-amort tr.am-row')).slice(1).find(x => x.querySelector('.am-goalbtn')); const nm = r.children[2].firstChild.textContent.trim(); r.children[3].dispatchEvent(new MouseEvent('click', { bubbles: true })); return nm; }); await p.waitForTimeout(500);
+  const side = await p.evaluate(() => ({ n: (document.querySelector('#ogc-amort .am-rk-side .n') || {}).textContent || '', tab: (document.querySelector('#ogc-amort .am-tab.active') || {}).textContent, sel: document.querySelectorAll('#ogc-amort tr.am-row.sel').length, act: Array.from(document.querySelectorAll('#ogc-amort .am-rk-side .act > *')).map(x => x.textContent), mini: document.querySelectorAll('#ogc-amort tr.am-row .am-goalbtn').length }));
+  console.log('panel boczny:', r2, JSON.stringify(side));
+  const sideOk = side.n.indexOf(r2) === 0 && /Ranking/i.test(side.tab || '') && side.sel === 1 && side.act.some(t => /Dodaj do Celów|W Celach/.test(t)) && side.act.some(t => /Zależności/.test(t)) && side.mini > 3;
+  await p.evaluate(() => document.querySelector('#ogc-amort .am-tab[data-t="steps"]').click()); await p.waitForTimeout(800);
+  await p.evaluate(() => { const r = document.querySelectorAll('#ogc-amort tr.am-row[data-si]')[2]; if (r) r.children[3].dispatchEvent(new MouseEvent('click', { bubbles: true })); }); await p.waitForTimeout(500);
+  const sst = await p.evaluate(() => ({ t: (document.querySelector('#ogc-amort .am-rk-side .t') || {}).textContent, tab: (document.querySelector('#ogc-amort .am-tab.active') || {}).textContent, side: (document.querySelector('#ogc-amort .am-rk-side') || {}).textContent || '' }));
+  if (process.env.SHOT) await p.locator('#ogc-amort').screenshot({ path: process.env.SHOT });
+  await p.evaluate(() => document.querySelector('#ogc-amort .am-tab[data-t="rank"]').click()); await p.waitForTimeout(500);
+  const fit = await p.evaluate(() => { const ds = Array.from(document.querySelectorAll('#ogc-amort #am-body div[style*="overflow:auto"]')); return ds.every(d => d.scrollWidth <= d.clientWidth + 2); });
+  console.log('panel kroku:', JSON.stringify(sst), '· mieści się bez przewijania w bok:', fit);
+  const stepOk = sst.t === 'Krok 3' && /Kolejne kroki/i.test(sst.tab || '') && /Suma kosztów/.test(sst.side) && fit;
   // 4) Strona Surowce na Alfie: znaczki przy kafelkach z czołowej 10 (tylko kopalnie 1–3, nie elektrownia)
   // 54.866: współrzędne w wierszu to link — klik w 1. wiersz (Ekstraktor Deuteru, [1:100:5]) → Surowce tej planety, element wyróżniony ramką
   const plink = await p.evaluate(() => { const a = document.querySelector('#ogc-amort tr.am-row a.am-plink'); return a ? { href: a.getAttribute('href'), fid: a.getAttribute('data-fid'), t: a.textContent } : null; });
@@ -120,5 +133,6 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   const goGoalOk = goals2.length === 2 && /component=supplies&cp=111/.test(go2.url) && go2.focus.join(',') === '3';
   const posts = net.filter(x => /^POST/.test(x)); console.log('zapytania do gry:', JSON.stringify([...new Set(net)].slice(0, 6)), '· błędy:', JSON.stringify(errs.slice(0, 3)));
   const ok = ipOk && dndOk && touchOk && colOk && linkOk && doneOk && goalOk && badgeOk && done2Ok && goGoalOk && !posts.length && !errs.length;
-  console.log(ok ? 'OK' : `✖ (W budowie ${ipOk}, przeciąganie ${dndOk}, dotyk ${touchOk}, zwinięcie ${colOk}, link ${linkOk}, odhaczanie ${doneOk}, 🎯 ${goalOk}, znaczki ${badgeOk}, odhaczanie po wzroście ${done2Ok}, klik celu ${goGoalOk})`); await b.close(); process.exit(ok ? 0 : 1);
+  if (!sideOk || !stepOk) console.log('✖ panel boczny Zwrotu', sideOk, stepOk);
+  console.log(ok && sideOk && stepOk ? 'OK' : `✖ (W budowie ${ipOk}, przeciąganie ${dndOk}, dotyk ${touchOk}, zwinięcie ${colOk}, link ${linkOk}, odhaczanie ${doneOk}, 🎯 ${goalOk}, znaczki ${badgeOk}, odhaczanie po wzroście ${done2Ok}, klik celu ${goGoalOk})`); await b.close(); process.exit(ok && sideOk && stepOk ? 0 : 1);
 })().catch(e => { console.error('✖', e.message); process.exit(1); });
