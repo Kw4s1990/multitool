@@ -80,7 +80,8 @@ const html = '<!doctype html><html><head><meta charset="utf-8"><style>#customOga
   t(fit, 'wszystkie kolumny i „ostatnia” mieszczą się w okienku (nic nie wystaje za prawą krawędź)');
   // [55.003] lista MT wewnątrz ramki gry: 10 px marginesu z obu stron (jak #eventContent gry), czcionka 10 px
   const fr = await p.evaluate(() => { const b = document.getElementById('eventboxContent').getBoundingClientRect(), l = document.getElementById('ogc-evt-mtlist').getBoundingClientRect(), row = document.querySelector('#ogc-evt-mtlist tr.ogc-mtrow');
-    return { left: Math.round(l.left - b.left), right: Math.round(b.right - l.right), fs: row ? getComputedStyle(row).fontSize : '' }; });
+    return { left: Math.round(l.left - b.left), right: Math.round(b.right - l.right), bottom: Math.round(b.bottom - l.bottom), mb: getComputedStyle(document.getElementById('ogc-evt-mtlist')).marginBottom, g0: (() => { const g = document.querySelector('#ogc-evt-mtlist tr.ogc-mtgrp'); return g ? getComputedStyle(g).marginTop : ''; })(), fs: row ? getComputedStyle(row).fontSize : '' }; });
+  t(fr.mb === '0px' && fr.g0 === '0px', '[55.005] bez przerw u góry i u dołu: margines listy na dole ' + fr.mb + ', pierwszej grupy u góry ' + fr.g0);
   t(fr.left >= 9 && fr.right >= 9 && fr.fs === '10px', 'lista MT w ramce gry (margines ' + fr.left + ' / ' + fr.right + ' px), czcionka ' + fr.fs);
   // [55.004] lista MT bez przerw między grupami (jak lista gry) i z ciemnym tłem komórek
   const gp = await p.evaluate(() => { const h = document.getElementById('ogc-evt-mtlist'), gs = [...h.querySelectorAll('tr.ogc-mtgrp')], out = { gaps: [] };
