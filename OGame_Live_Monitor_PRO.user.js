@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.993
+// @version      54.994
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.993';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.994';
 
     const App = {};
 
@@ -217,10 +217,10 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.993
+        Co nowego — v54.994
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>📈 Zwrot — nowy wygląd</b> (jak na makiecie): zakładki od lewej, wiersze tabel jak karty (bez przerywanych linii), typ kolorowym tekstem (Kopalnia — pomarańczowy, Budynek FŻ — turkusowy, Badanie FŻ — żółty, Badanie — fioletowy, Pełzacze — zielony, Nowa planeta — niebieski). <b>Boczny panel</b>: klik w wiersz Rankingu pokazuje obok koszt, przyrost, zwrot i wpływ na inne kroki + „Przejdź do budynku”, „Dodaj do Celów”, „Pełna analiza (Zależności)”; w <b>Kolejnych krokach</b> — panel wybranego kroku (koszt, zwrot, suma kosztów do niego, czas, produkcja po nim). Mini przyciski „🎯 cel” / „🪐 plan” w osobnej kolumnie między numerem a typem. <b>Okno samo się poszerza</b>, żeby cała tabela się mieściła (bez przewijania w bok), najwyżej do szerokości ekranu. To samo w oknie Anomalii.</li>
+        <li style="margin-bottom: 5px;"><b>⇱ Wypięte sekcje w nowej ramce</b>: okno wypiętej sekcji (Imperium surowce, Cele, Formy życia, Floty, Wydarzenia) ma te same przyciski co inne okna — <b>📌 przypnij</b> (przypięte = po przeładowaniu strony sekcja zostaje w oknie, jak dotąd; odpięte = wraca do panelu) i <b>⇤ wróć do panelu</b> (zamiast „⇲ do panelu”). W panelu, w miejscu wypiętej sekcji, ramka „wypięte do okna” z przyciskiem <b>Wróć do panelu</b> — wcześniej sekcja po prostu znikała. Okna przesuwasz także palcem.</li>
     </ul>
     <div style="margin-top: 12px; font-size: 11px; color: #8298af; text-align: right;">
         <i>Dobrego lotu! ~ Wujek Kwas</i>
@@ -7006,6 +7006,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             // [v54.988] zawartość panelu wg zakładki (sekcje przeniesione do osobnych okien nie są w panelu — nie dotyczy ich)
             + ['teraz', 'rozwoj', 'flota', 'narz'].map(g => '#customOgamePanelFull[data-tbg-cur="' + g + '"] [data-tbg]:not([data-tbg="' + g + '"])').join(',') + '{display:none!important}'
             + ['imperium_surowce', 'cele', 'lf'].map(x => '#customOgamePanelFull[data-tbg-cur="rozwoj"][data-tbg-sub="' + x + '"] #ogc-stats-container div:has(> .ogc-section-header[data-section]:not([data-section="' + x + '"]))').join(',') + '{display:none!important}'
+            + ['imperium_surowce', 'cele', 'lf'].map(x => '#customOgamePanelFull[data-tbg-cur="rozwoj"][data-tbg-sub="' + x + '"] #ogc-stats-container .ogc-dt-ph:not([data-dtph="' + x + '"])').join(',') + '{display:none!important}'
             + '#customOgamePanelFull[data-tbg-cur="rozwoj"] .ogc-toolbar > button.ogc-tbg-sub{opacity:1!important;border-bottom-color:var(--tab-c,#3fd8ea)!important;background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--tab-c,#3fd8ea) 14%,transparent))!important}'
             + '#ogc-tbg-hint{display:none;padding:10px 12px;font-size:11px;color:#8fa3b8;line-height:1.5;border-bottom:1px solid var(--sep,#0f1c2e)}#ogc-tbg-hint.show{display:block}#ogc-tbg-hint b{color:#dce9f6}',
         // sekcje panelu → zakładka (Teraz: Wydarzenia + Floty, Rozwój: Stan = Imperium / Cele / FŻ, Narzędzia: Handel)
@@ -7196,7 +7197,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             { k: 'wydarzenia', n: '📰 Wydarzenia i newsy', type: 'nodes', nodes: () => [App.State.ui.eventBadge], head: () => App.State.ui.eventBadge && App.State.ui.eventBadge.querySelector('.ogc-event-header') }
         ],
         win: {},
-        get: function(k) { return Object.assign({ on: false, l: '', t: '', w: 0, h: 0 }, App.Storage.get('ogc_detach_' + k, null) || {}); },
+        get: function(k) { return Object.assign({ on: false, pin: true, l: '', t: '', w: 0, h: 0 }, App.Storage.get('ogc_detach_' + k, null) || {}); },
         set: function(k, o) { App.Storage.set('ogc_detach_' + k, Object.assign(this.get(k), o)); },
         on: function(k) { return !!this.get(k).on; },
         def: function(k) { return this.S.find(s => s.k === k); },
@@ -7214,15 +7215,18 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             if (this.win[d.k]) return this.win[d.k];
             this._ensureCss();
             const s = this.get(d.k), el = document.createElement('div'); el.className = 'ogc-detach'; el.id = 'ogc-detach-' + d.k;
-            el.innerHTML = '<div class="ogc-detach-h"><span>' + d.n + '</span><button type="button" title="Przypnij z powrotem do panelu">⇲ do panelu</button></div><div class="ogc-detach-b"></div><div class="ogc-detach-r" title="Przeciągnij, żeby zmienić rozmiar"></div>';
+            el.innerHTML = '<div class="ogc-detach-h"><span>' + d.n + '</span><button type="button" class="ogc-wf-btn ogc-wf-pin ogc-dt-pin" style="margin-left:auto" aria-label="Przypnij okno">📌</button><button type="button" class="ogc-wf-btn ogc-dt-dock" title="Wróć do panelu" aria-label="Wróć do panelu">⇤</button></div><div class="ogc-detach-b"></div><div class="ogc-detach-r" title="Przeciągnij, żeby zmienić rozmiar"></div>';
             const w0 = s.w > 0 ? s.w : 360, h0 = s.h > 0 ? s.h : 0;
             el.style.width = Math.min(w0, window.innerWidth - 8) + 'px'; if (h0) el.style.height = Math.min(h0, window.innerHeight - 8) + 'px'; else el.style.maxHeight = '80vh';
             const l = s.l ? parseInt(s.l, 10) : Math.max(8, window.innerWidth - w0 - 30 - 40 * Object.keys(this.win).length), t = s.t ? parseInt(s.t, 10) : 80 + 30 * Object.keys(this.win).length;
             el.style.left = Math.max(0, Math.min(l, window.innerWidth - 80)) + 'px'; el.style.top = Math.max(0, Math.min(t, window.innerHeight - 40)) + 'px';
             document.body.appendChild(el);
             const head = el.querySelector('.ogc-detach-h'), body = el.querySelector('.ogc-detach-b'), rs = el.querySelector('.ogc-detach-r');
-            head.querySelector('button').addEventListener('click', (e) => { e.stopPropagation(); this.dock(d.k); });
-            head.querySelector('button').addEventListener('mousedown', e => e.stopPropagation());
+            // [v54.994] wspólna ramka: 📌 przypięte = zostaje wypięte po przeładowaniu strony; odpięte = po przeładowaniu wraca do panelu. ⇤ = wróć do panelu teraz.
+            head.querySelector('.ogc-dt-dock').addEventListener('click', (e) => { e.stopPropagation(); this.dock(d.k); });
+            const pinB = head.querySelector('.ogc-dt-pin'), pinSync = () => { const on = this.get(d.k).pin !== false; pinB.classList.toggle('ogc-wf-on', on); pinB.title = on ? 'Przypięte — po przeładowaniu strony sekcja zostaje w tym oknie. Kliknij, żeby odpiąć.' : 'Nieprzypięte — po przeładowaniu strony sekcja wróci do panelu. Kliknij, żeby przypiąć.'; };
+            pinB.addEventListener('click', (e) => { e.stopPropagation(); this.set(d.k, { pin: this.get(d.k).pin === false }); pinSync(); }); pinSync();
+            head.querySelectorAll('button').forEach(b => { b.addEventListener('mousedown', e => e.stopPropagation()); b.addEventListener('touchstart', e => e.stopPropagation(), { passive: true }); });
             try { App.UI.makeDraggable(el, head, { ignore: 'button', onEnd: () => this.set(d.k, { l: el.style.left, t: el.style.top }) }); } catch (_) { /* bez przeciągania */ }
             let st = null;
             rs.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); const r = el.getBoundingClientRect(); st = { x: e.clientX, y: e.clientY, w: r.width, h: r.height }; try { rs.setPointerCapture(e.pointerId); } catch (_) { /* starsze */ } });
@@ -7240,6 +7244,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             if (d.type === 'nodes') {
                 const ns = d.nodes().filter(Boolean); if (!ns.length) return;
                 if (!d.ph) { d.ph = document.createComment('ogc-detach-' + k); ns[0].parentNode.insertBefore(d.ph, ns[0]); }
+                if (!d.phEl) { const t = document.createElement('div'); t.innerHTML = this._phHtml(d); d.phEl = t.firstChild; } if (d.ph.parentNode && d.phEl.parentNode !== d.ph.parentNode) d.ph.parentNode.insertBefore(d.phEl, d.ph);
                 ns.forEach(n => { w.body.appendChild(n); if (n === App.State.ui.content || n === App.State.ui.eventBadge) n.style.display = ''; });
                 this._decorateNodes();
             } else { try { App.UI.renderStats(); } catch (_) { /* przerysuje się sam */ } }
@@ -7248,6 +7253,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             const d = this.def(k); if (!d) return; this.set(k, { on: false });
             const w = this.win[k];
             if (d.type === 'nodes' && d.ph && d.ph.parentNode) { d.nodes().filter(Boolean).forEach(n => d.ph.parentNode.insertBefore(n, d.ph)); }
+            if (d.phEl && d.phEl.parentNode) d.phEl.remove();
             if (w) { w.el.remove(); delete this.win[k]; }
             this._decorateNodes(); try { App.UI.renderStats(); } catch (_) { /* przerysuje się sam */ }
         },
@@ -7258,11 +7264,13 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                     const hd = sc.querySelector('.ogc-section-header[data-section="' + d.k + '"]'); if (!hd) return;
                     if (!this.on(d.k)) { if (!hd.querySelector('.ogc-detach-btn')) { const tg = hd.querySelector('.ogc-section-toggle'); tg ? tg.insertAdjacentHTML('beforebegin', this._btn(d.k)) : hd.insertAdjacentHTML('beforeend', this._btn(d.k)); } return; }
                     const w = this._makeWin(d), wrap = hd.parentElement, top = w.body.scrollTop;
+                    wrap.insertAdjacentHTML('beforebegin', this._phHtml(d));   // [v54.994] w panelu zostaje ramka „wypięte — wróć”
                     w.body.textContent = ''; w.body.appendChild(wrap); w.body.scrollTop = top;
                     const bd = wrap.querySelector('.ogc-section-body'); if (bd) bd.classList.remove('collapsed');   // w oknie zawsze rozwinięta
                 });
             } catch (e) { App.Logger.error('Detach.afterStats', e); }
         },
+        _phHtml: function(d) { return '<div class="ogc-dt-ph" data-dtph="' + d.k + '" style="display:flex; align-items:center; gap:8px; margin:4px 6px; padding:7px 10px; border:1px dashed #2a3b52; border-radius:7px; font-size:10px; color:#9fb4ca">' + d.n + ' — wypięte do okna<button type="button" data-dtback="' + d.k + '" style="margin-left:auto; cursor:pointer; padding:3px 9px; border-radius:6px; border:1px solid #2a4a72; background:transparent; color:#9fc4e8; font-size:10px">Wróć do panelu</button></div>'; },
         _decorateNodes: function() {
             this.S.filter(d => d.type === 'nodes').forEach(d => { const h = d.head && d.head(); if (!h) return; const b = h.querySelector('.ogc-detach-btn');
                 if (this.on(d.k)) { if (b) b.remove(); } else if (!b) { const span = document.createElement('span'); span.innerHTML = this._btn(d.k); const tg = h.querySelector('.ogc-section-toggle'); if (tg && tg.parentElement) tg.parentElement.insertBefore(span.firstChild, tg); else h.appendChild(span.firstChild); } });
@@ -7277,8 +7285,9 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
         setup: function() {
             try {
                 // ⇱ / klik w przycisk — przed obsługą zwijania nagłówka sekcji
+                document.addEventListener('click', (e) => { const bk = e.target.closest && e.target.closest('[data-dtback]'); if (bk) { e.stopPropagation(); e.preventDefault(); this.dock(bk.getAttribute('data-dtback')); } }, true);
                 document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('.ogc-detach-btn'); if (!b) return; e.stopPropagation(); e.preventDefault(); this.detach(b.getAttribute('data-detach')); }, true);
-                this.S.forEach(d => { if (this.on(d.k)) this.detach(d.k); });
+                this.S.forEach(d => { const g = this.get(d.k); if (g.on && g.pin === false) this.set(d.k, { on: false }); else if (g.on) this.detach(d.k); });   // [v54.994] nieprzypięte wracają do panelu
                 this._decorateNodes(); setInterval(() => this.tick(), 2000);
             } catch (e) { App.Logger.error('Detach.setup', e); }
         }
