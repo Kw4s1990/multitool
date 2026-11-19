@@ -142,7 +142,7 @@
         // Rama do bezpiecznych, przyrostowych migracji kluczy między wersjami.
         // Uruchamiana raz na starcie; bez zdefiniowanych migracji tylko ustawia
         // baseline. Dodając migrację: zwiększ SCHEMA_VERSION i dopisz blok if (cur < N).
-        SCHEMA_VERSION: 3,
+        SCHEMA_VERSION: 4,
         migrate: function() {
             try {
                 let cur = parseInt(localStorage.getItem('ogc_schema_version') || '0', 10) || 0;
@@ -151,6 +151,8 @@
                 if (cur < 2) { ['ogc_empire_ajax_dead_until', 'ogc_expe_deut_log', 'ogc_deut_by_mission', 'ogc_expe_deut_per'].forEach(k => { try { localStorage.removeItem(k); } catch (_) {} }); }
                 // [v54.947] v3: sprzątanie po usuniętym trybie MT (lista planet MT, belka, zbieranie, konto, skróty, panel Floty).
                 if (cur < 3) { ['ogc_collect', 'ogc_collect_cfg', 'ogc_keep', 'ogc_keys_on', 'ogc_keys_bar', 'ogc_keys_fill', 'ogc_last_fleet', 'ogc_expe_chain', 'ogc_expe_cfg', 'ogc_server_top', 'ogc_acc_tab', 'ogc_fleetbox_keep_open', 'ogc_planet_style_mt', 'ogc_pl_queues', 'ogc_planet_visits'].forEach(k => { try { localStorage.removeItem(k); } catch (_) {} }); }
+                // [v54.985] v4: martwe klucze (zapisywane, nigdy nieczytane): stary tryb panelu i znacznik skanu Wymiany przedmiotów.
+                if (cur < 4) { ['ogc_panel_pos', 'ogc_launcher_mode', 'ogc_ie_last_scan'].forEach(k => { try { localStorage.removeItem(k); } catch (_) {} }); }
                 localStorage.setItem('ogc_schema_version', String(this.SCHEMA_VERSION));
                 App.Logger.info('Storage schema baseline v' + this.SCHEMA_VERSION);
             } catch (e) { App.Logger.error('storage.migrate', e); }

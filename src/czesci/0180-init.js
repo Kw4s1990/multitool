@@ -50,9 +50,6 @@
                 if (ch) App.Storage.set('ogc_goals', gl);
             } catch (_) {}
         } catch (eNm) {}
-        // Wymuś panel latający (migracja starego stanu).
-        App.Storage.setRaw('ogc_panel_pos', 'floating');
-        App.Storage.setRaw('ogc_launcher_mode', false);
         App.UI.injectStyles();
         App.UI.buildModals();
 

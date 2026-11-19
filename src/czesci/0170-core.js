@@ -536,7 +536,6 @@ let groupList = [];
                 if (actionVisible) {
                     // jest co odebrać / wymienić → dostępne TERAZ
                     App.Storage.setRaw('ogc_ie_claimed_until', '0');
-                    App.Storage.setRaw('ogc_ie_last_scan', Date.now().toString());
                     return;
                 }
                 // brak akcji → odebrane; wyznacz czas następnej oferty z "Wróć o godz. HH:MM"
@@ -556,7 +555,6 @@ let groupList = [];
                     // overlay bez akcji i bez godziny → traktuj jako odebrane na ~1h (bezpieczny bufor)
                     App.Storage.setRaw('ogc_ie_claimed_until', (Date.now() + 3600000).toString());
                 }
-                App.Storage.setRaw('ogc_ie_last_scan', Date.now().toString());
             } catch (e) { App.Logger.error('scanIE', e); }
         },
         // Monit pojawia się i wraca aż do AKCEPTACJI lub wykrycia odebrania nagrody.
