@@ -4,9 +4,10 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.998
+        Co nowego — v54.999
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>Kafelek Imperium (Teraz)</b>: MSU całego konta liczy też surowce w locie — własne floty jeszcze w drodze (transport, stacjonowanie, powroty z ładunkiem), każda misja raz, bez wrogich flot; w opisie „w locie … MSU”. Wcześniej tylko surowce na planetach i księżycach.</li>
         <li style="margin-bottom: 5px;"><b>📋 Lista zdarzeń MT</b>: duże liczby statków nie tracą już pierwszych cyfr na telefonie (było „05 276” zamiast 105 276), od miliona skrót „1,11 mln” z pełną liczbą w dymku; krótsze odliczanie w wierszu („49m 41s”, „23g 59m 59s”) — długie „49min. 41sek.” się nie mieściło.</li>
         <li style="margin-bottom: 5px;"><b>📈 Zwrot: Kolektorowe Wzmocnienie Rock'talów</b> (badanie FŻ 12218) w rankingu — +0,2% / poziom do bonusów klasy Zbieracz (+25% kopalń i +50% bonusu pełzaczy na wszystkich planetach), × bonus poziomu FŻ i wzmacniacze planety. Liczone dla klasy Zbieracz, gdy badanie jest odblokowane na planecie.</li>
         <li style="margin-bottom: 5px;"><b>Belka</b>: Rozwój (5 przycisków) i Narzędzia (6) mieszczą się w jednym rzędzie — wcześniej Zwrot / Opcje spadały do drugiego rzędu.</li>

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.998
+// @version      54.999
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.998';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.999';
 
     const App = {};
 
@@ -217,9 +217,10 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.998
+        Co nowego — v54.999
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>Kafelek Imperium (Teraz)</b>: MSU całego konta liczy też surowce w locie — własne floty jeszcze w drodze (transport, stacjonowanie, powroty z ładunkiem), każda misja raz, bez wrogich flot; w opisie „w locie … MSU”. Wcześniej tylko surowce na planetach i księżycach.</li>
         <li style="margin-bottom: 5px;"><b>📋 Lista zdarzeń MT</b>: duże liczby statków nie tracą już pierwszych cyfr na telefonie (było „05 276” zamiast 105 276), od miliona skrót „1,11 mln” z pełną liczbą w dymku; krótsze odliczanie w wierszu („49m 41s”, „23g 59m 59s”) — długie „49min. 41sek.” się nie mieściło.</li>
         <li style="margin-bottom: 5px;"><b>📈 Zwrot: Kolektorowe Wzmocnienie Rock'talów</b> (badanie FŻ 12218) w rankingu — +0,2% / poziom do bonusów klasy Zbieracz (+25% kopalń i +50% bonusu pełzaczy na wszystkich planetach), × bonus poziomu FŻ i wzmacniacze planety. Liczone dla klasy Zbieracz, gdy badanie jest odblokowane na planecie.</li>
         <li style="margin-bottom: 5px;"><b>Belka</b>: Rozwój (5 przycisków) i Narzędzia (6) mieszczą się w jednym rzędzie — wcześniej Zwrot / Opcje spadały do drugiego rzędu.</li>
@@ -6866,9 +6867,13 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 const ids = App.Storage.get('ogc_planet_ids', {}) || {}, known = Object.keys(ids).some(k => !/m$/.test(k));   // [v54.990] tylko planety z aktualnej listy (jak suma Imperium)
                 Object.keys(R).forEach(k => { if (!/^\[\d+:\d+:\d+\]m?$/.test(k) || (known && !ids[k.replace(/m$/, '')])) return; const r = R[k] || {}; ['m', 'c', 'd'].forEach(x => { t[x] += +r[x] || 0; });
                     if (App.PlanetList && App.PlanetList._store) ['m', 'c', 'd'].forEach(x => { const s = App.PlanetList._store(k, x, null, true); if (s && s.f >= 0.999) full++; }); });
-                const q = App.Storage.get('ogc_trade_ratio', { m: 3, c: 2, d: 1 }) || {}, rm = +q.m || 3, msu = t.m + t.c * rm / (+q.c || 2) + t.d * rm / (+q.d || 1);   // [v54.990] MSU wg kursu z Handlu (3:2:1 → K×1,5, D×3)
+                // [v54.999] + surowce w locie (własne floty, bez drugiej nogi tej samej misji, tylko jeszcze nie dolecone) — jak „MSU konta” w Stanie i suma OGLight
+                const fl = { m: 0, c: 0, d: 0 }, nowS = Date.now() / 1000;
+                (App.Storage.get('ogame_live_flights_v35', []) || []).forEach(f => { if (!f || !f.isOwn || f._dupLeg || !(+f.arrival > nowS)) return; const x = f.res || {}; ['m', 'c', 'd'].forEach(k => { fl[k] += +x[k] || 0; }); });
+                ['m', 'c', 'd'].forEach(k => { t[k] += fl[k]; });
+                const q = App.Storage.get('ogc_trade_ratio', { m: 3, c: 2, d: 1 }) || {}, rm = +q.m || 3, val = o => o.m + o.c * rm / (+q.c || 2) + o.d * rm / (+q.d || 1), msu = val(t), flV = val(fl);   // [v54.990] MSU wg kursu z Handlu (3:2:1 → K×1,5, D×3)
                 r = { v: (msu >= 1e9 ? (msu / 1e9).toFixed(2).replace('.', ',') + 'G' : this._k(msu)) + ' MSU',   // [v54.996] 2 miejsca jak w Imperium surowce (2,97G, a nie 3,0G)
-                     warn: full ? '#f2c14e' : '', s: 'M ' + this._k(t.m) + ' · K ' + this._k(t.c) + ' · D ' + this._k(t.d) + (full ? ' · pełne magazyny: ' + full : '') }; } catch (e) { r = { v: '—', s: 'brak danych' }; } finally { if (PL) PL._Rc = null; } return r; });
+                     warn: full ? '#f2c14e' : '', s: 'M ' + this._k(t.m) + ' · K ' + this._k(t.c) + ' · D ' + this._k(t.d) + (flV > 0 ? ' · w locie ' + this._k(flV) + ' MSU' : '') + (full ? ' · pełne magazyny: ' + full : '') }; } catch (e) { r = { v: '—', s: 'brak danych' }; } finally { if (PL) PL._Rc = null; } return r; });
             try { const log = App.Storage.get('ogc_points_log', []) || [], c = log[log.length - 1], p = log[log.length - 2];
                 const pd = c && p && c.ts > p.ts ? (c.total - p.total) / ((c.ts - p.ts) / 864e5) : 0;
                 D.punkty = c ? { v: c.rTot ? '#' + c.rTot : this._k(c.total), s: this._k(c.total) + ' pkt' + (pd ? ' · ' + (pd > 0 ? '+' : '') + this._k(pd) + '/d' : '') } : { v: '—', s: 'otwórz Analizę konta (migawka punktów)' }; } catch (e) { D.punkty = { v: '—', s: 'brak danych' }; }

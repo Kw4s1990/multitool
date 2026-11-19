@@ -14,8 +14,8 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   await ctx.route('**/*', r => r.request().resourceType() === 'document' ? r.fulfill({ contentType: 'text/html', body: page('overview', '111') }) : r.fulfill({ status: 404, body: '' }));
   await ctx.addInitScript(([script, version]) => {
     if (!sessionStorage.getItem('seed')) { sessionStorage.setItem('seed', '1'); const now = Math.floor(Date.now() / 1000);
-      localStorage.setItem('ogame_live_flights_v35', JSON.stringify([{ uid: 'a', arrival: now + 214, missionType: '3', missionName: 'Transport', isReturn: true, dest: 'Alfa [1:100:5]', themeKey: 'friendly', isOwn: true },
-        { uid: 'b', arrival: now + 1861, missionType: '15', missionName: 'Ekspedycja', dest: '[1:100:16]', themeKey: 'friendly', isOwn: true }, { uid: 'c', arrival: now + 1400, missionName: 'Atak', dest: 'Beta [2:200:8]', themeKey: 'hostile' }]));
+      localStorage.setItem('ogame_live_flights_v35', JSON.stringify([{ uid: 'a', arrival: now + 214, missionType: '3', missionName: 'Transport', isReturn: true, dest: 'Alfa [1:100:5]', themeKey: 'friendly', isOwn: true, res: { m: 1e9, c: 0, d: 0 } },
+        { uid: 'b', arrival: now + 1861, missionType: '15', missionName: 'Ekspedycja', dest: '[1:100:16]', themeKey: 'friendly', isOwn: true }, { uid: 'c', arrival: now + 1400, missionName: 'Atak', dest: 'Beta [2:200:8]', themeKey: 'hostile', res: { m: 9e8, c: 0, d: 0 } }]));
       localStorage.setItem('ogc_planet_resources', JSON.stringify({ '[1:100:5]': { m: 2e9, c: 3e8, d: 5e8, ts: Date.now(), cap: { m: 2e9, c: 1e9, d: 1e9 } } }));
       localStorage.setItem('ogc_planet_ids', JSON.stringify({ '[1:100:5]': '111', '[2:200:8]': '222' })); localStorage.setItem('ogc_events_hidden', 'true');
       const ms = Date.now(); localStorage.setItem('ogc_forum_events', JSON.stringify({ all: [{ title: 'Relokacje', startTs: ms - 864e5, endTs: ms + 20 * 36e5 + 6e4 }, { title: 'Sklep z artefaktami', startTs: ms - 864e5, endTs: ms + 5 * 864e5 }, { title: 'Wyprzedaż', startTs: ms + 864e5, endTs: ms + 3 * 864e5 }] }));
@@ -33,6 +33,12 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   t(/^3:[0-3]\d \| 2 w locie · Transport \(powrót\) → Alfa/.test(s.T.floty || ''), 'Floty: odliczanie do najbliższego lotu, liczba w locie (bez wrogich) · ' + s.T.floty);
   t(/Wroga flota → Beta \[2:200:8\].*za 2\d:\d\d/.test(s.alert), 'wroga flota: czerwony pasek nad kafelkami · ' + s.alert);
   t(/^3,95G MSU \| M 2,0G · K 300,0kk · D 500,0kk · pełne magazyny: 1/.test(s.T.imperium || ''), 'Imperium: MSU wg kursu 3:2:1 (M + K×1,5 + D×3), M/K/D, pełne magazyny · ' + s.T.imperium);
+  // [v54.999] + surowce w locie: własne floty jeszcze w drodze; bez wrogich, bez drugiej nogi tej samej misji, bez już doleconych
+  const fly = await p.evaluate(() => { const now = Date.now() / 1000, keep = localStorage.getItem('ogame_live_flights_v35');
+    localStorage.setItem('ogame_live_flights_v35', JSON.stringify([{ uid: 'x1', arrival: now + 600, isOwn: true, res: { m: 1e9, c: 0, d: 0 } }, { uid: 'x2', arrival: now + 900, isOwn: true, _dupLeg: true, res: { m: 5e8, c: 0, d: 0 } },
+      { uid: 'x3', arrival: now - 60, isOwn: true, res: { m: 7e8, c: 0, d: 0 } }, { uid: 'x4', arrival: now + 300, isOwn: false, themeKey: 'hostile', res: { m: 9e8, c: 0, d: 0 } }]));
+    const D = window.__App.Dash; D._c = {}; const im = D.data().imperium; localStorage.setItem('ogame_live_flights_v35', keep); D._c = {}; return im.v + ' | ' + im.s; });
+  t(/^4,95G MSU \| M 3,0G · K 300,0kk · D 500,0kk · w locie 1,0G MSU · pełne magazyny: 1/.test(fly), 'Imperium + surowce w locie (tylko własne, w drodze, jedna noga misji) · ' + fly);
   t(/^za 20g \d+min \| Relokacje · trwa 2 · wkrótce 1/.test(s.T.wydarz || ''), 'Wydarzenia z zapisanego harmonogramu (sekcja zwinięta): najszybciej kończące się · ' + s.T.wydarz);
   t(await p.evaluate(() => getComputedStyle(document.querySelector('#ogc-dash .tile[data-dk="wydarz"] .v')).color) === 'rgb(242, 193, 78)', 'Wydarzenia: kończy się w ciągu doby → żółte');
   t(/^#212 \| 98,8kk pkt · \+1,8kk\/d/.test(s.T.punkty || ''), 'Punkty: miejsce, suma, tempo na dobę · ' + s.T.punkty);
