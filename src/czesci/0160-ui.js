@@ -1532,7 +1532,7 @@
                         // ── BLOK 2: rytm FAL (klastrowanie wg slotów) ──
                         //   Wyniki jednej fali wracają sekundy po sobie → nowa fala gdy odstęp > 20 min.
                         //   Liczba slotów ekspedycji ≈ rozmiar najpełniejszej fali. Cykl = odstęp start→start.
-                        let flight = App.Storage.get('ogc_expe_flight', null);
+                        let flight = null;   // [v54.995] czas lotu ekspedycji nie jest nigdzie zapisywany (martwy odczyt ogc_expe_flight usunięty) — rytm fal liczony bez niego, jak dotąd
                         let flHasData = !!(flight && flight.oneWaySec);
                         let flOneWay = flHasData ? flight.oneWaySec : 0;
                         let holdH = flHasData ? (flight.holdH || 0) : 1;   // [v54.706] auto z ekranu wysyłki, bez ręcznego pola
@@ -3106,13 +3106,13 @@ Object.assign(App.UI, {
                 if (tb) {
                     let isVisible = tb.style.display !== 'none';
                     tb.style.display = isVisible ? 'none' : 'block';
-                    // Przy otwarciu zawsze rozwiń body
+                    // [v54.995] przy otwarciu: zapamiętane zwinięcie (wcześniej zawsze rozwinięte, a stan zapisywany na darmo)
                     if (!isVisible) {
                         let tradeBody = tb.querySelector('#ogc-trade-body');
                         let tradeToggle = tb.querySelector('#ogc-trade-toggle');
-                        if (tradeBody) { tradeBody.classList.remove('collapsed'); }
-                        if (tradeToggle) { tradeToggle.innerHTML = '▼'; }
-                        App.Storage.setRaw('ogc_sec_trade_collapsed', 'false');
+                        const col = App.Storage.getBool('ogc_sec_trade_collapsed', false);
+                        if (tradeBody) tradeBody.classList.toggle('collapsed', col);
+                        if (tradeToggle) tradeToggle.innerHTML = col ? '▶' : '▼';
                     }
                 }
                 App.UI.syncToolbar(); App.UI.syncPanelHeight();
