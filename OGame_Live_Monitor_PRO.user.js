@@ -220,7 +220,7 @@
         Co nowego — v54.984
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>🎯 Cele</b>: „wszystkie cele” jako kreski jak przy magazynach — cała kreska to surowce na koncie (planety, księżyce, w locie), wypełnienie to ile zużyją cele (zielona: starczy, żółta: ≥ 90%, czerwona: brakuje). Liczby w k / kk / G z jednym miejscem po przecinku.</li>
+        <li style="margin-bottom: 5px;"><b>🎯 Cele</b>: „wszystkie cele” jako kreski jak przy magazynach — cała kreska to surowce na koncie (planety, księżyce, w locie), wypełnienie to ile zużyją cele (zielona: starczy, żółta: ≥ 90%, czerwona: brakuje). Liczby w k / kk / G z jednym miejscem po przecinku.</li><li style="margin-bottom: 5px;"><b>📦 Magazyny na księżycach</b>: pasek pojawia się dopiero, gdy na księżycu jest dany surowiec (przy zerach bez paska).</li>
     </ul>
     <div style="margin-top: 12px; font-size: 11px; color: #8298af; text-align: right;">
         <i>Dobrego lotu! ~ Wujek Kwas</i>
@@ -13161,7 +13161,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                     const link = sp.querySelector(sel); if (!link) return; const key = '[' + co + ']' + suf, av = link.querySelector('.ogl_available');
                     if (av) {   // OGL: pasek pod jego liczbą
                         ['m', 'c', 'd'].forEach(k => { const el = av.querySelector('.' + OGL[k]); if (!el) return; const s = this._store(key, k, this._oglNum(el)); let bar = el.querySelector(':scope > .ogc-sb');
-                            if (!s && suf) { if (bar) bar.remove(); el.removeAttribute('title'); return; }   // [v54.946] księżyc bez znanej pojemności — bez paska (zwykle same zera)
+                            if (suf && (!s || !(s.v > 0))) { if (bar) bar.remove(); el.removeAttribute('title'); return; }   // [v54.984] księżyc: pasek dopiero, gdy jest tam ten surowiec   // [v54.946] księżyc bez znanej pojemności — bez paska (zwykle same zera)
                             if (!s) { const h0 = '<i class="ogc-sb none"></i>'; if (!bar || bar.outerHTML !== h0) { if (bar) bar.remove(); el.insertAdjacentHTML('beforeend', h0); } el.title = NM[k] + ': brak pojemności magazynu — otwórz raz Podgląd imperium (wszystkie planety) albo tę planetę'; return; }   // [v54.945]
                             const h = this._bar(s); if (!bar || bar.outerHTML !== h) { if (bar) bar.remove(); el.insertAdjacentHTML('beforeend', h); } el.title = this._tip(NM[k], s); });
                     } else if (!suf) {   // gra bez OGL: trzy paski pod nazwą planety

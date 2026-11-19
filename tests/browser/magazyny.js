@@ -30,6 +30,7 @@ const html = '<!doctype html><html><head><meta charset="utf-8"><meta name="ogame
   t(/Metal: 1,60 mld \/ 1,70 mld \(94%\) · pełny za 4d 4g/.test(r.tip || ''), 'dymek: stan / pojemność / za ile pełny · ' + r.tip);
   t(r.moon && r.moon.w === '0%', 'księżyc: pasek z liczby OGL (98 deuteru) i magazynów księżyca · ' + JSON.stringify(r.moon));
   const nd = await p.evaluate(() => { const e = document.querySelector('#planet-444 a.planetlink .ogl_metal'); return { bar: !!e.querySelector('.ogc-sb.none'), tip: e.title }; });
+  t(await p.evaluate(() => !document.querySelector('#planet-222 a.moonlink .ogl_metal .ogc-sb, #planet-222 a.moonlink .ogl_crystal .ogc-sb') && !!document.querySelector('#planet-222 a.moonlink .ogl_deut .ogc-sb')), 'księżyc: pasek tylko przy surowcu, który tam jest (deuter 98), przy zerach bez paska');
   t(await p.evaluate(() => !document.querySelector('#planet-444 a.moonlink .ogc-sb, #planet-111 a.moonlink .ogc-sb')), 'księżyc bez znanej pojemności: bez paska (bez kropek)');
   t(nd.bar && /Podgląd imperium/.test(nd.tip), 'planeta bez pojemności: szary pasek z podpowiedzią (Podgląd imperium) · ' + nd.tip);
   await p.evaluate(() => { const s = document.querySelector('#planet-111 a.planetlink .ogl_metal'); for (let i = 0; i < 6; i++) setTimeout(() => { s.innerHTML = '<span class="ogl_unit"><span>1.6</span><span class="ogl_suffix">G</span></span>'; }, i * 150); }); await p.waitForTimeout(1500);
