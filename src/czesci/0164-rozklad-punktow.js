@@ -133,6 +133,7 @@
         css: '#ogc-ps{margin-bottom:10px;border-radius:8px;border:1px solid #13233a;background:#060c16;padding:9px 11px}#ogc-ps .hd{display:flex;align-items:center;gap:8px;cursor:pointer}#ogc-ps .hd b{color:#dbe8f6;font-size:11px;flex:1}#ogc-ps .tabs{display:flex;border:1px solid #13233a;border-radius:6px;overflow:hidden}#ogc-ps .tabs span{padding:4px 10px;font-size:10px;color:#9fb4ca;cursor:pointer}#ogc-ps .tabs span.on{background:#13233a;color:#fff;font-weight:700}'
             + '#ogc-ps .bd{display:flex;gap:12px;align-items:flex-start;margin-top:9px}#ogc-ps .tb{flex:1;min-width:0}#ogc-ps .r{display:grid;grid-template-columns:10px minmax(0,1fr) 64px 46px;gap:6px;align-items:center;padding:4px 3px;border-bottom:1px solid #0b1524;font-size:10px}#ogc-ps .r i{width:9px;height:9px;border-radius:50%}#ogc-ps .r em{color:#7d93ab;font-size:8px;font-style:normal}#ogc-ps .r b{color:#fff;text-align:right;font-family:monospace}#ogc-ps .r .pc{color:#9fb4ca;text-align:right;font-family:monospace}'
             + '#ogc-ps .ogc-ps-pie{width:140px;height:140px;flex-shrink:0}#ogc-ps .kf{display:flex;gap:7px;margin-top:9px;flex-wrap:wrap}#ogc-ps .kf>div{flex:1;min-width:150px;border-radius:7px;padding:7px 9px}#ogc-ps .kf .t{font-size:8px;font-weight:700;text-transform:uppercase}#ogc-ps .kf .v{color:#fff;font-family:monospace;font-size:14px;font-weight:800;margin-top:2px}#ogc-ps .kf .v span{color:#9fb4ca;font-size:9px}#ogc-ps .kf .s{color:#9fb4ca;font-size:9px;margin-top:2px}'
+            + '#ogc-ps .g.h .srt{cursor:pointer;user-select:none}#ogc-ps .g.h .srt:hover{color:#dce9f6}#ogc-ps .g.h .srt.on{color:#3fd8ea}'   // [55.003] sortowanie
             + '#ogc-ps .gt{overflow-x:auto;margin-top:9px}#ogc-ps .g{display:grid;gap:4px;padding:5px 3px;font-size:10px;border-bottom:1px solid #0b1524;align-items:center;min-width:430px}#ogc-ps .g.h{font-size:8px;color:#7d93ab;text-transform:uppercase;font-weight:700;border-bottom-color:#13233a}#ogc-ps .g>*{text-align:right;font-family:monospace}#ogc-ps .g>:nth-child(-n+2){text-align:left;font-family:Arial,sans-serif}#ogc-ps .g a{color:#9fc4e8;text-decoration:none}#ogc-ps .ft{color:#7d93ab;font-size:9px;margin-top:8px;line-height:1.45}#ogc-ps .ft b{color:#f2c14e;font-weight:400}',
         html: function(cur) {
             const D = this.compute(cur), view = App.Storage.get(this.VIEW_KEY, 'acc') || 'acc', col = App.Storage.getRaw(this.COL_KEY, 'false') === 'true';
@@ -166,14 +167,21 @@
             if (live.length) { const old = App.Storage.get('ogc_planet_order', []) || []; if (JSON.stringify(old) !== JSON.stringify(live)) App.Storage.set('ogc_planet_order', live); return live; }
             const st = App.Storage.get('ogc_planet_order', []); return Array.isArray(st) ? st : [];
         },
+        SORT_KEY: 'ogc_ps_sort',
+        sortCfg: function() { const s = App.Storage.get(this.SORT_KEY, null); return s && s.k ? s : { k: 'game', dir: 'desc' }; },
         _plHtml: function(D) {
             const gc = 'grid-template-columns:70px minmax(70px,1fr) 58px 58px 58px 54px 62px';
             // [55.002] kolejność jak panel planet w grze (zapamiętana przy każdym widoku listy); planety spoza listy — na końcu, wg sumy
             const ord = this.planetOrder(), pos = c => { const i = ord.indexOf(c); return i < 0 ? 1e9 : i; };
-            const P = D.planets.slice().sort((a, b) => (pos(a.c) - pos(b.c)) || (b.t - a.t));
+            // [55.003] sortowanie: klik w nagłówek kolumny (drugi klik odwraca), „Koord.” = kolejność z gry; zapamiętane
+            const S = this.sortCfg(), dir = S.dir === 'asc' ? 1 : -1, nm = p => String(p.n || this._plName(p.c) || '').toLowerCase();
+            const val = { mines: p => p.mines, bld: p => p.bld, lfb: p => p.lfb, def: p => p.def, t: p => p.t };
+            const P = D.planets.slice().sort((a, b) => S.k === 'name' ? dir * nm(a).localeCompare(nm(b), 'pl') || (pos(a.c) - pos(b.c))
+                : val[S.k] ? dir * (val[S.k](a) - val[S.k](b)) || (pos(a.c) - pos(b.c)) : (pos(a.c) - pos(b.c)) || (b.t - a.t));
             if (!P.length) return '<div class="ft"><b>Brak danych planet — otwórz Imperium i kliknij ⟳.</b></div>';
             const gal = c => { const m = c.match(/(\d+):(\d+):(\d+)/); return m ? 'index.php?page=ingame&component=galaxy&galaxy=' + m[1] + '&system=' + m[2] + '&position=' + m[3] : '#'; };
-            let h = '<div class="gt"><div class="g h" style="' + gc + '"><span>Koord.</span><span>Planeta</span><span>Kopalnie</span><span>Budynki</span><span>FŻ</span><span>Obrona</span><span>Suma</span></div>';
+            const hd = (k, t) => '<span data-ps-sort="' + k + '" class="srt' + (S.k === k ? ' on' : '') + '" title="Sortuj' + (k === 'game' ? ' jak panel planet w grze' : '') + '">' + t + (S.k === k && k !== 'game' ? (S.dir === 'asc' ? ' ▲' : ' ▼') : '') + '</span>';
+            let h = '<div class="gt"><div class="g h" style="' + gc + '">' + hd('game', 'Koord.') + hd('name', 'Planeta') + hd('mines', 'Kopalnie') + hd('bld', 'Budynki') + hd('lfb', 'FŻ') + hd('def', 'Obrona') + hd('t', 'Suma') + '</div>';
             P.forEach(p => { h += '<div class="g" style="' + gc + '"><a href="' + gal(p.c) + '">' + p.c + '</a><span>' + this._e(p.n || this._plName(p.c) || '—') + (p.moon ? ' <em style="color:#7d93ab;font-size:8px;font-style:normal">+ księżyc</em>' : '') + '</span>'
                 + '<span style="color:#ff9f5a">' + this._f(p.mines) + '</span><span style="color:#5b9dff">' + this._f(p.bld) + '</span><span style="color:#3fd8ea">' + this._f(p.lfb) + '</span><span style="color:#63e0a1">' + this._f(p.def) + '</span><b style="color:#fff" title="' + this._full(p.t) + '">' + this._f(p.t) + '</b></div>'; });
             // [v54.952] ostrzeżenie, gdy Imperium zapisało poziomy tylko z części planet
@@ -199,6 +207,8 @@
             box.addEventListener('click', e => {
                 const t = e.target.closest('[data-ps-view]');
                 if (t) { e.stopPropagation(); App.Storage.set(this.VIEW_KEY, t.getAttribute('data-ps-view')); App.Storage.setRaw(this.COL_KEY, 'false'); render(); return; }
+                const so = e.target.closest('[data-ps-sort]');   // [55.003] sortowanie planet
+                if (so) { e.stopPropagation(); const k = so.getAttribute('data-ps-sort'), cur = this.sortCfg(); App.Storage.set(this.SORT_KEY, { k: k, dir: cur.k === k ? (cur.dir === 'asc' ? 'desc' : 'asc') : (k === 'name' ? 'asc' : 'desc') }); render(); return; }
                 if (e.target.closest('[data-ps-col]')) { App.Storage.setRaw(this.COL_KEY, App.Storage.getRaw(this.COL_KEY, 'false') === 'true' ? 'false' : 'true'); render(); }
             });
         }

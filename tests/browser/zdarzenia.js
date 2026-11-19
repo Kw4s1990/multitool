@@ -78,6 +78,10 @@ const html = '<!doctype html><html><head><meta charset="utf-8"><style>#customOga
   t(tipT && tipT.vis && /Duży transporter360/.test(tipT.txt) && /Metal12/.test(tipT.txt.replace(/[\s\u00a0]/g, '')) && (tipT.txt.match(/Metal/g) || []).length === 1, 'dymek floty w liście MT: skład statków i ładunek (raz) · ' + (tipT && tipT.txt));
   t(tipT && /component=galaxy&galaxy=5&system=75/.test(tipT.oa) && /component=galaxy&galaxy=5&system=125&position=8/.test(tipT.da), 'współrzędne klikalne — link do Galaktyki (z gry albo zbudowany) · ' + JSON.stringify([tipT && tipT.oa, tipT && tipT.da]));
   t(fit, 'wszystkie kolumny i „ostatnia” mieszczą się w okienku (nic nie wystaje za prawą krawędź)');
+  // [55.003] lista MT wewnątrz ramki gry: 10 px marginesu z obu stron (jak #eventContent gry), czcionka 10 px
+  const fr = await p.evaluate(() => { const b = document.getElementById('eventboxContent').getBoundingClientRect(), l = document.getElementById('ogc-evt-mtlist').getBoundingClientRect(), row = document.querySelector('#ogc-evt-mtlist tr.ogc-mtrow');
+    return { left: Math.round(l.left - b.left), right: Math.round(b.right - l.right), fs: row ? getComputedStyle(row).fontSize : '' }; });
+  t(fr.left >= 9 && fr.right >= 9 && fr.fs === '10px', 'lista MT w ramce gry (margines ' + fr.left + ' / ' + fr.right + ' px), czcionka ' + fr.fs);
   t(cl[1] < cl[0] && cl[2] === cl[0], 'klik w nagłówek grupy zwija / rozwija · ' + JSON.stringify(cl));
   if (process.env.SHOT2) await p.locator('#eventboxContent').screenshot({ path: process.env.SHOT2 });
   await p.evaluate(() => document.querySelector('#ogc-evt-tabs [data-ev="game"]').click()); await p.waitForTimeout(300);

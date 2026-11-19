@@ -34,6 +34,14 @@ const FL = [{ isOwn: true, arrival: Math.floor(now / 1000) + 600, details: 'Duż
   const ordr = await p.evaluate(() => { localStorage.setItem('ogc_planet_order', JSON.stringify(['[5:75:8]', '[5:125:8]'])); const PS = window.__App.PointsSplit, h = PS._plHtml(PS.compute());
     return [h.indexOf('[5:75:8]'), h.indexOf('[5:125:8]')]; });
   t(ordr[0] >= 0 && ordr[1] > ordr[0], 'Planety w kolejności panelu gry: Altheris (mniej punktów) przed Mysteryland · ' + JSON.stringify(ordr));
+  // [55.003] sortowanie po kolumnie (klik w nagłówek), drugi klik odwraca, „Koord.” = kolejność z gry
+  const so = await p.evaluate(() => { const PS = window.__App.PointsSplit, D = PS.compute(), at = () => { const h = PS._plHtml(D); return h.indexOf('[5:125:8]') < h.indexOf('[5:75:8]') ? 'M' : 'A'; };
+    const out = { game: at() };
+    localStorage.setItem('ogc_ps_sort', JSON.stringify({ k: 't', dir: 'desc' })); out.sumDesc = at(); out.arrow = /Suma ▼/.test(PS._plHtml(D));
+    localStorage.setItem('ogc_ps_sort', JSON.stringify({ k: 't', dir: 'asc' })); out.sumAsc = at();
+    localStorage.setItem('ogc_ps_sort', JSON.stringify({ k: 'def', dir: 'desc' })); out.defDesc = at();
+    localStorage.setItem('ogc_ps_sort', JSON.stringify({ k: 'game', dir: 'desc' })); out.back = at(); localStorage.removeItem('ogc_ps_sort'); return out; });
+  t(so.game === 'A' && so.sumDesc === 'M' && so.arrow && so.sumAsc === 'A' && so.defDesc === 'M' && so.back === 'A', 'sortowanie: Suma ▼ (Mysteryland pierwsza), Suma ▲ odwraca, Obrona, „Koord.” wraca do kolejności gry · ' + JSON.stringify(so));
   t(D2 === 2100, 'obrona: JSON Imperium (1000 wyrzutni) wygrywa z błędnym odczytem tabeli (200); planeta bez JSON-a bierze odczyt tabeli (50 → 100 pkt) · ' + D2);
   t(D.lose && D.lose.d < 0 && D.gain && D.gain.d === 2 && D.gain.to === 210, 'miejsca: po utracie floty spadek, po kolejkach (+2,5M) +2 miejsca (#212 → #210) · ' + JSON.stringify([D.lose, D.gain]));
   const dt = D.fl.find(r => r[0] === '203');

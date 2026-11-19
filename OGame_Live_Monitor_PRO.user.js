@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.002
+// @version      55.003
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.002';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.003';
 
     const App = {};
 
@@ -217,9 +217,11 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.002
+        Co nowego — v55.003
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>📋 Lista zdarzeń MT</b>: mieści się w ramce gry (10 px marginesu jak w grze, wcześniej wchodziła na ramkę), czcionka 10 px, węższe stałe kolumny — więcej miejsca na nazwy.</li>
+        <li style="margin-bottom: 5px;"><b>🥧 Rozkład punktów — sortowanie Planet</b>: klik w nagłówek kolumny (Planeta, Kopalnie, Budynki, FŻ, Obrona, Suma) sortuje, drugi klik odwraca (▲/▼), „Koord.” wraca do kolejności z panelu planet gry. Wybór jest zapamiętany.</li>
         <li style="margin-bottom: 5px;"><b>🥧 Rozkład punktów — obrona</b>: liczona z dokładnych danych Imperium. Odczyt z tekstu tabeli gubił cyfry (2 064 106 wyrzutni → 2), przez co obrona planety wychodziła np. 1,0K zamiast ~6 mln pkt.</li>
         <li style="margin-bottom: 5px;"><b>🥧 Rozkład punktów — Planety</b>: w kolejności panelu planet w grze (nie według sumy).</li>
         <li style="margin-bottom: 5px;"><b>📋 Lista zdarzeń MT</b>: ⚙ otwiera kalkulator zawrócenia (FS) od razu, także przy schowanej sekcji Floty; ustawione zawrócenie widać pod misją („⚠ ZAWRÓĆ O … 🛬 …”, ✕ usuwa).</li>
@@ -14122,6 +14124,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
         css: '#ogc-ps{margin-bottom:10px;border-radius:8px;border:1px solid #13233a;background:#060c16;padding:9px 11px}#ogc-ps .hd{display:flex;align-items:center;gap:8px;cursor:pointer}#ogc-ps .hd b{color:#dbe8f6;font-size:11px;flex:1}#ogc-ps .tabs{display:flex;border:1px solid #13233a;border-radius:6px;overflow:hidden}#ogc-ps .tabs span{padding:4px 10px;font-size:10px;color:#9fb4ca;cursor:pointer}#ogc-ps .tabs span.on{background:#13233a;color:#fff;font-weight:700}'
             + '#ogc-ps .bd{display:flex;gap:12px;align-items:flex-start;margin-top:9px}#ogc-ps .tb{flex:1;min-width:0}#ogc-ps .r{display:grid;grid-template-columns:10px minmax(0,1fr) 64px 46px;gap:6px;align-items:center;padding:4px 3px;border-bottom:1px solid #0b1524;font-size:10px}#ogc-ps .r i{width:9px;height:9px;border-radius:50%}#ogc-ps .r em{color:#7d93ab;font-size:8px;font-style:normal}#ogc-ps .r b{color:#fff;text-align:right;font-family:monospace}#ogc-ps .r .pc{color:#9fb4ca;text-align:right;font-family:monospace}'
             + '#ogc-ps .ogc-ps-pie{width:140px;height:140px;flex-shrink:0}#ogc-ps .kf{display:flex;gap:7px;margin-top:9px;flex-wrap:wrap}#ogc-ps .kf>div{flex:1;min-width:150px;border-radius:7px;padding:7px 9px}#ogc-ps .kf .t{font-size:8px;font-weight:700;text-transform:uppercase}#ogc-ps .kf .v{color:#fff;font-family:monospace;font-size:14px;font-weight:800;margin-top:2px}#ogc-ps .kf .v span{color:#9fb4ca;font-size:9px}#ogc-ps .kf .s{color:#9fb4ca;font-size:9px;margin-top:2px}'
+            + '#ogc-ps .g.h .srt{cursor:pointer;user-select:none}#ogc-ps .g.h .srt:hover{color:#dce9f6}#ogc-ps .g.h .srt.on{color:#3fd8ea}'   // [55.003] sortowanie
             + '#ogc-ps .gt{overflow-x:auto;margin-top:9px}#ogc-ps .g{display:grid;gap:4px;padding:5px 3px;font-size:10px;border-bottom:1px solid #0b1524;align-items:center;min-width:430px}#ogc-ps .g.h{font-size:8px;color:#7d93ab;text-transform:uppercase;font-weight:700;border-bottom-color:#13233a}#ogc-ps .g>*{text-align:right;font-family:monospace}#ogc-ps .g>:nth-child(-n+2){text-align:left;font-family:Arial,sans-serif}#ogc-ps .g a{color:#9fc4e8;text-decoration:none}#ogc-ps .ft{color:#7d93ab;font-size:9px;margin-top:8px;line-height:1.45}#ogc-ps .ft b{color:#f2c14e;font-weight:400}',
         html: function(cur) {
             const D = this.compute(cur), view = App.Storage.get(this.VIEW_KEY, 'acc') || 'acc', col = App.Storage.getRaw(this.COL_KEY, 'false') === 'true';
@@ -14155,14 +14158,21 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             if (live.length) { const old = App.Storage.get('ogc_planet_order', []) || []; if (JSON.stringify(old) !== JSON.stringify(live)) App.Storage.set('ogc_planet_order', live); return live; }
             const st = App.Storage.get('ogc_planet_order', []); return Array.isArray(st) ? st : [];
         },
+        SORT_KEY: 'ogc_ps_sort',
+        sortCfg: function() { const s = App.Storage.get(this.SORT_KEY, null); return s && s.k ? s : { k: 'game', dir: 'desc' }; },
         _plHtml: function(D) {
             const gc = 'grid-template-columns:70px minmax(70px,1fr) 58px 58px 58px 54px 62px';
             // [55.002] kolejność jak panel planet w grze (zapamiętana przy każdym widoku listy); planety spoza listy — na końcu, wg sumy
             const ord = this.planetOrder(), pos = c => { const i = ord.indexOf(c); return i < 0 ? 1e9 : i; };
-            const P = D.planets.slice().sort((a, b) => (pos(a.c) - pos(b.c)) || (b.t - a.t));
+            // [55.003] sortowanie: klik w nagłówek kolumny (drugi klik odwraca), „Koord.” = kolejność z gry; zapamiętane
+            const S = this.sortCfg(), dir = S.dir === 'asc' ? 1 : -1, nm = p => String(p.n || this._plName(p.c) || '').toLowerCase();
+            const val = { mines: p => p.mines, bld: p => p.bld, lfb: p => p.lfb, def: p => p.def, t: p => p.t };
+            const P = D.planets.slice().sort((a, b) => S.k === 'name' ? dir * nm(a).localeCompare(nm(b), 'pl') || (pos(a.c) - pos(b.c))
+                : val[S.k] ? dir * (val[S.k](a) - val[S.k](b)) || (pos(a.c) - pos(b.c)) : (pos(a.c) - pos(b.c)) || (b.t - a.t));
             if (!P.length) return '<div class="ft"><b>Brak danych planet — otwórz Imperium i kliknij ⟳.</b></div>';
             const gal = c => { const m = c.match(/(\d+):(\d+):(\d+)/); return m ? 'index.php?page=ingame&component=galaxy&galaxy=' + m[1] + '&system=' + m[2] + '&position=' + m[3] : '#'; };
-            let h = '<div class="gt"><div class="g h" style="' + gc + '"><span>Koord.</span><span>Planeta</span><span>Kopalnie</span><span>Budynki</span><span>FŻ</span><span>Obrona</span><span>Suma</span></div>';
+            const hd = (k, t) => '<span data-ps-sort="' + k + '" class="srt' + (S.k === k ? ' on' : '') + '" title="Sortuj' + (k === 'game' ? ' jak panel planet w grze' : '') + '">' + t + (S.k === k && k !== 'game' ? (S.dir === 'asc' ? ' ▲' : ' ▼') : '') + '</span>';
+            let h = '<div class="gt"><div class="g h" style="' + gc + '">' + hd('game', 'Koord.') + hd('name', 'Planeta') + hd('mines', 'Kopalnie') + hd('bld', 'Budynki') + hd('lfb', 'FŻ') + hd('def', 'Obrona') + hd('t', 'Suma') + '</div>';
             P.forEach(p => { h += '<div class="g" style="' + gc + '"><a href="' + gal(p.c) + '">' + p.c + '</a><span>' + this._e(p.n || this._plName(p.c) || '—') + (p.moon ? ' <em style="color:#7d93ab;font-size:8px;font-style:normal">+ księżyc</em>' : '') + '</span>'
                 + '<span style="color:#ff9f5a">' + this._f(p.mines) + '</span><span style="color:#5b9dff">' + this._f(p.bld) + '</span><span style="color:#3fd8ea">' + this._f(p.lfb) + '</span><span style="color:#63e0a1">' + this._f(p.def) + '</span><b style="color:#fff" title="' + this._full(p.t) + '">' + this._f(p.t) + '</b></div>'; });
             // [v54.952] ostrzeżenie, gdy Imperium zapisało poziomy tylko z części planet
@@ -14188,6 +14198,8 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             box.addEventListener('click', e => {
                 const t = e.target.closest('[data-ps-view]');
                 if (t) { e.stopPropagation(); App.Storage.set(this.VIEW_KEY, t.getAttribute('data-ps-view')); App.Storage.setRaw(this.COL_KEY, 'false'); render(); return; }
+                const so = e.target.closest('[data-ps-sort]');   // [55.003] sortowanie planet
+                if (so) { e.stopPropagation(); const k = so.getAttribute('data-ps-sort'), cur = this.sortCfg(); App.Storage.set(this.SORT_KEY, { k: k, dir: cur.k === k ? (cur.dir === 'asc' ? 'desc' : 'asc') : (k === 'name' ? 'asc' : 'desc') }); render(); return; }
                 if (e.target.closest('[data-ps-col]')) { App.Storage.setRaw(this.COL_KEY, App.Storage.getRaw(this.COL_KEY, 'false') === 'true' ? 'false' : 'true'); render(); }
             });
         }
@@ -14247,10 +14259,10 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
         view: function() { return App.Storage.getRaw(this.VIEW_KEY, 'mt') === 'game' ? 'game' : 'mt'; },
         tabsCss: '#ogc-evt-tabs{display:flex;gap:4px;margin:4px 0 6px;font:11px Arial,sans-serif}#ogc-evt-tabs.inhead{position:absolute;left:8px;top:50%;transform:translateY(-50%);margin:0;z-index:5}#ogc-evt-tabs.inhead span{padding:1px 8px;font-size:10px}#eventHeader{position:relative}#ogc-evt-tabs span{cursor:pointer;padding:3px 10px;border:1px solid #1c3450;border-radius:6px;background:#111c2a;color:#8298af}#ogc-evt-tabs span.on{background:#13233a;color:#8fe9f3;border-color:rgba(70,210,235,.45)}'
             + '#ogc-evt-tip{position:fixed;z-index:100002;display:none;min-width:150px;max-width:260px;padding:6px 8px;background:#0d1520;border:1px solid #1c3450;border-radius:7px;box-shadow:0 6px 20px rgba(0,0,0,.6);font:11px Arial,sans-serif;color:#cbdcf0;pointer-events:none}#ogc-evt-tip div{display:flex;justify-content:space-between;gap:10px;line-height:1.5}#ogc-evt-tip b{color:#fff}'
-            + '#ogc-evt-mtlist a.ogc-gal{color:#9fc4e8;text-decoration:none}#ogc-evt-mtlist a.ogc-gal:hover{color:#fff;text-decoration:underline}#ogc-evt-mtlist [data-ogc-tip]{cursor:help}#ogc-evt-mtlist .ogc-cd{color:rgb(var(--mc))}#ogc-evt-mtlist{margin:0}#ogc-evt-mtlist .ogc-mttable,#ogc-evt-mtlist .ogc-mttable>tbody{display:block;width:100%;font-size:11px}'
+            + '#ogc-evt-mtlist a.ogc-gal{color:#9fc4e8;text-decoration:none}#ogc-evt-mtlist a.ogc-gal:hover{color:#fff;text-decoration:underline}#ogc-evt-mtlist [data-ogc-tip]{cursor:help}#ogc-evt-mtlist .ogc-cd{color:rgb(var(--mc))}#ogc-evt-mtlist{margin:0 10px 6px;box-sizing:border-box}#ogc-evt-mtlist .ogc-mttable,#ogc-evt-mtlist .ogc-mttable>tbody{display:block;width:100%;font-size:10px}'
             // [v54.952] statki 48→62 px i odliczanie 86→92 px + „safe” — przy przepełnieniu ucinało PIERWSZĄ cyfrę (844 089 → „44 089”)
             + 'body.ogc-evt-mt #eventboxContent tr.ogc-mtrecall{display:block;margin:0 0 2px;padding:3px 9px;border-left:3px solid #ff6b7a;background:#13233a;font:700 10.5px Arial,sans-serif;color:#ff6b7a}body.ogc-evt-mt #eventboxContent tr.ogc-mtrecall>td{display:block;padding:0;border:0;background:transparent}body.ogc-evt-mt #eventboxContent tr.ogc-mtrecall b{color:#fff;font-family:monospace;background:rgba(0,0,0,.4);padding:1px 5px;border-radius:2px}body.ogc-evt-mt #eventboxContent tr.ogc-mtrecall .in{color:#f2c14e;font-weight:400}body.ogc-evt-mt #eventboxContent tr.ogc-mtrecall .ret{color:#63e0a1}body.ogc-evt-mt #eventboxContent tr.ogc-mtrecall .x{cursor:pointer;color:#fff;background:#ff6b7a;border-radius:3px;padding:0 5px;margin-left:6px}'   // [55.002] pasek zawrócenia pod misją
-            + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow{grid-template-columns:78px 58px 20px 64px minmax(44px,1fr) 62px 16px minmax(44px,1fr) 64px 58px 18px 18px 20px!important;gap:1px}'
+            + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow{grid-template-columns:70px 50px 18px 58px minmax(40px,1fr) 58px 14px minmax(40px,1fr) 58px 50px 16px 16px 18px!important;gap:1px;font-size:10px!important}'   // [55.003] mieści się w ramce gry, czcionka 10 px
             + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.detailsFleet{justify-content:flex-start!important}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.detailsFleet>span{margin-left:auto;white-space:nowrap}'   // [v54.998] „safe” bez Safari: przy przepełnieniu widać początek liczby
             + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-dir{grid-column:7;justify-content:center;background-color:transparent;color:rgb(var(--mc));font-weight:700}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-res{grid-column:10;justify-content:flex-end;overflow:hidden;white-space:nowrap;font-size:10.5px}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-rc{grid-column:11;justify-content:center;background-color:transparent}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-fs{grid-column:12;justify-content:center;background-color:transparent}body.ogc-evt-mt #eventboxContent .ogc-mtrow>.ogc-bell{grid-column:13}'
             + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res i{font-style:normal}body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res .sum{color:#f2c14e}body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res .m{color:#c9d3df}body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res .c{color:#7fb4ff}body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res .d{color:#63e0a1}body.ogc-evt-mt #eventboxContent .ogc-mtrow [data-recall],body.ogc-evt-mt #eventboxContent .ogc-mtrow [data-fs]{cursor:pointer;color:#8fe9f3}body.ogc-evt-mt #eventboxContent .ogc-mtrow [data-recall]:hover,body.ogc-evt-mt #eventboxContent .ogc-mtrow [data-fs]:hover{color:#fff}'
