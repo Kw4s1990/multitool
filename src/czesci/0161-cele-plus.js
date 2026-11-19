@@ -171,13 +171,21 @@
             const P = App.Features.Passive, fl = P && P.sumFlightResources ? P.sumFlightResources() : { m: 0, c: 0, d: 0 }; R.forEach(r => { have[r] += fl[r] || 0; });
             return { need: need, have: have, ok: R.every(r => have[r] >= need[r]) };
         },
+        // [v54.984] Kreski jak przy magazynach: cała kreska = to, co masz (konto + księżyce + w locie), wypełnienie = ile zjedzą cele.
+        //   Zielona — starczy, żółta — cele biorą ≥ 90%, czerwona — brakuje. Liczby: k / kk / G, jedno miejsce po przecinku.
+        _kk: function(n) { n = +n || 0; const a = Math.abs(n), d = x => x.toFixed(1).replace('.', ','); return a >= 1e9 ? d(n / 1e9) + 'G' : a >= 1e6 ? d(n / 1e6) + 'kk' : a >= 1e3 ? d(n / 1e3) + 'k' : String(Math.round(n)); },
         totalsHtml: function(S) {
-            const T = this.totals(S), k = n => { n = +n || 0; const a = Math.abs(n); return a >= 1e9 ? (n / 1e9).toFixed(2).replace('.', ',') + ' mld' : a >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' mln' : a >= 1e3 ? Math.round(n / 1e3) + ' tys.' : String(Math.round(n)); };
-            const cell = (r, n) => { if (!(T.need[r] > 0)) return ''; const ok = T.have[r] >= T.need[r];
-                return '<span style="white-space:nowrap; color:' + (ok ? '#63e0a1' : '#ff6b7a') + '">' + n + ' ' + k(T.need[r]) + ' / ' + k(T.have[r]) + '</span>'; };
-            const parts = [cell('m', 'M'), cell('c', 'K'), cell('d', 'D')].filter(Boolean); if (!parts.length) return '';
-            return '<span class="ogc-gp-tot" title="Wszystkie cele razem: wymagane / posiadane na koncie (planety, księżyce i surowce w locie). Zielone — starczy, czerwone — brakuje." style="display:inline-flex; flex-wrap:wrap; gap:3px 8px; align-items:center; font-size:10px; font-family:monospace; padding:3px 7px; border:1px solid ' + (T.ok ? 'rgba(99,224,161,.4)' : 'rgba(255,107,122,.4)') + '; border-radius:5px; background:#0b1524">'
-                + '<span style="font-family:Arial,sans-serif; color:#8298af">' + (T.ok ? '✔ starczy na wszystkie cele' : '✖ nie starczy na wszystkie cele') + ':</span>' + parts.join('<span style="color:#3a5a72">·</span>') + '</span>';
+            const T = this.totals(S), k = this._kk.bind(this), NM = { m: 'Metal', c: 'Kryształ', d: 'Deuter' };
+            const row = r => { const need = T.need[r], have = T.have[r]; if (!(need > 0)) return '';
+                const f = have > 0 ? need / have : 2, pct = Math.min(100, Math.round(f * 100)), col = f > 1 ? '#ff6b7a' : f >= 0.9 ? '#f2c14e' : '#63e0a1';
+                const tip = NM[r] + ': cele ' + k(need) + ' / masz ' + k(have) + (f > 1 ? ' — brakuje ' + k(need - have) : ' — zostanie ' + k(have - need)) + ' (' + Math.round(f * 100) + '%)';
+                return '<div class="ogc-gp-tr2" title="' + this._esc(tip) + '" style="display:grid; grid-template-columns:12px minmax(40px,1fr) auto; gap:6px; align-items:center">'
+                    + '<b style="color:#8298af; font-size:10px">' + ({ m: 'M', c: 'K', d: 'D' })[r] + '</b>'
+                    + '<i style="display:block; height:5px; background:rgba(255,255,255,.08); border-radius:3px; overflow:hidden"><b style="display:block; height:100%; width:' + pct + '%; background:' + col + '; border-radius:3px"></b></i>'
+                    + '<span style="font-family:monospace; font-size:10px; white-space:nowrap; color:' + (f > 1 ? '#ff6b7a' : '#dbe8f6') + '">' + k(need) + ' / ' + k(have) + '</span></div>'; };
+            const rows = ['m', 'c', 'd'].map(row).filter(Boolean); if (!rows.length) return '';
+            return '<div class="ogc-gp-tot" title="Wszystkie cele razem: kreska = surowce na koncie (planety, księżyce i w locie), wypełnienie = ile zużyją cele." style="flex:1 1 100%; display:flex; flex-direction:column; gap:3px; padding:5px 8px; border:1px solid ' + (T.ok ? 'rgba(99,224,161,.35)' : 'rgba(255,107,122,.4)') + '; border-radius:6px; background:#0b1524">'
+                + '<span style="font-size:10px; color:' + (T.ok ? '#63e0a1' : '#ff6b7a') + '">' + (T.ok ? '✔ starczy na wszystkie cele' : '✖ nie starczy na wszystkie cele') + ' <span style="color:#5d7188">(cele / masz)</span></span>' + rows.join('') + '</div>';
         },
         summaryHtml: function() {
             const S = this.summary(); if (!S.length) return ''; const e = this._esc.bind(this), f = this._fmt.bind(this);
