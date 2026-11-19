@@ -17,6 +17,8 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
       localStorage.setItem('ogame_live_flights_v35', JSON.stringify([{ uid: 'a', arrival: now + 214, missionType: '3', missionName: 'Transport', isReturn: true, dest: 'Alfa [1:100:5]', themeKey: 'friendly', isOwn: true },
         { uid: 'b', arrival: now + 1861, missionType: '15', missionName: 'Ekspedycja', dest: '[1:100:16]', themeKey: 'friendly', isOwn: true }, { uid: 'c', arrival: now + 1400, missionName: 'Atak', dest: 'Beta [2:200:8]', themeKey: 'hostile' }]));
       localStorage.setItem('ogc_planet_resources', JSON.stringify({ '[1:100:5]': { m: 2e9, c: 3e8, d: 5e8, ts: Date.now(), cap: { m: 2e9, c: 1e9, d: 1e9 } } }));
+      localStorage.setItem('ogc_planet_ids', JSON.stringify({ '[1:100:5]': '111', '[2:200:8]': '222' })); localStorage.setItem('ogc_events_hidden', 'true');
+      const ms = Date.now(); localStorage.setItem('ogc_forum_events', JSON.stringify({ all: [{ title: 'Relokacje', startTs: ms - 864e5, endTs: ms + 20 * 36e5 + 6e4 }, { title: 'Sklep z artefaktami', startTs: ms - 864e5, endTs: ms + 5 * 864e5 }, { title: 'Wyprzedaż', startTs: ms + 864e5, endTs: ms + 3 * 864e5 }] }));
       localStorage.setItem('ogc_points_log', JSON.stringify([{ ts: Date.now() - 864e5, total: 97e6, rTot: 214 }, { ts: Date.now(), total: 98.8e6, rTot: 212 }])); }
     window.GM_info = { script: { version, name: 'test' }, scriptHandler: 'Tampermonkey' }; window.GM_xmlhttpRequest = (o) => { setTimeout(() => o.onerror && o.onerror({ status: 0 }), 10); return { abort() {} }; };
     document.addEventListener('DOMContentLoaded', () => { new Function(script.replace('const App = {};', 'const App = window.__App = {};'))(); });
@@ -30,11 +32,16 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   t(s && s.vis && s.afterTb && Object.keys(s.T).length === 7, 'pulpit w zakładce Teraz, pod przyciskami, 7 kafelków · ' + JSON.stringify(s && Object.keys(s.T)));
   t(/^3:[0-3]\d \| 2 w locie · Transport \(powrót\) → Alfa/.test(s.T.floty || ''), 'Floty: odliczanie do najbliższego lotu, liczba w locie (bez wrogich) · ' + s.T.floty);
   t(/Wroga flota → Beta \[2:200:8\].*za 2\d:\d\d/.test(s.alert), 'wroga flota: czerwony pasek nad kafelkami · ' + s.alert);
-  t(/^2,8G \| M 2,0G · K 300,0kk · D 500,0kk · pełne magazyny: 1/.test(s.T.imperium || ''), 'Imperium: suma, M/K/D, pełne magazyny · ' + s.T.imperium);
+  t(/^4,0G MSU \| M 2,0G · K 300,0kk · D 500,0kk · pełne magazyny: 1/.test(s.T.imperium || ''), 'Imperium: MSU wg kursu 3:2:1 (M + K×1,5 + D×3), M/K/D, pełne magazyny · ' + s.T.imperium);
+  t(/^za 20g \d+min \| Relokacje · trwa 2 · wkrótce 1/.test(s.T.wydarz || ''), 'Wydarzenia z zapisanego harmonogramu (sekcja zwinięta): najszybciej kończące się · ' + s.T.wydarz);
+  t(await p.evaluate(() => getComputedStyle(document.querySelector('#ogc-dash .tile[data-dk="wydarz"] .v')).color) === 'rgb(242, 193, 78)', 'Wydarzenia: kończy się w ciągu doby → żółte');
   t(/^#212 \| 98,8kk pkt · \+1,8kk\/d/.test(s.T.punkty || ''), 'Punkty: miejsce, suma, tempo na dobę · ' + s.T.punkty);
   const sec1 = s.T.floty; await p.waitForTimeout(1300); s = await st(); t(s.T.floty !== sec1, 'odliczanie idzie co sekundę');
   await p.click('#ogc-dash .tile[data-dk="zwrot"]'); await p.waitForTimeout(700);
   t(await p.evaluate(() => window.__App.Features.Amort.isOpen()), 'klik w Zwrot otwiera Zwrot (jak przycisk)');
+  t(await p.evaluate(() => document.querySelector('#ogc-dash .tile[data-dk="zwrot"]').classList.contains('on')), 'kafelek otwartego Zwrotu wyróżniony');
+  await p.click('#ogc-dash .tile[data-dk="zwrot"]'); await p.waitForTimeout(600);
+  t(await p.evaluate(() => !window.__App.Features.Amort.isOpen()), 'drugi klik w Zwrot zamyka Zwrot');
   await p.click('#ogc-dash .tile[data-dk="punkty"]'); await p.waitForTimeout(600);
   t(await p.evaluate(() => { const x = document.getElementById('ogc-acct-popup'); return !!(x && x.style.display === 'block'); }), 'klik w Punkty otwiera Analizę konta');
   await p.evaluate(() => { document.getElementById('ogc-acct-popup').style.display = 'none'; });

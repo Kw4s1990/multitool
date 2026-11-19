@@ -30,35 +30,69 @@
             D.zwrot = this._cached('zwrot', 60000, () => { const A = App.Features.Amort; if (!A || !A.model) return null; const st = A.model(); if (!Object.keys(st.planets || {}).length) return { v: '—', s: 'otwórz Imperium i ⟳' };
                 const b = A.calc.rank(st, A.opts()).filter(x => isFinite(x.days))[0]; return b ? { v: A.fmtDays(b.days), s: A.name(b) + ' ' + b.from + '→' + (b.to || b.from + 1) + ' · ' + (b.p || 'konto') } : { v: '—', s: 'brak kroków' }; }) || { v: '—', s: 'brak danych' };
             D.ekspe = this._cached('ekspe', 30000, () => { const P = App.Features.Passive; if (!P || !P.expeStats) return null; const d0 = new Date(); d0.setHours(0, 0, 0, 0); const s = P.expeStats(null, Math.floor(d0.getTime() / 1000));
-                return { v: s.n ? '+' + this._k((s.m || 0) + (s.c || 0) + (s.d || 0)) : '0', s: 'dziś · ' + s.n + ' wynik' + (s.n === 1 ? '' : s.n > 1 && s.n < 5 ? 'i' : 'ów') + (s.dm ? ' · ' + Math.round(s.dm).toLocaleString('pl-PL') + ' CM' : '') }; }) || { v: '—', s: 'brak danych' };
+                return { v: s.n ? '+' + this._k((s.m || 0) + (s.c || 0) + (s.d || 0)) : '0', s: 'dziś · ' + s.n + ' wynik' + (s.n === 1 ? '' : s.n > 1 && s.n < 5 ? 'i' : 'ów') + (s.dm ? ' · ' + Math.round(s.dm).toLocaleString('pl-PL') + ' AM' : '') }; }) || { v: '—', s: 'brak danych' };
             D.imperium = this._cached('imperium', 4000, () => { let r; const PL = App.PlanetList;
             try { const R = App.Storage.get('ogc_planet_resources', {}) || {}, t = { m: 0, c: 0, d: 0 }; let full = 0; if (PL) PL._Rc = R;
-                Object.keys(R).forEach(k => { if (!/^\[\d+:\d+:\d+\]m?$/.test(k)) return; const r = R[k] || {}; ['m', 'c', 'd'].forEach(x => { t[x] += +r[x] || 0; });
+                const ids = App.Storage.get('ogc_planet_ids', {}) || {}, known = Object.keys(ids).some(k => !/m$/.test(k));   // [v54.990] tylko planety z aktualnej listy (jak suma Imperium)
+                Object.keys(R).forEach(k => { if (!/^\[\d+:\d+:\d+\]m?$/.test(k) || (known && !ids[k.replace(/m$/, '')])) return; const r = R[k] || {}; ['m', 'c', 'd'].forEach(x => { t[x] += +r[x] || 0; });
                     if (App.PlanetList && App.PlanetList._store) ['m', 'c', 'd'].forEach(x => { const s = App.PlanetList._store(k, x, null, true); if (s && s.f >= 0.999) full++; }); });
-                r = { v: this._k(t.m + t.c + t.d), warn: full ? '#f2c14e' : '', s: 'M ' + this._k(t.m) + ' · K ' + this._k(t.c) + ' · D ' + this._k(t.d) + (full ? ' · pełne magazyny: ' + full : '') }; } catch (e) { r = { v: '—', s: 'brak danych' }; } finally { if (PL) PL._Rc = null; } return r; });
+                const q = App.Storage.get('ogc_trade_ratio', { m: 3, c: 2, d: 1 }) || {}, rm = +q.m || 3, msu = t.m + t.c * rm / (+q.c || 2) + t.d * rm / (+q.d || 1);   // [v54.990] MSU wg kursu z Handlu (3:2:1 → K×1,5, D×3)
+                r = { v: this._k(msu) + ' MSU', warn: full ? '#f2c14e' : '', s: 'M ' + this._k(t.m) + ' · K ' + this._k(t.c) + ' · D ' + this._k(t.d) + (full ? ' · pełne magazyny: ' + full : '') }; } catch (e) { r = { v: '—', s: 'brak danych' }; } finally { if (PL) PL._Rc = null; } return r; });
             try { const log = App.Storage.get('ogc_points_log', []) || [], c = log[log.length - 1], p = log[log.length - 2];
                 const pd = c && p && c.ts > p.ts ? (c.total - p.total) / ((c.ts - p.ts) / 864e5) : 0;
                 D.punkty = c ? { v: c.rTot ? '#' + c.rTot : this._k(c.total), s: this._k(c.total) + ' pkt' + (pd ? ' · ' + (pd > 0 ? '+' : '') + this._k(pd) + '/d' : '') } : { v: '—', s: 'otwórz Analizę konta (migawka punktów)' }; } catch (e) { D.punkty = { v: '—', s: 'brak danych' }; }
-            const ev = document.querySelectorAll('#ogc-event-badge .ogc-evt-item'), hot = document.querySelectorAll('#ogc-event-badge .ogc-evt-item.ogc-hot');
-            D.wydarz = { v: String(ev.length), warn: hot.length ? '#f2c14e' : '', s: hot.length ? hot.length + ' gorące / kończy się dziś' : ev.length ? 'wydarzenia i newsy' : 'brak wydarzeń' };
+            D.wydarz = this._cached('wydarz', 5000, () => this._events()) || { v: '—', s: 'brak danych' };
             return D;
+        },
+        // [v54.990] Wydarzenia z zapisanego harmonogramu (ogc_forum_events / ogc_forum_news) — także przy zwiniętej sekcji.
+        //   Duża liczba = ile zostało do końca najszybciej kończącego się trwającego wydarzenia; opis = jego nazwa + ile trwa / wkrótce.
+        _dur: function(ms) { const m = Math.max(0, Math.round(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60); return d ? d + 'd ' + h + 'g' : h ? h + 'g ' + (m % 60) + 'min' : (m % 60) + 'min'; },
+        _events: function() {
+            const now = Date.now(), ev = App.Storage.getBool('ogc_hide_forum_events', false) ? null : App.Storage.get('ogc_forum_events', null), nw = App.Storage.getBool('ogc_hide_news', false) ? null : App.Storage.get('ogc_forum_news', null);
+            let on = [], soon = [];
+            if (ev && Array.isArray(ev.all)) { on = ev.all.filter(e => now >= e.startTs && now <= e.endTs); soon = ev.all.filter(e => e.startTs > now && e.startTs - now <= 3 * 864e5); }
+            else if (ev) { on = (ev.ongoing || []).slice(); soon = (ev.upcoming || []).slice(); }
+            if (nw && Array.isArray(nw.items)) nw.items.forEach(n => { if (n && n.endTs > now && (!n.startTs || n.startTs <= now)) on.push(n); });
+            on = on.filter(e => e && e.endTs).sort((a, b) => a.endTs - b.endTs); soon.sort((a, b) => a.startTs - b.startTs);
+            if (!on.length) return soon.length ? { v: 'wkrótce ' + soon.length, s: String(soon[0].title || '') + ' · start za ' + this._dur(soon[0].startTs - now) } : { v: '0', s: 'brak trwających wydarzeń' };
+            const f = on[0], left = f.endTs - now;
+            return { v: 'za ' + this._dur(left), warn: left < 864e5 ? '#f2c14e' : '', s: String(f.title || '').replace(/\s+/g, ' ').trim() + ' · trwa ' + on.length + (soon.length ? ' · wkrótce ' + soon.length : ''),
+                tip: on.map(e => '• ' + e.title + ' — koniec za ' + this._dur(e.endTs - now)).join('\n') };
         },
         // ── klik w kafelek: to samo, co dotychczasowe przyciski ──
         _btn: function(id) { const b = document.getElementById(id); if (b) b.click(); return !!b; },
         _toGroup: function(g) { if (App.TbGroups && App.TbGroups.on()) { App.Storage.setRaw(App.TbGroups.TAB_KEY, g); App.TbGroups.apply(); } },
+        // [v54.990] Kafelek = przełącznik: klik otwiera, drugi klik zamyka (Floty, Wydarzenia, Zwrot, Ekspedycje, Punkty).
+        //   Cele / Imperium przechodzą do zakładki Rozwój i pokazują swoją sekcję (tam zamyka je ten sam przycisk Cele / Stan).
+        isOpen: function(k) {
+            const vis = el => !!(el && el.style.display !== 'none' && el.style.display !== '');
+            if (k === 'floty' || k === 'hostile') return !App.Storage.getBool('ogc_hide_fleet', false);
+            if (k === 'wydarz') { const eb = App.State.ui && App.State.ui.eventBadge; return !!(eb && eb.style.display !== 'none' && !App.Storage.getBool('ogc_events_hidden', false)); }
+            if (k === 'zwrot') return !!(App.Features.Amort && App.Features.Amort.isOpen());
+            if (k === 'ekspe') return vis(document.getElementById('ogc-expe-popup'));
+            if (k === 'punkty') { const x = document.getElementById('ogc-acct-popup'); return !!(x && x.style.display === 'block'); }
+            return false;
+        },
         go: function(k) {
-            const show = (hideKey, btnId) => { if (App.Storage.getBool(hideKey, false)) this._btn(btnId); };
-            if (k === 'floty' || k === 'hostile') { show('ogc_hide_fleet', 'ogc-fleet-toolbar-btn'); const h = document.getElementById('ogc-fleet-header'); if (h) h.scrollIntoView({ block: 'nearest' }); }
-            else if (k === 'wydarz') { const eb = App.State.ui && App.State.ui.eventBadge; if (!(eb && eb.style.display !== 'none')) this._btn('ogc-news-toolbar-btn'); }
-            else if (k === 'cele' || k === 'imperium') { this._toGroup('rozwoj'); if (!App.State.isStatsOpen) this._btn('ogc-stats-btn-tb');
-                const hd = document.querySelector('.ogc-section-header[data-section="' + (k === 'cele' ? 'cele' : 'imperium_surowce') + '"]'); if (hd) hd.scrollIntoView({ block: 'nearest' }); }
-            else if (k === 'zwrot') { if (!(App.Features.Amort && App.Features.Amort.isOpen())) this._btn('ogc-amort-btn-tb'); }
-            else if (k === 'ekspe') { const e = document.getElementById('ogc-expe-popup'); if (!(e && e.style.display !== 'none')) this._btn('ogc-expe-btn-tb'); }
+            if (k === 'hostile') { if (!this.isOpen('floty')) this._btn('ogc-fleet-toolbar-btn'); const h = document.getElementById('ogc-fleet-header'); if (h) h.scrollIntoView({ block: 'nearest' }); return; }
+            const open = this.isOpen(k);
+            if (k === 'floty') { this._btn('ogc-fleet-toolbar-btn'); if (!open) { const h = document.getElementById('ogc-fleet-header'); if (h) h.scrollIntoView({ block: 'nearest' }); } }
+            else if (k === 'wydarz') this._btn('ogc-news-toolbar-btn');
+            else if (k === 'zwrot') this._btn('ogc-amort-btn-tb');
+            else if (k === 'ekspe') this._btn('ogc-expe-btn-tb');
             else if (k === 'punkty') { if (App.UI.openAccountPopup) App.UI.openAccountPopup(); }
+            else if (k === 'cele' || k === 'imperium') {
+                const sec = k === 'cele' ? 'cele' : 'imperium_surowce', TG = App.TbGroups;
+                if (TG && TG.on()) { App.Storage.setRaw(TG.SUB_KEY, sec); App.Storage.setRaw('ogc_sec_' + sec + '_collapsed', 'false'); this._toGroup('rozwoj'); }
+                if (!App.State.isStatsOpen) this._btn('ogc-stats-btn-tb');
+                const hd = document.querySelector('.ogc-section-header[data-section="' + sec + '"]'), body = hd && hd.nextElementSibling;
+                if (body && body.classList.contains('collapsed')) { body.classList.remove('collapsed'); const tg = hd.querySelector('.ogc-section-toggle'); if (tg) tg.innerHTML = '▼'; }
+                if (hd) hd.scrollIntoView({ block: 'nearest' }); if (TG) TG.apply();
+            }
         },
         css: '#ogc-dash{padding:7px 7px 3px;border-bottom:1px solid var(--sep,#0f1c2e)}#ogc-dash .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}'
             + '#ogc-dash .tile{all:unset;box-sizing:border-box;display:block;cursor:pointer;min-height:66px;padding:7px 9px;border-radius:8px;border:1px solid #13233a;background:#0b1524;color:#cbdcf0;font-family:Arial,sans-serif}'
-            + '#ogc-dash .tile:hover{border-color:#2a4a72}#ogc-dash .tile:focus-visible{outline:2px solid #3fd8ea}#ogc-dash .tile.wide{grid-column:1 / -1}#ogc-dash .tile .h{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:700}'
+            + '#ogc-dash .tile:hover{border-color:#2a4a72}#ogc-dash .tile.on{border-color:#3f6ea3;background:#10203a}#ogc-dash .tile:focus-visible{outline:2px solid #3fd8ea}#ogc-dash .tile.wide{grid-column:1 / -1}#ogc-dash .tile .h{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:700}'
             + '#ogc-dash .tile .v{display:block;margin-top:3px;font:800 15px/1.2 monospace;color:#fff}#ogc-dash .tile .s{display:block;margin-top:2px;font-size:9.5px;color:#9fb4ca;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
             + '#ogc-dash .alert{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;cursor:pointer;margin-bottom:6px;padding:8px 10px;border-radius:8px;background:rgba(255,107,122,.12);border:1px solid rgba(255,107,122,.5);font-family:Arial,sans-serif}'
             + '#ogc-dash .alert b{color:#ff6b7a;font-size:11px}#ogc-dash .alert span{color:#e7b9bf;font-size:10px}#ogc-dash .alert i{width:10px;height:10px;border-radius:3px;background:#ff6b7a;flex-shrink:0}'
@@ -70,7 +104,7 @@
             if (D.hostile) h += '<button type="button" class="alert" data-dk="hostile"><i></i><b>Wroga flota' + (D.hostile.n > 1 ? ' (' + D.hostile.n + ')' : '') + ' → ' + this._e(D.hostile.s) + '</b><span data-arr="' + D.hostile.arr + '">za ' + this._left(D.hostile.arr - Date.now() / 1000) + '</span></button>';
             const vis = this.TILES.filter(t => hid.indexOf(t[0]) < 0);
             h += '<div class="grid">' + vis.map((t, i) => { const d = D[t[0]] || { v: '—', s: '' };
-                return '<button type="button" class="tile' + (t[0] === 'floty' || (i === vis.length - 1 && vis.length % 2) ? ' wide' : '') + '" data-dk="' + t[0] + '" title="' + this._e(t[1] + ': ' + d.s) + '"><span class="h" style="color:' + t[2] + '">' + t[1] + '</span>'
+                return '<button type="button" class="tile' + (this.isOpen(t[0]) ? ' on' : '') + (t[0] === 'floty' || (i === vis.length - 1 && vis.filter(x => x[0] !== 'floty').length % 2) ? ' wide' : '') + '" data-dk="' + t[0] + '" title="' + this._e(t[1] + ': ' + (d.tip || d.s)) + '"><span class="h" style="color:' + t[2] + '">' + t[1] + '</span>'
                     + '<span class="v"' + (d.warn ? ' style="color:' + d.warn + '"' : '') + (d.arr ? ' data-arr="' + d.arr + '"' : '') + '>' + this._e(d.v) + '</span><span class="s">' + this._e(d.s) + '</span></button>'; }).join('') + '</div>';
             h += '<div class="foot">' + (lay ? '<span>Pokaż / ukryj:</span>' + this.TILES.map(t => '<button type="button" data-dt="' + t[0] + '" class="' + (hid.indexOf(t[0]) >= 0 ? 'off' : '') + '">' + (hid.indexOf(t[0]) >= 0 ? '+ ' : '✓ ') + t[1] + '</button>').join('') : '')
                 + '<button type="button" class="lay" data-dlay="1">' + (lay ? 'Gotowe' : 'Układ') + '</button></div>';
