@@ -57,7 +57,7 @@
             // [v54.952] statki 48→62 px i odliczanie 86→92 px + „safe” — przy przepełnieniu ucinało PIERWSZĄ cyfrę (844 089 → „44 089”)
             + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow{grid-template-columns:92px 58px 20px 64px minmax(44px,1fr) 62px 16px minmax(44px,1fr) 64px 58px 18px 18px 20px!important;gap:1px}'
             + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.detailsFleet{justify-content:safe flex-end!important}'
-            + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-dir{grid-column:7;justify-content:center;background-color:transparent;color:rgb(var(--mc));font-weight:700}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-res{grid-column:10;justify-content:flex-end;overflow:hidden;white-space:nowrap;font-size:10.5px}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-rc{grid-column:11;justify-content:center;background-color:transparent}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-fs{grid-column:12;justify-content:center;background-color:transparent}body.ogc-evt-mt #eventboxContent .ogc-mtrow>.ogc-bell{grid-column:13}'
+            + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow i.ogc-fig{margin-right:3px}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-dir{grid-column:7;justify-content:center;background-color:transparent;color:rgb(var(--mc));font-weight:700}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-res{grid-column:10;justify-content:flex-end;overflow:hidden;white-space:nowrap;font-size:10.5px}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-rc{grid-column:11;justify-content:center;background-color:transparent}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-fs{grid-column:12;justify-content:center;background-color:transparent}body.ogc-evt-mt #eventboxContent .ogc-mtrow>.ogc-bell{grid-column:13}'
             + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res i{font-style:normal}body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res .sum{color:#f2c14e}body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res .m{color:#c9d3df}body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res .c{color:#7fb4ff}body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res .d{color:#63e0a1}body.ogc-evt-mt #eventboxContent .ogc-mtrow [data-recall],body.ogc-evt-mt #eventboxContent .ogc-mtrow [data-fs]{cursor:pointer;color:#8fe9f3}body.ogc-evt-mt #eventboxContent .ogc-mtrow [data-recall]:hover,body.ogc-evt-mt #eventboxContent .ogc-mtrow [data-fs]:hover{color:#fff}'
             + 'body.ogc-evt-mt #eventboxContent tr.ogc-mtgrp{--mc:130,152,175;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 8px;margin-top:4px;border-left:3px solid rgb(var(--mc));background:linear-gradient(90deg,rgba(var(--mc),.28),#0d1520 70%);cursor:pointer;font-size:10.5px;font-weight:700;letter-spacing:.4px;color:#fff}'
             + 'body.ogc-evt-mt #eventboxContent tr.ogc-mtgrp td{border:0;padding:0;background:none}body.ogc-evt-mt #eventboxContent tr.ogc-mtgrp em{font-style:normal;color:#8298af;font-weight:400}body.ogc-evt-mt #eventboxContent tr.ogc-mtgrp .gl{font-weight:400;color:#8298af;letter-spacing:0}body.ogc-evt-mt #eventboxContent tr.ogc-mtgrp .gl b{color:rgb(var(--mc))}'
@@ -97,9 +97,18 @@
                 const details = mvt.replace(/\s+/g, ' ').replace(/&nbsp;/g, ' ').replace(/<\/tr>/g, '\n').replace(/<[^>]+>/g, ' ').replace(/[ \t]+/g, ' ').split('\n').map(x => x.trim()).filter(x => /:\s*[\d.]/.test(x)); const dl = details.length >= 4 ? details.slice(0, -4) : details;   // ostatnie 4 = ładunek (M/K/D/żywność) — osobno
                 const rc = tr.querySelector('a.recallFleet[data-fleet-id]'), M = byRaw[id] || {}, oa = tr.querySelector('.coordsOrigin a'), da = tr.querySelector('.destCoords a');
                 return { rowId: id, missionType: mt, isReturn: ret, hostile: !!tr.querySelector('.countDown .hostile'), arrival: parseInt(tr.getAttribute('data-arrival-time'), 10) || 0, missionName: mName || M.missionName || '',
-                    iconUrl: img ? img.getAttribute('src') : '', origin: nm(tr.querySelector('.originFleet')) + ' ' + txt(tr.querySelector('.coordsOrigin')), dest: nm(tr.querySelector('.destFleet')) + ' ' + txt(tr.querySelector('.destCoords')),
+                    iconUrl: img ? img.getAttribute('src') : '', oMoon: !!tr.querySelector('.originFleet figure.moon'), dMoon: !!tr.querySelector('.destFleet figure.moon'), origin: nm(tr.querySelector('.originFleet')) + ' ' + txt(tr.querySelector('.coordsOrigin')), dest: nm(tr.querySelector('.destFleet')) + ' ' + txt(tr.querySelector('.destCoords')),
                     shipsTotal: num(txt(tr.querySelector('.detailsFleet'))), res: (cargo[0] || cargo[1] || cargo[2] || !M.res) ? { m: cargo[0], c: cargo[1], d: cargo[2] } : M.res, details: dl.length ? dl.join('\n') : (M.details || ''), recallId: rc ? rc.getAttribute('data-fleet-id') : '', uid: M.uid || ('g' + id), startTime: M.startTime || 0, ownFs: !!M.uid, oHref: oa ? oa.getAttribute('href') : '', dHref: da ? da.getAttribute('href') : '' };
             });
+        },
+        // [v54.997] Oryginalne ikony gry w Liście MT: księżyc (planeta bez ikony) i strzałka lotu (tam / powrót) — wygląd kopiowany z wierszy gry
+        _spr: function(sel, tmpCls, fix) {
+            this._sprC = this._sprC || {}; if (this._sprC[sel]) return this._sprC[sel];
+            let el = document.querySelector('#eventContent ' + sel), tmp = null;
+            if (!el && tmpCls) { tmp = document.createElement('figure'); tmp.className = tmpCls; tmp.style.cssText = 'position:absolute;left:-9999px;top:0'; (document.getElementById('eventContent') || document.body).appendChild(tmp); el = tmp; }
+            let st = '';
+            if (el) { const c = getComputedStyle(el); if (c.backgroundImage && c.backgroundImage !== 'none') st = 'display:inline-block;flex:0 0 auto;vertical-align:middle;background-image:' + c.backgroundImage + ';background-position:' + c.backgroundPosition + ';background-size:' + c.backgroundSize + ';background-repeat:' + c.backgroundRepeat + ';width:' + (fix ? '16px' : c.width) + ';height:' + (fix ? '16px' : c.height); }
+            if (tmp) tmp.remove(); if (st) this._sprC[sel] = st; return st;
         },
         mtHtml: function() {
             const now = Math.floor(Date.now() / 1000), E = this._esc, col = App.Storage.get(this.COL_KEY, {}) || {};
@@ -116,6 +125,8 @@
                 h += '<tr class="ogc-mtgrp" data-mission-type="' + E(g.mt) + '" data-return-flight="' + g.ret + '" data-g="' + E(g.k) + '"><td class="gn">' + (c ? '▸ ' : '▾ ') + E(g.name) + ' <em>(' + g.fl.length + ')</em></td>'
                     + '<td class="gl">' + (g.fl.length > 1 ? 'pierwsza <b data-arr="' + g.first + '">' + this._left(g.first - now) + '</b> · ' : '') + 'ostatnia <b data-arr="' + g.last + '">' + this._left(g.last - now) + '</b></td></tr>';
                 if (c) return;
+                const mn = this._spr('figure.planetIcon.moon', 'planetIcon moon'), mvT = this._spr('td.icon_movement > span') || this._spr('td.icon_movement', null, 1), mvR = this._spr('td.icon_movement_reserve > span') || this._spr('td.icon_movement_reserve', null, 1);
+                const mvR2 = mvR || (mvT ? mvT + ';transform:scaleX(-1)' : '');   // brak lotu powrotnego w grze → odwrócona strzałka „tam”
                 g.fl.forEach(f => {
                     const o = this._split(f.origin), d = this._split(f.dest), r = f.res || {}, hasR = r.m || r.c || r.d;
                     const tip = (f.details || '') + (hasR ? (f.details ? '\n' : '') + 'Metal: ' + (r.m || 0).toLocaleString('pl-PL') + '\nKryształ: ' + (r.c || 0).toLocaleString('pl-PL') + '\nDeuter: ' + (r.d || 0).toLocaleString('pl-PL') : '');
@@ -124,10 +135,10 @@
                         + '<td class="countDown"><span class="' + (g.hos ? 'hostile' : 'ogc-cd') + ' textBeefy" data-arr="' + f.arrival + '">' + this._left(f.arrival - now) + '</span></td>'
                         + '<td class="arrivalTime">' + tm(f.arrival) + '</td>'
                         + '<td class="missionFleet">' + (f.iconUrl ? '<img src="' + E(f.iconUrl) + '" alt="" title="' + E(f.missionName || '') + (f.isReturn ? ' (R)' : '') + '">' : '') + '</td>'
-                        + '<td class="coordsOrigin">' + this._gal(o.c, f.oHref) + '</td><td class="originFleet" title="' + E(o.n) + '">' + E(o.n) + '</td>'
+                        + '<td class="coordsOrigin">' + this._gal(o.c, f.oHref) + '</td><td class="originFleet" title="' + E(o.n) + '">' + (f.oMoon && mn ? '<i class="ogc-fig" style="' + mn + '"></i>' : '') + E(o.n) + '</td>'
                         + '<td class="detailsFleet"' + tipA + '><span>' + (+f.shipsTotal || 0).toLocaleString('pl-PL') + '</span></td>'
-                        + '<td class="ogc-dir"' + tipA + '>' + (g.ret ? '←' : '➜') + '</td>'
-                        + '<td class="destFleet" title="' + E(d.n || f.destNameOnly || '') + '">' + E(d.n || f.destNameOnly || '') + '</td><td class="destCoords">' + this._gal(d.c || f.coordsOnly || '', f.dHref) + '</td>'
+                        + '<td class="ogc-dir"' + tipA + '>' + ((g.ret ? mvR2 : mvT) ? '<i class="ogc-mv" style="' + (g.ret ? mvR2 : mvT) + '"></i>' : (g.ret ? '←' : '➜')) + '</td>'
+                        + '<td class="destFleet" title="' + E(d.n || f.destNameOnly || '') + '">' + (f.dMoon && mn ? '<i class="ogc-fig" style="' + mn + '"></i>' : '') + E(d.n || f.destNameOnly || '') + '</td><td class="destCoords">' + this._gal(d.c || f.coordsOnly || '', f.dHref) + '</td>'
                         + '<td class="ogc-res"' + tipA + '>' + (hasR ? '<i class="sum">' + this._k1((+r.m || 0) + (+r.c || 0) + (+r.d || 0)) + '</i>' : '') + '</td>'
                         + '<td class="ogc-rc">' + (f.recallId && !g.ret ? '<span data-recall="' + E(f.recallId) + '" title="Zawróć flotę">↩</span>' : '') + '</td>'
                         + '<td class="ogc-fs">' + (!g.ret && f.startTime > 0 && f.ownFs !== false ? '<span data-fs="' + E(f.uid) + '" title="Kalkulator zawrócenia (FS)">⚙</span>' : '') + '</td></tr>';
