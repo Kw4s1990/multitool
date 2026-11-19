@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.991
+// @version      54.992
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.991';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.992';
 
     const App = {};
 
@@ -217,10 +217,10 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.991
+        Co nowego — v54.992
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>🪟 Wspólna ramka okien</b> (etap 3 nowego panelu): w prawym rogu każdego okna te same przyciski — <b>📌 przypnij</b> i <b>✕ zamknij</b> (Zwrot, Anomalie, Analiza konta, Ekspedycje, Strategie FŻ, Księżyc, Kolonie, Flota jako złom, Dane). Przypięte (żółta pinezka) = okno pamięta miejsce i otwiera się samo po przeładowaniu strony, jak dotąd; odpięte (szara) = otwiera się na środku i po przeładowaniu nie wraca. Domyślnie wszystkie przypięte. Własne przyciski narzędzi (np. ⟳ w Zwrocie) zostają przed nimi.</li><li style="margin-bottom: 5px;"><b>Zwijanie panelu</b>: klik w nagłówek zostawia sam nagłówek (MultiTool, zegar, FULL, —) — bez zakładek i przycisków; ponowny klik przywraca panel dokładnie taki, jaki był (zakładka, otwarte sekcje).</li>
+        <li style="margin-bottom: 5px;"><b>📱 Telefon</b> (etap 4 nowego panelu): okna (Analiza konta, Ekspedycje, Księżyc, Kolonie, Strategie FŻ, Dane, Złom, wypięte sekcje) można <b>przesuwać palcem</b> — wcześniej tylko myszą; pozycja się zapamiętuje. <b>Stuknięcie w nagłówek</b> panelu zwija go i rozwija (wcześniej działało tylko myszą). Na ekranie dotykowym większe zakładki, przyciski belki, kafelki oraz 📌 / ✕ w oknach. Przesuwanie Zwrotu i Anomalii palcem nie przewija przy tym strony.</li>
     </ul>
     <div style="margin-top: 12px; font-size: 11px; color: #8298af; text-align: right;">
         <i>Dobrego lotu! ~ Wujek Kwas</i>
@@ -7031,7 +7031,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             if (el.dataset.ogcPin) return; el.dataset.ogcPin = '1';
             const head = this._head(w, el); if (!head) return;
             if (!w.drag) { try { head.style.cursor = 'move'; App.UI.makeDraggable(el, head, { ignore: 'button, a, input, select, textarea, label' }); } catch (_) { /* bez przeciągania */ } }
-            head.addEventListener('mousedown', () => { this._drag = w.k; });
+            head.addEventListener('mousedown', () => { this._drag = w.k; }); head.addEventListener('touchstart', () => { this._drag = w.k; }, { passive: true });   // [v54.992] palcem też
         },
         _apply: function(w, el) {
             const s = this.get(w.k); if (!s.pin || !s.l || !s.t) return;
@@ -7049,7 +7049,8 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
         },
         setup: function() {
             try {
-                document.addEventListener('mouseup', () => { const k = this._drag; this._drag = null; if (!k || !this.pinned(k)) return; const w = this.W.find(x => x.k === k), el = w && document.querySelector(w.sel); if (el) this.set(k, { l: el.style.left, t: el.style.top }); });
+                const saveDrag = () => { const k = this._drag; this._drag = null; if (!k || !this.pinned(k)) return; const w = this.W.find(x => x.k === k), el = w && document.querySelector(w.sel); if (el) this.set(k, { l: el.style.left, t: el.style.top }); };
+                document.addEventListener('mouseup', saveDrag); document.addEventListener('touchend', saveDrag);   // [v54.992]
                 window.addEventListener('beforeunload', () => { this._unloading = true; });
                 document.addEventListener('mousedown', (e) => { const el = e.target && e.target.closest && e.target.closest(this._frontSel()); if (el) this.front(el); }, true);
                 // Zwrot / Anomalie mają własne okna (poza W) — na wierzch, gdy się pojawią
@@ -7078,7 +7079,16 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
         pinned: function(k) { return App.WinPin.get(k).pin !== false; },
         css: '.ogc-wf-btn.ogc-wf-btn{display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;min-width:26px!important;height:26px!important;padding:0 5px!important;margin:0 0 0 4px!important;border-radius:6px!important;border:1px solid #1d3550!important;background:rgba(255,255,255,.03)!important;color:#9fb4ca!important;font:13px/1 Arial,sans-serif!important;cursor:pointer!important;opacity:1!important;flex-shrink:0!important;text-decoration:none!important}'
             + '.ogc-wf-btn.ogc-wf-btn:hover{background:rgba(255,255,255,.08)!important;color:#fff!important;border-color:#3f6ea3!important}'
-            + '.ogc-wf-pin.ogc-wf-on{color:#f2c14e!important;border-color:#5a4a20!important}.ogc-wf-pin:not(.ogc-wf-on){filter:grayscale(1);opacity:.65!important}',
+            + '.ogc-wf-pin.ogc-wf-on{color:#f2c14e!important;border-color:#5a4a20!important}.ogc-wf-pin:not(.ogc-wf-on){filter:grayscale(1);opacity:.65!important}'
+            // [v54.992] Telefon / tablet (ekran dotykowy): większe pola do stuknięcia, nagłówki okien przesuwane palcem bez przewijania strony
+            + ':is(#ogc-amort,#ogc-anom) .am-head,.ogc-detach-h{touch-action:none}'
+            + '@media (pointer: coarse){'
+            + '#customOgamePanelFull #ogc-tbg button{min-height:42px!important;font-size:13px!important}'
+            + '#customOgamePanelFull .ogc-toolbar > button{min-height:46px!important}'
+            + '.ogc-wf-btn.ogc-wf-btn{min-width:38px!important;height:38px!important;font-size:16px!important}'
+            + '#ogc-dash .tile{min-height:80px}#ogc-dash .tile .v{font-size:17px}#ogc-dash .tile .s{font-size:10.5px}#ogc-dash .foot button{padding:7px 11px;font-size:11px}'
+            + '.ogc-detach-h{height:42px!important}.ogc-detach-h button{padding:7px 11px!important}.ogc-detach-r{width:28px!important;height:28px!important}'
+            + '}',
         _pinTitle: function(on) { return on ? 'Przypięte — okno pamięta miejsce i otwiera się samo po przeładowaniu strony. Kliknij, żeby odpiąć.' : 'Nieprzypięte — po przeładowaniu strony okno się nie otworzy. Kliknij, żeby przypiąć.'; },
         decorate: function(w, el) {
             const cl = el.querySelector(w.close); if (!cl) return;
@@ -7353,6 +7363,25 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 if (opts.persistY) App.Storage.setRaw(opts.persistY, el.style.top);
                 if (opts.onEnd) opts.onEnd();
             });
+            // [v54.992] Telefon / tablet: przeciąganie palcem (wcześniej tylko myszą — okien nie dało się przesunąć na telefonie).
+            //   Stuknięcie bez przesunięcia (< 6 px) zostaje zwykłym kliknięciem; przesuwanie nie przewija przy tym strony.
+            let tStart = null;
+            handle.addEventListener('touchstart', (e) => {
+                if (e.touches.length !== 1) return; if (opts.ignore && e.target.closest(opts.ignore)) return;
+                const t = e.touches[0], rect = el.getBoundingClientRect(); tStart = { x: t.clientX, y: t.clientY, l: rect.left, tp: rect.top, moved: false };
+            }, { passive: true });
+            document.addEventListener('touchmove', (e) => {
+                if (!tStart || e.touches.length !== 1) return; const t = e.touches[0], dx = t.clientX - tStart.x, dy = t.clientY - tStart.y;
+                if (!tStart.moved) { if (Math.abs(dx) + Math.abs(dy) < 6) return; tStart.moved = true; el.style.transform = 'none'; if (opts.onStart) opts.onStart(); }
+                e.preventDefault();
+                el.style.left = Math.max(0, Math.min(tStart.l + dx, window.innerWidth - el.offsetWidth)) + 'px';
+                el.style.top = Math.max(0, Math.min(tStart.tp + dy, window.innerHeight - Math.min(el.offsetHeight, 60))) + 'px';
+            }, { passive: false });
+            const tEnd = () => { if (!tStart) return; const m = tStart.moved; tStart = null; if (!m) return;
+                if (opts.persistX) App.Storage.setRaw(opts.persistX, el.style.left);
+                if (opts.persistY) App.Storage.setRaw(opts.persistY, el.style.top);
+                if (opts.onEnd) opts.onEnd(); };
+            document.addEventListener('touchend', tEnd); document.addEventListener('touchcancel', tEnd);
         },
         injectStyles: function() {
             if (document.getElementById('ogc-main-styles')) return; // [v54.55] guard
@@ -11408,6 +11437,18 @@ Object.assign(App.UI, {
                 panel.style.left = newX + 'px'; panel.style.top = newY + 'px';
             };
 
+            // [v54.992] zwiń / rozwiń panel — klik myszą albo stuknięcie palcem w nagłówek (bez przesunięcia)
+            const rollToggle = () => {
+                        App.State.isRolledUp = !App.State.isRolledUp;
+                        App.Storage.setRaw('ogame_panel_rolled_up', App.State.isRolledUp);
+                        if (App.State.isRolledUp) {
+                            panel.classList.add('ogc-rolled-up');
+                            content.style.display = 'none'; App.State.ui.statsContainer.style.display = 'none'; panel.style.minHeight = '0px'; panel.style.resize = 'none';
+                        } else {
+                            panel.classList.remove('ogc-rolled-up');
+                            content.style.display = App.Storage.getBool('ogc_sec_fleet_collapsed', false) ? 'none' : 'block'; App.State.ui.statsContainer.style.display = App.State.isStatsOpen ? 'block' : 'none'; panel.style.minHeight = '100px'; panel.style.resize = 'both';
+                        }
+                    };
             header.addEventListener('mousedown', (e) => {
                 if (e.target.tagName === 'BUTTON' || e.target.closest('button')) return;
                 panelDragStart(e.pageX, e.pageY);
@@ -11427,23 +11468,14 @@ Object.assign(App.UI, {
                 if (App.State.isDragging) {
                     App.State.isDragging = false; document.body.style.userSelect = '';
                     let dragDist = Math.abs(e.pageX - App.State.clickStartX) + Math.abs(e.pageY - App.State.clickStartY);
-                    if (dragDist < 5) {
-                        App.State.isRolledUp = !App.State.isRolledUp;
-                        App.Storage.setRaw('ogame_panel_rolled_up', App.State.isRolledUp);
-                        if (App.State.isRolledUp) {
-                            panel.classList.add('ogc-rolled-up');
-                            content.style.display = 'none'; App.State.ui.statsContainer.style.display = 'none'; panel.style.minHeight = '0px'; panel.style.resize = 'none';
-                        } else {
-                            panel.classList.remove('ogc-rolled-up');
-                            content.style.display = App.Storage.getBool('ogc_sec_fleet_collapsed', false) ? 'none' : 'block'; App.State.ui.statsContainer.style.display = App.State.isStatsOpen ? 'block' : 'none'; panel.style.minHeight = '100px'; panel.style.resize = 'both';
-                        }
-                    }
+                    if (dragDist < 5) rollToggle();
                     else { App.Storage.setRaw('ogame_panel_full_x', panel.style.left); App.Storage.setRaw('ogame_panel_full_y', panel.style.top); }
                 }
             });
             document.addEventListener('touchend', (e) => {
                 if (App.State.isDragging) {
                     App.State.isDragging = false; document.body.style.userSelect = '';
+                    const ct = e.changedTouches && e.changedTouches[0]; if (ct && Math.abs(ct.pageX - App.State.clickStartX) + Math.abs(ct.pageY - App.State.clickStartY) < 6) { rollToggle(); return; }   // [v54.992] stuknięcie
                     App.Storage.setRaw('ogame_panel_full_x', panel.style.left);
                     App.Storage.setRaw('ogame_panel_full_y', panel.style.top);
                 }

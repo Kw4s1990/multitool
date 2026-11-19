@@ -146,6 +146,25 @@
                 if (opts.persistY) App.Storage.setRaw(opts.persistY, el.style.top);
                 if (opts.onEnd) opts.onEnd();
             });
+            // [v54.992] Telefon / tablet: przeciąganie palcem (wcześniej tylko myszą — okien nie dało się przesunąć na telefonie).
+            //   Stuknięcie bez przesunięcia (< 6 px) zostaje zwykłym kliknięciem; przesuwanie nie przewija przy tym strony.
+            let tStart = null;
+            handle.addEventListener('touchstart', (e) => {
+                if (e.touches.length !== 1) return; if (opts.ignore && e.target.closest(opts.ignore)) return;
+                const t = e.touches[0], rect = el.getBoundingClientRect(); tStart = { x: t.clientX, y: t.clientY, l: rect.left, tp: rect.top, moved: false };
+            }, { passive: true });
+            document.addEventListener('touchmove', (e) => {
+                if (!tStart || e.touches.length !== 1) return; const t = e.touches[0], dx = t.clientX - tStart.x, dy = t.clientY - tStart.y;
+                if (!tStart.moved) { if (Math.abs(dx) + Math.abs(dy) < 6) return; tStart.moved = true; el.style.transform = 'none'; if (opts.onStart) opts.onStart(); }
+                e.preventDefault();
+                el.style.left = Math.max(0, Math.min(tStart.l + dx, window.innerWidth - el.offsetWidth)) + 'px';
+                el.style.top = Math.max(0, Math.min(tStart.tp + dy, window.innerHeight - Math.min(el.offsetHeight, 60))) + 'px';
+            }, { passive: false });
+            const tEnd = () => { if (!tStart) return; const m = tStart.moved; tStart = null; if (!m) return;
+                if (opts.persistX) App.Storage.setRaw(opts.persistX, el.style.left);
+                if (opts.persistY) App.Storage.setRaw(opts.persistY, el.style.top);
+                if (opts.onEnd) opts.onEnd(); };
+            document.addEventListener('touchend', tEnd); document.addEventListener('touchcancel', tEnd);
         },
         injectStyles: function() {
             if (document.getElementById('ogc-main-styles')) return; // [v54.55] guard
@@ -4201,6 +4220,18 @@ Object.assign(App.UI, {
                 panel.style.left = newX + 'px'; panel.style.top = newY + 'px';
             };
 
+            // [v54.992] zwiń / rozwiń panel — klik myszą albo stuknięcie palcem w nagłówek (bez przesunięcia)
+            const rollToggle = () => {
+                        App.State.isRolledUp = !App.State.isRolledUp;
+                        App.Storage.setRaw('ogame_panel_rolled_up', App.State.isRolledUp);
+                        if (App.State.isRolledUp) {
+                            panel.classList.add('ogc-rolled-up');
+                            content.style.display = 'none'; App.State.ui.statsContainer.style.display = 'none'; panel.style.minHeight = '0px'; panel.style.resize = 'none';
+                        } else {
+                            panel.classList.remove('ogc-rolled-up');
+                            content.style.display = App.Storage.getBool('ogc_sec_fleet_collapsed', false) ? 'none' : 'block'; App.State.ui.statsContainer.style.display = App.State.isStatsOpen ? 'block' : 'none'; panel.style.minHeight = '100px'; panel.style.resize = 'both';
+                        }
+                    };
             header.addEventListener('mousedown', (e) => {
                 if (e.target.tagName === 'BUTTON' || e.target.closest('button')) return;
                 panelDragStart(e.pageX, e.pageY);
@@ -4220,23 +4251,14 @@ Object.assign(App.UI, {
                 if (App.State.isDragging) {
                     App.State.isDragging = false; document.body.style.userSelect = '';
                     let dragDist = Math.abs(e.pageX - App.State.clickStartX) + Math.abs(e.pageY - App.State.clickStartY);
-                    if (dragDist < 5) {
-                        App.State.isRolledUp = !App.State.isRolledUp;
-                        App.Storage.setRaw('ogame_panel_rolled_up', App.State.isRolledUp);
-                        if (App.State.isRolledUp) {
-                            panel.classList.add('ogc-rolled-up');
-                            content.style.display = 'none'; App.State.ui.statsContainer.style.display = 'none'; panel.style.minHeight = '0px'; panel.style.resize = 'none';
-                        } else {
-                            panel.classList.remove('ogc-rolled-up');
-                            content.style.display = App.Storage.getBool('ogc_sec_fleet_collapsed', false) ? 'none' : 'block'; App.State.ui.statsContainer.style.display = App.State.isStatsOpen ? 'block' : 'none'; panel.style.minHeight = '100px'; panel.style.resize = 'both';
-                        }
-                    }
+                    if (dragDist < 5) rollToggle();
                     else { App.Storage.setRaw('ogame_panel_full_x', panel.style.left); App.Storage.setRaw('ogame_panel_full_y', panel.style.top); }
                 }
             });
             document.addEventListener('touchend', (e) => {
                 if (App.State.isDragging) {
                     App.State.isDragging = false; document.body.style.userSelect = '';
+                    const ct = e.changedTouches && e.changedTouches[0]; if (ct && Math.abs(ct.pageX - App.State.clickStartX) + Math.abs(ct.pageY - App.State.clickStartY) < 6) { rollToggle(); return; }   // [v54.992] stuknięcie
                     App.Storage.setRaw('ogame_panel_full_x', panel.style.left);
                     App.Storage.setRaw('ogame_panel_full_y', panel.style.top);
                 }
