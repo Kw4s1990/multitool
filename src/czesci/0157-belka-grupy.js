@@ -1,0 +1,58 @@
+    // ============================================================
+    // [v54.987] BELKA W GRUPACH — etap 1 reorganizacji panelu (makieta „A — 4 zakładki”).
+    //   Zamiast 13 ikon naraz: 4 zakładki Teraz / Rozwój / Flota / Narzędzia, a pod nimi tylko przyciski wybranej.
+    //   Przyciski są TE SAME (przenoszone, nie tworzone od nowa) — każdy robi dokładnie to co wcześniej,
+    //   więc żadna funkcja ani opcja nie znika. Opcje (⚙) widoczne zawsze. Nieznane przyciski — zawsze widoczne.
+    //   Kropka na zakładce: coś z tej grupy jest otwarte; pomarańczowa — Start (brakuje konfiguracji).
+    //   Wyłącznik w Opcjach: „Belka w grupach” (ogc_tb_groups) — wyłączony = stara belka z 13 ikonami.
+    // ============================================================
+    App.TbGroups = {
+        KEY: 'ogc_tb_groups', TAB_KEY: 'ogc_tb_group',
+        GROUPS: [
+            ['teraz', 'Teraz', '#63e0a1', ['ogc-fleet-toolbar-btn', 'ogc-news-toolbar-btn']],
+            ['rozwoj', 'Rozwój', '#ff9f5a', ['ogc-stats-btn-tb', 'ogc-goal-btn-tb', 'ogc-amort-btn-tb', 'ogc-strat-open-btn']],
+            ['flota', 'Flota', '#5b9dff', ['ogc-expe-btn-tb', 'ogc-moon-btn-tb', 'ogc-colo-btn-tb']],
+            ['narz', 'Narzędzia', '#cbdcf0', ['ogc-trade-btn-tb', 'ogc-anom-btn-tb', 'ogc-checklist-btn']]
+        ],
+        ALWAYS: ['ogc-settings-btn'],
+        on: function() { return App.Storage.getRaw(this.KEY, 'true') !== 'false'; },
+        cur: function() { const t = App.Storage.getRaw(this.TAB_KEY, 'teraz'); return this.GROUPS.some(g => g[0] === t) ? t : 'teraz'; },
+        groupOf: function(id) { const g = this.GROUPS.find(x => x[3].indexOf(id) >= 0); return g ? g[0] : ''; },
+        css: '#ogc-tbg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:5px 6px 4px;background:var(--bg1,#0b1524);border-bottom:1px solid var(--sep2,#0f1c2e);flex-shrink:0}'
+            + '#ogc-tbg button{position:relative;min-height:30px;padding:0 4px;border-radius:6px;border:1px solid transparent;background:transparent;color:#9fb4ca;font:700 11px/1 Arial,sans-serif;cursor:pointer;letter-spacing:.02em}'
+            + '#ogc-tbg button:hover{background:rgba(255,255,255,.03);color:#dce9f6}#ogc-tbg button.cur{background:#13233a;border-color:#2a4a72;color:#fff}'
+            + '#ogc-tbg button i{position:absolute;top:4px;right:5px;width:6px;height:6px;border-radius:50%;display:none}#ogc-tbg button i.open{display:block}#ogc-tbg button i.alert{display:block;background:#ff9f5a!important}'
+            + '#customOgamePanelFull .ogc-toolbar.ogc-tbg-on > button.ogc-tbg-off{display:none!important}',
+        apply: function() {
+            const tb = document.querySelector('#customOgamePanelFull .ogc-toolbar'); if (!tb) return;
+            let bar = document.getElementById('ogc-tbg');
+            if (!this.on()) {   // stara belka: wszystko widoczne
+                if (bar) bar.remove(); tb.classList.remove('ogc-tbg-on'); tb.querySelectorAll('.ogc-tbg-off').forEach(b => b.classList.remove('ogc-tbg-off')); return;
+            }
+            if (!document.getElementById('ogc-tbg-css')) { const st = document.createElement('style'); st.id = 'ogc-tbg-css'; st.textContent = this.css; (document.head || document.documentElement).appendChild(st); }
+            if (!bar) {
+                bar = document.createElement('div'); bar.id = 'ogc-tbg'; bar.setAttribute('role', 'tablist'); bar.setAttribute('aria-label', 'Działy Multitoola');
+                bar.innerHTML = this.GROUPS.map(g => '<button type="button" role="tab" data-g="' + g[0] + '" title="' + g[1] + ': ' + g[3].map(id => this._label(id)).filter(Boolean).join(', ') + '">' + g[1] + '<i style="background:' + g[2] + '"></i></button>').join('');
+                bar.addEventListener('click', e => { const b = e.target.closest('button[data-g]'); if (!b) return; e.stopPropagation(); App.Storage.setRaw(this.TAB_KEY, b.getAttribute('data-g')); this.apply(); });
+                tb.parentNode.insertBefore(bar, tb);
+            } else if (bar.nextElementSibling !== tb) tb.parentNode.insertBefore(bar, tb);
+            tb.classList.add('ogc-tbg-on');
+            const cur = this.cur();
+            Array.prototype.forEach.call(tb.children, b => {
+                if (b.tagName !== 'BUTTON') return; const g = this.groupOf(b.id), hide = !!g && g !== cur && this.ALWAYS.indexOf(b.id) < 0;
+                if (b.classList.contains('ogc-tbg-off') !== hide) b.classList.toggle('ogc-tbg-off', hide);
+            });
+            this.GROUPS.forEach(g => {
+                const btn = bar.querySelector('button[data-g="' + g[0] + '"]'); if (!btn) return; const dot = btn.querySelector('i');
+                if (btn.classList.contains('cur') !== (g[0] === cur)) { btn.classList.toggle('cur', g[0] === cur); btn.setAttribute('aria-selected', String(g[0] === cur)); }
+                const open = g[3].some(id => { const x = document.getElementById(id); return !!(x && x.classList.contains('is-on') && id !== 'ogc-fleet-toolbar-btn' && id !== 'ogc-news-toolbar-btn'); });
+                const cl = document.getElementById('ogc-checklist-btn'), alert = g[0] === 'narz' && !!(cl && cl.style.display !== 'none' && cl.classList.contains('ogc-checklist-alert'));
+                const cls = alert ? 'alert' : open ? 'open' : ''; if (dot && dot.className !== cls) dot.className = cls;
+            });
+        },
+        _label: function(id) { const b = document.getElementById(id), l = b && b.querySelector('.ogc-tab-lbl'); return l ? l.textContent : ''; },
+        setup: function() {
+            try { this.apply(); setInterval(() => { if (!document.hidden) { try { this.apply(); } catch (e) { App.Logger.error('TbGroups.apply', e); } } }, 1000); }
+            catch (e) { App.Logger.error('TbGroups.setup', e); }
+        }
+    };
