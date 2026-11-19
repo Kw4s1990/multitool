@@ -7,7 +7,7 @@
         Co nowego — v54.988
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>🗂 Belka w grupach — poprawki</b>: zakładka pokazuje w panelu tylko swoje sekcje (Teraz: Wydarzenia i Floty · Rozwój: Imperium surowce, Cele, Formy życia · Narzędzia: Handel); wybrana zakładka jest podświetlona; podpisy pod przyciskami wróciły; gdy w zakładce nic nie jest rozwinięte — podpowiedź, co w niej jest. Przeniesione do osobnych okien sekcje zostają tam, gdzie są.</li>
+        <li style="margin-bottom: 5px;"><b>🗂 Belka w grupach — poprawki</b>: zakładka pokazuje w panelu tylko swoje sekcje (Teraz: Wydarzenia i Floty · Rozwój: Imperium surowce, Cele, Formy życia · Narzędzia: Handel); wybrana zakładka jest podświetlona; podpisy pod przyciskami wróciły; gdy w zakładce nic nie jest rozwinięte — podpowiedź, co w niej jest. Gdy sekcja z innej zakładki się rozwinie (przycisk, przypięte okno), belka sama przechodzi na jej zakładkę. Przeniesione do osobnych okien sekcje zostają tam, gdzie są.</li>
     </ul>
     <div style="margin-top: 12px; font-size: 11px; color: #8298af; text-align: right;">
         <i>Dobrego lotu! ~ Wujek Kwas</i>

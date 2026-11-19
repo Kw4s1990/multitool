@@ -220,7 +220,7 @@
         Co nowego — v54.988
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>🗂 Belka w grupach — poprawki</b>: zakładka pokazuje w panelu tylko swoje sekcje (Teraz: Wydarzenia i Floty · Rozwój: Imperium surowce, Cele, Formy życia · Narzędzia: Handel); wybrana zakładka jest podświetlona; podpisy pod przyciskami wróciły; gdy w zakładce nic nie jest rozwinięte — podpowiedź, co w niej jest. Przeniesione do osobnych okien sekcje zostają tam, gdzie są.</li>
+        <li style="margin-bottom: 5px;"><b>🗂 Belka w grupach — poprawki</b>: zakładka pokazuje w panelu tylko swoje sekcje (Teraz: Wydarzenia i Floty · Rozwój: Imperium surowce, Cele, Formy życia · Narzędzia: Handel); wybrana zakładka jest podświetlona; podpisy pod przyciskami wróciły; gdy w zakładce nic nie jest rozwinięte — podpowiedź, co w niej jest. Gdy sekcja z innej zakładki się rozwinie (przycisk, przypięte okno), belka sama przechodzi na jej zakładkę. Przeniesione do osobnych okien sekcje zostają tam, gdzie są.</li>
     </ul>
     <div style="margin-top: 12px; font-size: 11px; color: #8298af; text-align: right;">
         <i>Dobrego lotu! ~ Wujek Kwas</i>
@@ -6773,7 +6773,12 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
         _tagSections: function(panel) {
             const T = [[document.getElementById('ogc-event-badge'), 'teraz'], [document.getElementById('ogc-fleet-header'), 'teraz'], [App.State.ui && App.State.ui.content, 'teraz'],
                 [document.getElementById('ogc-stats-container'), 'rozwoj'], [document.getElementById('ogc-trade-calc'), 'narz']];
-            T.forEach(([el, g]) => { if (el && el.parentNode === panel && el.getAttribute('data-tbg') !== g) el.setAttribute('data-tbg', g); if (el && el.parentNode !== panel && el.hasAttribute('data-tbg')) el.removeAttribute('data-tbg'); });
+            T.forEach(([el, g]) => { if (!el) return; if (el.parentNode === panel && el.getAttribute('data-tbg') !== g) el.setAttribute('data-tbg', g); if (el.parentNode !== panel && el.hasAttribute('data-tbg')) el.removeAttribute('data-tbg');
+                // [v54.988] sekcja z innej zakładki właśnie się rozwinęła (przycisk, przypięte okno, skrót) → przejdź na jej zakładkę, żeby nie była ukryta
+                const shown = el.style.display !== 'none';
+                if (el._tbgShown === false && shown && el.parentNode === panel && g !== this.cur()) App.Storage.setRaw(this.TAB_KEY, g);
+                el._tbgShown = shown;
+                if (!el._tbgObs) { el._tbgObs = new MutationObserver(() => { try { this.apply(); } catch (_) {} }); el._tbgObs.observe(el, { attributes: true, attributeFilter: ['style'] }); } });
             return T;
         },
         apply: function() {
@@ -6791,9 +6796,8 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 tb.parentNode.insertBefore(bar, tb);
             } else if (bar.nextElementSibling !== tb) tb.parentNode.insertBefore(bar, tb);
             tb.classList.add('ogc-tbg-on');
-            const cur = this.cur(), panel = document.getElementById('customOgamePanelFull');
+            const panel = document.getElementById('customOgamePanelFull'), T = panel ? this._tagSections(panel) : [], cur = this.cur();
             if (panel) { if (panel.getAttribute('data-tbg-cur') !== cur) panel.setAttribute('data-tbg-cur', cur);
-                const T = this._tagSections(panel);
                 // podpowiedź, gdy w zakładce nic nie jest rozwinięte (np. Flota, albo Rozwój przy zamkniętym Stanie)
                 let hint = document.getElementById('ogc-tbg-hint'); if (!hint) { hint = document.createElement('div'); hint.id = 'ogc-tbg-hint'; }
                 if (hint.previousElementSibling !== tb) tb.parentNode.insertBefore(hint, tb.nextSibling);

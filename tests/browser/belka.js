@@ -28,7 +28,10 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   const sec = () => p.evaluate(() => { const d = el => !!(el && getComputedStyle(el).display !== 'none'); const tab = document.querySelector('#ogc-tbg button.cur');
     return { fleet: d(document.getElementById('ogc-fleet-header')), news: d(document.getElementById('ogc-event-badge')), stats: d(document.getElementById('ogc-stats-container')), hint: d(document.getElementById('ogc-tbg-hint')), bg: tab ? getComputedStyle(tab).backgroundColor : '' }; });
   await p.evaluate(() => { const c = document.getElementById('ogc-stats-container'); if (c) c.style.display = 'block'; window.__App.State.isStatsOpen = true; window.__App.TbGroups.apply(); });
-  let z = await sec(); t(z.fleet && !z.stats && z.bg === 'rgb(19, 35, 58)', 'Teraz: w panelu Floty (i Wydarzenia), bez Imperium/Celów; wybrana zakładka podświetlona · ' + JSON.stringify(z));
+  await p.waitForTimeout(300); let z = await sec();
+  t(z.stats && !z.fleet && (await p.evaluate(() => document.querySelector('#ogc-tbg button.cur').getAttribute('data-g'))) === 'rozwoj', 'Stan rozwinięty przy zakładce Teraz → belka sama przechodzi na Rozwój (nic się nie chowa) · ' + JSON.stringify(z));
+  await p.click('#ogc-tbg button[data-g="teraz"]'); await p.waitForTimeout(400); z = await sec();
+  t(z.fleet && !z.stats && z.bg === 'rgb(19, 35, 58)', 'Teraz: w panelu Floty (i Wydarzenia), bez Imperium/Celów; wybrana zakładka podświetlona · ' + JSON.stringify(z));
   await p.click('#ogc-tbg button[data-g="rozwoj"]'); s = await vis();
   t(!s.fleet && s.amort && s.goal && s.set, 'Rozwój: Zwrot, Cele, Stan, FŻ · ' + JSON.stringify(s));
   z = await sec(); t(!z.fleet && z.stats && !z.hint, 'Rozwój: w panelu Imperium surowce / Cele / FŻ, bez Flot · ' + JSON.stringify(z));

@@ -36,7 +36,12 @@
         _tagSections: function(panel) {
             const T = [[document.getElementById('ogc-event-badge'), 'teraz'], [document.getElementById('ogc-fleet-header'), 'teraz'], [App.State.ui && App.State.ui.content, 'teraz'],
                 [document.getElementById('ogc-stats-container'), 'rozwoj'], [document.getElementById('ogc-trade-calc'), 'narz']];
-            T.forEach(([el, g]) => { if (el && el.parentNode === panel && el.getAttribute('data-tbg') !== g) el.setAttribute('data-tbg', g); if (el && el.parentNode !== panel && el.hasAttribute('data-tbg')) el.removeAttribute('data-tbg'); });
+            T.forEach(([el, g]) => { if (!el) return; if (el.parentNode === panel && el.getAttribute('data-tbg') !== g) el.setAttribute('data-tbg', g); if (el.parentNode !== panel && el.hasAttribute('data-tbg')) el.removeAttribute('data-tbg');
+                // [v54.988] sekcja z innej zakładki właśnie się rozwinęła (przycisk, przypięte okno, skrót) → przejdź na jej zakładkę, żeby nie była ukryta
+                const shown = el.style.display !== 'none';
+                if (el._tbgShown === false && shown && el.parentNode === panel && g !== this.cur()) App.Storage.setRaw(this.TAB_KEY, g);
+                el._tbgShown = shown;
+                if (!el._tbgObs) { el._tbgObs = new MutationObserver(() => { try { this.apply(); } catch (_) {} }); el._tbgObs.observe(el, { attributes: true, attributeFilter: ['style'] }); } });
             return T;
         },
         apply: function() {
@@ -54,9 +59,8 @@
                 tb.parentNode.insertBefore(bar, tb);
             } else if (bar.nextElementSibling !== tb) tb.parentNode.insertBefore(bar, tb);
             tb.classList.add('ogc-tbg-on');
-            const cur = this.cur(), panel = document.getElementById('customOgamePanelFull');
+            const panel = document.getElementById('customOgamePanelFull'), T = panel ? this._tagSections(panel) : [], cur = this.cur();
             if (panel) { if (panel.getAttribute('data-tbg-cur') !== cur) panel.setAttribute('data-tbg-cur', cur);
-                const T = this._tagSections(panel);
                 // podpowiedź, gdy w zakładce nic nie jest rozwinięte (np. Flota, albo Rozwój przy zamkniętym Stanie)
                 let hint = document.getElementById('ogc-tbg-hint'); if (!hint) { hint = document.createElement('div'); hint.id = 'ogc-tbg-hint'; }
                 if (hint.previousElementSibling !== tb) tb.parentNode.insertBefore(hint, tb.nextSibling);
