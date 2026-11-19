@@ -73,6 +73,7 @@
             // [v54.988] zawartość panelu wg zakładki (sekcje przeniesione do osobnych okien nie są w panelu — nie dotyczy ich)
             + ['teraz', 'rozwoj', 'flota', 'narz'].map(g => '#customOgamePanelFull[data-tbg-cur="' + g + '"] [data-tbg]:not([data-tbg="' + g + '"])').join(',') + '{display:none!important}'
             + ['imperium_surowce', 'cele', 'lf'].map(x => '#customOgamePanelFull[data-tbg-cur="rozwoj"][data-tbg-sub="' + x + '"] #ogc-stats-container div:has(> .ogc-section-header[data-section]:not([data-section="' + x + '"]))').join(',') + '{display:none!important}'
+            + ['imperium_surowce', 'cele', 'lf'].map(x => '#customOgamePanelFull[data-tbg-cur="rozwoj"][data-tbg-sub="' + x + '"] #ogc-stats-container .ogc-dt-ph:not([data-dtph="' + x + '"])').join(',') + '{display:none!important}'
             + '#customOgamePanelFull[data-tbg-cur="rozwoj"] .ogc-toolbar > button.ogc-tbg-sub{opacity:1!important;border-bottom-color:var(--tab-c,#3fd8ea)!important;background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--tab-c,#3fd8ea) 14%,transparent))!important}'
             + '#ogc-tbg-hint{display:none;padding:10px 12px;font-size:11px;color:#8fa3b8;line-height:1.5;border-bottom:1px solid var(--sep,#0f1c2e)}#ogc-tbg-hint.show{display:block}#ogc-tbg-hint b{color:#dce9f6}',
         // sekcje panelu → zakładka (Teraz: Wydarzenia + Floty, Rozwój: Stan = Imperium / Cele / FŻ, Narzędzia: Handel)
