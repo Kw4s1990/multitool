@@ -32,7 +32,7 @@ const page = (comp, cp, ev) => { const co = cp === '222' ? '4:253:8' : '5:125:8'
   t(og.cls && og.left >= og.right && og.bottom >= 0 && og.bottom < 12, 'z OGL: znaczki za prawą krawędzią wiersza (obok księżyca), przy dole · ' + JSON.stringify(og));
   const s0 = await sum(); t(/Dowieź/.test(s0.txt) && s0.fill, 'przed wysyłką: „Dowieź” + „Wyślij surowce” · ' + s0.txt.slice(0, 120));
   const tot = await p.evaluate(() => { const x = document.querySelector('.ogc-gp-sum .ogc-gp-tot'); return x ? x.textContent.replace(/\s+/g, ' ') : ''; });
-  t(/✔ starczy na wszystkie cele/.test(tot) && /18,1kk \/ 901,0kk/.test(tot) && /8,3kk \/ 901,0kk/.test(tot) && (await p.evaluate(() => document.querySelectorAll('.ogc-gp-tot .ogc-gp-tr2').length)) === 3 && (await p.evaluate(() => document.querySelector('.ogc-gp-tot .ogc-gp-tr2 i b').style.width)) === '2%', 'obok Transportu: wszystkie cele — wymagane / posiadane na koncie · ' + tot);
+  t(/✔ starczy na wszystkie cele/.test(tot) && /18,1 mln \/ 901,0 mln/.test(tot) && /8,3 mln \/ 901,0 mln/.test(tot) && (await p.evaluate(() => document.querySelectorAll('.ogc-gp-tot .ogc-gp-tr2').length)) === 3 && (await p.evaluate(() => document.querySelector('.ogc-gp-tot .ogc-gp-tr2 i b').style.width)) === '2%', 'obok Transportu: wszystkie cele — wymagane / posiadane na koncie · ' + tot);
   if (process.env.SHOT) await p.locator('.ogc-gp-sum').screenshot({ path: process.env.SHOT });
   // 1) zaraz po Twoim „Wyślij” (lista zdarzeń jeszcze bez lotu)
   await p.evaluate(() => document.querySelector('.ogc-gp-sum .ogc-gp-fill').click()); await p.waitForTimeout(2500);

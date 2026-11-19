@@ -31,6 +31,14 @@ npm run test:szybko      # bez przeglądarki (budowanie, składnia, ESLint)
 2. Podbij numer w dwóch miejscach w `0010-naglowek.js`: `// @version` i wersję zapasową w `const SCRIPT_VERSION = … : '…';`. Opis „Co nowego” jest w `0030-changelog.js`.
 3. `npm run wydanie` — zbuduje skrypt, sprawdzi numery, puści testy i zrobi paczki w `dist/`.
 
+## Zasady pracy
+
+- **Większe funkcje** (nowe okno, zmiana listy planet, kopiowanie zachowania innego dodatku) — na osobnej gałęzi i przez PR, z wyłącznikiem w ⚙ Opcjach (domyślnie włączony albo wyłączony — zależnie od ryzyka). Scalaj dopiero po sprawdzeniu na żywym koncie. Cofnięcie 54.953–54.981 do 54.952 pokazało, że łatwiej wyłączyć funkcję niż cofać 30 wersji.
+- **Małe poprawki** (jeden błąd, test do niego) — można prosto na `main`, ale zawsze z podbiciem wersji i wpisem w „Co nowego”.
+- **Każda poprawka błędu dostaje test**, który bez poprawki nie przechodzi.
+- **Tryb diagnostyczny** (⚙ Opcje → „🔧 Tryb diagnostyczny”) udostępnia stronie `window.__MT` — wyniki Zwrotu, model, magazyny MT — do sprawdzania na żywym koncie w konsoli przeglądarki. Domyślnie wyłączony.
+- **Końcówki linii**: `.gitattributes` wymusza LF; po sklonowaniu na Windowsie nic nie trzeba ustawiać.
+
 ## Mapa części (`src/czesci/`)
 
 Części to fragmenty jednego skryptu (wspólny zasięg zmiennych), a nie osobne moduły JavaScript — dlatego złożenie daje dokładnie ten sam kod.

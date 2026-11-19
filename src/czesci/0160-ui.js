@@ -1070,6 +1070,7 @@
                             <button class="ogc-set-btn" id="ogc-set-diag" style="width:100%; margin-top:6px; background:transparent; border:1px solid rgba(130,152,175,0.35); color:#63e0a1; font-size:11px; padding:7px 0; border-radius:5px; transition:0.2s;" onmouseover="this.style.background='rgba(99,224,161,0.1)';this.style.color='#fff'" onmouseout="this.style.background='transparent';this.style.color='#63e0a1'" title="Zapisuje plik JSON z wersją skryptu, ostatnimi błędami i stanem — do wysłania przy zgłaszaniu problemu. Zawiera współrzędne bieżącej planety i stany surowców; tokeny są usuwane.">🩺 Zapisz diagnostykę (JSON)</button>
                             <button class="ogc-set-btn" id="ogc-set-diag-clear" style="width:100%; margin-top:6px; background:transparent; border:1px solid rgba(130,152,175,0.25); color:#8298af; font-size:10px; padding:5px 0; border-radius:5px; transition:0.2s;" title="Usuwa zapisane nagranie (zrzuty stron, oś czasu, zapytania).">🧹 Wyczyść nagranie</button>
                             <button class="ogc-set-btn" id="ogc-set-diag-probe" style="width:100%; margin-top:6px; background:transparent; border:1px solid rgba(130,152,175,0.25); color:#8298af; font-size:10px; padding:5px 0; border-radius:5px; transition:0.2s;" title="Jednorazowo pobiera (GET) dwa adresy, które sama gra odpytuje na swoich stronach: kolejkę produkcji i informacje Import/Export. Tylko na Twoje kliknięcie; odpowiedzi trafiają do pliku diagnostyki (do 60 KB każda, po oczyszczeniu).">🔬 Pobierz próbkę endpointów gry</button>
+                            <div class="ogc-set-row" style="margin-top:6px"><label for="ogc-set-dev-api" title="Dla sprawdzania liczenia na żywym koncie: udostępnia w konsoli przeglądarki obiekt window.__MT (Zwrot, model, zapisy MT, Imperium). Tylko odczyt — nic nie zmienia. Domyślnie wyłączone.">🔧 Tryb diagnostyczny (window.__MT)</label><input type="checkbox" id="ogc-set-dev-api"></div>
                         </div>
                     </div>
 
@@ -2648,6 +2649,7 @@
             const _settingsCheckboxMap = [
                 { id: 'ogc-set-hide-fleet',       key: 'ogc_hide_fleet',        onToggle: () => { App.UI.applyFleetVisibility(); App.UI.syncFleetToolbarBtn(); App.Core.engine(true); } },
                 { id: 'ogc-set-show-fleet-info',  key: 'ogc_show_fleet_info',   onToggle: () => App.Core.engine(true) },
+                { id: 'ogc-set-dev-api',          key: 'ogc_dev_api',           onToggle: () => { if (App.DevApi) App.DevApi.apply(); } },   // [v55.000] tryb diagnostyczny
                 { id: 'ogc-set-dash',             key: 'ogc_dash',              onToggle: () => { if (App.Dash) App.Dash.render(); } },   // [v54.989] pulpit
                 { id: 'ogc-set-tb-groups',        key: 'ogc_tb_groups',         onToggle: () => { if (App.TbGroups) App.TbGroups.apply(); } },   // [v54.987] belka w grupach
                 { id: 'ogc-set-planet-mt',        key: 'ogc_pl_store',          onToggle: () => { if (App.PlanetList) App.PlanetList.decorate(); } },   // [v54.943] paski magazynów na liście OGL / gry
@@ -3159,6 +3161,7 @@ Object.assign(App.UI, {
                 document.getElementById('ogc-set-show-fleet-info').checked = App.Storage.getBool('ogc_show_fleet_info', true);
                 { const pm = document.getElementById('ogc-set-planet-mt'); if (pm) pm.checked = App.Storage.getRaw('ogc_pl_store', 'true') !== 'false'; }
                 { const ds = document.getElementById('ogc-set-dash'); if (ds) ds.checked = App.Storage.getRaw('ogc_dash', 'true') !== 'false'; }
+                { const dv = document.getElementById('ogc-set-dev-api'); if (dv) dv.checked = App.Storage.getRaw('ogc_dev_api', 'false') === 'true'; }
                 { const tg = document.getElementById('ogc-set-tb-groups'); if (tg) tg.checked = App.Storage.getRaw('ogc_tb_groups', 'true') !== 'false'; }
                 document.getElementById('ogc-set-hide-clock').checked = App.Storage.getBool('ogc_hide_clock', false);
                 document.getElementById('ogc-set-autofade').checked   = App.Storage.getBool('ogc_auto_opacity', true);

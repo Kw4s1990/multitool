@@ -32,16 +32,28 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   t(s && s.vis && s.afterTb && Object.keys(s.T).length === 7, 'pulpit w zakładce Teraz, pod przyciskami, 7 kafelków · ' + JSON.stringify(s && Object.keys(s.T)));
   t(/^3:[0-3]\d \| 2 w locie · Transport \(powrót\) → Alfa/.test(s.T.floty || ''), 'Floty: odliczanie do najbliższego lotu, liczba w locie (bez wrogich) · ' + s.T.floty);
   t(/Wroga flota → Beta \[2:200:8\].*za 2\d:\d\d/.test(s.alert), 'wroga flota: czerwony pasek nad kafelkami · ' + s.alert);
-  t(/^3,95G MSU \| M 2,0G · K 300,0kk · D 500,0kk · pełne magazyny: 1/.test(s.T.imperium || ''), 'Imperium: MSU wg kursu 3:2:1 (M + K×1,5 + D×3), M/K/D, pełne magazyny · ' + s.T.imperium);
+  t(/^3,95 mld MSU \| M 2,0 mld · K 300,0 mln · D 500,0 mln · pełne magazyny: 1/.test(s.T.imperium || ''), 'Imperium: MSU wg kursu 3:2:1 (M + K×1,5 + D×3), M/K/D, pełne magazyny · ' + s.T.imperium);
   // [v54.999] + surowce w locie: własne floty jeszcze w drodze; bez wrogich, bez drugiej nogi tej samej misji, bez już doleconych
   const fly = await p.evaluate(() => { const now = Date.now() / 1000, keep = localStorage.getItem('ogame_live_flights_v35');
     localStorage.setItem('ogame_live_flights_v35', JSON.stringify([{ uid: 'x1', arrival: now + 600, isOwn: true, res: { m: 1e9, c: 0, d: 0 } }, { uid: 'x2', arrival: now + 900, isOwn: true, _dupLeg: true, res: { m: 5e8, c: 0, d: 0 } },
       { uid: 'x3', arrival: now - 60, isOwn: true, res: { m: 7e8, c: 0, d: 0 } }, { uid: 'x4', arrival: now + 300, isOwn: false, themeKey: 'hostile', res: { m: 9e8, c: 0, d: 0 } }]));
     const D = window.__App.Dash; D._c = {}; const im = D.data().imperium; localStorage.setItem('ogame_live_flights_v35', keep); D._c = {}; return im.v + ' | ' + im.s; });
-  t(/^4,95G MSU \| M 3,0G · K 300,0kk · D 500,0kk · w locie 1,0G MSU · pełne magazyny: 1/.test(fly), 'Imperium + surowce w locie (tylko własne, w drodze, jedna noga misji) · ' + fly);
+  t(/^4,95 mld MSU \| M 3,0 mld · K 300,0 mln · D 500,0 mln · w locie 1,0 mld MSU · pełne magazyny: 1/.test(fly), 'Imperium + surowce w locie (tylko własne, w drodze, jedna noga misji) · ' + fly);
+  // [v55.000] stan TERAZ: zapis sprzed godziny + produkcja/h (do pojemności magazynu) — jak sekcja Stan
+  const nowT = await p.evaluate(() => { const kr = localStorage.getItem('ogc_planet_resources'), kf = localStorage.getItem('ogame_live_flights_v35');
+    localStorage.setItem('ogame_live_flights_v35', '[]');
+    localStorage.setItem('ogc_planet_resources', JSON.stringify({ '[1:100:5]': { m: 1e9, c: 0, d: 0, prodM: 1e8, ts: Date.now() - 3600000, cap: { m: 5e9, c: 1e9, d: 1e9 } } }));
+    const D = window.__App.Dash; D._c = {}; const im = D.data().imperium; localStorage.setItem('ogc_planet_resources', kr); localStorage.setItem('ogame_live_flights_v35', kf); D._c = {}; return im.v + ' | ' + im.s; });
+  // [v55.000] tryb diagnostyczny: window.__MT tylko po włączeniu, tylko odczyt; wyłączenie usuwa
+  const dev = await p.evaluate(() => { const D = window.__App.DevApi, out = { before: typeof window.__MT };
+    localStorage.setItem('ogc_dev_api', 'true'); D.apply(); out.on = typeof window.__MT; out.fns = window.__MT ? ['zwrot', 'model', 'store', 'imperium'].every(k => typeof window.__MT[k] === 'function') : false;
+    out.imp = window.__MT && window.__MT.imperium() && window.__MT.imperium().v; out.zw = window.__MT && Array.isArray(window.__MT.zwrot(5)); out.bad = window.__MT && window.__MT.store('password');
+    localStorage.setItem('ogc_dev_api', 'false'); D.apply(); out.after = typeof window.__MT; return out; });
+  t(dev.before === 'undefined' && dev.on === 'object' && dev.fns && /MSU/.test(dev.imp || '') && dev.zw && dev.bad === null && dev.after === 'undefined', 'tryb diagnostyczny: window.__MT po włączeniu (Zwrot, model, zapisy MT, Imperium), wyłączenie usuwa · ' + JSON.stringify(dev));
+  t(/^1,10 mld MSU \| M 1,1 mld/.test(nowT), 'Imperium: stan teraz = zapis + produkcja od zapisu (1 mld + 100 mln/h × 1 h) · ' + nowT);
   t(/^za 20g \d+min \| Relokacje · trwa 2 · wkrótce 1/.test(s.T.wydarz || ''), 'Wydarzenia z zapisanego harmonogramu (sekcja zwinięta): najszybciej kończące się · ' + s.T.wydarz);
   t(await p.evaluate(() => getComputedStyle(document.querySelector('#ogc-dash .tile[data-dk="wydarz"] .v')).color) === 'rgb(242, 193, 78)', 'Wydarzenia: kończy się w ciągu doby → żółte');
-  t(/^#212 \| 98,8kk pkt · \+1,8kk\/d/.test(s.T.punkty || ''), 'Punkty: miejsce, suma, tempo na dobę · ' + s.T.punkty);
+  t(/^#212 \| 98,8 mln pkt · \+1,8 mln\/d/.test(s.T.punkty || ''), 'Punkty: miejsce, suma, tempo na dobę · ' + s.T.punkty);
   const sec1 = s.T.floty; await p.waitForTimeout(1300); s = await st(); t(s.T.floty !== sec1, 'odliczanie idzie co sekundę');
   await p.click('#ogc-dash .tile[data-dk="zwrot"]'); await p.waitForTimeout(700);
   t(await p.evaluate(() => window.__App.Features.Amort.isOpen()), 'klik w Zwrot otwiera Zwrot (jak przycisk)');

@@ -91,6 +91,7 @@
         setTimeout(() => { try { App.Features.Anom.setup(); } catch (eAn) { App.Logger.error('Anom.setup', eAn); } }, 160);    // [v54.870] moduł Anomalie
         setTimeout(() => { try { App.Features.Amort.planSetup(); } catch (ePl) { App.Logger.error('Amort.planSetup', ePl); } }, 170);   // [v54.874] czasy budowy z gry
         setTimeout(() => { try { App.TbGroups.setup(); } catch (eTg) { App.Logger.error('TbGroups.setup', eTg); } }, 170);   // [v54.987] belka w grupach
+        setTimeout(() => { try { if (App.DevApi) App.DevApi.setup(); } catch (eDv) { App.Logger.error('DevApi.setup', eDv); } }, 260);   // [v55.000] tryb diagnostyczny
         setTimeout(() => { try { App.Dash.setup(); } catch (eDs) { App.Logger.error('Dash.setup', eDs); } }, 175);   // [v54.989] pulpit z kafelkami
         setTimeout(() => { try { App.WinPin.setup(); } catch (eWp) { App.Logger.error('WinPin.setup', eWp); } }, 180);   // [v54.879] przypinanie okien
         setTimeout(() => { try { App.WinFrame.setup(); } catch (eWf) { App.Logger.error('WinFrame.setup', eWf); } }, 185);   // [v54.991] wspólna ramka okien (📌 / ✕)

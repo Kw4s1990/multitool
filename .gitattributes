@@ -1,0 +1,6 @@
+# Zawsze LF w repozytorium i w kopii roboczej — także na Windowsie (core.autocrlf=true).
+# Bez tego git zamieniał końcówki na CRLF i test „zbudowany plik = części” zgłaszał błąd mimo poprawnego kodu.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.zip binary

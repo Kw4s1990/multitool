@@ -122,6 +122,13 @@ const rs = { '[1:100:5]': { lvl: { 1: 30, 2: 25, 3: 22 }, mine: { m: 60000, c: 3
   const ceG = (60000 + 30000 * 1.5 + 15000 * 3) * (0.25 * 0.002 + 0.045 * (1.501 / 1.5 - 1));
   const ceOk = CE.g != null && Math.abs(CE.g - ceG) < 0.01 && CE.c.m === 300000 && CE.c.c === 180000 && CE.c.d === 120000 && /Zbieracz/.test(CE.txt) && CE.none;
   console.log(`${ceOk ? '✔' : '✖'} 12218 Kolektorowe Wzmocnienie: +${CE.g && CE.g.toFixed(2)}/h (ręcznie ${ceG.toFixed(2)}), koszt ${JSON.stringify(CE.c)}, bez klasy Zbieracz — brak w rankingu: ${CE.none}`); if (!ceOk) bad++;
+  // 55.000: Wzmocnienie Odkrywcy Kaeleshów (14218) — +0,2% / poziom znalezisk surowców i statków z ekspedycji (jak OGameNexus), tylko Odkrywca
+  const DE = await p.evaluate(() => { const A = window.__App.Features.Amort, C = A.calc, A1 = '[1:100:5]', fresh = { [A1]: { lft0: { 14218: 1 }, lftTs: Date.now() } };
+    const mk = (cls) => { const st = A.model(); st.cls = cls; st.etech = []; st.expe = { n: 10, resBase: { m: 1e6, c: 0, d: 0 }, shipBase: { m: 0, c: 0, d: 0 }, bR: 0, bS: 0, slots0: 5, slots: 5 }; C.discEnh(st, fresh, A); return st; };
+    const x = C.rank(mk('discoverer'), A.opts()).find(r => r.key === 'etech|' + A1 + '|14218'), none = !C.rank(mk('collector'), A.opts()).some(r => r.key === 'etech|' + A1 + '|14218');
+    return { g: x && x.gainH, c: x && x.cost, txt: x && A.explain(x), none: none }; });
+  const deOk = DE.g != null && Math.abs(DE.g - 1e6 * 0.002 / 24) < 0.01 && DE.c.m === 300000 && DE.c.c === 180000 && DE.c.d === 120000 && /Odkrywca/.test(DE.txt) && DE.none;
+  console.log(`${deOk ? '✔' : '✖'} 14218 Wzmocnienie Odkrywcy: +${DE.g && DE.g.toFixed(3)}/h (ręcznie ${(1e6 * 0.002 / 24).toFixed(3)}), koszt ${JSON.stringify(DE.c)}, bez klasy Odkrywca — brak: ${DE.none}`); if (!deOk) bad++;
   console.log('błędy:', JSON.stringify(errs.slice(0, 3))); if (errs.length) bad++;
   console.log(bad ? `✖ niezgodnych: ${bad}` : 'OK'); await b.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error('✖', e.message); process.exit(1); });

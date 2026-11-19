@@ -78,6 +78,9 @@
         // [v54.997] Kolektorowe Wzmocnienie Rock'talów: +0,2% / poziom bonusów klasy Zbieracz (+25% kopalń i +50% bonusu pełzaczy),
         //   × bonus poziomu FŻ Rock'talów i wzmacniacze planety (jak inne badania FŻ). Działa tylko dla klasy Zbieracz.
         COL_ENH: { id: '12218', pct: 0.2 },
+        // [v55.000] Wzmocnienie Odkrywcy Kaeleshów: +0,2% / poziom bonusów klasy Odkrywca — jak w OGameNexus liczone jako +0,2% znalezisk
+        //   surowców i statków z ekspedycji (× bonus poziomu FŻ Kaeleshów i wzmacniacze planety). Tylko klasa Odkrywca.
+        DISC_ENH: { id: '14218', pct: 0.2 },
         SKIP_ROWS: { '4': 1, '12': 1, '212': 1 },                  // energia / zużycie deuteru — nie wchodzą do K
 
         // ── czyste obliczenia (bez DOM i storage — testowalne w Node) ─────────────────────────────
@@ -346,6 +349,20 @@
                 const cl = lft && lft.cls && lft.cls.collector; st.colB = cl != null && cl >= 0 ? cl / 100 : sum;
                 st.tech = st.tech.slice();
             },
+            // [v55.000] Wzmocnienie Odkrywcy Kaeleshów (14218) jako badanie ekspedycyjne (er / es) — tylko klasa Odkrywca i gdy liczymy ekspedycje.
+            discEnh: function(st, fresh, A) {
+                const E = A && A.DISC_ENH; if (!E || !fresh || st.cls !== 'discoverer' || !st.expe || !st.etech) return;
+                const lfLv = A.lfLv || {}, lv = parseInt(lfLv[+E.id[1]], 10) || 0, ampF = P => Object.keys(P.amp || {}).reduce((f, id) => f * (1 + ((P.amp[id].a || 0) / 100) * (P.amp[id].lvl || 0)), 1);
+                let any = false;
+                Object.keys(st.planets).forEach(p => {
+                    const F = fresh[p], P = st.planets[p]; if (!F || P.synthetic || p === st.mobile) return;
+                    const L = parseInt(F.lft && F.lft[E.id], 10) || 0, open = L > 0 || !!(F.lft0 && F.lft0[E.id] != null); if (!open) return;
+                    if (st.etech.some(t => t.p === p && t.id === E.id)) return;
+                    const per = E.pct / 100 * (1 + lv / 1000) * ampF(P); any = true;
+                    st.etech.push({ p: p, id: E.id, lvl: L, cur: { er: per * L, es: per * L }, per: { er: per, es: per }, approx: true, zero: L === 0 });
+                });
+                if (any) st.etech = st.etech.slice();
+            },
             build: function(rs, lft, ampCfg, A, ex, acct, fresh) {
                 const st = { planets: {}, tech: [], etech: [], plasma: { lvl: 0, pct: { m: 0, c: 0, d: 0 } }, techObs: { m: 0, c: 0, d: 0 }, expe: null, warn: [] };
                 let techObsSet = false; const clsVotes = {};
@@ -442,6 +459,7 @@
                 }
                 if (fresh) this.applyFresh(st, rs, lft, fresh, A);   // po odczycie ekspedycji (bonusy badań ekspedycyjnych)
                 try { this.colEnh(st, lft, fresh, A); } catch (_) { /* 12218 */ }
+                try { this.discEnh(st, fresh, A); } catch (_) { /* 14218 */ }
                 st.warn = st.warn.filter((w, i, a) => a.indexOf(w) === i);
                 return st;
             }
@@ -834,7 +852,8 @@
                     return (c.from === 0 ? 'Badanie odblokowane na tej planecie, jeszcze na poziomie 0 — bonus za poziom wzięty z tego samego badania na innej Twojej planecie (≈ = wartość domyślna, nigdzie go jeszcze nie masz). ' : '') + 'Bonus badania FŻ działa na produkcję WSZYSTKICH planet (od bazy ich kopalń). Po tym kroku szybciej zwracają się kopalnie na każdej planecie.';
                 case 'amp': return 'Wzmacnia bonusy badań FŻ osadzonych na ' + c.p + ' — a te działają na wszystkie planety. Opłaca się tym bardziej, im wyższe badania produkcyjne są na tej planecie.';
                 case 'plasma': return 'Badanie kontowe: +1% metalu, +0,66% kryształu, +0,33% deuteru z bazy kopalń wszystkich planet. Każdy poziom kopalni gdziekolwiek podnosi jego wartość.';
-                case 'etech': return 'Badanie FŻ zwiększające zysk z ekspedycji (surowce albo statki). Liczone od Twojej średniej z historii ekspedycji, bez bonusów FŻ. Działa na całe konto, niezależnie od kopalń.';
+                case 'etech': if (String(c.id) === '14218') return 'Wzmocnienie Odkrywcy Kaeleshów: +0,2% / poziom (× bonus poziomu FŻ i wzmacniacze planety) do bonusów klasy Odkrywca — liczone jak +0,2% znalezisk surowców i statków z ekspedycji (jak w OGameNexus). Tylko dla klasy Odkrywca.';   // [v55.000]
+                    return 'Badanie FŻ zwiększające zysk z ekspedycji (surowce albo statki). Liczone od Twojej średniej z historii ekspedycji, bez bonusów FŻ. Działa na całe konto, niezależnie od kopalń.';
                 case 'astro': return (c.res ? 'Lotnik: pierwsze wolne miejsce zajmie planeta mobilna (bez rozbudowy), więc liczymy dla następnej. ' : '') + (c.free ? 'Masz wolne miejsce na kolonię. ' : 'Astrofizyka do poziomu ' + c.to + ' daje ' + (c.res ? 'miejsce na planetę mobilną i nową planetę. ' : 'nową planetę. ')) + 'Zysk = produkcja nowej planety rozbudowanej jak Twoja typowa planeta (' + (c.tmpl || '') + '): kopalnie, budynki FŻ i badania FŻ na tym samym poziomie — badania FŻ działają na całe konto' + ' (+ slot ekspedycji, jeśli ten poziom go daje). Koszt = badanie + cała rozbudowa planety (bez elektrowni, budynków mieszkalnych FŻ i kolonizatora). Kolejny poziom Astrofizyki pojawi się dopiero po tym kroku.';
             }
             return '';

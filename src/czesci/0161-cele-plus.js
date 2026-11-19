@@ -173,7 +173,7 @@
         },
         // [v54.984] Kreski jak przy magazynach: cała kreska = to, co masz (konto + księżyce + w locie), wypełnienie = ile zjedzą cele.
         //   Zielona — starczy, żółta — cele biorą ≥ 90%, czerwona — brakuje. Liczby: k / kk / G, jedno miejsce po przecinku.
-        _kk: function(n) { n = +n || 0; const a = Math.abs(n), d = x => x.toFixed(1).replace('.', ','); return a >= 1e9 ? d(n / 1e9) + 'G' : a >= 1e6 ? d(n / 1e6) + 'kk' : a >= 1e3 ? d(n / 1e3) + 'k' : String(Math.round(n)); },
+        _kk: function(n) { n = +n || 0; const a = Math.abs(n), d = x => x.toFixed(1).replace('.', ','); return a >= 1e9 ? d(n / 1e9) + ' mld' : a >= 1e6 ? d(n / 1e6) + ' mln' : a >= 1e3 ? d(n / 1e3) + ' tys.' : String(Math.round(n)); },   // [v55.000] mln / mld jak w Zwrocie i oknach (było „kk” / „G”)
         totalsHtml: function(S) {
             const T = this.totals(S), k = this._kk.bind(this), NM = { m: 'Metal', c: 'Kryształ', d: 'Deuter' };
             const row = r => { const need = T.need[r], have = T.have[r]; if (!(need > 0)) return '';

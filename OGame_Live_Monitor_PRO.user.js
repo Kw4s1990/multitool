@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      54.999
+// @version      55.000
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '54.999';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.000';
 
     const App = {};
 
@@ -217,9 +217,14 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v54.999
+        Co nowego — v55.000
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>📈 Zwrot: Wzmocnienie Odkrywcy Kaeleshów</b> (badanie FŻ 14218) w rankingu — +0,2% / poziom znalezisk surowców i statków z ekspedycji (× bonus poziomu FŻ i wzmacniacze planety), jak w OGameNexus. Tylko klasa Odkrywca, gdy liczysz ekspedycje.</li>
+        <li style="margin-bottom: 5px;"><b>Jednostki</b>: kafelki i Cele piszą „mln / mld / tys.” jak Zwrot (było „kk” i „G”), np. „2,99 mld MSU”.</li>
+        <li style="margin-bottom: 5px;"><b>Kafelek Imperium</b>: stan surowców TERAZ (zapis + produkcja od zapisu, do pojemności magazynu) — tak samo jak sekcja Stan; wcześniej sam zapis, więc liczby się różniły.</li>
+        <li style="margin-bottom: 5px;"><b>📋 Lista zdarzeń MT</b>: węższa kolumna odliczania (krótki zapis) → więcej miejsca na nazwy planet / celu.</li>
+        <li style="margin-bottom: 5px;"><b>🔧 Tryb diagnostyczny</b> (⚙ Opcje, domyślnie wyłączony): w konsoli przeglądarki obiekt <code>window.__MT</code> — ranking Zwrotu, model, zapisy MT, Imperium. Tylko odczyt.</li>
         <li style="margin-bottom: 5px;"><b>Kafelek Imperium (Teraz)</b>: MSU całego konta liczy też surowce w locie — własne floty jeszcze w drodze (transport, stacjonowanie, powroty z ładunkiem), każda misja raz, bez wrogich flot; w opisie „w locie … MSU”. Wcześniej tylko surowce na planetach i księżycach.</li>
         <li style="margin-bottom: 5px;"><b>📋 Lista zdarzeń MT</b>: duże liczby statków nie tracą już pierwszych cyfr na telefonie (było „05 276” zamiast 105 276), od miliona skrót „1,11 mln” z pełną liczbą w dymku; krótsze odliczanie w wierszu („49m 41s”, „23g 59m 59s”) — długie „49min. 41sek.” się nie mieściło.</li>
         <li style="margin-bottom: 5px;"><b>📈 Zwrot: Kolektorowe Wzmocnienie Rock'talów</b> (badanie FŻ 12218) w rankingu — +0,2% / poziom do bonusów klasy Zbieracz (+25% kopalń i +50% bonusu pełzaczy na wszystkich planetach), × bonus poziomu FŻ i wzmacniacze planety. Liczone dla klasy Zbieracz, gdy badanie jest odblokowane na planecie.</li>
@@ -1240,6 +1245,7 @@
         setTimeout(() => { try { App.Features.Anom.setup(); } catch (eAn) { App.Logger.error('Anom.setup', eAn); } }, 160);    // [v54.870] moduł Anomalie
         setTimeout(() => { try { App.Features.Amort.planSetup(); } catch (ePl) { App.Logger.error('Amort.planSetup', ePl); } }, 170);   // [v54.874] czasy budowy z gry
         setTimeout(() => { try { App.TbGroups.setup(); } catch (eTg) { App.Logger.error('TbGroups.setup', eTg); } }, 170);   // [v54.987] belka w grupach
+        setTimeout(() => { try { if (App.DevApi) App.DevApi.setup(); } catch (eDv) { App.Logger.error('DevApi.setup', eDv); } }, 260);   // [v55.000] tryb diagnostyczny
         setTimeout(() => { try { App.Dash.setup(); } catch (eDs) { App.Logger.error('Dash.setup', eDs); } }, 175);   // [v54.989] pulpit z kafelkami
         setTimeout(() => { try { App.WinPin.setup(); } catch (eWp) { App.Logger.error('WinPin.setup', eWp); } }, 180);   // [v54.879] przypinanie okien
         setTimeout(() => { try { App.WinFrame.setup(); } catch (eWf) { App.Logger.error('WinFrame.setup', eWf); } }, 185);   // [v54.991] wspólna ramka okien (📌 / ✕)
@@ -4328,6 +4334,38 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
     try { App.Features.TabView.early(); } catch (_) {}
 
     // ============================================================
+    // [v55.000] TRYB DIAGNOSTYCZNY — ⚙ Opcje → „🔧 Tryb diagnostyczny (window.__MT)”, domyślnie wyłączony.
+    //   Gdy włączony, stronie gry udostępniany jest obiekt window.__MT (konsola przeglądarki) do sprawdzania liczenia na żywym koncie:
+    //     __MT.version          — wersja skryptu
+    //     __MT.zwrot(n)         — n najlepszych pozycji rankingu Zwrotu: typ, element, planeta, poziom, koszt, przyrost / h, dni
+    //     __MT.model()          — model Zwrotu (planety: baza kopalń, mnożniki, pełzacze; badania FŻ; plazma)
+    //     __MT.store(klucz)     — odczyt zapisu MT z localStorage (np. 'ogc_planet_resources')
+    //     __MT.imperium()       — dane kafelka Imperium (MSU konta z lotami)
+    //   Tylko odczyt: funkcje zwracają kopie danych, nic nie zmieniają w skrypcie ani w grze. Wyłączenie usuwa window.__MT.
+    // ============================================================
+    App.DevApi = {
+        KEY: 'ogc_dev_api',
+        on: function() { return App.Storage.getRaw(this.KEY, 'false') === 'true'; },
+        _w: function() { return (typeof unsafeWindow !== 'undefined') ? unsafeWindow : window; },
+        _copy: function(o) { try { return JSON.parse(JSON.stringify(o)); } catch (_) { return null; } },
+        api: function() {
+            const me = this;
+            return {
+                version: (typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) || '',
+                zwrot: function(n) { const A = App.Features.Amort; if (!A || !A.model) return []; const st = A.model();
+                    return me._copy(A.calc.rank(st, A.opts()).filter(x => isFinite(x.days)).slice(0, n > 0 ? n : 20).map(x => ({ typ: x.type, element: A.name(x), planeta: x.p || 'konto', poziom: x.from + '→' + (x.to || x.from + 1), koszt: x.cost, kosztWartosc: Math.round(x.costV), zaGodzine: Math.round(x.gainH * 100) / 100, dni: Math.round(x.days * 10) / 10 }))); },
+                model: function() { const A = App.Features.Amort; return A && A.model ? me._copy(A.model()) : null; },
+                store: function(k) { return /^ogc_|^ogame_live_/.test(String(k)) ? me._copy(App.Storage.get(String(k), null)) : null; },
+                imperium: function() { if (!App.Dash || !App.Dash.data) return null; App.Dash._c = {}; return me._copy(App.Dash.data().imperium); }
+            };
+        },
+        apply: function() {
+            const w = this._w();
+            try { if (this.on()) w.__MT = this.api(); else if (w.__MT) delete w.__MT; } catch (e) { App.Logger.error('DevApi.apply', e); }
+        },
+        setup: function() { this.apply(); }
+    };
+    // ============================================================
     // [v54.855] AMORTYZACJA — zwrot inwestycji w produkcję: kopalnie, budynki FŻ, badania FŻ, wzmacniacze badań, plazma.
     //   100% pasywnie: dane wyłącznie z DOM stron, które użytkownik sam otwiera:
     //     • Surowce → Ustawienia surowców (component=resourcesettings) — DOKŁADNY rozkład produkcji planety:
@@ -4407,6 +4445,9 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
         // [v54.997] Kolektorowe Wzmocnienie Rock'talów: +0,2% / poziom bonusów klasy Zbieracz (+25% kopalń i +50% bonusu pełzaczy),
         //   × bonus poziomu FŻ Rock'talów i wzmacniacze planety (jak inne badania FŻ). Działa tylko dla klasy Zbieracz.
         COL_ENH: { id: '12218', pct: 0.2 },
+        // [v55.000] Wzmocnienie Odkrywcy Kaeleshów: +0,2% / poziom bonusów klasy Odkrywca — jak w OGameNexus liczone jako +0,2% znalezisk
+        //   surowców i statków z ekspedycji (× bonus poziomu FŻ Kaeleshów i wzmacniacze planety). Tylko klasa Odkrywca.
+        DISC_ENH: { id: '14218', pct: 0.2 },
         SKIP_ROWS: { '4': 1, '12': 1, '212': 1 },                  // energia / zużycie deuteru — nie wchodzą do K
 
         // ── czyste obliczenia (bez DOM i storage — testowalne w Node) ─────────────────────────────
@@ -4675,6 +4716,20 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 const cl = lft && lft.cls && lft.cls.collector; st.colB = cl != null && cl >= 0 ? cl / 100 : sum;
                 st.tech = st.tech.slice();
             },
+            // [v55.000] Wzmocnienie Odkrywcy Kaeleshów (14218) jako badanie ekspedycyjne (er / es) — tylko klasa Odkrywca i gdy liczymy ekspedycje.
+            discEnh: function(st, fresh, A) {
+                const E = A && A.DISC_ENH; if (!E || !fresh || st.cls !== 'discoverer' || !st.expe || !st.etech) return;
+                const lfLv = A.lfLv || {}, lv = parseInt(lfLv[+E.id[1]], 10) || 0, ampF = P => Object.keys(P.amp || {}).reduce((f, id) => f * (1 + ((P.amp[id].a || 0) / 100) * (P.amp[id].lvl || 0)), 1);
+                let any = false;
+                Object.keys(st.planets).forEach(p => {
+                    const F = fresh[p], P = st.planets[p]; if (!F || P.synthetic || p === st.mobile) return;
+                    const L = parseInt(F.lft && F.lft[E.id], 10) || 0, open = L > 0 || !!(F.lft0 && F.lft0[E.id] != null); if (!open) return;
+                    if (st.etech.some(t => t.p === p && t.id === E.id)) return;
+                    const per = E.pct / 100 * (1 + lv / 1000) * ampF(P); any = true;
+                    st.etech.push({ p: p, id: E.id, lvl: L, cur: { er: per * L, es: per * L }, per: { er: per, es: per }, approx: true, zero: L === 0 });
+                });
+                if (any) st.etech = st.etech.slice();
+            },
             build: function(rs, lft, ampCfg, A, ex, acct, fresh) {
                 const st = { planets: {}, tech: [], etech: [], plasma: { lvl: 0, pct: { m: 0, c: 0, d: 0 } }, techObs: { m: 0, c: 0, d: 0 }, expe: null, warn: [] };
                 let techObsSet = false; const clsVotes = {};
@@ -4771,6 +4826,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 }
                 if (fresh) this.applyFresh(st, rs, lft, fresh, A);   // po odczycie ekspedycji (bonusy badań ekspedycyjnych)
                 try { this.colEnh(st, lft, fresh, A); } catch (_) { /* 12218 */ }
+                try { this.discEnh(st, fresh, A); } catch (_) { /* 14218 */ }
                 st.warn = st.warn.filter((w, i, a) => a.indexOf(w) === i);
                 return st;
             }
@@ -5163,7 +5219,8 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                     return (c.from === 0 ? 'Badanie odblokowane na tej planecie, jeszcze na poziomie 0 — bonus za poziom wzięty z tego samego badania na innej Twojej planecie (≈ = wartość domyślna, nigdzie go jeszcze nie masz). ' : '') + 'Bonus badania FŻ działa na produkcję WSZYSTKICH planet (od bazy ich kopalń). Po tym kroku szybciej zwracają się kopalnie na każdej planecie.';
                 case 'amp': return 'Wzmacnia bonusy badań FŻ osadzonych na ' + c.p + ' — a te działają na wszystkie planety. Opłaca się tym bardziej, im wyższe badania produkcyjne są na tej planecie.';
                 case 'plasma': return 'Badanie kontowe: +1% metalu, +0,66% kryształu, +0,33% deuteru z bazy kopalń wszystkich planet. Każdy poziom kopalni gdziekolwiek podnosi jego wartość.';
-                case 'etech': return 'Badanie FŻ zwiększające zysk z ekspedycji (surowce albo statki). Liczone od Twojej średniej z historii ekspedycji, bez bonusów FŻ. Działa na całe konto, niezależnie od kopalń.';
+                case 'etech': if (String(c.id) === '14218') return 'Wzmocnienie Odkrywcy Kaeleshów: +0,2% / poziom (× bonus poziomu FŻ i wzmacniacze planety) do bonusów klasy Odkrywca — liczone jak +0,2% znalezisk surowców i statków z ekspedycji (jak w OGameNexus). Tylko dla klasy Odkrywca.';   // [v55.000]
+                    return 'Badanie FŻ zwiększające zysk z ekspedycji (surowce albo statki). Liczone od Twojej średniej z historii ekspedycji, bez bonusów FŻ. Działa na całe konto, niezależnie od kopalń.';
                 case 'astro': return (c.res ? 'Lotnik: pierwsze wolne miejsce zajmie planeta mobilna (bez rozbudowy), więc liczymy dla następnej. ' : '') + (c.free ? 'Masz wolne miejsce na kolonię. ' : 'Astrofizyka do poziomu ' + c.to + ' daje ' + (c.res ? 'miejsce na planetę mobilną i nową planetę. ' : 'nową planetę. ')) + 'Zysk = produkcja nowej planety rozbudowanej jak Twoja typowa planeta (' + (c.tmpl || '') + '): kopalnie, budynki FŻ i badania FŻ na tym samym poziomie — badania FŻ działają na całe konto' + ' (+ slot ekspedycji, jeśli ten poziom go daje). Koszt = badanie + cała rozbudowa planety (bez elektrowni, budynków mieszkalnych FŻ i kolonizatora). Kolejny poziom Astrofizyki pojawi się dopiero po tym kroku.';
             }
             return '';
@@ -6865,14 +6922,14 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             D.imperium = this._cached('imperium', 4000, () => { let r; const PL = App.PlanetList;
             try { const R = App.Storage.get('ogc_planet_resources', {}) || {}, t = { m: 0, c: 0, d: 0 }; let full = 0; if (PL) PL._Rc = R;
                 const ids = App.Storage.get('ogc_planet_ids', {}) || {}, known = Object.keys(ids).some(k => !/m$/.test(k));   // [v54.990] tylko planety z aktualnej listy (jak suma Imperium)
-                Object.keys(R).forEach(k => { if (!/^\[\d+:\d+:\d+\]m?$/.test(k) || (known && !ids[k.replace(/m$/, '')])) return; const r = R[k] || {}; ['m', 'c', 'd'].forEach(x => { t[x] += +r[x] || 0; });
+                Object.keys(R).forEach(k => { if (!/^\[\d+:\d+:\d+\]m?$/.test(k) || (known && !ids[k.replace(/m$/, '')])) return; const r0 = R[k] || {}, r = (PL && PL._res && r0.ts > 0 ? PL._res(r0) : null) || r0; ['m', 'c', 'd'].forEach(x => { t[x] += +r[x] || 0; });   // [v55.000] stan TERAZ (zapis + produkcja od zapisu, do pojemności) — jak Stan; wcześniej sam zapis
                     if (App.PlanetList && App.PlanetList._store) ['m', 'c', 'd'].forEach(x => { const s = App.PlanetList._store(k, x, null, true); if (s && s.f >= 0.999) full++; }); });
                 // [v54.999] + surowce w locie (własne floty, bez drugiej nogi tej samej misji, tylko jeszcze nie dolecone) — jak „MSU konta” w Stanie i suma OGLight
                 const fl = { m: 0, c: 0, d: 0 }, nowS = Date.now() / 1000;
                 (App.Storage.get('ogame_live_flights_v35', []) || []).forEach(f => { if (!f || !f.isOwn || f._dupLeg || !(+f.arrival > nowS)) return; const x = f.res || {}; ['m', 'c', 'd'].forEach(k => { fl[k] += +x[k] || 0; }); });
                 ['m', 'c', 'd'].forEach(k => { t[k] += fl[k]; });
                 const q = App.Storage.get('ogc_trade_ratio', { m: 3, c: 2, d: 1 }) || {}, rm = +q.m || 3, val = o => o.m + o.c * rm / (+q.c || 2) + o.d * rm / (+q.d || 1), msu = val(t), flV = val(fl);   // [v54.990] MSU wg kursu z Handlu (3:2:1 → K×1,5, D×3)
-                r = { v: (msu >= 1e9 ? (msu / 1e9).toFixed(2).replace('.', ',') + 'G' : this._k(msu)) + ' MSU',   // [v54.996] 2 miejsca jak w Imperium surowce (2,97G, a nie 3,0G)
+                r = { v: (msu >= 1e9 ? (msu / 1e9).toFixed(2).replace('.', ',') + ' mld' : this._k(msu)) + ' MSU',   // [v55.000] „mld” zamiast „G”   // [v54.996] 2 miejsca jak w Imperium surowce (2,97G, a nie 3,0G)
                      warn: full ? '#f2c14e' : '', s: 'M ' + this._k(t.m) + ' · K ' + this._k(t.c) + ' · D ' + this._k(t.d) + (flV > 0 ? ' · w locie ' + this._k(flV) + ' MSU' : '') + (full ? ' · pełne magazyny: ' + full : '') }; } catch (e) { r = { v: '—', s: 'brak danych' }; } finally { if (PL) PL._Rc = null; } return r; });
             try { const log = App.Storage.get('ogc_points_log', []) || [], c = log[log.length - 1], p = log[log.length - 2];
                 const pd = c && p && c.ts > p.ts ? (c.total - p.total) / ((c.ts - p.ts) / 864e5) : 0;
@@ -8527,6 +8584,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                             <button class="ogc-set-btn" id="ogc-set-diag" style="width:100%; margin-top:6px; background:transparent; border:1px solid rgba(130,152,175,0.35); color:#63e0a1; font-size:11px; padding:7px 0; border-radius:5px; transition:0.2s;" onmouseover="this.style.background='rgba(99,224,161,0.1)';this.style.color='#fff'" onmouseout="this.style.background='transparent';this.style.color='#63e0a1'" title="Zapisuje plik JSON z wersją skryptu, ostatnimi błędami i stanem — do wysłania przy zgłaszaniu problemu. Zawiera współrzędne bieżącej planety i stany surowców; tokeny są usuwane.">🩺 Zapisz diagnostykę (JSON)</button>
                             <button class="ogc-set-btn" id="ogc-set-diag-clear" style="width:100%; margin-top:6px; background:transparent; border:1px solid rgba(130,152,175,0.25); color:#8298af; font-size:10px; padding:5px 0; border-radius:5px; transition:0.2s;" title="Usuwa zapisane nagranie (zrzuty stron, oś czasu, zapytania).">🧹 Wyczyść nagranie</button>
                             <button class="ogc-set-btn" id="ogc-set-diag-probe" style="width:100%; margin-top:6px; background:transparent; border:1px solid rgba(130,152,175,0.25); color:#8298af; font-size:10px; padding:5px 0; border-radius:5px; transition:0.2s;" title="Jednorazowo pobiera (GET) dwa adresy, które sama gra odpytuje na swoich stronach: kolejkę produkcji i informacje Import/Export. Tylko na Twoje kliknięcie; odpowiedzi trafiają do pliku diagnostyki (do 60 KB każda, po oczyszczeniu).">🔬 Pobierz próbkę endpointów gry</button>
+                            <div class="ogc-set-row" style="margin-top:6px"><label for="ogc-set-dev-api" title="Dla sprawdzania liczenia na żywym koncie: udostępnia w konsoli przeglądarki obiekt window.__MT (Zwrot, model, zapisy MT, Imperium). Tylko odczyt — nic nie zmienia. Domyślnie wyłączone.">🔧 Tryb diagnostyczny (window.__MT)</label><input type="checkbox" id="ogc-set-dev-api"></div>
                         </div>
                     </div>
 
@@ -10105,6 +10163,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             const _settingsCheckboxMap = [
                 { id: 'ogc-set-hide-fleet',       key: 'ogc_hide_fleet',        onToggle: () => { App.UI.applyFleetVisibility(); App.UI.syncFleetToolbarBtn(); App.Core.engine(true); } },
                 { id: 'ogc-set-show-fleet-info',  key: 'ogc_show_fleet_info',   onToggle: () => App.Core.engine(true) },
+                { id: 'ogc-set-dev-api',          key: 'ogc_dev_api',           onToggle: () => { if (App.DevApi) App.DevApi.apply(); } },   // [v55.000] tryb diagnostyczny
                 { id: 'ogc-set-dash',             key: 'ogc_dash',              onToggle: () => { if (App.Dash) App.Dash.render(); } },   // [v54.989] pulpit
                 { id: 'ogc-set-tb-groups',        key: 'ogc_tb_groups',         onToggle: () => { if (App.TbGroups) App.TbGroups.apply(); } },   // [v54.987] belka w grupach
                 { id: 'ogc-set-planet-mt',        key: 'ogc_pl_store',          onToggle: () => { if (App.PlanetList) App.PlanetList.decorate(); } },   // [v54.943] paski magazynów na liście OGL / gry
@@ -10616,6 +10675,7 @@ Object.assign(App.UI, {
                 document.getElementById('ogc-set-show-fleet-info').checked = App.Storage.getBool('ogc_show_fleet_info', true);
                 { const pm = document.getElementById('ogc-set-planet-mt'); if (pm) pm.checked = App.Storage.getRaw('ogc_pl_store', 'true') !== 'false'; }
                 { const ds = document.getElementById('ogc-set-dash'); if (ds) ds.checked = App.Storage.getRaw('ogc_dash', 'true') !== 'false'; }
+                { const dv = document.getElementById('ogc-set-dev-api'); if (dv) dv.checked = App.Storage.getRaw('ogc_dev_api', 'false') === 'true'; }
                 { const tg = document.getElementById('ogc-set-tb-groups'); if (tg) tg.checked = App.Storage.getRaw('ogc_tb_groups', 'true') !== 'false'; }
                 document.getElementById('ogc-set-hide-clock').checked = App.Storage.getBool('ogc_hide_clock', false);
                 document.getElementById('ogc-set-autofade').checked   = App.Storage.getBool('ogc_auto_opacity', true);
@@ -13550,7 +13610,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
         },
         // [v54.984] Kreski jak przy magazynach: cała kreska = to, co masz (konto + księżyce + w locie), wypełnienie = ile zjedzą cele.
         //   Zielona — starczy, żółta — cele biorą ≥ 90%, czerwona — brakuje. Liczby: k / kk / G, jedno miejsce po przecinku.
-        _kk: function(n) { n = +n || 0; const a = Math.abs(n), d = x => x.toFixed(1).replace('.', ','); return a >= 1e9 ? d(n / 1e9) + 'G' : a >= 1e6 ? d(n / 1e6) + 'kk' : a >= 1e3 ? d(n / 1e3) + 'k' : String(Math.round(n)); },
+        _kk: function(n) { n = +n || 0; const a = Math.abs(n), d = x => x.toFixed(1).replace('.', ','); return a >= 1e9 ? d(n / 1e9) + ' mld' : a >= 1e6 ? d(n / 1e6) + ' mln' : a >= 1e3 ? d(n / 1e3) + ' tys.' : String(Math.round(n)); },   // [v55.000] mln / mld jak w Zwrocie i oknach (było „kk” / „G”)
         totalsHtml: function(S) {
             const T = this.totals(S), k = this._kk.bind(this), NM = { m: 'Metal', c: 'Kryształ', d: 'Deuter' };
             const row = r => { const need = T.need[r], have = T.have[r]; if (!(need > 0)) return '';
@@ -14159,7 +14219,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             + '#ogc-evt-tip{position:fixed;z-index:100002;display:none;min-width:150px;max-width:260px;padding:6px 8px;background:#0d1520;border:1px solid #1c3450;border-radius:7px;box-shadow:0 6px 20px rgba(0,0,0,.6);font:11px Arial,sans-serif;color:#cbdcf0;pointer-events:none}#ogc-evt-tip div{display:flex;justify-content:space-between;gap:10px;line-height:1.5}#ogc-evt-tip b{color:#fff}'
             + '#ogc-evt-mtlist a.ogc-gal{color:#9fc4e8;text-decoration:none}#ogc-evt-mtlist a.ogc-gal:hover{color:#fff;text-decoration:underline}#ogc-evt-mtlist [data-ogc-tip]{cursor:help}#ogc-evt-mtlist .ogc-cd{color:rgb(var(--mc))}#ogc-evt-mtlist{margin:0}#ogc-evt-mtlist .ogc-mttable,#ogc-evt-mtlist .ogc-mttable>tbody{display:block;width:100%;font-size:11px}'
             // [v54.952] statki 48→62 px i odliczanie 86→92 px + „safe” — przy przepełnieniu ucinało PIERWSZĄ cyfrę (844 089 → „44 089”)
-            + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow{grid-template-columns:92px 58px 20px 64px minmax(44px,1fr) 62px 16px minmax(44px,1fr) 64px 58px 18px 18px 20px!important;gap:1px}'
+            + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow{grid-template-columns:78px 58px 20px 64px minmax(44px,1fr) 62px 16px minmax(44px,1fr) 64px 58px 18px 18px 20px!important;gap:1px}'
             + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.detailsFleet{justify-content:flex-start!important}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.detailsFleet>span{margin-left:auto;white-space:nowrap}'   // [v54.998] „safe” bez Safari: przy przepełnieniu widać początek liczby
             + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-dir{grid-column:7;justify-content:center;background-color:transparent;color:rgb(var(--mc));font-weight:700}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-res{grid-column:10;justify-content:flex-end;overflow:hidden;white-space:nowrap;font-size:10.5px}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-rc{grid-column:11;justify-content:center;background-color:transparent}body.ogc-evt-mt #eventboxContent .ogc-mtrow>td.ogc-fs{grid-column:12;justify-content:center;background-color:transparent}body.ogc-evt-mt #eventboxContent .ogc-mtrow>.ogc-bell{grid-column:13}'
             + 'body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res i{font-style:normal}body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res .sum{color:#f2c14e}body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res .m{color:#c9d3df}body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res .c{color:#7fb4ff}body.ogc-evt-mt #eventboxContent .ogc-mtrow .ogc-res .d{color:#63e0a1}body.ogc-evt-mt #eventboxContent .ogc-mtrow [data-recall],body.ogc-evt-mt #eventboxContent .ogc-mtrow [data-fs]{cursor:pointer;color:#8fe9f3}body.ogc-evt-mt #eventboxContent .ogc-mtrow [data-recall]:hover,body.ogc-evt-mt #eventboxContent .ogc-mtrow [data-fs]:hover{color:#fff}'
