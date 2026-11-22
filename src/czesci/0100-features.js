@@ -2062,6 +2062,14 @@
                 if (!externalDoc && !/component=empire/i.test(window.location.href)) return false;
                 let root = (externalDoc || document).getElementById('empire');
                 if (!root) return false;
+                // [55.021] Strona Imperium dorysowuje tabelę planet skryptem gry — odczyt bywał wywołany PRZED nią i już się nie powtarzał
+                //   („W budowie” puste mimo kolejek, poziomy / produkcja z Imperium nieświeże). Pusta tabela → ponów co 0,7 s (do ~15 s).
+                if (!externalDoc && !root.querySelector('.planet[id]:not(#planet0) .values')) {
+                    const P = this; P._empRetry = (P._empRetry || 0) + 1;
+                    if (P._empRetry <= 22 && !P._empRetryT) P._empRetryT = setTimeout(() => { P._empRetryT = null; App.Core.guard('passive.readEmpireRetry', () => { if (P.readEmpire()) { try { App.UI.renderStats(); } catch (_) { /* odśw. */ } } }); }, 700);
+                    return false;
+                }
+                this._empRetry = 0;
 
                 const RES_MAP = {
                     '113':'energy_tech','120':'laser_tech','121':'ion_tech','114':'hyper_tech','122':'plasma_tech',

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.020
+// @version      55.021
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.020';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.021';
 
     const App = {};
 
@@ -217,9 +217,10 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.020
+        Co nowego — v55.021
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🛠️ W budowie z Imperium</b>: strona Imperium dorysowuje tabelę planet chwilę po załadowaniu, a MT czytał ją za wcześnie (pustą) i już nie ponawiał — „W budowie: +0, brak kolejek” mimo kolejek budynków / obrony na planetach, nieświeża produkcja i poziomy z Imperium. Teraz odczyt czeka na tabelę.</li>
         <li style="margin-bottom: 5px;"><b>🎯 Cele — produkcja do przylotu</b>: gdy surowce lecą, reszta braku, którą planeta wyprodukuje zanim flota doleci, nie jest już pokazywana jako brak ani „Dowieź”.</li>
         <li style="margin-bottom: 5px;"><b>🎯 Cele — zawrócona flota</b>: „wysłane przed chwilą” znika, gdy lista zdarzeń odczytana ≥ 60 s po wysyłce nie ma tego lotu (zawrócony / doleciał) — wcześniej wisiało do 30 min. Przy wpisie ✕ usuwa go ręcznie.</li>
         <li style="margin-bottom: 5px;"><b>🎯 Cele — resztki braku po „Wyślij braki”</b>: stan planety liczony „na teraz” (odczyt + produkcja od chwili odczytu, do pojemności magazynu), a starszy stan z OGLight nie nadpisuje już nowszego odczytu MT. Wcześniej zostawał „brak” równy produkcji z 1–2 minut.</li>
@@ -3644,6 +3645,14 @@
                 if (!externalDoc && !/component=empire/i.test(window.location.href)) return false;
                 let root = (externalDoc || document).getElementById('empire');
                 if (!root) return false;
+                // [55.021] Strona Imperium dorysowuje tabelę planet skryptem gry — odczyt bywał wywołany PRZED nią i już się nie powtarzał
+                //   („W budowie” puste mimo kolejek, poziomy / produkcja z Imperium nieświeże). Pusta tabela → ponów co 0,7 s (do ~15 s).
+                if (!externalDoc && !root.querySelector('.planet[id]:not(#planet0) .values')) {
+                    const P = this; P._empRetry = (P._empRetry || 0) + 1;
+                    if (P._empRetry <= 22 && !P._empRetryT) P._empRetryT = setTimeout(() => { P._empRetryT = null; App.Core.guard('passive.readEmpireRetry', () => { if (P.readEmpire()) { try { App.UI.renderStats(); } catch (_) { /* odśw. */ } } }); }, 700);
+                    return false;
+                }
+                this._empRetry = 0;
 
                 const RES_MAP = {
                     '113':'energy_tech','120':'laser_tech','121':'ion_tech','114':'hyper_tech','122':'plasma_tech',

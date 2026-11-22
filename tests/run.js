@@ -16,6 +16,7 @@ const TESTS = [
     ['kwadracik stanu na belce, bez animacji bez końca', 'browser/kwadracik.js', [SRC], [/^OK$/m], 90],
     ['Zwrot: dokładność kosztów, przyrostów i dni zwrotu (wzory gry, zniżka CBM raz)', 'browser/roikoszt.js', [SRC], [/^OK$/m], 60],
     ['Zwrot jak OGame Tracker: pakiet zniżek CBM/Megalit/centrum badań, własny kurs w oknie', 'browser/zwrotogt.js', [SRC], [/^OK$/m], 60],
+    ['Imperium dorysowane później: W budowie, produkcja z Imperium', 'browser/imperium.js', [SRC], [/^OK$/m], 60],
     ['Układy okien, Eksport w Narzędziach, kwadracik → Teraz, Strategie + Bonusy FŻ, Handel pamięta zwinięcie', 'browser/uklady.js', [SRC], [/^OK$/m], 90],
     ['Telefon (iPhone, dotyk): zakładki, kafelki, ramka okien, przeciąganie palcem, zwijanie', 'browser/telefon.js', [SRC], [/^OK$/m], 90],
     ['Wspólna ramka okien: 📌 przypnij / ✕ zamknij, nieprzypięte nie wraca', 'browser/ramka.js', [SRC], [/^OK$/m], 90],
