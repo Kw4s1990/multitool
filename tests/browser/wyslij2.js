@@ -34,6 +34,11 @@ const FRESH = { '111': [3e6, 2e6, 0] };   // [55.009] stan planety celu w chwili
   await p.evaluate(() => document.getElementById('sendFleet').click()); await p.waitForTimeout(300);
   const dup = await p.evaluate(() => { localStorage.setItem('ogc_flights_sync_ts', String(Date.now() + 5000)); const G = window.__App.GoalPlus || window.__App.Features.GoalPlus; const S = G.summary().find(x => x.p === '[1:100:5]'); return { miss: S.miss, tr: !!S.tr, inb: S.inb && S.inb.pending, sent: JSON.parse(localStorage.getItem('ogc_gp_sent') || '[]').length }; });
   t(dup.sent === 1 && dup.inb && !dup.tr && dup.miss.m === 0 && dup.miss.c === 0, '[55.009] po „Wyślij” cel nie dubluje się: wysłane liczone jako w drodze mimo odczytu listy zdarzeń bez lotu · ' + JSON.stringify(dup));
+  // [55.019] flota zawrócona / doleciała: lista odczytana ≥ 60 s po wysyłce bez lotu → „wysłane przed chwilą” znika; ✕ usuwa ręcznie
+  const zw = await p.evaluate(() => { const G = window.__App.GoalPlus, S = JSON.parse(localStorage.getItem('ogc_gp_sent') || '[]'), keep = localStorage.getItem('ogc_flights_sync_ts');
+    localStorage.setItem('ogc_flights_sync_ts', String(S[0].ts + 61000)); const late = G.inbound('[1:100:5]');
+    localStorage.setItem('ogc_flights_sync_ts', keep); const early = G.inbound('[1:100:5]'); return { late: late.n, early: early.n }; });
+  t(zw.late === 0 && zw.early === 1, '[55.019] zawrócona flota: po odczycie listy ≥ 60 s po wysyłce bez lotu „w drodze” znika (wcześniej wisiało 30 min) · ' + JSON.stringify(zw));
   const none = await p.evaluate(async () => { const G = window.__App.GoalPlus || window.__App.Features.GoalPlus; return G.sendMissing('[1:100:5]', null); });
   t(none === 'none', '[55.009] drugi klik „Wyślij braki”: nic nie brakuje → bez ponownej wysyłki · ' + none);
   await p.evaluate(() => localStorage.removeItem('ogc_gp_sent'));
