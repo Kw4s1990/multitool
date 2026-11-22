@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.024
+// @version      55.025
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.024';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.025';
 
     const App = {};
 
@@ -217,9 +217,10 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.024
+        Co nowego — v55.025
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>💬 Czat MT — osobny skrypt</b> (czat/OGame_MT_Czat.user.js): szyfrowany end-to-end czat graczy z tym samym kodem — lista podłączonych z boku (● online / ● offline), prywatne wiadomości, udostępnianie współrzędnych, lotów i celów ze Zwrotu, pływający dymek z podglądem. Działa sam; z MultiToolem dostaje przycisk 💬 w Narzędziach, „🎯 cel ze Zwrotu” i „+ do Celów”. MT sam nie łączy się z serwerem czatu. Serwer: tools/czat-worker/README.md.</li>
         <li style="margin-bottom: 5px;"><b>⇄ Zwrot — podsumowanie wymiany</b> (zwijane, pamięta stan): pod listą w Rankingu i Kolejnych krokach, gdy są kroki z ⇄ — łącznie co na co wymienić, co zostanie w Imperium, rozbicie na kroki, „Otwórz Handlarza”, „Kopiuj ilości” i czego brakuje przy pierwszym ✖. Przy okazji: kolejka Zwrotu nie liczy się od nowa przy każdym odczycie strony gry.</li>
         <li style="margin-bottom: 5px;"><b>🔍 Audyt (5 agentów) — poprawki</b>: lista zdarzeń MT przerysowywała się bez końca (także w tle) · odliczania w czasie serwera · jedno MSU wg kursu z Handlu (panel, kafelki, ekspedycje) · Zwrot: kurs ze spacjami („3 2 1”), pamięć kolejki nie gubi zmian (np. CBM), czas Astrofizyki w Planie bez budowy planety · W budowie: wielopoziomowe pozycje nie znikają po pierwszym poziomie · Cele: księżyce, starsza flota nie kasuje „wysłane”, faktycznie załadowane surowce, powrót na planetę, pojemność magazynu · ręczna ładowność DT działa · temperatura planet trafia do szacunków · zawrócenia czyszczą się · Imperium z ⟳ nie gubi pojemności magazynów · OGLight nie oznacza starych danych jako świeżych.</li>
         <li style="margin-bottom: 5px;"><b>⟳ Wszystko w tle</b>: odświeżenie pobiera pasywnie (GET, jak OGLight) kolejki <b>wszystkich planet</b> — budynki, budynki FŻ, badania FŻ, badania i stocznię — do „W budowie” bez wchodzenia na planety, oraz dane Zwrotu: <b>Ustawienia surowców każdej planety</b> (starsze niż 1 h) i <b>Bonusy FŻ</b>; na koniec wraca na Twoją planetę.</li>
@@ -1252,6 +1253,7 @@
         setTimeout(() => App.Features.Launcher.setup(), 100);
         setTimeout(() => { try { App.Features.Amort.setup(); } catch (eAm) { App.Logger.error('Amort.setup', eAm); } }, 150);   // [v54.855]
         setTimeout(() => { try { App.Features.Anom.setup(); } catch (eAn) { App.Logger.error('Anom.setup', eAn); } }, 160);    // [v54.870] moduł Anomalie
+        setTimeout(() => { try { if (App.ChatMost) App.ChatMost.setup(); } catch (eCh) { App.Logger.error('ChatMost.setup', eCh); } }, 165);    // [55.025] most do osobnego skryptu Czat MT
         setTimeout(() => { try { App.Features.Amort.planSetup(); } catch (ePl) { App.Logger.error('Amort.planSetup', ePl); } }, 170);   // [v54.874] czasy budowy z gry
         setTimeout(() => { try { App.TbGroups.setup(); } catch (eTg) { App.Logger.error('TbGroups.setup', eTg); } }, 170);   // [v54.987] belka w grupach
         setTimeout(() => { try { if (App.DevApi) App.DevApi.setup(); } catch (eDv) { App.Logger.error('DevApi.setup', eDv); } }, 260);   // [v55.000] tryb diagnostyczny
@@ -7378,7 +7380,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             ['teraz', 'Teraz', '#63e0a1', ['ogc-fleet-toolbar-btn', 'ogc-news-toolbar-btn']],
             ['rozwoj', 'Rozwój', '#ff9f5a', ['ogc-stats-btn-tb', 'ogc-goal-btn-tb', 'ogc-amort-btn-tb', 'ogc-strat-open-btn']],
             ['flota', 'Flota', '#5b9dff', ['ogc-expe-btn-tb', 'ogc-anom-btn-tb']],   // [v54.990] Anomalie → Flota, Księżyc i Kolonie → Narzędzia
-            ['narz', 'Narzędzia', '#cbdcf0', ['ogc-trade-btn-tb', 'ogc-moon-btn-tb', 'ogc-colo-btn-tb', 'ogc-export-btn-tb', 'ogc-layout-btn-tb', 'ogc-checklist-btn', 'ogc-settings-btn']]   // [55.002] ⚙ Opcje tylko w Narzędziach
+            ['narz', 'Narzędzia', '#cbdcf0', ['ogc-trade-btn-tb', 'ogc-moon-btn-tb', 'ogc-colo-btn-tb', 'ogc-export-btn-tb', 'ogc-chat-btn-tb', 'ogc-layout-btn-tb', 'ogc-checklist-btn', 'ogc-settings-btn']]   // [55.002] ⚙ Opcje tylko w Narzędziach
         ],
         ALWAYS: [],   // [55.002] Opcje były w każdej zakładce — teraz tylko w Narzędziach
         // [v54.990] Rozwój: Stan / Cele / FŻ pokazują po JEDNEJ sekcji (Imperium surowce / Cele / Formy życia). Drugi klik tego samego = zamknij.
@@ -7536,7 +7538,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
         _click: function(id) { const b = document.getElementById(id); if (!b) return; const G = App.TbGroups; if (G) G._pass = true; try { b.click(); } finally { if (G) G._pass = false; } },
         // [v54.952] Okno na wierzch: przy otwarciu i po kliknięciu. Wcześniej Analiza konta (z-index 9999999) zasłaniała
         //   Amortyzację / Anomalie (1000001) — po odświeżeniu strony nowo otwarte okno lądowało pod spodem.
-        FRONT: '#ogc-amort, #ogc-anom',
+        FRONT: '#ogc-amort, #ogc-anom, #ogc-chat',
         _z: 10000000,
         front: function(el) { if (!el) return; this._z = Math.min(this._z + 1, 2147483000); el.style.zIndex = String(this._z); },
         _frontSel: function() { return this.W.map(w => w.sel).concat(this.FRONT).join(', '); },
@@ -7923,6 +7925,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 { id: 'ogc-expe-btn-tb',       c: '#5b9dff', on: !!(document.getElementById('ogc-expe-popup') && document.getElementById('ogc-expe-popup').style.display !== 'none') },
                 { id: 'ogc-amort-btn-tb',      c: '#63e0a1', on: !!(App.Features.Amort && App.Features.Amort.isOpen()) },
                 { id: 'ogc-anom-btn-tb',       c: '#e879f9', on: !!(App.Features.Anom && App.Features.Anom.isOpen()) },
+                { id: 'ogc-chat-btn-tb',       c: '#8fe9f3', on: !!(document.getElementById('ogc-chat') && document.getElementById('ogc-chat').style.display === 'flex') },   // [55.025] czat (osobny skrypt)
                 { id: 'ogc-layout-btn-tb',     c: '#cbdcf0', on: !!document.getElementById('ogc-layouts-pop') }   // [v54.997] Układy: podświetlenie przy otwartym okienku
             ];
             // [v54.855] Stan zakładki = klasa .is-on + kolor w --tab-c (wygląd w CSS paska, patrz Amort.injectCss).
@@ -14846,6 +14849,38 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
     };
     try { App.EventList.setup(); } catch (eEv) { /* ignore */ }
 
+    // ============================================================
+    // [55.025] MOST DO SKRYPTU „Czat MT” (osobny skrypt: czat/OGame_MT_Czat.user.js). MT sam nie łączy się z serwerem czatu.
+    //   Gdy czat jest zainstalowany (html[data-mtczat="1"]): przycisk 💬 w Narzędziach (otwiera czat zdarzeniem mtczat:open).
+    //   Na prośby czatu (zdarzenie mtczat:req, JSON) odpowiada mtczat:res: najlepszy krok Zwrotu do udostępnienia i dodanie kroku do Celów.
+    // ============================================================
+    App.ChatMost = {
+        reply: function(id, ok, data) { document.dispatchEvent(new CustomEvent('mtczat:res', { detail: JSON.stringify({ id: id, ok: !!ok, data: data == null ? null : data }) })); },
+        onReq: function(ev) {
+            let q = null; try { q = JSON.parse(ev.detail); } catch (_) { return; } if (!q || !q.id) return;
+            try {
+                const A = App.Features.Amort, st = A.model(), o = A.opts(), list = A.calc.rank(st, o).filter(y => isFinite(y.days));
+                if (q.type === 'goal') { const x = list[0]; this.reply(q.id, !!x, x ? { t: 'goal', key: x.key, name: A.name(x), p: x.p || '', from: x.from, to: x.to || x.from + 1, days: Math.round(x.days) } : null); return; }
+                if (q.type === 'addGoal') { const x = list.find(y => y.key === q.key); if (x && A.addGoal) { A.addGoal(x); this.reply(q.id, true, true); } else this.reply(q.id, false, null); return; }
+                this.reply(q.id, false, null);
+            } catch (e) { this.reply(q.id, false, null); }
+        },
+        button: function() {
+            if (document.documentElement.getAttribute('data-mtczat') !== '1') return false;
+            const tb = document.querySelector('#customOgamePanelFull .ogc-toolbar'); if (!tb || document.getElementById('ogc-chat-btn-tb')) return !!tb;
+            const b = document.createElement('button'); b.id = 'ogc-chat-btn-tb'; b.type = 'button'; b.title = 'Czat MT (osobny skrypt) — szyfrowany czat'; b.textContent = '💬'; b.style.cssText = 'cursor:pointer; position:relative; color:#8fe9f3;';
+            b.addEventListener('click', e => { e.stopPropagation(); document.dispatchEvent(new CustomEvent('mtczat:open')); setTimeout(() => { try { App.UI.syncToolbar(); } catch (_) { /* pasek */ } }, 50); });
+            const s = document.createElement('span'); s.className = 'ogc-tab-lbl'; s.textContent = 'Czat'; b.appendChild(s);
+            const set = document.getElementById('ogc-settings-btn'); tb.insertBefore(b, set || null);
+            try { if (App.TbGroups && App.TbGroups.apply) App.TbGroups.apply(); } catch (_) { /* grupy */ }
+            return true;
+        },
+        setup: function() {
+            document.documentElement.setAttribute('data-mt-most', '1');
+            document.addEventListener('mtczat:req', e => this.onReq(e));
+            if (!this.button()) { let n = 0; const iv = setInterval(() => { if (this.button() || ++n > 20) clearInterval(iv); }, 500); }   // czat ładuje się po MT
+        }
+    };
     // ============================================================
     // CORE — główna pętla silnika, kalkulator satelit, garbage collector
     //   engine          — tick co 1s: renderowanie lotów, aktualizacja zegara

@@ -89,6 +89,7 @@
         setTimeout(() => App.Features.Launcher.setup(), 100);
         setTimeout(() => { try { App.Features.Amort.setup(); } catch (eAm) { App.Logger.error('Amort.setup', eAm); } }, 150);   // [v54.855]
         setTimeout(() => { try { App.Features.Anom.setup(); } catch (eAn) { App.Logger.error('Anom.setup', eAn); } }, 160);    // [v54.870] moduł Anomalie
+        setTimeout(() => { try { if (App.ChatMost) App.ChatMost.setup(); } catch (eCh) { App.Logger.error('ChatMost.setup', eCh); } }, 165);    // [55.025] most do osobnego skryptu Czat MT
         setTimeout(() => { try { App.Features.Amort.planSetup(); } catch (ePl) { App.Logger.error('Amort.planSetup', ePl); } }, 170);   // [v54.874] czasy budowy z gry
         setTimeout(() => { try { App.TbGroups.setup(); } catch (eTg) { App.Logger.error('TbGroups.setup', eTg); } }, 170);   // [v54.987] belka w grupach
         setTimeout(() => { try { if (App.DevApi) App.DevApi.setup(); } catch (eDv) { App.Logger.error('DevApi.setup', eDv); } }, 260);   // [v55.000] tryb diagnostyczny

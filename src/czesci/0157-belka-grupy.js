@@ -22,7 +22,7 @@
             ['teraz', 'Teraz', '#63e0a1', ['ogc-fleet-toolbar-btn', 'ogc-news-toolbar-btn']],
             ['rozwoj', 'Rozwój', '#ff9f5a', ['ogc-stats-btn-tb', 'ogc-goal-btn-tb', 'ogc-amort-btn-tb', 'ogc-strat-open-btn']],
             ['flota', 'Flota', '#5b9dff', ['ogc-expe-btn-tb', 'ogc-anom-btn-tb']],   // [v54.990] Anomalie → Flota, Księżyc i Kolonie → Narzędzia
-            ['narz', 'Narzędzia', '#cbdcf0', ['ogc-trade-btn-tb', 'ogc-moon-btn-tb', 'ogc-colo-btn-tb', 'ogc-export-btn-tb', 'ogc-layout-btn-tb', 'ogc-checklist-btn', 'ogc-settings-btn']]   // [55.002] ⚙ Opcje tylko w Narzędziach
+            ['narz', 'Narzędzia', '#cbdcf0', ['ogc-trade-btn-tb', 'ogc-moon-btn-tb', 'ogc-colo-btn-tb', 'ogc-export-btn-tb', 'ogc-chat-btn-tb', 'ogc-layout-btn-tb', 'ogc-checklist-btn', 'ogc-settings-btn']]   // [55.002] ⚙ Opcje tylko w Narzędziach
         ],
         ALWAYS: [],   // [55.002] Opcje były w każdej zakładce — teraz tylko w Narzędziach
         // [v54.990] Rozwój: Stan / Cele / FŻ pokazują po JEDNEJ sekcji (Imperium surowce / Cele / Formy życia). Drugi klik tego samego = zamknij.

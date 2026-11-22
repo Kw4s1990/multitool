@@ -19,7 +19,7 @@
         _click: function(id) { const b = document.getElementById(id); if (!b) return; const G = App.TbGroups; if (G) G._pass = true; try { b.click(); } finally { if (G) G._pass = false; } },
         // [v54.952] Okno na wierzch: przy otwarciu i po kliknięciu. Wcześniej Analiza konta (z-index 9999999) zasłaniała
         //   Amortyzację / Anomalie (1000001) — po odświeżeniu strony nowo otwarte okno lądowało pod spodem.
-        FRONT: '#ogc-amort, #ogc-anom',
+        FRONT: '#ogc-amort, #ogc-anom, #ogc-chat',
         _z: 10000000,
         front: function(el) { if (!el) return; this._z = Math.min(this._z + 1, 2147483000); el.style.zIndex = String(this._z); },
         _frontSel: function() { return this.W.map(w => w.sel).concat(this.FRONT).join(', '); },
