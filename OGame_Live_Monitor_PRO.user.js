@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.023
+// @version      55.024
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.023';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.024';
 
     const App = {};
 
@@ -217,9 +217,10 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.023
+        Co nowego — v55.024
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>⇄ Zwrot — podsumowanie wymiany</b> (zwijane, pamięta stan): pod listą w Rankingu i Kolejnych krokach, gdy są kroki z ⇄ — łącznie co na co wymienić, co zostanie w Imperium, rozbicie na kroki, „Otwórz Handlarza”, „Kopiuj ilości” i czego brakuje przy pierwszym ✖. Przy okazji: kolejka Zwrotu nie liczy się od nowa przy każdym odczycie strony gry.</li>
         <li style="margin-bottom: 5px;"><b>🔍 Audyt (5 agentów) — poprawki</b>: lista zdarzeń MT przerysowywała się bez końca (także w tle) · odliczania w czasie serwera · jedno MSU wg kursu z Handlu (panel, kafelki, ekspedycje) · Zwrot: kurs ze spacjami („3 2 1”), pamięć kolejki nie gubi zmian (np. CBM), czas Astrofizyki w Planie bez budowy planety · W budowie: wielopoziomowe pozycje nie znikają po pierwszym poziomie · Cele: księżyce, starsza flota nie kasuje „wysłane”, faktycznie załadowane surowce, powrót na planetę, pojemność magazynu · ręczna ładowność DT działa · temperatura planet trafia do szacunków · zawrócenia czyszczą się · Imperium z ⟳ nie gubi pojemności magazynów · OGLight nie oznacza starych danych jako świeżych.</li>
         <li style="margin-bottom: 5px;"><b>⟳ Wszystko w tle</b>: odświeżenie pobiera pasywnie (GET, jak OGLight) kolejki <b>wszystkich planet</b> — budynki, budynki FŻ, badania FŻ, badania i stocznię — do „W budowie” bez wchodzenia na planety, oraz dane Zwrotu: <b>Ustawienia surowców każdej planety</b> (starsze niż 1 h) i <b>Bonusy FŻ</b>; na koniec wraca na Twoją planetę.</li>
         <li style="margin-bottom: 5px;"><b>🥧 Analiza konta → Rozkład punktów → zakładka „W budowie”</b>: wszystkie kolejki — planeta, element, poziomy / sztuki, punkty, czas do końca.</li>
@@ -4453,18 +4454,18 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
         //   map = { '[x:y:z]': { mines: {1,2,3}, lfb: {11106: 7, …}, lft: {11202: 15, …}, crawl: n } }
         noteFresh: function(map) {
             try {
-                const all = App.Storage.get(this.FRESH_KEY, {}) || {}, now = Date.now(); let ch = false;
+                const all = App.Storage.get(this.FRESH_KEY, {}) || {}, now = Date.now(); let ch = false, real = false;   // [55.024] real = poziomy faktycznie się zmieniły
                 Object.keys(map || {}).forEach(c => {
                     if (!/^\[\d+:\d+:\d+\]$/.test(c)) return; const part = map[c] || {}, cur = all[c] = all[c] || {};
                     ['mines', 'lfb', 'lft', 'anom'].forEach(k => {      // [v54.870] + anom: skaner anomalii (45) i budynki centrum kontroli (4001–4006)
                         const v = part[k]; if (!v || !Object.keys(v).length) return;
                         const nv = Object.assign({}, cur[k] || {}); Object.keys(v).forEach(id => { const L = parseInt(v[id], 10); if (L >= 0) nv[id] = L; });
-                        cur[k] = nv; cur[k + 'Ts'] = now; ch = true;
+                        if (JSON.stringify(nv) !== JSON.stringify(cur[k] || {})) real = true; cur[k] = nv; cur[k + 'Ts'] = now; ch = true;
                     });
-                    if (part.crawl != null && part.crawl >= 0) { cur.crawl = part.crawl; cur.crawlTs = now; ch = true; }
-                    if (part.lft0) { cur.lft0 = part.lft0; cur.lft0Ts = now; ch = true; }   // odblokowane badania FŻ na poziomie 0
+                    if (part.crawl != null && part.crawl >= 0) { if (cur.crawl !== part.crawl) real = true; cur.crawl = part.crawl; cur.crawlTs = now; ch = true; }
+                    if (part.lft0) { if (JSON.stringify(cur.lft0 || {}) !== JSON.stringify(part.lft0)) real = true; cur.lft0 = part.lft0; cur.lft0Ts = now; ch = true; }   // odblokowane badania FŻ na poziomie 0
                 });
-                if (ch) { App.Storage.set(this.FRESH_KEY, all); this._dirty = true; this._stepsCache = null; }   // [55.023] unieważnij pamięć kroków
+                if (ch) { App.Storage.set(this.FRESH_KEY, all); if (real) { this._dirty = true; this._stepsCache = null; } }   // [55.023] unieważnij pamięć kroków
             } catch (e) { App.Logger.error('Amort.noteFresh', e); }
         },
         // Poziomy z bieżącej strony budowy/badań (elementy [data-technology] z .level[data-value]) — tylko planety (nie księżyce).
@@ -5074,14 +5075,14 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                     const all = App.Storage.get(this.RS_KEY, {}) || {}; r.ts = Date.now(); r.name = cp.name; all[cp.coords] = r;
                     try { App.Storage.set(this.RS_KEY, all); }
                     catch (eS) { this._rsWhy = (eS && eS.name === 'QuotaExceededError') ? 'brak miejsca w pamięci przeglądarki (localStorage) — zapis się nie udał' : 'zapis się nie udał: ' + ((eS && eS.message) || eS); throw eS; }
-                    this._dirty = true; this._stepsCache = null; this._rsDone = cp.coords; return true;   // [55.023] unieważnij pamięć kroków
+                    this._rsDone = cp.coords; return true;   // [55.024] pamięć kroków unieważnia się sama (klucz = pełny stan modelu) — bez przeliczania przy każdym odczycie strony
                 }
                 if (/component=(supplies|lfbuildings|lfresearch|facilities)\b/i.test(href) || document.querySelector('[data-technology="4001"],[data-technology="4003"],[data-technology="4004"],[data-technology="4006"]')) return this._captureLevels(document);
                 if (/component=lfbonuses/i.test(href)) {
                     const r = this.parseLfBonuses(document); if (!r) return false;
                     // [v54.855] Strona dorysowuje sekcje stopniowo — zapisujemy tylko odczyt nie uboższy niż poprzedni z TEJ wizyty.
                     if (this._lftBest && r.n < this._lftBest) return false;
-                    this._lftBest = r.n; r.ts = Date.now(); App.Storage.set(this.LFT_KEY, r); this._dirty = true; this._stepsCache = null;   // [55.023] unieważnij pamięć kroków
+                    this._lftBest = r.n; r.ts = Date.now(); App.Storage.set(this.LFT_KEY, r);   // [55.023] unieważnij pamięć kroków
                     return this._lftComplete(r);
                 }
             } catch (e) { App.Logger.error('Amort.capture', e); }
@@ -5527,6 +5528,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             el.querySelector('.am-tabs').addEventListener('click', (e) => { const t = e.target.closest('.am-tab'); if (t) { this.tab = t.getAttribute('data-t'); App.Storage.setRaw('ogc_amort_tab', this.tab); this.render(); } });
             el.querySelector('#am-body').addEventListener('click', (e) => this.onClick(e));
             el.querySelector('#am-body').addEventListener('change', (e) => this.onChange(e));
+            el.querySelector('#am-body').addEventListener('toggle', (e) => { const d = e.target; if (!d || !d.classList || !d.classList.contains('am-tx')) return; const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; if (!!cfg.txOpen !== d.open) { cfg.txOpen = d.open; App.Storage.set(this.CFG_KEY, cfg); } }, true);   // [55.024] zapamiętaj zwinięcie podsumowania wymiany
             document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.isOpen()) this.close(); }, true);
             if (!(App.Features.TabView && App.Features.TabView.isTabView())) { try { App.UI.makeDraggable(el, el.querySelector('.am-head'), { ignore: '.am-x', onEnd: () => this._winSave(el, 'amort') }); } catch (_) {} }   // [v54.881] położenie zawsze zapamiętane
             return el;
@@ -5625,6 +5627,8 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             return 'index.php?page=ingame&component=' + comp + (cp ? '&cp=' + cp : '');
         },
         onClick: function(e) {
+            const tc = e.target.closest && e.target.closest('[data-txcopy]');   // [55.024] kopiuj ilości wymiany
+            if (tc) { e.preventDefault(); const v = tc.getAttribute('data-txcopy') || ''; try { navigator.clipboard.writeText(v); tc.textContent = '✔ skopiowane'; } catch (_) { /* brak schowka */ } return; }
             const pl = e.target.closest('a.am-plink');
             if (pl) { e.stopPropagation(); App.Storage.set('ogc_amort_focus', { id: pl.getAttribute('data-fid'), p: pl.getAttribute('data-fp') || '', ts: Date.now() }); return; }      // [v54.866] nawigacja jak zwykły link
             if (e.target.closest('[data-deep]')) { e.stopPropagation(); this._deepSearch(); return; }
@@ -5657,6 +5661,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 if (v) cfg.rate = v; else delete cfg.rate; App.Storage.set(this.CFG_KEY, cfg); this._stepsCache = null; this.render(); return;
             }
             if (t.id === 'am-ranknow') { const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; cfg.rankNow = !!t.checked; App.Storage.set(this.CFG_KEY, cfg); this.render(); return; }
+            if (t.closest && t.closest('details.am-tx')) return;
             if (t.id === 'am-afftr') { const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; cfg.affTrade = !!t.checked; App.Storage.set(this.CFG_KEY, cfg); this.render(); return; }
             if (t.id === 'am-affrate') { const cfg = App.Storage.get(this.CFG_KEY, {}) || {}, v = String(t.value || '').trim();
                 if (v && !this.parseRate(v)) { t.style.borderColor = '#e05a5a'; t.title = 'Wpisz trzy liczby, np. 3:2:1'; return; }
@@ -5796,7 +5801,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                         const give = { m: 0, c: 0, d: 0 }; let restV = needV;
                         R.slice().sort((a, b) => sur[b] * TX[b] - sur[a] * TX[a]).forEach(r => { if (restV <= 0) return; const v = Math.min(restV, sur[r] * TX[r]); give[r] = v / TX[r]; restV -= v; });
                         R.forEach(r => { A[r] = Math.max(0, A[r] - need(r) - give[r] + miss[r]); if (P) P[r] = Math.max(0, P[r] - need(r)); });
-                        M.set(x, { s: 'tx', tip: 'Stać Cię z wymianą (kurs ' + TXs + '): wymień ' + lst(give) + ' → ' + lst(miss) + ' — w Imperium zostanie: ' + (lst(A) || '0') });
+                        M.set(x, { s: 'tx', tip: 'Stać Cię z wymianą (kurs ' + TXs + '): wymień ' + lst(give) + ' → ' + lst(miss) + ' — w Imperium zostanie: ' + (lst(A) || '0'), give: Object.assign({}, give), got: Object.assign({}, miss), left: Object.assign({}, A), TX: TX, TXs: TXs });   // [55.024] dane do podsumowania wymiany
                         return;
                     }
                 }
@@ -5808,6 +5813,34 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                               : { s: 'tr', tip: 'Stać Cię z Imperium — dowieź' + (P ? ' na ' + x.p + ': ' + lst(dow) : '') + ' — w Imperium zostanie: ' + (lst(A) || '0') });
             });
             return M;
+        },
+        // [55.024] Zwijane podsumowanie wymiany: wszystkie kroki z ⇄ (do pierwszego ✖) — łącznie co na co wymienić, ile zostanie, rozbicie na kroki.
+        _txPairs: function(give, got, TX) {   // dopasowanie wartości: co oddajesz → co dostajesz
+            const R = ['m', 'c', 'd'], g = Object.assign({}, give), out = [];
+            R.forEach(t => { let needV = (got[t] || 0) * TX[t]; R.forEach(f => { if (needV <= 0 || f === t || !(g[f] > 0)) return; const v = Math.min(needV, g[f] * TX[f]); out.push({ f: f, a: v / TX[f], t: t, b: v / TX[t] }); g[f] -= v / TX[f]; needV -= v; }); });
+            return out;
+        },
+        _txSummaryHtml: function(list) {
+            if (!this._aff || !list || !list.length) return '';
+            const steps = [], R = ['m', 'c', 'd'], NM = { m: 'M', c: 'K', d: 'D' }; let no = null, idx = 0;
+            for (const x of list) { idx++; const a = this._aff.get(x); if (!a) break; if (a.s === 'no') { no = { x: x, a: a, i: idx }; break; } if (a.s === 'tx') steps.push({ x: x, a: a, i: idx }); }
+            if (!steps.length) return '';
+            const TX = steps[0].a.TX, pairs = {}, add = p => { const k = p.f + p.t; pairs[k] = pairs[k] || { f: p.f, t: p.t, a: 0, b: 0 }; pairs[k].a += p.a; pairs[k].b += p.b; };
+            steps.forEach(s => { s.pairs = this._txPairs(s.a.give, s.a.got, TX); s.pairs.forEach(add); });
+            const P = Object.keys(pairs).map(k => pairs[k]), f = v => this.fmt(v), pr = p => NM[p.f] + ' ' + f(p.a) + ' → ' + NM[p.t] + ' ' + f(p.b);
+            const left = steps[steps.length - 1].a.left, lst = o => R.map(r => NM[r] + ' ' + f(o[r] || 0)).join(' · ');
+            const ids = steps.map(s => s.i), parts = []; ids.forEach(n => { const l = parts[parts.length - 1]; if (l && n === l[1] + 1) l[1] = n; else parts.push([n, n]); });
+            const rng = (steps.length === 1 ? 'krok ' : 'kroki ') + parts.map(p => p[0] === p[1] ? p[0] : p[0] + '–' + p[1]).join(', ');   // zakresy zamiast listy numerów
+            const open = !!(App.Storage.get(this.CFG_KEY, {}) || {}).txOpen, copy = 'Wymiana (kurs ' + steps[0].a.TXs + '): ' + P.map(pr).join('; ');
+            const base = location.origin + location.pathname.replace(/index\.php.*/, '');
+            return '<details class="am-tx" data-txsum="1"' + (open ? ' open' : '') + ' style="margin-top:8px;border:1px solid rgba(201,167,255,.45);background:rgba(201,167,255,.07);border-radius:6px;padding:6px 10px;font-size:11px">'
+                + '<summary style="cursor:pointer;color:#c9a7ff;font-weight:600;list-style-position:inside">⇄ Wymiana dla ' + this._esc(rng) + ' · kurs ' + this._esc(steps[0].a.TXs) + ' — <span style="color:#dce9f6">' + this._esc(P.map(pr).join(' · ')) + '</span></summary>'
+                + '<div style="margin-top:6px;color:#dce9f6">Wymień: <b>' + this._esc(P.map(pr).join(' · ')) + '</b></div>'
+                + '<div style="margin-top:3px;color:#8ea2b8">Po wymianie i budowie zostanie w Imperium: ' + this._esc(lst(left)) + '</div>'
+                + '<div style="margin-top:3px;color:#8ea2b8">Na krok: ' + steps.slice(0, 10).map(s => this._esc(s.i + ' — ' + s.pairs.map(pr).join(', '))).join(' · ') + (steps.length > 10 ? ' · … (+' + (steps.length - 10) + ')' : '') + '</div>'
+                + '<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><a class="am-btn" href="' + this._esc(base + 'index.php?page=ingame&component=traderOverview') + '" style="color:#c9a7ff">Otwórz Handlarza</a><span class="am-btn" data-txcopy="' + this._esc(copy) + '" style="cursor:pointer;color:#c9a7ff">Kopiuj ilości</span></div>'
+                + (no ? '<div style="margin-top:6px;color:#ff6b7a">✖ Krok ' + no.i + ': ' + this._esc(no.a.tip.replace(/^Nie stać Cię( \(po krokach wyżej\))? — /, '')) + ' — kolejne kroki bez znaczków.</div>' : '')
+                + '</details>';
         },
         _affHtml: function(x) {
             const a = this._aff && this._aff.get(x); if (!a) return '';
@@ -5881,7 +5914,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                + '<span style="margin-left:auto"></span><label class="am-rate" title="Przelicznik M:K:D do Zwrotu, np. 3:2:1. Puste = kurs z modułu Handel." style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#8ea2b8">Kurs <input id="am-rate" type="text" inputmode="decimal" placeholder="' + this._esc(this._tradeRateTxt()) + '" value="' + this._esc(String((App.Storage.get(this.CFG_KEY, {}) || {}).rate || '')) + '" style="width:72px;background:#0d1520;color:#dce9f6;border:1px solid #2a3b50;border-radius:3px;padding:2px 4px;font-size:11px">' + this._ratePresetHtml() + '<span class="am-rate-eq" title="Tak liczy Zwrot: wartość 1 kryształu i 1 deuteru w metalu (w OGame Tracker: „1 = …”)" style="color:#f2c14e;white-space:nowrap">' + this._esc(this._rateEq(o.val)) + '</span></label><label title="Zwrot bez aktywnych przedmiotów (dopalacze metalu/kryształu/deuteru) — mogą wygasnąć. Odejmuje wiersz „Przedmioty” z Ustawień surowców każdej planety." style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#8ea2b8;white-space:nowrap"><input type="checkbox" id="am-noitems"' + ((App.Storage.get(this.CFG_KEY, {}) || {}).noItems ? ' checked' : '') + '>bez przedmiotów</label><label title="Zwrot bez bonusu oficerów (geolog, sztab dowodzenia) — gdy nie będziesz ich przedłużać. Odejmuje ich wiersze z Ustawień surowców." style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#8ea2b8;white-space:nowrap"><input type="checkbox" id="am-nooffi"' + ((App.Storage.get(this.CFG_KEY, {}) || {}).noOffi ? ' checked' : '') + '>bez oficerów</label><label title="„Stać Cię?” z wymianą: nadwyżka jednego surowca pokrywa brak innego po kursie wymiany (⇄). Puste pole kursu = kurs Zwrotu." style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#8ea2b8;white-space:nowrap"><input type="checkbox" id="am-afftr"' + ((App.Storage.get(this.CFG_KEY, {}) || {}).affTrade ? ' checked' : '') + '>stać z wymianą ⇄<input id="am-affrate" type="text" inputmode="decimal" placeholder="jak Zwrot" value="' + this._esc(String((App.Storage.get(this.CFG_KEY, {}) || {}).affRate || '')) + '" title="Kurs wymiany M:K:D, np. 3:2:1 (zapis jak w Handlu). Puste = kurs Zwrotu." style="width:62px;background:#0d1520;color:#dce9f6;border:1px solid #2a3b50;border-radius:3px;padding:1px 4px;font-size:11px"></label><select id="am-target" title="Zwrot liczony z przyrostu tylko w wybranym surowcu (koszt zawsze całkowity, po kursie Handlu)">'
                + [['all', 'Zwrot: wszystko po kursie'], ['m', 'Zwrot w metalu'], ['c', 'Zwrot w krysztale'], ['d', 'Zwrot w deuterze']].map(a => '<option value="' + a[0] + '"' + ((o && o.target) === a[0] ? ' selected' : '') + '>' + a[1] + '</option>').join('') + '</select>'
                + '<select id="am-planet"><option value="">Wszystkie planety</option>' + pls.map(p => '<option value="' + this._esc(p) + '"' + (f.planet === p ? ' selected' : '') + '>' + this._esc(p + ' ' + (st.planets[p].name || '')) + '</option>').join('') + '</select></div>'
-               + '<div class="am-rk"><div class="am-rk-t"><div style="max-height:52vh; overflow:auto"><table>' + this._thead() + (() => { const K = this.selKey || (best && best.key); let one = false; return shown.map((x, i) => { const sel = !one && x.key === K; if (sel) one = true; return this._row(x, i, sel); }).join(''); })() + '</table></div></div>' + this._sideHtml(st, o, list, best, seq) + '</div>'
+               + '<div class="am-rk"><div class="am-rk-t"><div style="max-height:52vh; overflow:auto"><table>' + this._thead() + (() => { const K = this.selKey || (best && best.key); let one = false; return shown.map((x, i) => { const sel = !one && x.key === K; if (sel) one = true; return this._row(x, i, sel); }).join(''); })() + '</table></div>' + this._txSummaryHtml(shown) + '</div>' + this._sideHtml(st, o, list, best, seq) + '</div>'
                + '<div class="am-hint" style="margin-top:6px">Kliknij wiersz, żeby zobaczyć, jak ten krok wpływa na resztę. „+ / dobę” = przyrost wartości produkcji całego konta po tym jednym poziomie (z uwzględnieniem wszystkich bonusów). Koszt obejmuje redukcje kosztów z FŻ. Nie liczymy energii ani czasu budowy — ⚡ oznacza, że zabraknie energii.</div></div>';
             return h;
         },
@@ -6006,7 +6039,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
         _stepsData: function(st, o, N, flt) {
             // [55.023] Podpis: liczba liczonych kroków (zawsze max(N,150)), filtr typów, kurs, kurs zwrotu + cel, skrót całego stanu, zniżki kosztów i ustawienia. Bez N i filtra planety — wynik od nich nie zależy.
             if (this._dirty) { this._stepsCache = null; this._dirty = false; }   // [55.023] _dirty (nowe odczyty ze stron gry) = unieważnij pamięć kroków
-            const sig = JSON.stringify([Math.max(N, 150), this._filters().types, o.val, o.gainVal, o.target]) + '|' + this._strHash(JSON.stringify(st)) + '|' + this._strHash(JSON.stringify([App.Storage.get('ogc_cost_reduction', null), Object.assign({}, App.Storage.get(this.CFG_KEY, {}) || {}, { stepsN: 0, pageBadge: 0, autoRefresh: 0, rankNow: 0, affTrade: 0, affRate: 0, stepsToAstro: 0 })]));   // [55.023] bez ustawień tylko-widoku (stepsN itp.)
+            const sig = JSON.stringify([Math.max(N, 150), this._filters().types, o.val, o.gainVal, o.target]) + '|' + this._strHash(JSON.stringify(st)) + '|' + this._strHash(JSON.stringify([App.Storage.get('ogc_cost_reduction', null), Object.assign({}, App.Storage.get(this.CFG_KEY, {}) || {}, { stepsN: 0, pageBadge: 0, autoRefresh: 0, rankNow: 0, affTrade: 0, affRate: 0, stepsToAstro: 0, txOpen: 0 })]));   // [55.023] bez ustawień tylko-widoku (stepsN itp.)
             const c = this._stepsCache;
             if (c && c.sig === sig) return c.data;
             if (this._stepsBusy === sig) return null;
@@ -6079,7 +6112,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             const si = Math.min(this.stepSel || 0, steps.length - 1);   // [v54.993] wybrany krok → panel boczny
             h += '<div class="am-rk"><div class="am-rk-t"><div style="max-height:' + (steps.length > 12 ? '52vh' : 'none') + '; overflow:auto"><table><tr><th class="num">#</th><th></th><th>Typ</th><th>Element</th><th>Planeta</th><th class="num">Poziom</th><th class="num">Koszt</th><th class="num">Zwrot</th><th class="num">Suma kosztów</th><th class="num">Czas (dni)</th><th class="num">Produkcja / dobę</th></tr>'
                + steps.map((x, i) => '<tr class="am-row' + (i === si ? ' sel' : '') + '" data-si="' + i + '" data-key="' + this._esc(x.key) + '"><td class="num">' + (i + 1) + '</td><td class="am-actc">' + planBtn(x) + this._goalBtn(x) + '</td><td>' + this._kindChip(x) + '</td><td style="color:#dce9f6">' + this._affHtml(x) + this._esc(this.name(x)) + (x.flags.indexOf('energy') >= 0 ? ' ⚡' : '') + '</td><td>' + this._pcell(x) + '</td><td class="num">' + x.from + '→' + (x.to || x.from + 1) + '</td><td class="num">' + this.fmt(x.costV) + '</td><td class="num" style="color:' + this.dayColor(x.days) + '">' + this.fmtDays(x.days) + '</td><td class="num">' + this.fmt(x.cumCostV) + '</td><td class="num">' + this.fmtDays(x.tDays) + '</td><td class="num">' + this.fmt(x.prodAfter * 24) + ' <span class="am-up">(+' + ((x.prodAfter / p0 - 1) * 100).toFixed(2).replace('.', ',') + '%)</span></td></tr>').join('')
-               + '</table></div></div>' + this._stepSideHtml(steps[si], si, p0, this._stepEff(st, o, steps, si)) + '</div><div class="am-hint" style="margin-top:6px">' + this._prodSplitHtml(st, o.val, p0) + ' „Czas” = ile dni całej produkcji konta trzeba odłożyć na kroki 1…n. Ten sam element może pojawić się kilka razy (kolejne poziomy). Po Astrofizyce kolejne kroki mogą dotyczyć „[nowa 1]” — to nowa planeta. Filtry typów z zakładki Ranking obowiązują też tutaj.</div></div>';
+               + '</table></div>' + this._txSummaryHtml(steps) + '</div>' + this._stepSideHtml(steps[si], si, p0, this._stepEff(st, o, steps, si)) + '</div><div class="am-hint" style="margin-top:6px">' + this._prodSplitHtml(st, o.val, p0) + ' „Czas” = ile dni całej produkcji konta trzeba odłożyć na kroki 1…n. Ten sam element może pojawić się kilka razy (kolejne poziomy). Po Astrofizyce kolejne kroki mogą dotyczyć „[nowa 1]” — to nowa planeta. Filtry typów z zakładki Ranking obowiązują też tutaj.</div></div>';
             return h;
         },
         renderDeps: function(st, o, list) {

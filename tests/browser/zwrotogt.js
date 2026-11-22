@@ -83,6 +83,18 @@ const rs = { '[1:100:5]': { lvl: { 1: 45, 2: 38, 3: 40 }, mine: { m: 600000, c: 
   await p.evaluate(() => { const A = window.__App.Features.Amort; A.tab = 'steps'; A.render(); }); await p.waitForTimeout(2000);
   const AF2 = await p.evaluate(() => Array.from(document.querySelectorAll('#am-body tr.am-row .am-aff')).map(b => b.getAttribute('data-aff')).join(','));
   t(/^(ok,)+no$/.test(AF2), '[55.013] Kolejne kroki: te same znaczki · ' + AF2);
+  // [55.024] zwijane podsumowanie wymiany pod listą: łącznie co na co, zostaje, na krok; pamięta rozwinięcie
+  const TS = await p.evaluate(async () => { const A = window.__App.Features.Amort, cfg = JSON.parse(localStorage.getItem('ogc_amort_cfg'));
+    localStorage.setItem('ogc_planet_resources', JSON.stringify({ '[1:100:5]': { m: 5e9, c: 0, d: 0 } })); cfg.affTrade = true; delete cfg.rankNow; delete cfg.txOpen; localStorage.setItem('ogc_amort_cfg', JSON.stringify(cfg));
+    A.tab = 'rank'; A.render(); await new Promise(r => setTimeout(r, 2500)); A.render();
+    const d = document.querySelector('#am-body details.am-tx'); if (!d) return null;
+    const r = { open0: d.open, sum: d.querySelector('summary').textContent, body: d.textContent, copy: !!d.querySelector('[data-txcopy]'), trader: !!d.querySelector('a[href*="traderOverview"]') };
+    d.open = true; await new Promise(r2 => setTimeout(r2, 200)); r.saved = JSON.parse(localStorage.getItem('ogc_amort_cfg')).txOpen; A.render(); const d2 = document.querySelector('#am-body details.am-tx'); r.reopen = d2 ? d2.open : 'brak:' + document.querySelector('#am-body').textContent.slice(0, 160); r.cfgAfter = JSON.parse(localStorage.getItem('ogc_amort_cfg')).txOpen;
+    A.tab = 'steps'; A.render(); await new Promise(r2 => setTimeout(r2, 1500)); r.steps = !!document.querySelector('#am-body details.am-tx');
+    const c2 = JSON.parse(localStorage.getItem('ogc_amort_cfg')); delete c2.affTrade; delete c2.txOpen; localStorage.setItem('ogc_amort_cfg', JSON.stringify(c2)); localStorage.setItem('ogc_planet_resources', JSON.stringify({ '[1:100:5]': { m: 1e6, c: 1e6, d: 1e6 } })); A.tab = 'rank'; A.render();
+    return r; });
+  t(TS && !TS.open0 && /⇄ Wymiana dla krok/.test(TS.sum) && /M .* → K /.test(TS.sum) && /zostanie w Imperium/.test(TS.body) && /Na krok/.test(TS.body) && TS.copy && TS.trader && TS.saved === true && TS.reopen && TS.steps,
+    '[55.024] podsumowanie wymiany: domyślnie zwinięte (jedna linia), rozwinięte pokazuje zostanie / na krok / Handlarz / kopiuj, pamięta rozwinięcie, też w Kolejnych krokach · ' + JSON.stringify(TS && { sum: TS.sum.slice(0, 120), saved: TS.saved, reopen: TS.reopen, cfgAfter: TS.cfgAfter, steps: TS.steps }));
   // [55.012] Ranking = kolejka jak OGT (po zbudowaniu poprzednich), przełącznik „od stanu obecnego”; wpływ kroku na dalsze w panelu
   await p.evaluate(() => { const A = window.__App.Features.Amort; A.tab = 'rank'; A.render(); }); await p.waitForTimeout(2500);
   const Q = await p.evaluate(() => { const A = window.__App.Features.Amort, rows = Array.from(document.querySelectorAll('#am-body tr.am-row')), st = A.model(), o = A.opts(), seq = A.calc.steps(st, o, 5);
