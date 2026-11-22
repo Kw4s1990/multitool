@@ -40,6 +40,17 @@ const FRESH = { '111': [3e6, 2e6, 0] };   // [55.009] stan planety celu w chwili
   await p.goto(base + 'overview&cp=111'); await p.waitForTimeout(1500); await open();
   const al = await go('całość');
   t(al.m === need.m && al.c === need.c, 'Wyślij całość: pełny koszt celów (M ' + al.m + ', K ' + al.c + ')');
+  // [55.018] stan „na teraz”: odczyt sprzed 103 s + produkcja → brak 0 (było: brak = produkcja z 103 s); starszy stan z OGLight nie nadpisuje nowszego
+  const L = await p.evaluate(() => { const G = window.__App.GoalPlus, pr = JSON.parse(localStorage.getItem('ogc_planet_resources'));
+    const S0 = G.summary().find(x => x.p === '[1:100:5]'), need = S0.need;
+    pr['[1:100:5]'] = Object.assign(pr['[1:100:5]'], { m: need.m - 7913520 * 103 / 3600, c: need.c - 1343285 * 103 / 3600, d: 0, prodM: 7913520, prodC: 1343285, prodD: 1323963, ts: Date.now() - 103000, cap: { m: 1e12, c: 1e12, d: 1e12 } });
+    localStorage.setItem('ogc_planet_resources', JSON.stringify(pr)); localStorage.removeItem('ogc_gp_sent'); localStorage.setItem('ogame_live_flights_v35', '[]');
+    const S1 = G.summary().find(x => x.p === '[1:100:5]');
+    const fresh = Date.now(); pr['[1:100:5]'].ts = fresh; pr['[1:100:5]'].m = 123456789; localStorage.setItem('ogc_planet_resources', JSON.stringify(pr));
+    window.ogl = { db: { myPlanets: { 111: { metal: 1, crystal: 1, deut: 1, lastRefresh: new Date(fresh - 600000) } } }, account: { planets: [{ id: 111, coords: '1:100:5' }] } };
+    window.__App.Features.Passive.readFromOGLight(); const after = JSON.parse(localStorage.getItem('ogc_planet_resources'))['[1:100:5]'];
+    return { miss: S1.miss, m: after.m, ts: after.ts === fresh }; });
+  t(L.miss.m < 2 && L.miss.c < 2 && L.m === 123456789 && L.ts, '[55.018] Cele: produkcja od odczytu doliczona (brak 0 zamiast 103 s produkcji), starszy stan OGLight nie nadpisuje nowszego · ' + JSON.stringify(L));
   t(!errs.length, 'błędy: ' + JSON.stringify(errs.slice(0, 3)));
   console.log(bad ? '✖ niezgodnych: ' + bad : 'OK'); await b.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error('✖', e.message); process.exit(1); });

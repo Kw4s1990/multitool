@@ -316,8 +316,9 @@
                     const pData = ogl.db.myPlanets[planet.id];
                     if (pData && (pData.metal !== undefined || pData.crystal !== undefined || pData.deut !== undefined)) {
                         let prev = stored[key] || {};
+                        const oTs = pData.lastRefresh?.getTime?.() || 0, older = !!(oTs && prev.ts && prev.ts > oTs + 1000);   // [55.018] starszy stan z OGLight nie nadpisuje nowszego odczytu MT (np. „Wyślij braki”)
                         // [v54.874] FIX: zachowaj pozostałe pola (bld: roboty/nanity/laboratorium, lfb, temp, nazwa…) — wcześniej odczyt z OGLight je kasował
-                        stored[key] = Object.assign({}, prev, {
+                        if (!older) stored[key] = Object.assign({}, prev, {
                             m: Math.floor(pData.metal || 0), c: Math.floor(pData.crystal || 0), d: Math.floor(pData.deut || 0),
                             prodM: prev.prodM || 0, prodC: prev.prodC || 0, prodD: prev.prodD || 0,
                             ts: pData.lastRefresh?.getTime?.() || Date.now(), isMoon: isMoon
@@ -329,6 +330,7 @@
                         if (moonData && (moonData.metal !== undefined || moonData.crystal !== undefined || moonData.deut !== undefined)) {
                             let mKey = `[${rawCoords}]m`;   // [v54.871] bez podwójnych nawiasów „[[1:2:3]]m” (drugi wpis tego samego księżyca)
                             let prevMoon = stored[mKey] || {};
+                            const omTs = moonData.lastRefresh?.getTime?.() || 0; if (omTs && prevMoon.ts && prevMoon.ts > omTs + 1000) return;   // [55.018] j.w.
                             stored[mKey] = Object.assign({}, prevMoon, {   // [v54.874] bez kasowania pozostałych pól
                                 m: Math.floor(moonData.metal || 0), c: Math.floor(moonData.crystal || 0), d: Math.floor(moonData.deut || 0),
                                 prodM: prevMoon.prodM || 0, prodC: prevMoon.prodC || 0, prodD: prevMoon.prodD || 0,

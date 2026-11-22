@@ -143,8 +143,17 @@
         },
         // ── 2 + 4. braki według planet i transport ──
         _planetName: function(c) { const r = (App.Storage.get('ogc_planet_resources', {}) || {})[c] || {}; return r.name || ''; },
+        // [55.018] Stan planety „na teraz”: zapisany odczyt + produkcja od chwili odczytu (do pojemności magazynu). Bez tego Cele pokazywały
+        //   „brak” równy produkcji z kilku minut (zapis starszy niż odczyt przy wysyłce).
+        _live: function(r) {
+            r = r || {}; const out = { m: +r.m || 0, c: +r.c || 0, d: +r.d || 0 }, ts = +r.ts || 0; if (!ts) return out;
+            const h = Math.min(24, Math.max(0, (Date.now() - ts) / 3.6e6)), P = { m: +r.prodM || 0, c: +r.prodC || 0, d: +r.prodD || 0 }, cap = r.cap || {};
+            ['m', 'c', 'd'].forEach(k => { if (!(P[k] > 0) || !(h > 0)) return; const cp = +cap[k] || Infinity; if (out[k] >= cp) return; out[k] = Math.min(cp, out[k] + P[k] * h); });
+            return out;
+        },
         summary: function() {
-            const goals = this._goals(), pr = App.Storage.get('ogc_planet_resources', {}) || {}, groups = {};
+            const goals = this._goals(), pr0 = App.Storage.get('ogc_planet_resources', {}) || {}, pr = {}, groups = {};
+            Object.keys(pr0).forEach(k => { pr[k] = Object.assign({}, pr0[k], this._live(pr0[k])); });
             goals.forEach((g, gi) => { if (!g) return; const p = this.planetOf(g); const k = p || '(konto)'; const G = groups[k] = groups[k] || { p: p, n: 0, need: { m: 0, c: 0, d: 0 } };
                 try { if (App.Features.Amort && App.Features.Amort.goalDone(g)) return; } catch (_) { /* brak modelu */ }
                 const rm = this.remaining(g); if (rm.building && App.Storage.get('ogc_goal_autoremove', true) !== false) return;   // [v54.911] ostatni poziom w budowie — cel znika (także znaczek)

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.017
+// @version      55.018
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.017';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.018';
 
     const App = {};
 
@@ -217,9 +217,10 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.017
+        Co nowego — v55.018
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🎯 Cele — resztki braku po „Wyślij braki”</b>: stan planety liczony „na teraz” (odczyt + produkcja od chwili odczytu, do pojemności magazynu), a starszy stan z OGLight nie nadpisuje już nowszego odczytu MT. Wcześniej zostawał „brak” równy produkcji z 1–2 minut.</li>
         <li style="margin-bottom: 5px;"><b>🐞 W locie liczone podwójnie</b>: przy włączonej 📋 Liście MT jej wiersze (te same klasy co wiersze gry) trafiały do odczytu lotów — każdy lot liczył się 2× w „W locie”, „Imperium”, „MSU konta” i „w drodze” w Celach. Teraz tylko wiersze gry.</li>
         <li style="margin-bottom: 5px;"><b>🔍 Audyt</b>: okna, ramki i lista zdarzeń nie odświeżają się w kartach w tle (mniej pracy procesora, ważne na tablecie); powiadomienia 🔔 o przylocie działają dalej. Lista zdarzeń dociągana później — po pojawieniu się obserwowana zamiast sprawdzania co 2 s bez końca.</li>
         <li style="margin-bottom: 5px;"><b>🪙 Zwrot — „stać z wymianą ⇄”</b>: opcja obok „bez oficerów” — nadwyżka jednego surowca pokrywa brak innego po kursie wymiany (pole obok; puste = kurs Zwrotu). Dymek: co i ile wymienić.</li>
@@ -1895,8 +1896,9 @@
                     const pData = ogl.db.myPlanets[planet.id];
                     if (pData && (pData.metal !== undefined || pData.crystal !== undefined || pData.deut !== undefined)) {
                         let prev = stored[key] || {};
+                        const oTs = pData.lastRefresh?.getTime?.() || 0, older = !!(oTs && prev.ts && prev.ts > oTs + 1000);   // [55.018] starszy stan z OGLight nie nadpisuje nowszego odczytu MT (np. „Wyślij braki”)
                         // [v54.874] FIX: zachowaj pozostałe pola (bld: roboty/nanity/laboratorium, lfb, temp, nazwa…) — wcześniej odczyt z OGLight je kasował
-                        stored[key] = Object.assign({}, prev, {
+                        if (!older) stored[key] = Object.assign({}, prev, {
                             m: Math.floor(pData.metal || 0), c: Math.floor(pData.crystal || 0), d: Math.floor(pData.deut || 0),
                             prodM: prev.prodM || 0, prodC: prev.prodC || 0, prodD: prev.prodD || 0,
                             ts: pData.lastRefresh?.getTime?.() || Date.now(), isMoon: isMoon
@@ -1908,6 +1910,7 @@
                         if (moonData && (moonData.metal !== undefined || moonData.crystal !== undefined || moonData.deut !== undefined)) {
                             let mKey = `[${rawCoords}]m`;   // [v54.871] bez podwójnych nawiasów „[[1:2:3]]m” (drugi wpis tego samego księżyca)
                             let prevMoon = stored[mKey] || {};
+                            const omTs = moonData.lastRefresh?.getTime?.() || 0; if (omTs && prevMoon.ts && prevMoon.ts > omTs + 1000) return;   // [55.018] j.w.
                             stored[mKey] = Object.assign({}, prevMoon, {   // [v54.874] bez kasowania pozostałych pól
                                 m: Math.floor(moonData.metal || 0), c: Math.floor(moonData.crystal || 0), d: Math.floor(moonData.deut || 0),
                                 prodM: prevMoon.prodM || 0, prodC: prevMoon.prodC || 0, prodD: prevMoon.prodD || 0,
@@ -13758,8 +13761,17 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
         },
         // ── 2 + 4. braki według planet i transport ──
         _planetName: function(c) { const r = (App.Storage.get('ogc_planet_resources', {}) || {})[c] || {}; return r.name || ''; },
+        // [55.018] Stan planety „na teraz”: zapisany odczyt + produkcja od chwili odczytu (do pojemności magazynu). Bez tego Cele pokazywały
+        //   „brak” równy produkcji z kilku minut (zapis starszy niż odczyt przy wysyłce).
+        _live: function(r) {
+            r = r || {}; const out = { m: +r.m || 0, c: +r.c || 0, d: +r.d || 0 }, ts = +r.ts || 0; if (!ts) return out;
+            const h = Math.min(24, Math.max(0, (Date.now() - ts) / 3.6e6)), P = { m: +r.prodM || 0, c: +r.prodC || 0, d: +r.prodD || 0 }, cap = r.cap || {};
+            ['m', 'c', 'd'].forEach(k => { if (!(P[k] > 0) || !(h > 0)) return; const cp = +cap[k] || Infinity; if (out[k] >= cp) return; out[k] = Math.min(cp, out[k] + P[k] * h); });
+            return out;
+        },
         summary: function() {
-            const goals = this._goals(), pr = App.Storage.get('ogc_planet_resources', {}) || {}, groups = {};
+            const goals = this._goals(), pr0 = App.Storage.get('ogc_planet_resources', {}) || {}, pr = {}, groups = {};
+            Object.keys(pr0).forEach(k => { pr[k] = Object.assign({}, pr0[k], this._live(pr0[k])); });
             goals.forEach((g, gi) => { if (!g) return; const p = this.planetOf(g); const k = p || '(konto)'; const G = groups[k] = groups[k] || { p: p, n: 0, need: { m: 0, c: 0, d: 0 } };
                 try { if (App.Features.Amort && App.Features.Amort.goalDone(g)) return; } catch (_) { /* brak modelu */ }
                 const rm = this.remaining(g); if (rm.building && App.Storage.get('ogc_goal_autoremove', true) !== false) return;   // [v54.911] ostatni poziom w budowie — cel znika (także znaczek)
