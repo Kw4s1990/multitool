@@ -139,9 +139,9 @@
             const D = this.compute(cur), view = App.Storage.get(this.VIEW_KEY, 'acc') || 'acc', col = App.Storage.getRaw(this.COL_KEY, 'false') === 'true';
             const tab = (k, n) => '<span data-ps-view="' + k + '" class="' + (view === k ? 'on' : '') + '">' + n + '</span>';
             let h = '<style>' + this.css + '</style><div id="ogc-ps"><div class="hd" data-ps-col="1"><span style="color:#3fd8ea;font-size:10px">' + (col ? '▸' : '▾') + '</span><b>🥧 Rozkład punktów</b>'
-                + '<div class="tabs">' + tab('acc', 'Konto') + tab('pl', 'Planety') + tab('fl', 'Flota') + '</div></div>';
+                + '<div class="tabs">' + tab('acc', 'Konto') + tab('pl', 'Planety') + tab('fl', 'Flota') + tab('bud', 'W budowie') + '</div></div>';
             if (col) return h + '</div>';
-            if (view === 'pl') h += this._plHtml(D); else if (view === 'fl') h += this._flHtml(D); else h += this._accHtml(D);
+            if (view === 'pl') h += this._plHtml(D); else if (view === 'fl') h += this._flHtml(D); else if (view === 'bud') h += this._budHtml(D); else h += this._accHtml(D);
             return h + '</div>';
         },
         _accHtml: function(D) {
@@ -187,6 +187,23 @@
             // [v54.952] ostrzeżenie, gdy Imperium zapisało poziomy tylko z części planet
             const miss = D.nAll && D.withMines < D.nAll ? ' <b>Poziomy budynków tylko z ' + D.withMines + ' z ' + D.nAll + ' planet — otwórz Imperium i kliknij ⟳.</b>' : '';
             return h + '</div><div class="ft">' + (miss ? miss.trim() + '<br>' : '') + 'Punkty planety razem z jej księżycem, z poziomów w Imperium (koszt ÷ 1000). Badania i flota są wspólne dla konta — patrz Konto / Flota.</div>';
+        },
+        // [55.022] Zakładka „W budowie”: wszystkie pozycje z kolejek (budynki, FŻ, badania, stocznia) — planeta, element, poziomy / sztuki, punkty, koniec.
+        _budHtml: function(D) {
+            const st = App.Storage.get('ogc_in_production_v1', null) || {}, it = st.items || {}, now = Date.now(), P = App.Features.Passive, srv = P && P._srvNowMs ? P._srvNowMs() : now;
+            const L = Object.keys(it).map(k => it[k]).filter(x => x && !(x.seenAt && now - x.seenAt > 7 * 86400000)).sort((a, b) => (b.points || 0) - (a.points || 0));
+            if (!L.length) return '<div class="ft"><b>Brak kolejek — kliknij ⟳ Imperium (pobiera kolejki wszystkich planet) albo wejdź na Budynki / Badania / Stocznię planety.</b></div>';
+            const names = this._names ? this._names() : {}, nm = c => c ? ((App.Storage.get('ogc_planet_resources', {}) || {})[c] || {}).name || '' : 'konto (badania)';
+            const left = ms => { const sec = Math.max(0, Math.round(ms / 1000)), d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60); return d ? d + 'd ' + h + 'h' : h ? h + 'h ' + m + 'm' : m + 'm'; };
+            const KIND = { supplies: 'Budynek', facilities: 'Budynek', lfbuildings: 'Budynek FŻ', lfresearch: 'Badanie FŻ', research: 'Badanie', ship: 'Statki', defense: 'Obrona' };
+            const sum = L.reduce((a, x) => a + (+x.points || 0), 0), gc = 'grid-template-columns:minmax(70px,1fr) minmax(90px,1.4fr) 62px 66px 52px';
+            let h = '<div class="tb gt" style="margin:0"><div class="g h" style="' + gc + '"><span>Planeta</span><span>Element</span><span>Poziom</span><span>Punkty</span><span>Koniec</span></div>';
+            L.forEach(x => { h += '<div class="g" style="' + gc + '"><span title="' + this._e(x.coords || '') + '">' + this._e(nm(x.coords) || x.coords) + ' <span style="color:#5d7188">' + this._e(x.coords || '') + '</span></span>'
+                + '<span><span style="color:#8298af">' + this._e(KIND[x.component] || '') + '</span> ' + this._e(x.name || ('#' + x.id)) + '</span>'
+                + '<span>' + (x.toLevel ? x.fromLevel + '→' + x.toLevel : x.count ? '×' + this._full(x.count) : '—') + '</span>'
+                + '<span style="color:#63e0a1">' + (x.points ? '+' + this._f(x.points) : '—') + '</span><span>' + (x.finishAt > srv ? left(x.finishAt - srv) : '—') + '</span></div>'; });
+            void names;
+            return h + '</div><div class="ft">Razem w kolejkach: <span style="color:#63e0a1">+' + this._f(sum) + ' pkt</span> · ' + L.length + ' pozycji · źródło: kolejki gry (⟳ Imperium) i strony planet.</div>';
         },
         _flHtml: function(D) {
             const F = D.fleet; if (!F.rows.length) return '<div class="ft"><b>Brak danych floty — otwórz Imperium i kliknij ⟳ (albo wejdź na Flotę na każdej planecie).</b></div>';

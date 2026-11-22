@@ -8,7 +8,7 @@
     App.Dash = {
         KEY: 'ogc_dash', HID_KEY: 'ogc_dash_hidden',
         TILES: [['floty', 'Floty', '#5b9dff'], ['cele', 'Cele', '#ff9f5a'], ['zwrot', 'Zwrot', '#63e0a1'], ['ekspe', 'Ekspedycje', '#5b9dff'],
-            ['imperium', 'Imperium', '#3fd8ea'], ['punkty', 'Punkty', '#a97bff'], ['wydarz', 'Wydarzenia', '#f2c14e']],
+            ['imperium', 'Imperium', '#3fd8ea'], ['punkty', 'Punkty', '#a97bff'], ['wydarz', 'Wydarzenia', '#f2c14e'], ['budowa', 'W budowie', '#63e0a1']],   // [55.022] W budowie — na całą szerokość
         on: function() { return App.Storage.getRaw(this.KEY, 'true') !== 'false'; },
         hidden: function() { const h = App.Storage.get(this.HID_KEY, []); return Array.isArray(h) ? h : []; },
         _c: {},   // pamięć podręczna wolniejszych kafelków (Zwrot, Ekspedycje)
@@ -49,6 +49,14 @@
                 const pd = c && p && c.ts > p.ts ? (c.total - p.total) / ((c.ts - p.ts) / 864e5) : 0;
                 D.punkty = c ? { v: c.rTot ? '#' + c.rTot : this._k(c.total), s: this._k(c.total) + ' pkt' + (pd ? ' · ' + (pd > 0 ? '+' : '') + this._k(pd) + '/d' : '') } : { v: '—', s: 'otwórz Analizę konta (migawka punktów)' }; } catch (e) { D.punkty = { v: '—', s: 'brak danych' }; }
             D.wydarz = this._cached('wydarz', 5000, () => this._events()) || { v: '—', s: 'brak danych' };
+            try {   // [55.022] W budowie: suma punktów z kolejek (jak w Stanie), liczba pozycji, najbliższe zakończenie
+                const st = App.Storage.get('ogc_in_production_v1', null) || {}, it = st.items || {}, now = Date.now(), P = App.Features.Passive, srv = P && P._srvNowMs ? P._srvNowMs() : now;
+                const L = Object.keys(it).map(k => it[k]).filter(x => x && !(x.seenAt && now - x.seenAt > 7 * 86400000));
+                const pts = L.reduce((a, x) => a + (+x.points || 0), 0), nx = L.filter(x => x.finishAt > srv).sort((a, b) => a.finishAt - b.finishAt)[0];
+                const nm = x => (x.name || '') + (x.toLevel ? ' ' + x.toLevel : x.count ? ' ×' + x.count : '') + (x.coords ? ' ' + x.coords : '');
+                D.budowa = L.length ? { v: '+' + this._k(pts) + ' pkt', s: L.length + ' w kolejkach' + (nx ? ' · najbliżej: ' + nm(nx) + ' — za ' + this._left((nx.finishAt - srv) / 1000) : ''),
+                    tip: L.map(x => '• ' + nm(x) + (x.points ? ' · +' + this._k(x.points) + ' pkt' : '')).join('\n') } : { v: '0', s: 'brak kolejek — ⟳ Imperium albo wejdź na planetę' };
+            } catch (e) { D.budowa = { v: '—', s: 'brak danych' }; }
             return D;
         },
         // [v54.990] Wydarzenia z zapisanego harmonogramu (ogc_forum_events / ogc_forum_news) — także przy zwiniętej sekcji.
@@ -88,7 +96,8 @@
             else if (k === 'zwrot') this._btn('ogc-amort-btn-tb');
             else if (k === 'ekspe') this._btn('ogc-expe-btn-tb');
             else if (k === 'punkty') { if (App.UI.openAccountPopup) App.UI.openAccountPopup(); }
-            else if (k === 'cele' || k === 'imperium') {
+            else if (k === 'budowa') k = 'imperium';   // [55.022] W budowie jest w sekcji Imperium surowce (Stan)
+            if (k === 'cele' || k === 'imperium') {
                 const sec = k === 'cele' ? 'cele' : 'imperium_surowce', TG = App.TbGroups;
                 if (TG && TG.on()) { App.Storage.setRaw(TG.SUB_KEY, sec); App.Storage.setRaw('ogc_sec_' + sec + '_collapsed', 'false'); this._toGroup('rozwoj'); }
                 if (!App.State.isStatsOpen) this._btn('ogc-stats-btn-tb');
@@ -109,9 +118,9 @@
             const D = this.data(), hid = this.hidden(), lay = !!this._layout;
             let h = '';
             if (D.hostile) h += '<button type="button" class="alert" data-dk="hostile"><i></i><b>Wroga flota' + (D.hostile.n > 1 ? ' (' + D.hostile.n + ')' : '') + ' → ' + this._e(D.hostile.s) + '</b><span data-arr="' + D.hostile.arr + '">za ' + this._left(D.hostile.arr - Date.now() / 1000) + '</span></button>';
-            const vis = this.TILES.filter(t => hid.indexOf(t[0]) < 0);
+            const vis = this.TILES.filter(t => hid.indexOf(t[0]) < 0), nrm = vis.filter(x => x[0] !== 'floty' && x[0] !== 'budowa');   // [55.022] floty i W budowie zawsze na szerokość
             h += '<div class="grid">' + vis.map((t, i) => { const d = D[t[0]] || { v: '—', s: '' };
-                return '<button type="button" class="tile' + (this.isOpen(t[0]) ? ' on' : '') + (t[0] === 'floty' || (i === vis.length - 1 && vis.filter(x => x[0] !== 'floty').length % 2) ? ' wide' : '') + '" data-dk="' + t[0] + '" title="' + this._e(t[1] + ': ' + (d.tip || d.s)) + '"><span class="h" style="color:' + t[2] + '">' + t[1] + '</span>'
+                return '<button type="button" class="tile' + (this.isOpen(t[0]) ? ' on' : '') + (t[0] === 'floty' || t[0] === 'budowa' || (t === nrm[nrm.length - 1] && nrm.length % 2) ? ' wide' : '') + '" data-dk="' + t[0] + '" title="' + this._e(t[1] + ': ' + (d.tip || d.s)) + '"><span class="h" style="color:' + t[2] + '">' + t[1] + '</span>'
                     + '<span class="v"' + (d.warn ? ' style="color:' + d.warn + '"' : '') + (d.arr ? ' data-arr="' + d.arr + '"' : '') + '>' + this._e(d.v) + '</span><span class="s">' + this._e(d.s) + '</span></button>'; }).join('') + '</div>';
             h += '<div class="foot">' + (lay ? '<span>Pokaż / ukryj:</span>' + this.TILES.map(t => '<button type="button" data-dt="' + t[0] + '" class="' + (hid.indexOf(t[0]) >= 0 ? 'off' : '') + '">' + (hid.indexOf(t[0]) >= 0 ? '+ ' : '✓ ') + t[1] + '</button>').join('') : '')
                 + '<button type="button" class="lay" data-dlay="1">' + (lay ? 'Gotowe' : 'Układ') + '</button></div>';

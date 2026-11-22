@@ -29,7 +29,7 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   const st = () => p.evaluate(() => { const d = document.getElementById('ogc-dash'); if (!d) return null; const T = {}; d.querySelectorAll('.tile').forEach(x => { T[x.getAttribute('data-dk')] = x.querySelector('.v').textContent + ' | ' + x.querySelector('.s').textContent; });
     return { vis: getComputedStyle(d).display !== 'none', T, alert: (d.querySelector('.alert') || {}).textContent || '', afterTb: !!(d.previousElementSibling && /ogc-toolbar|ogc-tbg-hint/.test(d.previousElementSibling.className + ' ' + d.previousElementSibling.id)) }; });
   let s = await st();
-  t(s && s.vis && s.afterTb && Object.keys(s.T).length === 7, 'pulpit w zakładce Teraz, pod przyciskami, 7 kafelków · ' + JSON.stringify(s && Object.keys(s.T)));
+  t(s && s.vis && s.afterTb && Object.keys(s.T).length === 8 && s.T.budowa, 'pulpit w zakładce Teraz, pod przyciskami, 8 kafelków (z W budowie) · ' + JSON.stringify(s && Object.keys(s.T)));
   t(/^3:[0-3]\d \| 2 w locie · Transport \(powrót\) → Alfa/.test(s.T.floty || ''), 'Floty: odliczanie do najbliższego lotu, liczba w locie (bez wrogich) · ' + s.T.floty);
   t(/Wroga flota → Beta \[2:200:8\].*za 2\d:\d\d/.test(s.alert), 'wroga flota: czerwony pasek nad kafelkami · ' + s.alert);
   t(/^4,95 mld MSU \| M 3,0 mld · K 300,0 mln · D 500,0 mln · w locie 1,0 mld MSU · pełne magazyny: 1/.test(s.T.imperium || ''), 'Imperium: MSU wg kursu 3:2:1 (M + K×1,5 + D×3), M/K/D, pełne magazyny · ' + s.T.imperium);
@@ -69,7 +69,7 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   t(await p.evaluate(() => { const x = document.getElementById('ogc-acct-popup'); return !!(x && x.style.display === 'block'); }), 'klik w Punkty otwiera Analizę konta');
   await p.evaluate(() => { document.getElementById('ogc-acct-popup').style.display = 'none'; });
   await p.click('#ogc-dash [data-dlay]'); await p.click('#ogc-dash [data-dt="wydarz"]'); await p.click('#ogc-dash [data-dlay]');
-  s = await st(); t(!s.T.wydarz && Object.keys(s.T).length === 6, 'Układ: kafelek Wydarzenia schowany');
+  s = await st(); t(!s.T.wydarz && Object.keys(s.T).length === 7, 'Układ: kafelek Wydarzenia schowany');
   await p.reload(); await p.waitForTimeout(4500); s = await st(); t(s && !s.T.wydarz, 'po przeładowaniu układ zapamiętany');
   await p.click('#ogc-tbg button[data-g="rozwoj"]'); await p.waitForTimeout(300); s = await st(); t(s && !s.vis, 'w zakładce Rozwój pulpitu nie widać');
   await p.click('#ogc-tbg button[data-g="teraz"]');

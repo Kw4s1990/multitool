@@ -513,6 +513,42 @@
             const a = this._abbr(txt); if (a != null) { this._approxSeen = true; return Math.round(a); }
             return 0;
         },
+        // [55.022] ⟳ w tle (pasywnie, GET jak OGLight): Ustawienia surowców KAŻDEJ planety (mnożniki, pełzacze, przedmioty, oficerowie)
+        //   i Bonusy FŻ (badania FŻ, bonus klasy) — bez ręcznego wchodzenia na każdą planetę. Tylko odczyty starsze niż 1 h; po kolei co 0,4 s;
+        //   na koniec wracamy na planetę, na której jesteś (GET z cp= zmienia „bieżącą planetę” w grze).
+        RS_MAX_AGE: 3600000,
+        refreshAllRs: async function(force) {
+            if (this._rsBusy) return 0; this._rsBusy = true; let n = 0, switched = false, gone = false;
+            const leave = () => { gone = true; }; window.addEventListener('pagehide', leave); window.addEventListener('beforeunload', leave);   // przejście na inną stronę → przerwij
+            const base = location.origin + location.pathname.replace(/index\.php.*/, ''), get = async url => { const r = await fetch(base + url, { credentials: 'same-origin' }); if (!r.ok) throw new Error('HTTP ' + r.status); return new DOMParser().parseFromString(await r.text(), 'text/html'); };
+            const sleep = ms => new Promise(r => setTimeout(r, ms)), cur = (document.querySelector('meta[name="ogame-planet-id"]') || {}).content;
+            try {
+                const ids = App.Storage.get('ogc_planet_ids', {}) || {}, all = App.Storage.get(this.RS_KEY, {}) || {}, now = Date.now(), maxAge = force ? 0 : this.RS_MAX_AGE;
+                const todo = Object.keys(ids).filter(c => /^\[\d+:\d+:\d+\]$/.test(c) && /^[0-9]+$/.test(String(ids[c])) && !(all[c] && now - (all[c].ts || 0) < maxAge));
+                for (const c of todo) {
+                    if (gone) break;
+                    try {
+                        switched = true; const doc = await get('index.php?page=ingame&component=resourcesettings&cp=' + encodeURIComponent(ids[c])), cp = this._curPlanet(doc);
+                        if (!cp || cp.coords !== c || cp.moon) continue;
+                        const r = this.parseResourceSettings(doc); if (!r) continue;
+                        const a2 = App.Storage.get(this.RS_KEY, {}) || {}; r.ts = Date.now(); r.name = cp.name; a2[c] = r; App.Storage.set(this.RS_KEY, a2); n++;
+                    } catch (e1) { App.Logger.error('Amort.refreshAllRs.' + c, e1); }
+                    await sleep(400);
+                }
+                const lft = App.Storage.get(this.LFT_KEY, null);
+                if (force || !lft || now - (lft.ts || 0) > maxAge) {
+                    try { const doc = await get('index.php?page=ingame&component=lfbonuses'), r = this.parseLfBonuses(doc), old = App.Storage.get(this.LFT_KEY, null) || {};
+                        if (r && (this._lftComplete(r) || r.n >= (old.n || 0))) { r.ts = Date.now(); App.Storage.set(this.LFT_KEY, r); n++; } /* niepełny odczyt nie nadpisuje pełniejszego */ } catch (e2) { App.Logger.error('Amort.refreshAllRs.lfb', e2); }
+                }
+            } finally {
+                window.removeEventListener('pagehide', leave); window.removeEventListener('beforeunload', leave);
+                // powrót na planetę z chwili ⟳ — tylko gdy dalej jesteś na tej samej stronie i planecie (nie cofamy Twojej zmiany planety)
+                const still = (document.querySelector('meta[name="ogame-planet-id"]') || {}).content === cur;
+                if (switched && !gone && still && cur && /^[0-9]+$/.test(cur)) { try { await get('index.php?page=ingame&component=overview&cp=' + cur); } catch (_) { /* powrót na planetę */ } }
+                this._rsBusy = false; if (n) { this._dirty = true; this._stepsCache = null; try { if (this.isOpen()) this.render(); } catch (_) { /* odśw. */ } }
+            }
+            return n;
+        },
         _curPlanet: function(doc) {
             const c = doc.querySelector('meta[name="ogame-planet-coordinates"]'), t = doc.querySelector('meta[name="ogame-planet-type"]'), n = doc.querySelector('meta[name="ogame-planet-name"]');
             if (!c) return null;

@@ -4,9 +4,12 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.021
+        Co nowego — v55.022
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>⟳ Wszystko w tle</b>: odświeżenie pobiera pasywnie (GET, jak OGLight) kolejki <b>wszystkich planet</b> — budynki, budynki FŻ, badania FŻ, badania i stocznię — do „W budowie” bez wchodzenia na planety, oraz dane Zwrotu: <b>Ustawienia surowców każdej planety</b> (starsze niż 1 h) i <b>Bonusy FŻ</b>; na koniec wraca na Twoją planetę.</li>
+        <li style="margin-bottom: 5px;"><b>🥧 Analiza konta → Rozkład punktów → zakładka „W budowie”</b>: wszystkie kolejki — planeta, element, poziomy / sztuki, punkty, czas do końca.</li>
+        <li style="margin-bottom: 5px;"><b>🏗️ Pulpit — kafelek „W budowie”</b> na całą szerokość: punkty z kolejek, liczba pozycji, najbliższe zakończenie (dymek: lista).</li>
         <li style="margin-bottom: 5px;"><b>🛠️ W budowie z Imperium</b>: strona Imperium dorysowuje tabelę planet chwilę po załadowaniu, a MT czytał ją za wcześnie (pustą) i już nie ponawiał — „W budowie: +0, brak kolejek” mimo kolejek budynków / obrony na planetach, nieświeża produkcja i poziomy z Imperium. Teraz odczyt czeka na tabelę.</li>
         <li style="margin-bottom: 5px;"><b>🎯 Cele — produkcja do przylotu</b>: gdy surowce lecą, reszta braku, którą planeta wyprodukuje zanim flota doleci, nie jest już pokazywana jako brak ani „Dowieź”.</li>
         <li style="margin-bottom: 5px;"><b>🎯 Cele — zawrócona flota</b>: „wysłane przed chwilą” znika, gdy lista zdarzeń odczytana ≥ 60 s po wysyłce nie ma tego lotu (zawrócony / doleciał) — wcześniej wisiało do 30 min. Przy wpisie ✕ usuwa go ręcznie.</li>

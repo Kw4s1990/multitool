@@ -1089,6 +1089,7 @@
                 let r = false;
                 try { r = await this._fetchEmpireCore(force); }
                 finally { try { this.applyProductionQueue(); } catch (eAp) { App.Logger.error('applyProductionQueue', eAp); } }
+                if (force) { try { const A = App.Features.Amort; if (A && A.refreshAllRs) A.refreshAllRs(); } catch (eRs) { App.Logger.error('refreshAllRs', eRs); } }   // [55.022] ⟳ → dane Zwrotu wszystkich planet w tle
                 return r;
             },
             _fetchEmpireCore: async function(force) {
@@ -1377,6 +1378,15 @@
             //   (2) wiarygodnego usuwania ukończonych/anulowanych partii, (3) pokazania partii, o których Imperium nie dało ilości.
             _pqNorm: function(s) { return App.Utils.removeDiacritics(String(s || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim()).toLowerCase(); },
             _pqKey: function(b) { return b.coords + (b.moon ? 'm' : ''); },
+            // [55.022] Nazwa z kolejki gry → id budynku / badania / FŻ (nazwy z gry, konfiguracji i listy nazw FŻ; bez sufiksów „(R)”).
+            _pqLevelNames: function() {
+                const map = {}, put = (nm, id) => { const k = this._pqNorm(String(nm || '').replace(/\s*\([LRMK]\)$/, '')); if (k && !map[k]) map[k] = { id: String(id), name: String(nm).replace(/\s*\([LRMK]\)$/, '') }; };
+                const idOf = {}; Object.keys(this._ipIdToKey || {}).forEach(id => { idOf[this._ipIdToKey[id]] = id; });
+                try { Object.keys(App.Config.lfNames || {}).forEach(id => put(App.Config.lfNames[id], id)); } catch (_) { /* brak */ }
+                Object.keys(App.Config.costs || {}).forEach(k => { const c = App.Config.costs[k]; if (!c || !c.name || c.type === 'ship' || c.type === 'defense') return; const id = /^[0-9]+$/.test(k) ? k : idOf[k]; if (id) put(c.name, id); });
+                try { const G = id => App.Utils.gameName(id); ['1','2','3','4','12','14','15','21','22','23','24','31','33','34','36','41','42','43','44','106','108','109','110','111','113','114','115','117','118','120','121','122','123','124','199'].forEach(id => { const n = G && G(id); if (n) put(n, id); }); } catch (_) { /* brak */ }
+                return map;
+            },
             _pqUnitNames: function() {
                 const map = {};
                 Object.keys(App.Config.costs).forEach(id => { const c = App.Config.costs[id]; if (c && c.name && (c.type === 'ship' || c.type === 'defense')) map[this._pqNorm(c.name)] = { id: String(id), type: c.type, name: c.name }; });
@@ -1488,6 +1498,43 @@
                         added++; changed = true;
                     });
                 });
+                // [55.022] Budynki, budynki FŻ, badania FŻ i badania z kolejek WSZYSTKICH planet (ta sama pasywna odpowiedź GET) — także
+                //   bez wchodzenia na strony planet i bez Imperium. Nazwa → id z nazw gry / konfiguracji; poziom „od” z zapisanych poziomów,
+                //   a gdy nieznany — z nawiasu (budynki / FŻ: docelowy, badanie FŻ: bieżący). Kilka poziomów tego samego w kolejce → do najwyższego.
+                try {
+                    const nameMap = P._pqLevelNames(), pr = App.Storage.get('ogc_planet_resources', {}) || {}, fresh = App.Storage.get('ogc_amort_fresh', {}) || {}, rl = App.Storage.get('ogc_research_levels', {}) || {};
+                    const SUP = { '1': 1, '2': 1, '3': 1, '4': 1, '12': 1, '22': 1, '23': 1, '24': 1 };
+                    const want = {};   // key → { component, id, coords, from, to, end, name }
+                    const add = (coords, kind, e) => {
+                        const hit = nameMap[P._pqNorm(e.name)]; if (!hit) return;
+                        const id = hit.id; let comp, cur = null;
+                        if (kind === 'research') { if (!(+id >= 100 && +id < 200)) return; comp = 'research'; const ck = P._ipResolveKey(id); cur = ck && rl[ck] != null ? parseInt(rl[ck], 10) : null; }
+                        else if (kind === 'buildings') { if (!(+id < 100)) return; comp = SUP[id] ? 'supplies' : 'facilities'; const r = pr[coords] || {}; cur = r.bld && r.bld[id] != null ? +r.bld[id] : null; }
+                        else if (kind === 'lfbuildings') { if (!/^1[1-4]1[0-9][0-9]$/.test(id)) return; comp = 'lfbuildings'; const r = pr[coords] || {}, F = fresh[coords] || {}; cur = F.lfb && F.lfb[id] != null ? +F.lfb[id] : (r.lfb && r.lfb[id] != null ? +r.lfb[id] : null); }
+                        else if (kind === 'lfresearch') { if (!/^1[1-4]2[0-9][0-9]$/.test(id)) return; comp = 'lfresearch'; const F = fresh[coords] || {}; cur = F.lft && F.lft[id] != null ? +F.lft[id] : null; }
+                        else return;
+                        let from, to; const L = e.lvl;
+                        // poziom z nawiasu jest pewny: budynki / FŻ — docelowy, badanie FŻ — bieżący; zapisany poziom tylko gdy nawiasu brak
+                        if (kind === 'lfresearch') { from = L != null ? L : cur; to = from != null ? from + 1 : null; }
+                        else if (kind !== 'research') { to = L != null ? L : (cur != null ? cur + 1 : null); from = to != null ? to - 1 : null; }
+                        else { to = L != null ? Math.max(L, cur != null ? cur + 1 : L) : (cur != null ? cur + 1 : null); from = cur != null && cur < to ? cur : (to != null ? to - 1 : null); }
+                        if (from == null || to == null || !(to > from)) return;
+                        const co2 = comp === 'research' ? '[konto]' : coords, key = co2 + '|' + comp + '|' + id, w = want[key];   // badania: '[konto]' jak w reszcie kodu
+                        if (!w) want[key] = { component: comp, id: id, coords: co2, from: from, to: to, end: e.end || 0, name: hit.name };
+                        else { w.to = Math.max(w.to, to); w.from = Math.min(w.from, from); if (e.end && (!w.end || e.end < w.end)) w.end = e.end; }
+                    };
+                    pq.planets.forEach(b => { const ck = P._pqKey(b); ['buildings', 'lfbuildings', 'lfresearch'].forEach(kd => (b.queues[kd] || []).forEach(e => add(ck, kd, e))); });
+                    (pq.research || []).forEach(e => add('[konto]', 'research', e));
+                    Object.keys(want).forEach(key => {
+                        const w = want[key], ex = store.items[key]; if (ex && ex.toLevel >= w.to) return;
+                        const from = ex && ex.fromLevel != null ? Math.min(ex.fromLevel, w.from) : w.from;   // koszt liczony od tego samego poziomu, który zapisujemy
+                        const ckey = P._ipResolveKey(w.id); if (!ckey) return; const cost = P.ipCostLevels(ckey, from, w.to); if (!cost) return;
+                        store.items[key] = Object.assign({}, ex || {}, { component: w.component, id: w.id, kind: w.component === 'research' || w.component === 'lfresearch' ? 'research' : 'building', coords: w.coords, name: w.name,
+                            fromLevel: from, toLevel: w.to, count: 0, m: cost.m, c: cost.c, d: cost.d, points: P.ipPoints(cost.m, cost.c, cost.d), seenAt: (ex && ex.seenAt) || Date.now() });
+                        if (w.end && !store.items[key].finishAt) store.items[key].finishAt = w.end * 1000;
+                        added++; changed = true;
+                    });
+                } catch (eLv) { App.Logger.error('applyProductionQueue.levels', eLv); }
                 if (changed) { store.updatedAt = Date.now(); App.Storage.set(P.IN_PROD_KEY, store); App.State._ipNeedsRerender = true; }
                 try { App.Features.Diagnostics.log('pq', { obiektow: pq.planets.length, aktywnychPartii: active, usuniete: removed, zCzasem: timed, dodaneBezIlosci: added }); } catch (_) {}
                 return changed;

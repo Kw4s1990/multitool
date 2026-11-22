@@ -56,6 +56,10 @@ const FL = [{ isOwn: true, arrival: Math.floor(now / 1000) + 600, details: 'Duż
   t(s && s.on === 'Planety' && s.g === 3 && /Mysteryland/.test(s.txt) && /\+ księżyc/.test(s.txt), 'przełącznik → Planety (tabela, księżyc dołączony)');
   await p.click('#ogc-ps [data-ps-view="fl"]'); s = await st();
   t(s && s.on === 'Flota' && /W locie/.test(s.txt) && /Policzone z floty/.test(s.txt), 'przełącznik → Flota (na planetach / w locie / punkty)');
+  await p.evaluate(() => { localStorage.setItem('ogc_in_production_v1', JSON.stringify({ items: { a: { points: 2500000, seenAt: Date.now() }, '[5:125:8]|supplies|1': { component: 'supplies', id: '1', coords: '[5:125:8]', name: 'Kopalnia metalu', fromLevel: 40, toLevel: 41, points: 21250000, seenAt: Date.now(), finishAt: Date.now() + 3600000 } } })); });
+  await p.click('#ogc-ps [data-ps-view="bud"]'); s = await st();
+  t(s && s.on === 'W budowie' && /Kopalnia metalu/.test(s.txt) && /40→41/.test(s.txt) && /Mysteryland/.test(s.txt) && /Razem w kolejkach/.test(s.txt), '[55.022] zakładka W budowie: lista kolejek (planeta, element, poziomy, punkty, koniec) · ' + (s && s.txt.slice(0, 160)));
+  await p.click('#ogc-ps [data-ps-view="fl"]');
   const w = await p.evaluate(() => { const b = document.querySelector('#ogc-acct-popup'); return b.scrollWidth <= b.clientWidth + 1; });
   t(w, 'mieści się w oknie (bez poziomego przewijania okna)');
   if (process.env.SHOT) { for (const v of ['acc', 'pl', 'fl']) { await p.click('#ogc-ps [data-ps-view="' + v + '"]'); await p.locator('#ogc-ps').screenshot({ path: process.env.SHOT.replace('.png', '-' + v + '.png') }); } }
