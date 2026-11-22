@@ -1,5 +1,5 @@
     // ============================================================
-    // [55.025] MOST DO SKRYPTU „Czat MT” (osobny skrypt: czat/OGame_MT_Czat.user.js). MT sam nie łączy się z serwerem czatu.
+    // [55.025] MOST DO SKRYPTU „Czat MT” (osobny skrypt w repozytorium ogame-mt-czat). MT sam nie łączy się z serwerem czatu.
     //   Gdy czat jest zainstalowany (html[data-mtczat="1"]): przycisk 💬 w Narzędziach (otwiera czat zdarzeniem mtczat:open).
     //   Na prośby czatu (zdarzenie mtczat:req, JSON) odpowiada mtczat:res: najlepszy krok Zwrotu do udostępnienia i dodanie kroku do Celów.
     // ============================================================

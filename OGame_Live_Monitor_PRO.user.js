@@ -220,7 +220,7 @@
         Co nowego — v55.025
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>💬 Czat MT — osobny skrypt</b> (czat/OGame_MT_Czat.user.js): szyfrowany end-to-end czat graczy z tym samym kodem — lista podłączonych z boku (● online / ● offline), prywatne wiadomości, udostępnianie współrzędnych, lotów i celów ze Zwrotu, pływający dymek z podglądem. Działa sam; z MultiToolem dostaje przycisk 💬 w Narzędziach, „🎯 cel ze Zwrotu” i „+ do Celów”. MT sam nie łączy się z serwerem czatu. Serwer: tools/czat-worker/README.md.</li>
+        <li style="margin-bottom: 5px;"><b>💬 Czat MT — osobny skrypt</b> (osobne repozytorium ogame-mt-czat): szyfrowany end-to-end czat graczy z tym samym kodem — lista podłączonych z boku (● online / ● offline), prywatne wiadomości, udostępnianie współrzędnych, lotów i celów ze Zwrotu, pływający dymek z podglądem. Działa sam; z MultiToolem dostaje przycisk 💬 w Narzędziach, „🎯 cel ze Zwrotu” i „+ do Celów”. MT sam nie łączy się z serwerem czatu. Serwer i instrukcja: w repozytorium czatu.</li>
         <li style="margin-bottom: 5px;"><b>⇄ Zwrot — podsumowanie wymiany</b> (zwijane, pamięta stan): pod listą w Rankingu i Kolejnych krokach, gdy są kroki z ⇄ — łącznie co na co wymienić, co zostanie w Imperium, rozbicie na kroki, „Otwórz Handlarza”, „Kopiuj ilości” i czego brakuje przy pierwszym ✖. Przy okazji: kolejka Zwrotu nie liczy się od nowa przy każdym odczycie strony gry.</li>
         <li style="margin-bottom: 5px;"><b>🔍 Audyt (5 agentów) — poprawki</b>: lista zdarzeń MT przerysowywała się bez końca (także w tle) · odliczania w czasie serwera · jedno MSU wg kursu z Handlu (panel, kafelki, ekspedycje) · Zwrot: kurs ze spacjami („3 2 1”), pamięć kolejki nie gubi zmian (np. CBM), czas Astrofizyki w Planie bez budowy planety · W budowie: wielopoziomowe pozycje nie znikają po pierwszym poziomie · Cele: księżyce, starsza flota nie kasuje „wysłane”, faktycznie załadowane surowce, powrót na planetę, pojemność magazynu · ręczna ładowność DT działa · temperatura planet trafia do szacunków · zawrócenia czyszczą się · Imperium z ⟳ nie gubi pojemności magazynów · OGLight nie oznacza starych danych jako świeżych.</li>
         <li style="margin-bottom: 5px;"><b>⟳ Wszystko w tle</b>: odświeżenie pobiera pasywnie (GET, jak OGLight) kolejki <b>wszystkich planet</b> — budynki, budynki FŻ, badania FŻ, badania i stocznię — do „W budowie” bez wchodzenia na planety, oraz dane Zwrotu: <b>Ustawienia surowców każdej planety</b> (starsze niż 1 h) i <b>Bonusy FŻ</b>; na koniec wraca na Twoją planetę.</li>
@@ -14850,7 +14850,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
     try { App.EventList.setup(); } catch (eEv) { /* ignore */ }
 
     // ============================================================
-    // [55.025] MOST DO SKRYPTU „Czat MT” (osobny skrypt: czat/OGame_MT_Czat.user.js). MT sam nie łączy się z serwerem czatu.
+    // [55.025] MOST DO SKRYPTU „Czat MT” (osobny skrypt w repozytorium ogame-mt-czat). MT sam nie łączy się z serwerem czatu.
     //   Gdy czat jest zainstalowany (html[data-mtczat="1"]): przycisk 💬 w Narzędziach (otwiera czat zdarzeniem mtczat:open).
     //   Na prośby czatu (zdarzenie mtczat:req, JSON) odpowiada mtczat:res: najlepszy krok Zwrotu do udostępnienia i dodanie kroku do Celów.
     // ============================================================
