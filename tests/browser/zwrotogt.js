@@ -4,7 +4,7 @@ const script = fs.readFileSync(process.argv[2], 'utf8').replace('const App = {};
 const html = '<!doctype html><html><head><meta name="ogame-planet-id" content="111"><meta name="ogame-player-id" content="900"><meta name="ogame-planet-coordinates" content="1:100:5"><meta name="ogame-planet-type" content="planet"></head><body><div id="planetList"><div class="smallplanet"><a class="planetlink" href="?cp=111"><span class="planet-koords">[1:100:5]</span></a></div></div><div id="eventboxContent"><table id="eventContent"><tbody></tbody></table></div></body></html>';
 const now = Date.now();
 const rs = { '[1:100:5]': { lvl: { 1: 45, 2: 38, 3: 40 }, mine: { m: 600000, c: 300000, d: 150000 }, efree: 50000, ts: now - 60000, name: 'Alfa',
-  rows: { 1: { lvl: 45, m: 600000 }, 2: { lvl: 38, c: 300000 }, 3: { lvl: 40, d: 150000 }, 122: { lvl: 15, m: 90000, c: 29700, d: 7425 }, 12106: { lvl: 10, m: 12000 }, 12111: { lvl: 0 }, 12108: { lvl: 0 } } } };
+  rows: { 1: { lvl: 45, m: 600000 }, 2: { lvl: 38, c: 300000 }, 3: { lvl: 40, d: 150000 }, 122: { lvl: 15, m: 90000, c: 29700, d: 7425 }, 1000: { lvl: 0, m: 240000, c: 0, d: 0 }, 1001: { lvl: 0, m: 60000, c: 30000, d: 15000 }, 1003: { lvl: 0, m: 12000, c: 6000, d: 3000 }, 12106: { lvl: 10, m: 12000 }, 12111: { lvl: 0 }, 12108: { lvl: 0 } } } };
 (async () => {
   const b = await chromium.launch(); const ctx = await b.newContext();
   await ctx.route('**/*', r => r.request().resourceType() === 'document' ? r.fulfill({ contentType: 'text/html', body: html }) : r.fulfill({ status: 404, body: '' }));
@@ -47,6 +47,14 @@ const rs = { '[1:100:5]': { lvl: { 1: 45, 2: 38, 3: 40 }, mine: { m: 600000, c: 
   t(U2.cfg == null && /kurs z modułu Handel/.test(U2.sub), 'wyczyszczenie pola → znów kurs z Handlu · ' + JSON.stringify(U2));
   await p.fill('#am-rate', '4:2:1'); await p.dispatchEvent('#am-rate', 'change'); await p.waitForTimeout(500);
   t(await p.evaluate(() => JSON.parse(localStorage.getItem('ogc_amort_cfg')).rate === '4:2:1'), 'wpisanie 4:2:1 zapisuje kurs');
+  // [55.010] bez przedmiotów: dopalacz metalu +40% (wiersz 1000) odjęty od mnożnika — przyrost kopalni metalu mniejszy, kryształu bez zmian
+  const NI = await p.evaluate(() => { const A = window.__App.Features.Amort, g = () => { const st = A.model(), l = A.calc.rank(st, A.opts()); return { m: l.find(x => x.key === 'mine|[1:100:5]|1').gainH, c: l.find(x => x.key === 'mine|[1:100:5]|2').gainH, it: st.planets['[1:100:5]'].item.m }; };
+    const cfg = JSON.parse(localStorage.getItem('ogc_amort_cfg')), def = g(); cfg.noItems = false; localStorage.setItem('ogc_amort_cfg', JSON.stringify(cfg)); const a = g();
+    cfg.noItems = true; localStorage.setItem('ogc_amort_cfg', JSON.stringify(cfg)); const b = g(); cfg.noOffi = true; localStorage.setItem('ogc_amort_cfg', JSON.stringify(cfg)); const o = g(); const off = A.model().planets['[1:100:5]'].offi;
+    A.render(); const sub2 = document.querySelector('#am-sub').textContent, cb2 = document.querySelector('#am-nooffi').checked; delete cfg.noOffi; delete cfg.noItems; localStorage.setItem('ogc_amort_cfg', JSON.stringify(cfg)); A.render(); const sub = document.querySelector('#am-sub').textContent, cb = document.querySelector('#am-noitems'); return { def: def, a: a, b: b, o: o, off: off, sub: sub, sub2: sub2, cb: !!(cb && cb.checked), cb2: cb2 }; });
+  t(Math.abs(NI.a.it - 0.4) < 1e-9 && NI.b.m < NI.a.m && Math.abs(NI.a.m / NI.b.m - 1) > 0.05 && Math.abs(NI.b.c - NI.a.c) < 1e-6 && NI.cb && /bez przedmiotów/.test(NI.sub), '[55.010] „bez przedmiotów”: dopalacz +40% metalu pominięty (przyrost metalu ' + Math.round(NI.a.m) + ' → ' + Math.round(NI.b.m) + ' /h, kryształ bez zmian), przełącznik zaznaczony, podpis · ' + NI.sub);
+  t(Math.abs(NI.def.m - NI.b.m) < 1e-6, '[55.010] domyślnie jak OGT: bez przedmiotów · ' + Math.round(NI.def.m));
+  t(Math.abs(NI.off.m - 0.12) < 1e-9 && Math.abs(NI.off.c - 0.12) < 1e-9 && NI.o.m < NI.b.m && NI.o.c < NI.b.c && NI.cb2 && /bez oficerów/.test(NI.sub2), '[55.010] „bez oficerów”: geolog 10% + sztab 2% pominięte (metal ' + Math.round(NI.b.m) + ' → ' + Math.round(NI.o.m) + ' /h) · ' + NI.sub2);
   t(!errs.length, 'bez błędów JS · ' + errs.join(' | '));
   await b.close(); console.log(bad ? 'BŁĘDY: ' + bad : 'OK'); process.exit(bad ? 1 : 0);
 })();

@@ -399,7 +399,9 @@
                         const a = (ampCfg && ampCfg[id] != null && ampCfg[id] !== '') ? parseFloat(ampCfg[id]) : def.pct;
                         P.amp[id] = { lvl: rows[id] ? (rows[id].lvl || 0) : 0, a: (a > 0 ? a : 0) };
                     });
-                    const pl = rows['122'], tf = rows['1006'], cr = rows['217'], clsRow = s.clsId ? rows[s.clsId] : null;
+                    const pl = rows['122'], tf = rows['1006'], cr = rows['217'], clsRow = s.clsId ? rows[s.clsId] : null, itRow = rows['1000'];   // 1000 = „Przedmioty” (dopalacze)
+                    const ofRows = ['1001', '1002', '1003'].map(k => rows[k]).filter(Boolean);   // [55.010] geolog, mechanik, sztab dowodzenia
+                    P.item = { m: 0, c: 0, d: 0 }; P.offi = { m: 0, c: 0, d: 0 };
                     const crN = s.crawl ? Math.min(s.crawl.n || 0, s.crawl.max > 0 ? s.crawl.max : (s.crawl.n || 0)) : 0, sumL = (P.lvl['1'] || 0) + (P.lvl['2'] || 0) + (P.lvl['3'] || 0);
                     P.crawl = { n: s.crawl ? (s.crawl.n || 0) : 0, max: s.crawl ? (s.crawl.max || 0) : 0, pc: {}, g: 1 };
                     if (P.crawl.max > 0 && sumL > 0) P.crawl.g = P.crawl.max / (8 * sumL);
@@ -414,6 +416,8 @@
                         P.crawl.pc[r] = crN > 0 && crNow > 0 ? crNow / crN : 0.0002 * (s.cls === 'collector' ? 1.5 : 1);
                         P.cls[r] = clsRow && clsRow[r] > 0 ? clsRow[r] / base[r] : (s.est && s.cls === 'collector' ? 0.25 : 0);   // [v54.952] szacunek: Zbieracz +25%
                         P.other[r] = Math.max(0, kObs - 1 - P.local[r] - tObs - pObs - crNow - P.cls[r]);
+                        P.item[r] = itRow && itRow[r] > 0 ? Math.min(P.other[r], itRow[r] / base[r]) : 0;   // [55.010] część „Reszty” od przedmiotów
+                        P.offi[r] = Math.min(Math.max(0, P.other[r] - P.item[r]), ofRows.reduce((a, x) => a + (x[r] > 0 ? x[r] : 0), 0) / base[r]);   // [55.010] część od oficerów
                     });
                     if (tf) techObsSet = true;
                     st.planets[p] = P;
@@ -768,6 +772,10 @@
             const fresh = App.Storage.get(this.FRESH_KEY, {}) || {}, speed = this.speed();
             if (cfg.est !== false) { try { rs = Object.assign(this.estimateRs(rs, ids, fresh, speed), rs); } catch (e) { App.Logger.error('Amort.estimateRs', e); } }
             const st = this.calc.build(rs, App.Storage.get(this.LFT_KEY, null), cfg.amp || {}, this, this.expeInput(cfg), this.acctInput(), fresh);
+            // [55.010] „bez przedmiotów”: dopalacze (wiersz „Przedmioty” w Ustawieniach surowców) mogą wygasnąć — zwrot liczony bez nich
+            //   Domyślnie WŁĄCZONE (jak OGame Tracker: dopalacze nie wchodzą do zwrotu). „bez oficerów” — produkcja bez geologa / sztabu (domyślnie wyłączone; OGT liczy oficerów).
+            const noIt = cfg.noItems !== false, noOf = !!cfg.noOffi;
+            if (noIt || noOf) { st.noItems = noIt; st.noOffi = noOf; Object.keys(st.planets).forEach(p => { const P = st.planets[p]; this.RES.forEach(r => { P.other[r] = Math.max(0, (P.other[r] || 0) - (noIt && P.item ? P.item[r] || 0 : 0) - (noOf && P.offi ? P.offi[r] || 0 : 0)); }); }); }
             // [v54.870] Anomalie: poziomy skanera / budynków centrum kontroli ze stron gry (fresh[coords].anom) + ustawienia z zakładki Dane.
             st.speed = speed; st.anomCfg = (App.Features.Anom && App.Features.Anom.effCfg) ? App.Features.Anom.effCfg() : (cfg.anom || null); st.anom = {};   // [v54.871] łup z dziennika misji
             Object.keys(fresh).forEach(c => { const a = fresh[c] && fresh[c].anom; if (a && Object.keys(a).length && (!Object.keys(ids).length || ids[c])) st.anom[c] = Object.assign({}, a); });
@@ -1163,6 +1171,8 @@
                 if (v && !this.parseRate(v)) { t.style.borderColor = '#e05a5a'; t.title = 'Wpisz trzy liczby, np. 3:2:1'; return; }
                 if (v) cfg.rate = v; else delete cfg.rate; App.Storage.set(this.CFG_KEY, cfg); this._stepsCache = null; this.render(); return;
             }
+            if (t.id === 'am-nooffi') { const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; cfg.noOffi = !!t.checked; App.Storage.set(this.CFG_KEY, cfg); this._stepsCache = null; this.render(); return; }
+            if (t.id === 'am-noitems') { const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; cfg.noItems = !!t.checked; App.Storage.set(this.CFG_KEY, cfg); this._stepsCache = null; this.render(); return; }
             if (t.id === 'am-est') { const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; cfg.est = !!t.checked; App.Storage.set(this.CFG_KEY, cfg); this._stepsCache = null; this.render(); return; }
             if (t.id === 'am-planet') { const f = this._filters(); f.planet = t.value; App.Storage.set('ogc_amort_filters', f); this.render(); return; }
             if (/^am-cls-/.test(t.id)) {   // [v54.858] zakładka Klasa
@@ -1273,7 +1283,7 @@
                 const shownTab = nP ? this.tab : 'data';   // bez danych zawsze zakładka Dane (i ona podświetlona)
                 this.el.querySelectorAll('.am-tab').forEach(t => t.classList.toggle('active', t.getAttribute('data-t') === shownTab));
                 const unit = { m: 'jedn. metalu', c: 'jedn. kryształu', d: 'jedn. deuteru' }[o.val.base];
-                this.el.querySelector('#am-sub').setAttribute('data-base', 'wartości w ' + unit + (o.val.own ? ' (własny kurs ' + this._esc(String((App.Storage.get(this.CFG_KEY, {}) || {}).rate || '')) + ')' : ' (kurs z modułu Handel)')); this._subNote();
+                this.el.querySelector('#am-sub').setAttribute('data-base', 'wartości w ' + unit + (st.noItems ? ' · bez przedmiotów' : '') + (st.noOffi ? ' · bez oficerów' : '') + (o.val.own ? ' (własny kurs ' + this._esc(String((App.Storage.get(this.CFG_KEY, {}) || {}).rate || '')) + ')' : ' (kurs z modułu Handel)')); this._subNote();
                 if (this.tab === 'data' || !nP) { body.innerHTML = this.renderData(st); this._clamp(); return; }
                 const list = this.calc.rank(st, o);
                 if (this.tab === 'rank') body.innerHTML = this.renderRank(st, o, list);
@@ -1319,7 +1329,7 @@
             const pls = Object.keys(st.planets).sort();
             h += '<div class="am-sec"><div class="am-sec-t">Ranking zwrotu <span style="margin-left:auto; font-weight:500; text-transform:none; letter-spacing:0; color:#5d7188">' + shown.length + ' z ' + list.length + '</span></div>'
                + '<div class="am-chips">' + types.map(t => '<span class="am-chip' + (f.types[t] ? ' on' : '') + '" data-type="' + t + '">' + this.kind(t)[0] + '</span>').join('')
-               + '<span style="margin-left:auto"></span><label class="am-rate" title="Przelicznik M:K:D do Zwrotu, np. 3:2:1. Puste = kurs z modułu Handel." style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#8ea2b8">Kurs <input id="am-rate" type="text" inputmode="decimal" placeholder="' + this._esc(this._tradeRateTxt()) + '" value="' + this._esc(String((App.Storage.get(this.CFG_KEY, {}) || {}).rate || '')) + '" style="width:72px;background:#0d1520;color:#dce9f6;border:1px solid #2a3b50;border-radius:3px;padding:2px 4px;font-size:11px"></label><select id="am-target" title="Zwrot liczony z przyrostu tylko w wybranym surowcu (koszt zawsze całkowity, po kursie Handlu)">'
+               + '<span style="margin-left:auto"></span><label class="am-rate" title="Przelicznik M:K:D do Zwrotu, np. 3:2:1. Puste = kurs z modułu Handel." style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#8ea2b8">Kurs <input id="am-rate" type="text" inputmode="decimal" placeholder="' + this._esc(this._tradeRateTxt()) + '" value="' + this._esc(String((App.Storage.get(this.CFG_KEY, {}) || {}).rate || '')) + '" style="width:72px;background:#0d1520;color:#dce9f6;border:1px solid #2a3b50;border-radius:3px;padding:2px 4px;font-size:11px"></label><label title="Zwrot bez aktywnych przedmiotów (dopalacze metalu/kryształu/deuteru) — mogą wygasnąć. Odejmuje wiersz „Przedmioty” z Ustawień surowców każdej planety." style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#8ea2b8;white-space:nowrap"><input type="checkbox" id="am-noitems"' + ((App.Storage.get(this.CFG_KEY, {}) || {}).noItems !== false ? ' checked' : '') + '>bez przedmiotów</label><label title="Zwrot bez bonusu oficerów (geolog, sztab dowodzenia) — gdy nie będziesz ich przedłużać. Odejmuje ich wiersze z Ustawień surowców." style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#8ea2b8;white-space:nowrap"><input type="checkbox" id="am-nooffi"' + ((App.Storage.get(this.CFG_KEY, {}) || {}).noOffi ? ' checked' : '') + '>bez oficerów</label><select id="am-target" title="Zwrot liczony z przyrostu tylko w wybranym surowcu (koszt zawsze całkowity, po kursie Handlu)">'
                + [['all', 'Zwrot: wszystko po kursie'], ['m', 'Zwrot w metalu'], ['c', 'Zwrot w krysztale'], ['d', 'Zwrot w deuterze']].map(a => '<option value="' + a[0] + '"' + ((o && o.target) === a[0] ? ' selected' : '') + '>' + a[1] + '</option>').join('') + '</select>'
                + '<select id="am-planet"><option value="">Wszystkie planety</option>' + pls.map(p => '<option value="' + this._esc(p) + '"' + (f.planet === p ? ' selected' : '') + '>' + this._esc(p + ' ' + (st.planets[p].name || '')) + '</option>').join('') + '</select></div>'
                + '<div class="am-rk"><div class="am-rk-t"><div style="max-height:52vh; overflow:auto"><table>' + this._thead() + shown.map((x, i) => this._row(x, i, x.key === (this.selKey || (best && best.key)))).join('') + '</table></div></div>' + this._sideHtml(st, o, list, best) + '</div>'
@@ -1514,6 +1524,8 @@
                 + '<tr><td>Badania FŻ (konto)</td>' + this.RES.map(r => '<td class="num">' + pct(this.calc.techTotal(st, r)) + '</td>').join('') + '</tr>'
                 + '<tr><td>Plazma (konto)</td>' + this.RES.map(r => '<td class="num">' + pct(st.plasma.pct[r]) + '</td>').join('') + '</tr>'
                 + '<tr><td>Reszta (oficerowie, klasa, pełzacze, przedmioty)</td>' + this.RES.map(r => '<td class="num">' + pct(P.other[r]) + '</td>').join('') + '</tr>'
+                + (P.item && (P.item.m || P.item.c || P.item.d) ? '<tr><td>&nbsp;&nbsp;w tym przedmioty' + (st.noItems ? ' (pominięte)' : '') + '</td>' + this.RES.map(r => '<td class="num">' + pct(P.item[r]) + '</td>').join('') + '</tr>' : '')
+                + (P.offi && (P.offi.m || P.offi.c || P.offi.d) ? '<tr><td>&nbsp;&nbsp;w tym oficerowie' + (st.noOffi ? ' (pominięci)' : '') + '</td>' + this.RES.map(r => '<td class="num">' + pct(P.offi[r]) + '</td>').join('') + '</tr>' : '')
                 + '<tr><td style="color:#dce9f6">Mnożnik K</td>' + this.RES.map(r => '<td class="num" style="color:#dce9f6">×' + K(r).toFixed(3).replace('.', ',') + '</td>').join('') + '</tr></table>';
             if (st.expe && (sel.type === 'etech' || sel.type === 'astro')) {
                 const E = st.expe, pc = v => (v * 100).toFixed(2).replace('.', ',') + '%', val = o.val;
