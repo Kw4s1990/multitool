@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.010
+// @version      55.011
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.010';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.011';
 
     const App = {};
 
@@ -217,10 +217,11 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.010
+        Co nowego — v55.011
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>🪙 Zwrot — „bez przedmiotów” i „bez oficerów”</b>: przełączniki obok „Kurs”. Domyślnie jak w OGame Tracker: <b>bez przedmiotów</b> (dopalacz może wygasnąć), oficerowie liczeni. Wartości z wierszy „Przedmioty” / „Geolog” / „Sztab dowodzenia” w Ustawieniach surowców każdej planety; w zakładce Dane: „w tym przedmioty / oficerowie”.</li>
+        <li style="margin-bottom: 5px;"><b>🪙 Zwrot — gotowe kursy i podgląd</b>: lista kursów do wyboru (3:2:1 = jak OGT, 2:1:1, 2,5:1,5:1, 4:2:1, 3:2:2, 1:1:1) obok pola „Kurs”; przy polu widać, ile wart jest kryształ i deuter w metalu (np. 3:2:1 → „1 K = 1,5 M · 1 D = 3 M”, jak „1 = 1,5” w OGT) — wpisanie 3:1,5:1 pokaże od razu „1 K = 2 M”.</li>
+        <li style="margin-bottom: 5px;"><b>🪙 Zwrot — „bez przedmiotów” i „bez oficerów”</b>: przełączniki obok „Kurs”. Domyślnie jak w OGame Tracker: przedmioty i oficerowie <b>liczeni</b> (zgodność 1:1 z OGT sprawdzona na żywo) — zaznacz, by liczyć bez nich (dopalacz może wygasnąć). Wartości z wierszy „Przedmioty” / „Geolog” / „Sztab dowodzenia” w Ustawieniach surowców każdej planety; w zakładce Dane: „w tym przedmioty / oficerowie”.</li>
         <li style="margin-bottom: 5px;"><b>(55.009)</b> Zwrot jak OGame Tracker (pakiet zniżek CBM / Megalit / centrum badań), własny kurs, bonus klasy z Bonusów FŻ; Cele bez dubli i „Wyślij braki” ze świeżym stanem planety; 👁 Szpieguj w Liście MT.</li>
     </ul>
     <div style="margin-top: 12px; font-size: 11px; color: #8298af; text-align: right;">
@@ -5121,6 +5122,17 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             const b = App.Storage.getRaw('ogc_trade_base', 'm'), bv = R[b] || R.m;
             return { m: bv / R.m, c: bv / R.c, d: bv / R.d, base: (R[b] ? b : 'm') };
         },
+        // [55.011] Gotowe kursy do wyboru (zapis jak w Handlu: ilości o tej samej wartości M:K:D). 3:2:1 = OGT „1 K = 1,5 M, 1 D = 3 M”.
+        RATE_PRESETS: [['3:2:1', 'jak OGT (domyślny OGT)'], ['2:1:1', ''], ['2.5:1.5:1', ''], ['4:2:1', ''], ['3:2:2', ''], ['1:1:1', 'surowce równe']],
+        _ratePresetHtml: function() {
+            const cur = String((App.Storage.get(this.CFG_KEY, {}) || {}).rate || ''), norm = v => { const r = this.parseRate(v); return r ? [r.m, r.c, r.d].join(':') : ''; }, cn = norm(cur);
+            const opt = (v, lab, sel) => '<option value="' + this._esc(v) + '"' + (sel ? ' selected' : '') + '>' + this._esc(lab) + '</option>';
+            const known = this.RATE_PRESETS.some(p => norm(p[0]) === cn);
+            return '<select id="am-rate-pre" title="Gotowe kursy (wartość 1 kryształu i 1 deuteru w metalu obok)" style="background:#0d1520;color:#dce9f6;border:1px solid #2a3b50;border-radius:3px;font-size:11px;padding:1px 2px">'
+                + opt('', 'z Handlu', !cur) + this.RATE_PRESETS.map(p => { const r = this.parseRate(p[0]); return opt(p[0], p[0].replace(/[.]/g, ',') + ' — ' + this._rateEq({ m: 1, c: r.m / r.c, d: r.m / r.d }) + (p[1] ? ' · ' + p[1] : ''), norm(p[0]) === cn); }).join('')
+                + (cur && !known ? opt('*', 'własny: ' + cur, true) : '') + '</select>';
+        },
+        _rateEq: function(v) { const f = x => String(Math.round(x * 100) / 100).replace('.', ','); return v && v.m > 0 ? '1 K = ' + f(v.c / v.m) + ' M · 1 D = ' + f(v.d / v.m) + ' M' : ''; },   // [55.011] podgląd kursu (jak „1 = 1,5” w OGT)
         _tradeRateTxt: function() { const r = App.Storage.get('ogc_trade_ratio', { m: 3, c: 2, d: 1 }) || {}; return [r.m || 3, r.c || 2, r.d || 1].join(':'); },
         model: function() {
             const cfg = App.Storage.get(this.CFG_KEY, {}) || {};
@@ -5132,8 +5144,8 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             if (cfg.est !== false) { try { rs = Object.assign(this.estimateRs(rs, ids, fresh, speed), rs); } catch (e) { App.Logger.error('Amort.estimateRs', e); } }
             const st = this.calc.build(rs, App.Storage.get(this.LFT_KEY, null), cfg.amp || {}, this, this.expeInput(cfg), this.acctInput(), fresh);
             // [55.010] „bez przedmiotów”: dopalacze (wiersz „Przedmioty” w Ustawieniach surowców) mogą wygasnąć — zwrot liczony bez nich
-            //   Domyślnie WŁĄCZONE (jak OGame Tracker: dopalacze nie wchodzą do zwrotu). „bez oficerów” — produkcja bez geologa / sztabu (domyślnie wyłączone; OGT liczy oficerów).
-            const noIt = cfg.noItems !== false, noOf = !!cfg.noOffi;
+            //   [55.011] Domyślnie jak OGame Tracker: przedmioty i oficerowie LICZENI (OGT bierze aktywne dopalacze z planety) — przełączniki je wyłączają.
+            const noIt = !!cfg.noItems, noOf = !!cfg.noOffi;
             if (noIt || noOf) { st.noItems = noIt; st.noOffi = noOf; Object.keys(st.planets).forEach(p => { const P = st.planets[p]; this.RES.forEach(r => { P.other[r] = Math.max(0, (P.other[r] || 0) - (noIt && P.item ? P.item[r] || 0 : 0) - (noOf && P.offi ? P.offi[r] || 0 : 0)); }); }); }
             // [v54.870] Anomalie: poziomy skanera / budynków centrum kontroli ze stron gry (fresh[coords].anom) + ustawienia z zakładki Dane.
             st.speed = speed; st.anomCfg = (App.Features.Anom && App.Features.Anom.effCfg) ? App.Features.Anom.effCfg() : (cfg.anom || null); st.anom = {};   // [v54.871] łup z dziennika misji
@@ -5525,6 +5537,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
         onChange: function(e) {
             const t = e.target;
             if (t.id === 'am-target') { const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; cfg.target = /^(m|c|d)$/.test(t.value) ? t.value : 'all'; App.Storage.set(this.CFG_KEY, cfg); this._stepsCache = null; this.render(); return; }
+            if (t.id === 'am-rate-pre') { if (t.value === '*') return; const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; if (t.value) cfg.rate = t.value; else delete cfg.rate; App.Storage.set(this.CFG_KEY, cfg); this._stepsCache = null; this.render(); return; }
             if (t.id === 'am-rate') {   // [v55.009] własny przelicznik
                 const cfg = App.Storage.get(this.CFG_KEY, {}) || {}, v = String(t.value || '').trim();
                 if (v && !this.parseRate(v)) { t.style.borderColor = '#e05a5a'; t.title = 'Wpisz trzy liczby, np. 3:2:1'; return; }
@@ -5688,7 +5701,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             const pls = Object.keys(st.planets).sort();
             h += '<div class="am-sec"><div class="am-sec-t">Ranking zwrotu <span style="margin-left:auto; font-weight:500; text-transform:none; letter-spacing:0; color:#5d7188">' + shown.length + ' z ' + list.length + '</span></div>'
                + '<div class="am-chips">' + types.map(t => '<span class="am-chip' + (f.types[t] ? ' on' : '') + '" data-type="' + t + '">' + this.kind(t)[0] + '</span>').join('')
-               + '<span style="margin-left:auto"></span><label class="am-rate" title="Przelicznik M:K:D do Zwrotu, np. 3:2:1. Puste = kurs z modułu Handel." style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#8ea2b8">Kurs <input id="am-rate" type="text" inputmode="decimal" placeholder="' + this._esc(this._tradeRateTxt()) + '" value="' + this._esc(String((App.Storage.get(this.CFG_KEY, {}) || {}).rate || '')) + '" style="width:72px;background:#0d1520;color:#dce9f6;border:1px solid #2a3b50;border-radius:3px;padding:2px 4px;font-size:11px"></label><label title="Zwrot bez aktywnych przedmiotów (dopalacze metalu/kryształu/deuteru) — mogą wygasnąć. Odejmuje wiersz „Przedmioty” z Ustawień surowców każdej planety." style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#8ea2b8;white-space:nowrap"><input type="checkbox" id="am-noitems"' + ((App.Storage.get(this.CFG_KEY, {}) || {}).noItems !== false ? ' checked' : '') + '>bez przedmiotów</label><label title="Zwrot bez bonusu oficerów (geolog, sztab dowodzenia) — gdy nie będziesz ich przedłużać. Odejmuje ich wiersze z Ustawień surowców." style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#8ea2b8;white-space:nowrap"><input type="checkbox" id="am-nooffi"' + ((App.Storage.get(this.CFG_KEY, {}) || {}).noOffi ? ' checked' : '') + '>bez oficerów</label><select id="am-target" title="Zwrot liczony z przyrostu tylko w wybranym surowcu (koszt zawsze całkowity, po kursie Handlu)">'
+               + '<span style="margin-left:auto"></span><label class="am-rate" title="Przelicznik M:K:D do Zwrotu, np. 3:2:1. Puste = kurs z modułu Handel." style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#8ea2b8">Kurs <input id="am-rate" type="text" inputmode="decimal" placeholder="' + this._esc(this._tradeRateTxt()) + '" value="' + this._esc(String((App.Storage.get(this.CFG_KEY, {}) || {}).rate || '')) + '" style="width:72px;background:#0d1520;color:#dce9f6;border:1px solid #2a3b50;border-radius:3px;padding:2px 4px;font-size:11px">' + this._ratePresetHtml() + '<span class="am-rate-eq" title="Tak liczy Zwrot: wartość 1 kryształu i 1 deuteru w metalu (w OGame Tracker: „1 = …”)" style="color:#f2c14e;white-space:nowrap">' + this._esc(this._rateEq(o.val)) + '</span></label><label title="Zwrot bez aktywnych przedmiotów (dopalacze metalu/kryształu/deuteru) — mogą wygasnąć. Odejmuje wiersz „Przedmioty” z Ustawień surowców każdej planety." style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#8ea2b8;white-space:nowrap"><input type="checkbox" id="am-noitems"' + ((App.Storage.get(this.CFG_KEY, {}) || {}).noItems ? ' checked' : '') + '>bez przedmiotów</label><label title="Zwrot bez bonusu oficerów (geolog, sztab dowodzenia) — gdy nie będziesz ich przedłużać. Odejmuje ich wiersze z Ustawień surowców." style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#8ea2b8;white-space:nowrap"><input type="checkbox" id="am-nooffi"' + ((App.Storage.get(this.CFG_KEY, {}) || {}).noOffi ? ' checked' : '') + '>bez oficerów</label><select id="am-target" title="Zwrot liczony z przyrostu tylko w wybranym surowcu (koszt zawsze całkowity, po kursie Handlu)">'
                + [['all', 'Zwrot: wszystko po kursie'], ['m', 'Zwrot w metalu'], ['c', 'Zwrot w krysztale'], ['d', 'Zwrot w deuterze']].map(a => '<option value="' + a[0] + '"' + ((o && o.target) === a[0] ? ' selected' : '') + '>' + a[1] + '</option>').join('') + '</select>'
                + '<select id="am-planet"><option value="">Wszystkie planety</option>' + pls.map(p => '<option value="' + this._esc(p) + '"' + (f.planet === p ? ' selected' : '') + '>' + this._esc(p + ' ' + (st.planets[p].name || '')) + '</option>').join('') + '</select></div>'
                + '<div class="am-rk"><div class="am-rk-t"><div style="max-height:52vh; overflow:auto"><table>' + this._thead() + shown.map((x, i) => this._row(x, i, x.key === (this.selKey || (best && best.key)))).join('') + '</table></div></div>' + this._sideHtml(st, o, list, best) + '</div>'

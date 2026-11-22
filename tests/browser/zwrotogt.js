@@ -40,20 +40,25 @@ const rs = { '[1:100:5]': { lvl: { 1: 45, 2: 38, 3: 40 }, mine: { m: 600000, c: 
     out.own = A.val(); out.bad = A.parseRate('3:x:1'); out.ok = A.parseRate('3,5 : 2 : 1'); return out; });
   t(Math.abs(K.trade.c - 1.5) < 1e-9 && K.own.own && K.own.c === 2 && K.own.d === 2 && K.bad === null && K.ok && K.ok.m === 3.5, 'kurs: domyślnie z Handlu (3:2:1), własny 2:1:1 ma pierwszeństwo, błędny odrzucony · ' + JSON.stringify(K));
   await p.evaluate(() => { const A = window.__App.Features.Amort; A.tab = 'rank'; A.open(); }); await p.waitForTimeout(800);
-  const U = await p.evaluate(() => { const i = document.querySelector('#am-rate'), sub = document.querySelector('#am-sub'); return { v: i && i.value, ph: i && i.placeholder, sub: sub && sub.textContent }; });
-  t(U.v === '2:1:1' && U.ph === '3:2:1' && /własny kurs 2:1:1/.test(U.sub), 'okno Zwrotu: pole „Kurs” z wpisanym 2:1:1, podpowiedź z Handlu, podpis „własny kurs” · ' + JSON.stringify(U));
+  const U = await p.evaluate(() => { const i = document.querySelector('#am-rate'), sub = document.querySelector('#am-sub'), eq = document.querySelector('.am-rate-eq'); return { v: i && i.value, ph: i && i.placeholder, sub: sub && sub.textContent, eq: eq && eq.textContent }; });
+  t(U.eq === '1 K = 2 M · 1 D = 2 M' && U.v === '2:1:1' && U.ph === '3:2:1' && /własny kurs 2:1:1/.test(U.sub), 'okno Zwrotu: pole „Kurs” z wpisanym 2:1:1, podpowiedź z Handlu, podpis „własny kurs” · ' + JSON.stringify(U));
   await p.fill('#am-rate', ''); await p.dispatchEvent('#am-rate', 'change'); await p.waitForTimeout(500);
   const U2 = await p.evaluate(() => ({ cfg: JSON.parse(localStorage.getItem('ogc_amort_cfg')).rate, sub: document.querySelector('#am-sub').textContent }));
   t(U2.cfg == null && /kurs z modułu Handel/.test(U2.sub), 'wyczyszczenie pola → znów kurs z Handlu · ' + JSON.stringify(U2));
   await p.fill('#am-rate', '4:2:1'); await p.dispatchEvent('#am-rate', 'change'); await p.waitForTimeout(500);
   t(await p.evaluate(() => JSON.parse(localStorage.getItem('ogc_amort_cfg')).rate === '4:2:1'), 'wpisanie 4:2:1 zapisuje kurs');
+  // [55.011] gotowe kursy: lista z podglądem, wybór 3:2:1 = jak OGT (1 K = 1,5 M · 1 D = 3 M)
+  const PR = await p.evaluate(() => { const s = document.querySelector('#am-rate-pre'); return { sel: s && s.value, opts: s ? Array.from(s.options).map(o => o.textContent) : [] }; });
+  await p.selectOption('#am-rate-pre', '3:2:1'); await p.waitForTimeout(500);
+  const PR2 = await p.evaluate(() => ({ rate: JSON.parse(localStorage.getItem('ogc_amort_cfg')).rate, eq: document.querySelector('.am-rate-eq').textContent, v: window.__App.Features.Amort.val() }));
+  t(PR.sel === '4:2:1' && PR.opts[0] === 'z Handlu' && PR.opts.some(o => /^3:2:1 — 1 K = 1,5 M · 1 D = 3 M · jak OGT/.test(o)) && PR2.rate === '3:2:1' && PR2.eq === '1 K = 1,5 M · 1 D = 3 M' && PR2.v.c === 1.5 && PR2.v.d === 3, '[55.011] lista gotowych kursów z podglądem; 3:2:1 = jak OGT · ' + JSON.stringify({ PR, PR2: { rate: PR2.rate, eq: PR2.eq } }));
   // [55.010] bez przedmiotów: dopalacz metalu +40% (wiersz 1000) odjęty od mnożnika — przyrost kopalni metalu mniejszy, kryształu bez zmian
   const NI = await p.evaluate(() => { const A = window.__App.Features.Amort, g = () => { const st = A.model(), l = A.calc.rank(st, A.opts()); return { m: l.find(x => x.key === 'mine|[1:100:5]|1').gainH, c: l.find(x => x.key === 'mine|[1:100:5]|2').gainH, it: st.planets['[1:100:5]'].item.m }; };
     const cfg = JSON.parse(localStorage.getItem('ogc_amort_cfg')), def = g(); cfg.noItems = false; localStorage.setItem('ogc_amort_cfg', JSON.stringify(cfg)); const a = g();
     cfg.noItems = true; localStorage.setItem('ogc_amort_cfg', JSON.stringify(cfg)); const b = g(); cfg.noOffi = true; localStorage.setItem('ogc_amort_cfg', JSON.stringify(cfg)); const o = g(); const off = A.model().planets['[1:100:5]'].offi;
     A.render(); const sub2 = document.querySelector('#am-sub').textContent, cb2 = document.querySelector('#am-nooffi').checked; delete cfg.noOffi; delete cfg.noItems; localStorage.setItem('ogc_amort_cfg', JSON.stringify(cfg)); A.render(); const sub = document.querySelector('#am-sub').textContent, cb = document.querySelector('#am-noitems'); return { def: def, a: a, b: b, o: o, off: off, sub: sub, sub2: sub2, cb: !!(cb && cb.checked), cb2: cb2 }; });
-  t(Math.abs(NI.a.it - 0.4) < 1e-9 && NI.b.m < NI.a.m && Math.abs(NI.a.m / NI.b.m - 1) > 0.05 && Math.abs(NI.b.c - NI.a.c) < 1e-6 && NI.cb && /bez przedmiotów/.test(NI.sub), '[55.010] „bez przedmiotów”: dopalacz +40% metalu pominięty (przyrost metalu ' + Math.round(NI.a.m) + ' → ' + Math.round(NI.b.m) + ' /h, kryształ bez zmian), przełącznik zaznaczony, podpis · ' + NI.sub);
-  t(Math.abs(NI.def.m - NI.b.m) < 1e-6, '[55.010] domyślnie jak OGT: bez przedmiotów · ' + Math.round(NI.def.m));
+  t(Math.abs(NI.a.it - 0.4) < 1e-9 && NI.b.m < NI.a.m && Math.abs(NI.a.m / NI.b.m - 1) > 0.05 && Math.abs(NI.b.c - NI.a.c) < 1e-6 && /bez przedmiotów/.test(NI.sub2), '[55.010] „bez przedmiotów”: dopalacz +40% metalu pominięty (przyrost metalu ' + Math.round(NI.a.m) + ' → ' + Math.round(NI.b.m) + ' /h, kryształ bez zmian), przełącznik zaznaczony, podpis · ' + NI.sub);
+  t(Math.abs(NI.def.m - NI.a.m) < 1e-6, '[55.011] domyślnie jak OGT: z przedmiotami (OGT liczy aktywne dopalacze) · ' + Math.round(NI.def.m));
   t(Math.abs(NI.off.m - 0.12) < 1e-9 && Math.abs(NI.off.c - 0.12) < 1e-9 && NI.o.m < NI.b.m && NI.o.c < NI.b.c && NI.cb2 && /bez oficerów/.test(NI.sub2), '[55.010] „bez oficerów”: geolog 10% + sztab 2% pominięte (metal ' + Math.round(NI.b.m) + ' → ' + Math.round(NI.o.m) + ' /h) · ' + NI.sub2);
   t(!errs.length, 'bez błędów JS · ' + errs.join(' | '));
   await b.close(); console.log(bad ? 'BŁĘDY: ' + bad : 'OK'); process.exit(bad ? 1 : 0);
