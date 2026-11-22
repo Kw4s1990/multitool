@@ -32,7 +32,7 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   t(s && s.vis && s.afterTb && Object.keys(s.T).length === 7, 'pulpit w zakładce Teraz, pod przyciskami, 7 kafelków · ' + JSON.stringify(s && Object.keys(s.T)));
   t(/^3:[0-3]\d \| 2 w locie · Transport \(powrót\) → Alfa/.test(s.T.floty || ''), 'Floty: odliczanie do najbliższego lotu, liczba w locie (bez wrogich) · ' + s.T.floty);
   t(/Wroga flota → Beta \[2:200:8\].*za 2\d:\d\d/.test(s.alert), 'wroga flota: czerwony pasek nad kafelkami · ' + s.alert);
-  t(/^3,95 mld MSU \| M 2,0 mld · K 300,0 mln · D 500,0 mln · pełne magazyny: 1/.test(s.T.imperium || ''), 'Imperium: MSU wg kursu 3:2:1 (M + K×1,5 + D×3), M/K/D, pełne magazyny · ' + s.T.imperium);
+  t(/^4,95 mld MSU \| M 3,0 mld · K 300,0 mln · D 500,0 mln · w locie 1,0 mld MSU · pełne magazyny: 1/.test(s.T.imperium || ''), 'Imperium: MSU wg kursu 3:2:1 (M + K×1,5 + D×3), M/K/D, pełne magazyny · ' + s.T.imperium);
   // [v54.999] + surowce w locie: własne floty jeszcze w drodze; bez wrogich, bez drugiej nogi tej samej misji, bez już doleconych
   const fly = await p.evaluate(() => { const now = Date.now() / 1000, keep = localStorage.getItem('ogame_live_flights_v35');
     localStorage.setItem('ogame_live_flights_v35', JSON.stringify([{ uid: 'x1', arrival: now + 600, isOwn: true, res: { m: 1e9, c: 0, d: 0 } }, { uid: 'x2', arrival: now + 900, isOwn: true, _dupLeg: true, res: { m: 5e8, c: 0, d: 0 } },

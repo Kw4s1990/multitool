@@ -98,6 +98,10 @@ const html = '<!doctype html><html><head><meta charset="utf-8"><style>td{font-si
   if (process.env.SHOT_MT) await p.locator('#eventboxContent').screenshot({ path: process.env.SHOT_MT });
   t(cl[1] < cl[0] && cl[2] === cl[0], 'klik w nagłówek grupy zwija / rozwija · ' + JSON.stringify(cl));
   if (process.env.SHOT2) await p.locator('#eventboxContent').screenshot({ path: process.env.SHOT2 });
+  // [55.017] przy 📋 Liście MT odczyt lotów bierze tylko wiersze gry — wcześniej wiersze MT (te same klasy) dublowały W locie / Imperium / MSU
+  const fx = await p.evaluate(() => { const S = window.__App.Features.Sync, P = window.__App.Features.Passive; S.doSync(); const a = P.sumFlightResources(), fl = JSON.parse(localStorage.getItem('ogame_live_flights_v35') || '[]');
+    return { n: fl.length, mt: document.querySelectorAll('#ogc-evt-mtlist tr.ogc-mtrow').length, game: document.querySelectorAll('#eventContent tr.eventFleet').length, sum: a.m + a.c + a.d }; });
+  t(fx.mt > 0 && fx.n === fx.game, '[55.017] W locie: przy Liście MT każdy lot raz (zapis ' + fx.n + ' = wierszy gry ' + fx.game + ', wierszy MT ' + fx.mt + ') · suma ' + fx.sum);
   await p.evaluate(() => document.querySelector('#ogc-evt-tabs [data-ev="game"]').click()); await p.waitForTimeout(300);
   const dup = await p.evaluate(async () => { const F = JSON.parse(localStorage.getItem('ogame_live_flights_v35') || '[]'); localStorage.setItem('ogame_live_flights_v35', JSON.stringify(F.concat(F.map(f => Object.assign({}, f, { uid: f.uid + 'x', themeKey: 'friendly' }))))); await new Promise(r => setTimeout(r, 1300));
     return document.querySelectorAll('#ogc-evt-mtlist tr.ogc-mtrow').length; });

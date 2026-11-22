@@ -4,9 +4,10 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.016
+        Co nowego — v55.017
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🐞 W locie liczone podwójnie</b>: przy włączonej 📋 Liście MT jej wiersze (te same klasy co wiersze gry) trafiały do odczytu lotów — każdy lot liczył się 2× w „W locie”, „Imperium”, „MSU konta” i „w drodze” w Celach. Teraz tylko wiersze gry.</li>
         <li style="margin-bottom: 5px;"><b>🔍 Audyt</b>: okna, ramki i lista zdarzeń nie odświeżają się w kartach w tle (mniej pracy procesora, ważne na tablecie); powiadomienia 🔔 o przylocie działają dalej. Lista zdarzeń dociągana później — po pojawieniu się obserwowana zamiast sprawdzania co 2 s bez końca.</li>
         <li style="margin-bottom: 5px;"><b>🪙 Zwrot — „stać z wymianą ⇄”</b>: opcja obok „bez oficerów” — nadwyżka jednego surowca pokrywa brak innego po kursie wymiany (pole obok; puste = kurs Zwrotu). Dymek: co i ile wymienić.</li>
         <li style="margin-bottom: 5px;"><b>🪙 Zwrot — „stać Cię?”</b>: w Rankingu i Kolejnych krokach przy elemencie: <b>✔</b> surowce są na planecie, <b>🚚</b> starczy z Imperium (dowieź), <b>✖</b> brakuje. Zapas = to samo co wiersz <b>IMPERIUM</b> w panelu (Imperium + surowce w locie). W kolejce po kolei — koszt każdego kroku odejmowany od zapasu, od pierwszego ✖ dalej bez znaczków. Dymek: ile zostanie / ile dowieźć / ile brakuje.</li>

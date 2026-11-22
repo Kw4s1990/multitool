@@ -7,7 +7,7 @@
         App.Features = {
         Sync: {
             doSync: function() {
-                let rows = Array.from(document.querySelectorAll('.eventFleet'));
+                let rows = Array.from(document.querySelectorAll('.eventFleet')).filter(r => !r.classList.contains('ogc-mtrow') && !(r.closest && r.closest('#ogc-evt-mtlist')));   // [55.017] tylko wiersze gry — wiersze 📋 Listy MT (te same klasy) liczyły każdy lot drugi raz (W locie / Imperium / MSU ×2)
                 if (rows.length === 0) return;
                 let absoluteNow = Math.floor(Date.now() / 1000) + App.State.serverUnixOffset;
                 let oldFlights = App.Storage.get('ogame_live_flights_v35', []);
