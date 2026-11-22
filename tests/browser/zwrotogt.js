@@ -70,6 +70,16 @@ const rs = { '[1:100:5]': { lvl: { 1: 45, 2: 38, 3: 40 }, mine: { m: 600000, c: 
   const AF3 = await p.evaluate(() => Array.from(document.querySelectorAll('#am-body tr.am-row')).map(r => { const b = r.querySelector('.am-aff'); return b ? b.getAttribute('data-aff') : '-'; }));
   t(AF3.slice(0, iNo).every(x => x === 'ok') && AF3[iNo] === 'tr', '[55.014] zapas jak IMPERIUM (Imperium + w locie): ✔ ×' + iNo + ', potem 🚚 zamiast ✖ · ' + AF3.slice(0, iNo + 3).join(','));
   await p.evaluate(() => { localStorage.removeItem('ogame_live_flights_v35'); localStorage.removeItem('ogc_empire_split'); window.__App.Features.Amort.render(); });
+  // [55.015] z wymianą: brak kryształu pokryty nadwyżką metalu po kursie → ⇄; kurs wymiany ustawialny
+  const TXT = await p.evaluate(async () => { const A = window.__App.Features.Amort, rows = () => Array.from(document.querySelectorAll('#am-body tr.am-row')).map(r => { const b = r.querySelector('.am-aff'); return b ? b.getAttribute('data-aff') : '-'; });
+    localStorage.setItem('ogc_planet_resources', JSON.stringify({ '[1:100:5]': { m: 5e9, c: 0, d: 0 } })); A.render(); await new Promise(r => setTimeout(r, 300)); const off = rows();
+    const cfg = JSON.parse(localStorage.getItem('ogc_amort_cfg')); cfg.affTrade = true; localStorage.setItem('ogc_amort_cfg', JSON.stringify(cfg)); A.render(); await new Promise(r => setTimeout(r, 300)); const on = rows();
+    const tip = (document.querySelector('#am-body .am-aff[data-aff="tx"]') || {}).title || '';
+    cfg.affRate = '1:1:1'; localStorage.setItem('ogc_amort_cfg', JSON.stringify(cfg)); A.render(); await new Promise(r => setTimeout(r, 300)); const tip2 = (document.querySelector('#am-body .am-aff[data-aff="tx"]') || {}).title || '';
+    const ui = { cb: document.querySelector('#am-afftr').checked, rate: document.querySelector('#am-affrate').value };
+    delete cfg.affTrade; delete cfg.affRate; localStorage.setItem('ogc_amort_cfg', JSON.stringify(cfg)); localStorage.setItem('ogc_planet_resources', JSON.stringify({ '[1:100:5]': { m: 1e6, c: 1e6, d: 1e6 } })); A.render();
+    return { off: off.slice(0, 3), on: on.slice(0, 3), tip: tip, tip2: tip2, ui: ui }; });
+  t(TXT.off[0] === 'no' && TXT.on[0] === 'tx' && /wymień M .* → /.test(TXT.tip) && /kurs 1:1:1/.test(TXT.tip2) && TXT.ui.cb && TXT.ui.rate === '1:1:1', '[55.015] „stać z wymianą”: sam metal → bez wymiany ✖, z wymianą ⇄ (dymek: co wymienić), własny kurs wymiany · ' + JSON.stringify(TXT).slice(0, 260));
   await p.evaluate(() => { const A = window.__App.Features.Amort; A.tab = 'steps'; A.render(); }); await p.waitForTimeout(2000);
   const AF2 = await p.evaluate(() => Array.from(document.querySelectorAll('#am-body tr.am-row .am-aff')).map(b => b.getAttribute('data-aff')).join(','));
   t(/^(ok,)+no$/.test(AF2), '[55.013] Kolejne kroki: te same znaczki · ' + AF2);

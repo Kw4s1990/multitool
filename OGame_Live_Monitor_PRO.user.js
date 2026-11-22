@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.014
+// @version      55.015
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.014';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.015';
 
     const App = {};
 
@@ -217,9 +217,10 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.014
+        Co nowego — v55.015
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🪙 Zwrot — „stać z wymianą ⇄”</b>: opcja obok „bez oficerów” — nadwyżka jednego surowca pokrywa brak innego po kursie wymiany (pole obok; puste = kurs Zwrotu). Dymek: co i ile wymienić.</li>
         <li style="margin-bottom: 5px;"><b>🪙 Zwrot — „stać Cię?”</b>: w Rankingu i Kolejnych krokach przy elemencie: <b>✔</b> surowce są na planecie, <b>🚚</b> starczy z Imperium (dowieź), <b>✖</b> brakuje. Zapas = to samo co wiersz <b>IMPERIUM</b> w panelu (Imperium + surowce w locie). W kolejce po kolei — koszt każdego kroku odejmowany od zapasu, od pierwszego ✖ dalej bez znaczków. Dymek: ile zostanie / ile dowieźć / ile brakuje.</li>
         <li style="margin-bottom: 5px;"><b>🪙 Zwrot — Ranking jak OGame Tracker</b>: domyślnie <b>kolejka</b> — każdy krok liczony po zbudowaniu poprzednich (jak lista OGT). Przełącznik „od stanu obecnego” przywraca dawny ranking.</li>
         <li style="margin-bottom: 5px;"><b>🪙 Kolejne kroki / Ranking — wpływ na dalsze kroki</b>: w panelu wybranego kroku, które następne kroki zwrócą się szybciej ▲ / wolniej ▼ (liczone od stanu po poprzednich krokach) i jaki jest następny krok kolejki.</li>
@@ -5546,6 +5547,10 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 if (v) cfg.rate = v; else delete cfg.rate; App.Storage.set(this.CFG_KEY, cfg); this._stepsCache = null; this.render(); return;
             }
             if (t.id === 'am-ranknow') { const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; cfg.rankNow = !!t.checked; App.Storage.set(this.CFG_KEY, cfg); this.render(); return; }
+            if (t.id === 'am-afftr') { const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; cfg.affTrade = !!t.checked; App.Storage.set(this.CFG_KEY, cfg); this.render(); return; }
+            if (t.id === 'am-affrate') { const cfg = App.Storage.get(this.CFG_KEY, {}) || {}, v = String(t.value || '').trim();
+                if (v && !this.parseRate(v)) { t.style.borderColor = '#e05a5a'; t.title = 'Wpisz trzy liczby, np. 3:2:1'; return; }
+                if (v) cfg.affRate = v; else delete cfg.affRate; App.Storage.set(this.CFG_KEY, cfg); this.render(); return; }
             if (t.id === 'am-nooffi') { const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; cfg.noOffi = !!t.checked; App.Storage.set(this.CFG_KEY, cfg); this._stepsCache = null; this.render(); return; }
             if (t.id === 'am-noitems') { const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; cfg.noItems = !!t.checked; App.Storage.set(this.CFG_KEY, cfg); this._stepsCache = null; this.render(); return; }
             if (t.id === 'am-est') { const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; cfg.est = !!t.checked; App.Storage.set(this.CFG_KEY, cfg); this._stepsCache = null; this.render(); return; }
@@ -5663,6 +5668,10 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 if (es && es.ts > 0 && es.planets) R.forEach(r => { acc[r] = (+es.planets[r] || 0) + (+(es.moons || {})[r] || 0); });
                 R.forEach(r => { acc[r] += +fl[r] || 0; });
             } catch (_) { /* zostaje suma planet */ }
+            // [55.015] wymiana: kurs osobny (ustawienie) albo kurs Zwrotu — wartość 1 jedn. surowca w metalu
+            const cfgA = App.Storage.get(this.CFG_KEY, {}) || {}, txR = this.parseRate(cfgA.affRate), vZ = this.val();
+            const TX = cfgA.affTrade ? (txR ? { m: 1, c: txR.m / txR.c, d: txR.m / txR.d } : { m: 1, c: vZ.c / vZ.m, d: vZ.d / vZ.m }) : null;
+            const TXs = txR ? String(cfgA.affRate) : 'jak Zwrot';
             const NM = { m: 'M', c: 'K', d: 'D' }, lst = o => R.filter(r => o[r] > 0).map(r => NM[r] + ' ' + f(o[r])).join(' · ');
             let stop = false;
             list.forEach(x => {
@@ -5670,18 +5679,29 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 const c = x.cost || {}, need = r => Math.max(0, +c[r] || 0), A = seq ? acc : Object.assign({}, acc);
                 const P = x.p && pl[x.p] ? (seq ? pl[x.p] : Object.assign({}, pl[x.p])) : null;
                 const miss = {}; R.forEach(r => { miss[r] = Math.max(0, need(r) - A[r]); });
+                if (R.some(r => miss[r] > 0) && TX) {   // [55.015] z wymianą: nadwyżka innych surowców po kursie wymiany pokrywa brak
+                    const sur = {}; R.forEach(r => { sur[r] = Math.max(0, A[r] - need(r)); });
+                    const needV = R.reduce((a, r) => a + miss[r] * TX[r], 0), haveV = R.reduce((a, r) => a + sur[r] * TX[r], 0);
+                    if (haveV >= needV) {
+                        const give = { m: 0, c: 0, d: 0 }; let restV = needV;
+                        R.slice().sort((a, b) => sur[b] * TX[b] - sur[a] * TX[a]).forEach(r => { if (restV <= 0) return; const v = Math.min(restV, sur[r] * TX[r]); give[r] = v / TX[r]; restV -= v; });
+                        R.forEach(r => { A[r] = Math.max(0, A[r] - need(r) - give[r] + miss[r]); if (P) P[r] = Math.max(0, P[r] - need(r)); });
+                        M.set(x, { s: 'tx', tip: 'Stać Cię z wymianą (kurs ' + TXs + '): wymień ' + lst(give) + ' → ' + lst(miss) + ' — w Imperium zostanie: ' + (lst(A) || '0') });
+                        return;
+                    }
+                }
                 if (R.some(r => miss[r] > 0)) { M.set(x, { s: 'no', tip: 'Nie stać Cię' + (seq ? ' (po krokach wyżej)' : '') + ' — brakuje w Imperium: ' + lst(miss) }); if (seq) stop = true; return; }
                 const here = P ? R.every(r => P[r] >= need(r)) : Object.keys(pl).some(k => R.every(r => pl[k][r] >= need(r)));
                 const dow = {}; if (P) R.forEach(r => { dow[r] = Math.max(0, need(r) - P[r]); });
                 R.forEach(r => { A[r] -= need(r); if (P) P[r] = Math.max(0, P[r] - need(r)); });
-                M.set(x, here ? { s: 'ok', tip: 'Stać Cię — surowce są ' + (P ? 'na ' + x.p : 'na planecie') + (seq ? ' (licząc kroki wyżej)' : '') + '. W Imperium zostanie: ' + (lst(A) || '0') }
-                              : { s: 'tr', tip: 'Stać Cię z Imperium — dowieź' + (P ? ' na ' + x.p + ': ' + lst(dow) : '') + '. W Imperium zostanie: ' + (lst(A) || '0') });
+                M.set(x, here ? { s: 'ok', tip: 'Stać Cię — surowce są ' + (P ? 'na ' + x.p : 'na planecie') + (seq ? ' (licząc kroki wyżej)' : '') + ' — w Imperium zostanie: ' + (lst(A) || '0') }
+                              : { s: 'tr', tip: 'Stać Cię z Imperium — dowieź' + (P ? ' na ' + x.p + ': ' + lst(dow) : '') + ' — w Imperium zostanie: ' + (lst(A) || '0') });
             });
             return M;
         },
         _affHtml: function(x) {
             const a = this._aff && this._aff.get(x); if (!a) return '';
-            const ic = { ok: ['✔', '#63e0a1'], tr: ['🚚', '#f2c14e'], no: ['✖', '#ff6b7a'] }[a.s];
+            const ic = { ok: ['✔', '#63e0a1'], tr: ['🚚', '#f2c14e'], tx: ['⇄', '#c9a7ff'], no: ['✖', '#ff6b7a'] }[a.s];
             return '<span class="am-aff" data-aff="' + a.s + '" title="' + this._esc(a.tip) + '" style="display:inline-block;width:16px;margin-right:4px;text-align:center;color:' + ic[1] + ';font-weight:700;cursor:help">' + ic[0] + '</span>';
         },
         _thead: function() { return '<tr><th class="num">#</th><th></th><th>Typ</th><th>Element</th><th>Planeta</th><th class="num">Poziom</th><th class="num">Koszt</th><th class="num">+ / dobę</th><th class="num">Zwrot</th></tr>'; },
@@ -5748,7 +5768,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             const modeSw = '<label title="Kolejka (jak OGame Tracker): każdy krok liczony po zbudowaniu poprzednich. Zaznacz, aby każdy krok liczyć od dzisiejszego stanu konta." style="display:inline-flex;align-items:center;gap:3px;margin-left:10px;font-weight:500;text-transform:none;letter-spacing:0;font-size:11px;color:#8ea2b8"><input type="checkbox" id="am-ranknow"' + (seq ? '' : ' checked') + '>od stanu obecnego</label>';
             h += '<div class="am-sec"><div class="am-sec-t">' + (seq ? 'Kolejka zwrotu <span style="font-weight:500;text-transform:none;letter-spacing:0;color:#8ea2b8">— jak OGT: po zbudowaniu poprzednich</span>' : 'Ranking zwrotu') + modeSw + ' <span style="margin-left:auto; font-weight:500; text-transform:none; letter-spacing:0; color:#5d7188">' + (busy ? '⏳ liczę kolejkę…' : shown.length + ' z ' + list.length) + '</span></div>'
                + '<div class="am-chips">' + types.map(t => '<span class="am-chip' + (f.types[t] ? ' on' : '') + '" data-type="' + t + '">' + this.kind(t)[0] + '</span>').join('')
-               + '<span style="margin-left:auto"></span><label class="am-rate" title="Przelicznik M:K:D do Zwrotu, np. 3:2:1. Puste = kurs z modułu Handel." style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#8ea2b8">Kurs <input id="am-rate" type="text" inputmode="decimal" placeholder="' + this._esc(this._tradeRateTxt()) + '" value="' + this._esc(String((App.Storage.get(this.CFG_KEY, {}) || {}).rate || '')) + '" style="width:72px;background:#0d1520;color:#dce9f6;border:1px solid #2a3b50;border-radius:3px;padding:2px 4px;font-size:11px">' + this._ratePresetHtml() + '<span class="am-rate-eq" title="Tak liczy Zwrot: wartość 1 kryształu i 1 deuteru w metalu (w OGame Tracker: „1 = …”)" style="color:#f2c14e;white-space:nowrap">' + this._esc(this._rateEq(o.val)) + '</span></label><label title="Zwrot bez aktywnych przedmiotów (dopalacze metalu/kryształu/deuteru) — mogą wygasnąć. Odejmuje wiersz „Przedmioty” z Ustawień surowców każdej planety." style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#8ea2b8;white-space:nowrap"><input type="checkbox" id="am-noitems"' + ((App.Storage.get(this.CFG_KEY, {}) || {}).noItems ? ' checked' : '') + '>bez przedmiotów</label><label title="Zwrot bez bonusu oficerów (geolog, sztab dowodzenia) — gdy nie będziesz ich przedłużać. Odejmuje ich wiersze z Ustawień surowców." style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#8ea2b8;white-space:nowrap"><input type="checkbox" id="am-nooffi"' + ((App.Storage.get(this.CFG_KEY, {}) || {}).noOffi ? ' checked' : '') + '>bez oficerów</label><select id="am-target" title="Zwrot liczony z przyrostu tylko w wybranym surowcu (koszt zawsze całkowity, po kursie Handlu)">'
+               + '<span style="margin-left:auto"></span><label class="am-rate" title="Przelicznik M:K:D do Zwrotu, np. 3:2:1. Puste = kurs z modułu Handel." style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#8ea2b8">Kurs <input id="am-rate" type="text" inputmode="decimal" placeholder="' + this._esc(this._tradeRateTxt()) + '" value="' + this._esc(String((App.Storage.get(this.CFG_KEY, {}) || {}).rate || '')) + '" style="width:72px;background:#0d1520;color:#dce9f6;border:1px solid #2a3b50;border-radius:3px;padding:2px 4px;font-size:11px">' + this._ratePresetHtml() + '<span class="am-rate-eq" title="Tak liczy Zwrot: wartość 1 kryształu i 1 deuteru w metalu (w OGame Tracker: „1 = …”)" style="color:#f2c14e;white-space:nowrap">' + this._esc(this._rateEq(o.val)) + '</span></label><label title="Zwrot bez aktywnych przedmiotów (dopalacze metalu/kryształu/deuteru) — mogą wygasnąć. Odejmuje wiersz „Przedmioty” z Ustawień surowców każdej planety." style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#8ea2b8;white-space:nowrap"><input type="checkbox" id="am-noitems"' + ((App.Storage.get(this.CFG_KEY, {}) || {}).noItems ? ' checked' : '') + '>bez przedmiotów</label><label title="Zwrot bez bonusu oficerów (geolog, sztab dowodzenia) — gdy nie będziesz ich przedłużać. Odejmuje ich wiersze z Ustawień surowców." style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#8ea2b8;white-space:nowrap"><input type="checkbox" id="am-nooffi"' + ((App.Storage.get(this.CFG_KEY, {}) || {}).noOffi ? ' checked' : '') + '>bez oficerów</label><label title="„Stać Cię?” z wymianą: nadwyżka jednego surowca pokrywa brak innego po kursie wymiany (⇄). Puste pole kursu = kurs Zwrotu." style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#8ea2b8;white-space:nowrap"><input type="checkbox" id="am-afftr"' + ((App.Storage.get(this.CFG_KEY, {}) || {}).affTrade ? ' checked' : '') + '>stać z wymianą ⇄<input id="am-affrate" type="text" inputmode="decimal" placeholder="jak Zwrot" value="' + this._esc(String((App.Storage.get(this.CFG_KEY, {}) || {}).affRate || '')) + '" title="Kurs wymiany M:K:D, np. 3:2:1 (zapis jak w Handlu). Puste = kurs Zwrotu." style="width:62px;background:#0d1520;color:#dce9f6;border:1px solid #2a3b50;border-radius:3px;padding:1px 4px;font-size:11px"></label><select id="am-target" title="Zwrot liczony z przyrostu tylko w wybranym surowcu (koszt zawsze całkowity, po kursie Handlu)">'
                + [['all', 'Zwrot: wszystko po kursie'], ['m', 'Zwrot w metalu'], ['c', 'Zwrot w krysztale'], ['d', 'Zwrot w deuterze']].map(a => '<option value="' + a[0] + '"' + ((o && o.target) === a[0] ? ' selected' : '') + '>' + a[1] + '</option>').join('') + '</select>'
                + '<select id="am-planet"><option value="">Wszystkie planety</option>' + pls.map(p => '<option value="' + this._esc(p) + '"' + (f.planet === p ? ' selected' : '') + '>' + this._esc(p + ' ' + (st.planets[p].name || '')) + '</option>').join('') + '</select></div>'
                + '<div class="am-rk"><div class="am-rk-t"><div style="max-height:52vh; overflow:auto"><table>' + this._thead() + (() => { const K = this.selKey || (best && best.key); let one = false; return shown.map((x, i) => { const sel = !one && x.key === K; if (sel) one = true; return this._row(x, i, sel); }).join(''); })() + '</table></div></div>' + this._sideHtml(st, o, list, best, seq) + '</div>'
