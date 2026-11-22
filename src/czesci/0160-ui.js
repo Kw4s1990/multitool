@@ -654,6 +654,11 @@
                 let hasData = lfDataRaw.activeLF > 0 || Object.keys(lfData).length > 0;
                 let hideTooltips = App.Storage.getBool('ogc_hide_lf_tooltips', false);
 
+                // [55.012] Badanie → rasa (11… Ludzie, 12… Rock'tal, 13… Mechy, 14… Kaeleshowie) po nazwie z listy nazw FŻ — kolory jak przyciski ras
+                const LF_RACE_COL = { 1: '#5b9dff', 2: '#ff9f5a', 3: '#a97bff', 4: '#3fd8ea' };
+                const _lfNameRace = (() => { const m = {}, N = App.Config.lfNames || {}, norm = x => String(x).toLowerCase().replace(/[^a-ząćęłńóśźż0-9]/g, '');
+                    Object.keys(N).forEach(k => { if (/^1[1-4]2[0-9][0-9]$/.test(k)) m[norm(N[k])] = +k[1]; }); return { m: m, norm: norm }; })();
+                const lfRaceColor = (name) => { const r = _lfNameRace.m[_lfNameRace.norm(name)]; return r ? LF_RACE_COL[r] : ''; };
                 const getTooltip = (name) => {
                     if (hideTooltips || !App.Config.lfDescriptions || !App.Config.lfDescriptions[name]) return '';
                     let safeDesc = App.Config.lfDescriptions[name].replace(/"/g, '&quot;');
@@ -732,6 +737,7 @@
                             let tooltip = (c !== '-') ? getTooltip(ttName) : '';
 
                             if (tooltip && id === 'builds') colColor = '#dce9f6';
+                            if (id === 'builds' && c !== '-') { const rc = lfRaceColor(c); if (rc) { colColor = rc; bg = rc + '14'; } }   // [55.012] kolor rasy, z której pochodzi badanie
 
                             t += `<td ${tooltip} style="padding:5px; background:${bg}; color:${colColor}; font-weight:${fw}; border-right:1px solid rgba(255,255,255,0.02); ${tooltip ? 'cursor:help;' : ''} ${op}">${c}</td>`;
                         }

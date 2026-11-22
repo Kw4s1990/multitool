@@ -48,6 +48,10 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   await p.evaluate(() => document.querySelector('#ogc-strat-popup [data-sbt="strat"]').click()); await p.waitForTimeout(300);
   const s3 = await p.evaluate(() => getComputedStyle(document.getElementById('ogc-strat-tables-container')).display !== 'none');
   t(s1.join(',') === 'Strategie,Bonusy FŻ' && s2.bon && !s2.tbl && s3, 'okno Strategii: zakładki Strategie · Bonusy FŻ, przełączanie · ' + JSON.stringify([s1, s2, s3]));
+  // [55.012] Badania (Buildy): komórki w kolorze rasy badania
+  const bc = await p.evaluate(() => { const td = Array.from(document.querySelectorAll('#ogc-strat-tables-container td')); const col = n => { const x = td.find(e => e.textContent.trim() === n); return x ? getComputedStyle(x).color : null; };
+    return { kat: col('Technologia Katalizatora'), mag: col('Wydobywanie Magmowe'), pk: col('Remont Kapitalny (Krążownik)'), sz: col('Szósty Zmysł') }; });
+  t(bc.kat === 'rgb(169, 123, 255)' && bc.mag === 'rgb(255, 159, 90)' && bc.pk === 'rgb(169, 123, 255)' && bc.sz === 'rgb(63, 216, 234)', '[55.012] Buildy FŻ: kolor rasy (Ludzie / Rocktal / Mechy / Kaeleshowie) · ' + JSON.stringify(bc));
   await p.evaluate(() => document.getElementById('ogc-strat-close').click());
   // Handel pamięta zwinięcie
   await p.evaluate(() => document.getElementById('ogc-trade-btn-tb').click()); await p.waitForTimeout(400);

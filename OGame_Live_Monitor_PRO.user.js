@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.011
+// @version      55.012
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.011';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.012';
 
     const App = {};
 
@@ -217,12 +217,13 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.011
+        Co nowego — v55.012
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>🪙 Zwrot — gotowe kursy i podgląd</b>: lista kursów do wyboru (3:2:1 = jak OGT, 2:1:1, 2,5:1,5:1, 4:2:1, 3:2:2, 1:1:1) obok pola „Kurs”; przy polu widać, ile wart jest kryształ i deuter w metalu (np. 3:2:1 → „1 K = 1,5 M · 1 D = 3 M”, jak „1 = 1,5” w OGT) — wpisanie 3:1,5:1 pokaże od razu „1 K = 2 M”.</li>
-        <li style="margin-bottom: 5px;"><b>🪙 Zwrot — „bez przedmiotów” i „bez oficerów”</b>: przełączniki obok „Kurs”. Domyślnie jak w OGame Tracker: przedmioty i oficerowie <b>liczeni</b> (zgodność 1:1 z OGT sprawdzona na żywo) — zaznacz, by liczyć bez nich (dopalacz może wygasnąć). Wartości z wierszy „Przedmioty” / „Geolog” / „Sztab dowodzenia” w Ustawieniach surowców każdej planety; w zakładce Dane: „w tym przedmioty / oficerowie”.</li>
-        <li style="margin-bottom: 5px;"><b>(55.009)</b> Zwrot jak OGame Tracker (pakiet zniżek CBM / Megalit / centrum badań), własny kurs, bonus klasy z Bonusów FŻ; Cele bez dubli i „Wyślij braki” ze świeżym stanem planety; 👁 Szpieguj w Liście MT.</li>
+        <li style="margin-bottom: 5px;"><b>🪙 Zwrot — Ranking jak OGame Tracker</b>: domyślnie <b>kolejka</b> — każdy krok liczony po zbudowaniu poprzednich (jak lista OGT). Przełącznik „od stanu obecnego” przywraca dawny ranking.</li>
+        <li style="margin-bottom: 5px;"><b>🪙 Kolejne kroki / Ranking — wpływ na dalsze kroki</b>: w panelu wybranego kroku, które następne kroki zwrócą się szybciej ▲ / wolniej ▼ (liczone od stanu po poprzednich krokach) i jaki jest następny krok kolejki.</li>
+        <li style="margin-bottom: 5px;"><b>🧬 Strategie FŻ → Badania (Buildy)</b>: badania znów w kolorze rasy, z której pochodzą (Ludzie niebieski, Rock'tal pomarańczowy, Mechy fioletowy, Kaeleshowie turkusowy).</li>
+        <li style="margin-bottom: 5px;"><b>(55.009–55.011)</b> Zwrot zgodny 1:1 z OGT przy kursie 3:2:1 (lista gotowych kursów z podglądem), pakiet zniżek CBM / Megalit / centrum badań, „bez przedmiotów / oficerów”, bonus klasy z Bonusów FŻ; Cele bez dubli, „Wyślij braki” ze świeżym stanem planety; 👁 w Liście MT.</li>
     </ul>
     <div style="margin-top: 12px; font-size: 11px; color: #8298af; text-align: right;">
         <i>Dobrego lotu! ~ Wujek Kwas</i>
@@ -5543,6 +5544,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 if (v && !this.parseRate(v)) { t.style.borderColor = '#e05a5a'; t.title = 'Wpisz trzy liczby, np. 3:2:1'; return; }
                 if (v) cfg.rate = v; else delete cfg.rate; App.Storage.set(this.CFG_KEY, cfg); this._stepsCache = null; this.render(); return;
             }
+            if (t.id === 'am-ranknow') { const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; cfg.rankNow = !!t.checked; App.Storage.set(this.CFG_KEY, cfg); this.render(); return; }
             if (t.id === 'am-nooffi') { const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; cfg.noOffi = !!t.checked; App.Storage.set(this.CFG_KEY, cfg); this._stepsCache = null; this.render(); return; }
             if (t.id === 'am-noitems') { const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; cfg.noItems = !!t.checked; App.Storage.set(this.CFG_KEY, cfg); this._stepsCache = null; this.render(); return; }
             if (t.id === 'am-est') { const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; cfg.est = !!t.checked; App.Storage.set(this.CFG_KEY, cfg); this._stepsCache = null; this.render(); return; }
@@ -5658,7 +5660,14 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 this.el.querySelector('#am-sub').setAttribute('data-base', 'wartości w ' + unit + (st.noItems ? ' · bez przedmiotów' : '') + (st.noOffi ? ' · bez oficerów' : '') + (o.val.own ? ' (własny kurs ' + this._esc(String((App.Storage.get(this.CFG_KEY, {}) || {}).rate || '')) + ')' : ' (kurs z modułu Handel)')); this._subNote();
                 if (this.tab === 'data' || !nP) { body.innerHTML = this.renderData(st); this._clamp(); return; }
                 const list = this.calc.rank(st, o);
-                if (this.tab === 'rank') body.innerHTML = this.renderRank(st, o, list);
+                if (this.tab === 'rank') {
+                    // [55.012] Ranking jak OGame Tracker: kolejka — każdy krok liczony PO zbudowaniu poprzednich (te same dane co „Kolejne kroki”).
+                    //   Przełącznik „od stanu obecnego” = dawny ranking (każdy krok od dzisiejszego stanu konta).
+                    const now = !!(App.Storage.get(this.CFG_KEY, {}) || {}).rankNow;
+                    if (now) body.innerHTML = this.renderRank(st, o, list);
+                    else { const f = this._filters(), D = this._stepsData(st, o, 150, x => !!f.types[x.type] || x.type === 'astro');
+                        body.innerHTML = D ? this.renderRank(st, o, D.long.filter(x => isFinite(x.days)), true) : this.renderRank(st, o, [], true, true); }
+                }
                 else if (this.tab === 'steps') body.innerHTML = this.renderSteps(st, o);
                 else if (this.tab === 'plan') body.innerHTML = this.renderPlan(st, o);   // [v54.872] Plan rozbudowy
                 else if (this.tab === 'cls') body.innerHTML = this.renderClass(st, o);
@@ -5691,7 +5700,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 + miss.sort().map(c => '<a href="' + this._planetLink(c, 'resourcesettings') + '">' + c + '</a>').join(', ') + '.');
             return w.map(x => '<div class="am-warn">' + x + '</div>').join('');
         },
-        renderRank: function(st, o, list) {
+        renderRank: function(st, o, list, seq, busy) {
             const f = this._filters(), types = ['mine', 'lfb', 'tech', 'amp', 'plasma', 'etech', 'astro'].concat(st.cls === 'collector' ? ['crawl'] : []).concat(st.anomCfg && st.anomCfg.on ? ['anom'] : []);
             const shown = list.filter(x => f.types[x.type] && (!f.planet || x.p === f.planet || x.type === 'plasma' || x.type === 'astro'));
             const best = list.filter(x => isFinite(x.days) && f.types[x.type])[0];
@@ -5699,20 +5708,22 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             if (best) h += '<div class="am-sec"><div class="am-sec-t">Kolejny krok</div><div class="am-next"><b>' + this._esc(this.name(best)) + ' ' + best.from + '→' + (best.to || best.from + 1) + '</b> · ' + this._esc(best.p || 'konto')
                 + ' — koszt ' + this.fmt(best.costV) + ', +' + this.fmt(best.gainH * 24) + ' / dobę, zwrot <b>' + this.fmtDays(best.days) + '</b>.<div class="am-hint" style="margin-top:4px">' + this._esc(this.explain(best)) + '</div></div></div>';
             const pls = Object.keys(st.planets).sort();
-            h += '<div class="am-sec"><div class="am-sec-t">Ranking zwrotu <span style="margin-left:auto; font-weight:500; text-transform:none; letter-spacing:0; color:#5d7188">' + shown.length + ' z ' + list.length + '</span></div>'
+            const modeSw = '<label title="Kolejka (jak OGame Tracker): każdy krok liczony po zbudowaniu poprzednich. Zaznacz, aby każdy krok liczyć od dzisiejszego stanu konta." style="display:inline-flex;align-items:center;gap:3px;margin-left:10px;font-weight:500;text-transform:none;letter-spacing:0;font-size:11px;color:#8ea2b8"><input type="checkbox" id="am-ranknow"' + (seq ? '' : ' checked') + '>od stanu obecnego</label>';
+            h += '<div class="am-sec"><div class="am-sec-t">' + (seq ? 'Kolejka zwrotu <span style="font-weight:500;text-transform:none;letter-spacing:0;color:#8ea2b8">— jak OGT: po zbudowaniu poprzednich</span>' : 'Ranking zwrotu') + modeSw + ' <span style="margin-left:auto; font-weight:500; text-transform:none; letter-spacing:0; color:#5d7188">' + (busy ? '⏳ liczę kolejkę…' : shown.length + ' z ' + list.length) + '</span></div>'
                + '<div class="am-chips">' + types.map(t => '<span class="am-chip' + (f.types[t] ? ' on' : '') + '" data-type="' + t + '">' + this.kind(t)[0] + '</span>').join('')
                + '<span style="margin-left:auto"></span><label class="am-rate" title="Przelicznik M:K:D do Zwrotu, np. 3:2:1. Puste = kurs z modułu Handel." style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#8ea2b8">Kurs <input id="am-rate" type="text" inputmode="decimal" placeholder="' + this._esc(this._tradeRateTxt()) + '" value="' + this._esc(String((App.Storage.get(this.CFG_KEY, {}) || {}).rate || '')) + '" style="width:72px;background:#0d1520;color:#dce9f6;border:1px solid #2a3b50;border-radius:3px;padding:2px 4px;font-size:11px">' + this._ratePresetHtml() + '<span class="am-rate-eq" title="Tak liczy Zwrot: wartość 1 kryształu i 1 deuteru w metalu (w OGame Tracker: „1 = …”)" style="color:#f2c14e;white-space:nowrap">' + this._esc(this._rateEq(o.val)) + '</span></label><label title="Zwrot bez aktywnych przedmiotów (dopalacze metalu/kryształu/deuteru) — mogą wygasnąć. Odejmuje wiersz „Przedmioty” z Ustawień surowców każdej planety." style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#8ea2b8;white-space:nowrap"><input type="checkbox" id="am-noitems"' + ((App.Storage.get(this.CFG_KEY, {}) || {}).noItems ? ' checked' : '') + '>bez przedmiotów</label><label title="Zwrot bez bonusu oficerów (geolog, sztab dowodzenia) — gdy nie będziesz ich przedłużać. Odejmuje ich wiersze z Ustawień surowców." style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#8ea2b8;white-space:nowrap"><input type="checkbox" id="am-nooffi"' + ((App.Storage.get(this.CFG_KEY, {}) || {}).noOffi ? ' checked' : '') + '>bez oficerów</label><select id="am-target" title="Zwrot liczony z przyrostu tylko w wybranym surowcu (koszt zawsze całkowity, po kursie Handlu)">'
                + [['all', 'Zwrot: wszystko po kursie'], ['m', 'Zwrot w metalu'], ['c', 'Zwrot w krysztale'], ['d', 'Zwrot w deuterze']].map(a => '<option value="' + a[0] + '"' + ((o && o.target) === a[0] ? ' selected' : '') + '>' + a[1] + '</option>').join('') + '</select>'
                + '<select id="am-planet"><option value="">Wszystkie planety</option>' + pls.map(p => '<option value="' + this._esc(p) + '"' + (f.planet === p ? ' selected' : '') + '>' + this._esc(p + ' ' + (st.planets[p].name || '')) + '</option>').join('') + '</select></div>'
-               + '<div class="am-rk"><div class="am-rk-t"><div style="max-height:52vh; overflow:auto"><table>' + this._thead() + shown.map((x, i) => this._row(x, i, x.key === (this.selKey || (best && best.key)))).join('') + '</table></div></div>' + this._sideHtml(st, o, list, best) + '</div>'
+               + '<div class="am-rk"><div class="am-rk-t"><div style="max-height:52vh; overflow:auto"><table>' + this._thead() + (() => { const K = this.selKey || (best && best.key); let one = false; return shown.map((x, i) => { const sel = !one && x.key === K; if (sel) one = true; return this._row(x, i, sel); }).join(''); })() + '</table></div></div>' + this._sideHtml(st, o, list, best, seq) + '</div>'
                + '<div class="am-hint" style="margin-top:6px">Kliknij wiersz, żeby zobaczyć, jak ten krok wpływa na resztę. „+ / dobę” = przyrost wartości produkcji całego konta po tym jednym poziomie (z uwzględnieniem wszystkich bonusów). Koszt obejmuje redukcje kosztów z FŻ. Nie liczymy energii ani czasu budowy — ⚡ oznacza, że zabraknie energii.</div></div>';
             return h;
         },
         // [v54.993] Boczny panel Rankingu: wpływ wybranego kroku (bez przechodzenia do zakładki Zależności — ta zostaje, link „Pełna analiza”).
-        _sideHtml: function(st, o, list, best) {
+        _sideHtml: function(st, o, list, best, seq) {
             const sel = list.find(x => x.key === this.selKey) || best; if (!sel) return '';
             let eff = '';
-            try { const deps = this.calc.deps(st, sel, o), better = deps.filter(d => d.delta < 0).slice(0, 2), worse = deps.filter(d => d.delta > 0).slice(-1);
+            if (seq) eff = this._stepEff(st, o, list, list.indexOf(sel));   // [55.012] kolejka: wpływ od stanu po poprzednich krokach
+            else try { const deps = this.calc.deps(st, sel, o), better = deps.filter(d => d.delta < 0).slice(0, 2), worse = deps.filter(d => d.delta > 0).slice(-1);
                 const one = (d, dir) => this._esc(this.name(d)) + (d.p ? ' ' + this._esc(d.p) : '') + ' ' + (dir < 0 ? 'szybciej' : 'wolniej') + ': ' + this.fmtDays(d.before) + ' → ' + this.fmtDays(d.after);
                 const lines = better.map(d => one(d, -1)).concat(worse.map(d => one(d, 1)));
                 eff = lines.length ? 'Po tym kroku: ' + lines.join(' · ') + '.' : 'Po tym kroku pozostałe zwroty bez zmian.'; } catch (_) { eff = ''; }
@@ -5725,7 +5736,23 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 + '<div class="act">' + go + gb + '<span data-go="deps">Pełna analiza (Zależności) →</span></div></div>';
         },
         // [v54.993] Panel boczny Kolejnych kroków: wybrany krok — koszt, zwrot, suma kosztów do niego, czas, produkcja po nim.
-        _stepSideHtml: function(x, i, p0) {
+        // [55.012] Jak OGT: wpływ kroku na dalsze — liczony od stanu PO krokach 1…i−1 (kolejka), nie od dzisiejszego.
+        //   Pokazuje, które kroki po nim zwracają się szybciej / wolniej i jak zmienia się kolejny krok kolejki.
+        _stepEff: function(st, o, steps, i) {
+            const x = steps[i]; if (!x) return '';
+            const key = (this._stepsCache && this._stepsCache.sig) + '#' + i; this._effC = this._effC || {}; if (this._effC[key] != null) return this._effC[key];
+            let h = '';
+            try {
+                let cur = st; for (let j = 0; j < i; j++) cur = this.calc.apply(cur, steps[j], o.A);
+                const deps = this.calc.deps(cur, x, o), better = deps.filter(d => d.delta < 0).slice(0, 3), worse = deps.filter(d => d.delta > 0).slice(-2);
+                const one = (d, dir) => '<div style="margin-top:3px">' + (dir < 0 ? '<span style="color:var(--ok)">▲</span> ' : '<span style="color:#ff9f5a">▼</span> ') + this._esc(this.name(d)) + (d.p ? ' <span style="color:#9fc4e8">' + this._esc(d.p) + '</span>' : '') + ': ' + this.fmtDays(d.before) + ' → <b>' + this.fmtDays(d.after) + '</b></div>';
+                h = '<div style="margin-top:8px"><span class="t" style="display:block">Wpływ na dalsze kroki</span>' + (better.length || worse.length ? better.map(d => one(d, -1)).concat(worse.map(d => one(d, 1))).join('') : '<div class="am-hint">pozostałe zwroty bez zmian</div>');
+                const nx = steps[i + 1]; if (nx) h += '<div style="margin-top:6px;color:#8ea2b8">Następny w kolejce: <b style="color:#dce9f6">' + this._esc(this.name(nx)) + ' ' + nx.from + '→' + (nx.to || nx.from + 1) + '</b>' + (nx.p ? ' ' + this._esc(nx.p) : '') + ' · ' + this.fmtDays(nx.days) + '</div>';
+                h += '</div>';
+            } catch (e) { h = ''; }
+            this._effC[key] = h; return h;
+        },
+        _stepSideHtml: function(x, i, p0, eff) {
             if (!x) return '';
             const link = this._pcell(x), go = /<a /.test(link) ? link.replace(/>[^<]*<\/a>$/, '>Przejdź do budynku na planecie</a>') : '';
             const gb = this._goalBtn(x).replace('🎯 cel', 'Dodaj do Celów').replace('✔ cel', '✔ W Celach');
@@ -5733,7 +5760,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 + '<span style="color:#9fc4e8">' + this._esc(x.p || 'konto') + '</span>'
                 + '<div style="margin-top:8px">Koszt <span class="v">' + this.fmt(x.costV) + '</span><br>Przyrost <span class="v" style="color:var(--ok)">+' + this.fmt(x.gainH * 24) + ' / dobę</span><br>Zwrot <span class="v" style="color:' + this.dayColor(x.days) + '">' + this.fmtDays(x.days) + '</span></div>'
                 + '<div style="margin-top:8px">Suma kosztów do tego kroku <span class="v">' + this.fmt(x.cumCostV) + '</span><br>Czas (produkcji konta) <span class="v">' + this.fmtDays(x.tDays) + '</span><br>Produkcja po kroku <span class="v">' + this.fmt(x.prodAfter * 24) + ' / dobę</span> <span class="am-up">(+' + ((x.prodAfter / p0 - 1) * 100).toFixed(2).replace('.', ',') + '%)</span></div>'
-                + '<div class="act">' + go + gb + '</div></div>';
+                + (eff || '') + '<div class="act">' + go + gb + '</div></div>';
         },
         // [v54.858] Rozbicie „produkcji startowej”: kopalnie (M/K/D na dobę, jak w Imperium) + ekspedycje — oba w jedn. kursu Handlu.
         _prodSplitHtml: function(st, val, p0) {
@@ -5815,7 +5842,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 const long = this.calc.steps(st, o, Math.max(N, 150), flt, null, 25000);
                 const ai = long.findIndex(x => x.type === 'astro');
                 this._stepsCache = { sig: sig, data: { long: long, ai: ai } }; this._stepsBusy = null;
-                if (this.isOpen() && this.tab === 'steps') this.render();
+                if (this.isOpen() && (this.tab === 'steps' || this.tab === 'rank')) this.render();
             };
             if (N <= 10 && !c) { run(); return this._stepsCache.data; }   // pierwsze otwarcie: od razu
             this._stepsBusy = sig; setTimeout(run, 30); return null;
@@ -5878,7 +5905,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             const si = Math.min(this.stepSel || 0, steps.length - 1);   // [v54.993] wybrany krok → panel boczny
             h += '<div class="am-rk"><div class="am-rk-t"><div style="max-height:' + (steps.length > 12 ? '52vh' : 'none') + '; overflow:auto"><table><tr><th class="num">#</th><th></th><th>Typ</th><th>Element</th><th>Planeta</th><th class="num">Poziom</th><th class="num">Koszt</th><th class="num">Zwrot</th><th class="num">Suma kosztów</th><th class="num">Czas (dni)</th><th class="num">Produkcja / dobę</th></tr>'
                + steps.map((x, i) => '<tr class="am-row' + (i === si ? ' sel' : '') + '" data-si="' + i + '" data-key="' + this._esc(x.key) + '"><td class="num">' + (i + 1) + '</td><td class="am-actc">' + planBtn(x) + this._goalBtn(x) + '</td><td>' + this._kindChip(x) + '</td><td style="color:#dce9f6">' + this._esc(this.name(x)) + (x.flags.indexOf('energy') >= 0 ? ' ⚡' : '') + '</td><td>' + this._pcell(x) + '</td><td class="num">' + x.from + '→' + (x.to || x.from + 1) + '</td><td class="num">' + this.fmt(x.costV) + '</td><td class="num" style="color:' + this.dayColor(x.days) + '">' + this.fmtDays(x.days) + '</td><td class="num">' + this.fmt(x.cumCostV) + '</td><td class="num">' + this.fmtDays(x.tDays) + '</td><td class="num">' + this.fmt(x.prodAfter * 24) + ' <span class="am-up">(+' + ((x.prodAfter / p0 - 1) * 100).toFixed(2).replace('.', ',') + '%)</span></td></tr>').join('')
-               + '</table></div></div>' + this._stepSideHtml(steps[si], si, p0) + '</div><div class="am-hint" style="margin-top:6px">' + this._prodSplitHtml(st, o.val, p0) + ' „Czas” = ile dni całej produkcji konta trzeba odłożyć na kroki 1…n. Ten sam element może pojawić się kilka razy (kolejne poziomy). Po Astrofizyce kolejne kroki mogą dotyczyć „[nowa 1]” — to nowa planeta. Filtry typów z zakładki Ranking obowiązują też tutaj.</div></div>';
+               + '</table></div></div>' + this._stepSideHtml(steps[si], si, p0, this._stepEff(st, o, steps, si)) + '</div><div class="am-hint" style="margin-top:6px">' + this._prodSplitHtml(st, o.val, p0) + ' „Czas” = ile dni całej produkcji konta trzeba odłożyć na kroki 1…n. Ten sam element może pojawić się kilka razy (kolejne poziomy). Po Astrofizyce kolejne kroki mogą dotyczyć „[nowa 1]” — to nowa planeta. Filtry typów z zakładki Ranking obowiązują też tutaj.</div></div>';
             return h;
         },
         renderDeps: function(st, o, list) {
@@ -8250,6 +8277,11 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 let hasData = lfDataRaw.activeLF > 0 || Object.keys(lfData).length > 0;
                 let hideTooltips = App.Storage.getBool('ogc_hide_lf_tooltips', false);
 
+                // [55.012] Badanie → rasa (11… Ludzie, 12… Rock'tal, 13… Mechy, 14… Kaeleshowie) po nazwie z listy nazw FŻ — kolory jak przyciski ras
+                const LF_RACE_COL = { 1: '#5b9dff', 2: '#ff9f5a', 3: '#a97bff', 4: '#3fd8ea' };
+                const _lfNameRace = (() => { const m = {}, N = App.Config.lfNames || {}, norm = x => String(x).toLowerCase().replace(/[^a-ząćęłńóśźż0-9]/g, '');
+                    Object.keys(N).forEach(k => { if (/^1[1-4]2[0-9][0-9]$/.test(k)) m[norm(N[k])] = +k[1]; }); return { m: m, norm: norm }; })();
+                const lfRaceColor = (name) => { const r = _lfNameRace.m[_lfNameRace.norm(name)]; return r ? LF_RACE_COL[r] : ''; };
                 const getTooltip = (name) => {
                     if (hideTooltips || !App.Config.lfDescriptions || !App.Config.lfDescriptions[name]) return '';
                     let safeDesc = App.Config.lfDescriptions[name].replace(/"/g, '&quot;');
@@ -8328,6 +8360,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                             let tooltip = (c !== '-') ? getTooltip(ttName) : '';
 
                             if (tooltip && id === 'builds') colColor = '#dce9f6';
+                            if (id === 'builds' && c !== '-') { const rc = lfRaceColor(c); if (rc) { colColor = rc; bg = rc + '14'; } }   // [55.012] kolor rasy, z której pochodzi badanie
 
                             t += `<td ${tooltip} style="padding:5px; background:${bg}; color:${colColor}; font-weight:${fw}; border-right:1px solid rgba(255,255,255,0.02); ${tooltip ? 'cursor:help;' : ''} ${op}">${c}</td>`;
                         }

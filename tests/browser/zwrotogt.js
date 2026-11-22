@@ -60,6 +60,17 @@ const rs = { '[1:100:5]': { lvl: { 1: 45, 2: 38, 3: 40 }, mine: { m: 600000, c: 
   t(Math.abs(NI.a.it - 0.4) < 1e-9 && NI.b.m < NI.a.m && Math.abs(NI.a.m / NI.b.m - 1) > 0.05 && Math.abs(NI.b.c - NI.a.c) < 1e-6 && /bez przedmiotów/.test(NI.sub2), '[55.010] „bez przedmiotów”: dopalacz +40% metalu pominięty (przyrost metalu ' + Math.round(NI.a.m) + ' → ' + Math.round(NI.b.m) + ' /h, kryształ bez zmian), przełącznik zaznaczony, podpis · ' + NI.sub);
   t(Math.abs(NI.def.m - NI.a.m) < 1e-6, '[55.011] domyślnie jak OGT: z przedmiotami (OGT liczy aktywne dopalacze) · ' + Math.round(NI.def.m));
   t(Math.abs(NI.off.m - 0.12) < 1e-9 && Math.abs(NI.off.c - 0.12) < 1e-9 && NI.o.m < NI.b.m && NI.o.c < NI.b.c && NI.cb2 && /bez oficerów/.test(NI.sub2), '[55.010] „bez oficerów”: geolog 10% + sztab 2% pominięte (metal ' + Math.round(NI.b.m) + ' → ' + Math.round(NI.o.m) + ' /h) · ' + NI.sub2);
+  // [55.012] Ranking = kolejka jak OGT (po zbudowaniu poprzednich), przełącznik „od stanu obecnego”; wpływ kroku na dalsze w panelu
+  await p.evaluate(() => { const A = window.__App.Features.Amort; A.tab = 'rank'; A.render(); }); await p.waitForTimeout(2500);
+  const Q = await p.evaluate(() => { const A = window.__App.Features.Amort, rows = Array.from(document.querySelectorAll('#am-body tr.am-row')), st = A.model(), o = A.opts(), seq = A.calc.steps(st, o, 5);
+    return { title: (document.querySelector('#am-body .am-sec-t') && Array.from(document.querySelectorAll('#am-body .am-sec-t')).map(x => x.textContent).join(' | ')), keys: rows.slice(0, 5).map(r => r.getAttribute('data-key')), seq: seq.map(x => x.key), side: (document.querySelector('.am-rk-side') || {}).textContent || '' }; });
+  t(/Kolejka zwrotu/.test(Q.title) && Q.keys.join() === Q.seq.join() && /Wpływ na dalsze kroki/.test(Q.side), '[55.012] Ranking domyślnie = kolejka (te same kroki co „Kolejne kroki”), panel: wpływ na dalsze · ' + JSON.stringify(Q.keys));
+  await p.check('#am-ranknow'); await p.waitForTimeout(800);
+  const Q2 = await p.evaluate(() => ({ title: Array.from(document.querySelectorAll('#am-body .am-sec-t')).map(x => x.textContent).join(' | '), cfg: JSON.parse(localStorage.getItem('ogc_amort_cfg')).rankNow }));
+  t(/Ranking zwrotu/.test(Q2.title) && Q2.cfg === true, '[55.012] „od stanu obecnego” → dawny ranking, zapamiętane');
+  await p.evaluate(() => { const A = window.__App.Features.Amort; A.tab = 'steps'; A.render(); }); await p.waitForTimeout(2500);
+  const Q3 = await p.evaluate(() => (document.querySelector('.am-rk-side') || {}).textContent || '');
+  t(/Krok 1/.test(Q3) && /Wpływ na dalsze kroki/.test(Q3) && /Następny w kolejce/.test(Q3), '[55.012] Kolejne kroki: panel kroku z wpływem na dalsze i następnym krokiem · ' + Q3.slice(0, 160));
   t(!errs.length, 'bez błędów JS · ' + errs.join(' | '));
   await b.close(); console.log(bad ? 'BŁĘDY: ' + bad : 'OK'); process.exit(bad ? 1 : 0);
 })();
