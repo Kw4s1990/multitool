@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.019
+// @version      55.020
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.019';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.020';
 
     const App = {};
 
@@ -217,9 +217,10 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.019
+        Co nowego — v55.020
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🎯 Cele — produkcja do przylotu</b>: gdy surowce lecą, reszta braku, którą planeta wyprodukuje zanim flota doleci, nie jest już pokazywana jako brak ani „Dowieź”.</li>
         <li style="margin-bottom: 5px;"><b>🎯 Cele — zawrócona flota</b>: „wysłane przed chwilą” znika, gdy lista zdarzeń odczytana ≥ 60 s po wysyłce nie ma tego lotu (zawrócony / doleciał) — wcześniej wisiało do 30 min. Przy wpisie ✕ usuwa go ręcznie.</li>
         <li style="margin-bottom: 5px;"><b>🎯 Cele — resztki braku po „Wyślij braki”</b>: stan planety liczony „na teraz” (odczyt + produkcja od chwili odczytu, do pojemności magazynu), a starszy stan z OGLight nie nadpisuje już nowszego odczytu MT. Wcześniej zostawał „brak” równy produkcji z 1–2 minut.</li>
         <li style="margin-bottom: 5px;"><b>🐞 W locie liczone podwójnie</b>: przy włączonej 📋 Liście MT jej wiersze (te same klasy co wiersze gry) trafiały do odczytu lotów — każdy lot liczył się 2× w „W locie”, „Imperium”, „MSU konta” i „w drodze” w Celach. Teraz tylko wiersze gry.</li>
@@ -13783,6 +13784,9 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 const have = G.p ? (pr[G.p] || {}) : (() => { const s = App.Storage.get('ogc_empire_split', null) || {}; const a = s.planets || {}, b = s.moons || {}; return { m: (a.m || 0) + (b.m || 0), c: (a.c || 0) + (b.c || 0), d: (a.d || 0) + (b.d || 0) }; })();
                 G.have = { m: have.m || 0, c: have.c || 0, d: have.d || 0 }; G.inb = G.p ? this.inbound(G.p) : null;
                 G.miss = {}; R.forEach(r => { G.miss[r] = Math.max(0, G.need[r] - G.have[r] - (G.inb ? G.inb[r] : 0)); });
+                // [55.020] Do przylotu floty planeta jeszcze produkuje — mała reszta, którą pokryje produkcja do przylotu, nie jest brakiem (bez „Dowieź”).
+                if (G.p && G.inb && G.inb.n && G.inb.arr > 0) { const P0 = pr0[G.p] || {}, h = Math.max(0, (G.inb.arr * 1000 - Date.now()) / 3.6e6), PR = { m: +P0.prodM || 0, c: +P0.prodC || 0, d: +P0.prodD || 0 };
+                    R.forEach(r => { G.miss[r] = Math.max(0, G.miss[r] - PR[r] * h); }); }
                 G.byFlight = !!(G.inb && G.inb.n && R.some(r => G.need[r] > G.have[r])); out.push(G); });
             // nadmiar planet = surowce − potrzeby ich własnych celów
             const surplus = {}; Object.keys(pr).forEach(c => { if (/m$/.test(c) && !pr[c]) return; const r = pr[c] || {}, G = groups[c]; surplus[c] = {}; R.forEach(x => { surplus[c][x] = Math.max(0, (r[x] || 0) - (G && G.n ? G.need[x] : 0)); }); });

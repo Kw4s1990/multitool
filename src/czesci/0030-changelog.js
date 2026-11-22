@@ -4,9 +4,10 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.019
+        Co nowego — v55.020
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🎯 Cele — produkcja do przylotu</b>: gdy surowce lecą, reszta braku, którą planeta wyprodukuje zanim flota doleci, nie jest już pokazywana jako brak ani „Dowieź”.</li>
         <li style="margin-bottom: 5px;"><b>🎯 Cele — zawrócona flota</b>: „wysłane przed chwilą” znika, gdy lista zdarzeń odczytana ≥ 60 s po wysyłce nie ma tego lotu (zawrócony / doleciał) — wcześniej wisiało do 30 min. Przy wpisie ✕ usuwa go ręcznie.</li>
         <li style="margin-bottom: 5px;"><b>🎯 Cele — resztki braku po „Wyślij braki”</b>: stan planety liczony „na teraz” (odczyt + produkcja od chwili odczytu, do pojemności magazynu), a starszy stan z OGLight nie nadpisuje już nowszego odczytu MT. Wcześniej zostawał „brak” równy produkcji z 1–2 minut.</li>
         <li style="margin-bottom: 5px;"><b>🐞 W locie liczone podwójnie</b>: przy włączonej 📋 Liście MT jej wiersze (te same klasy co wiersze gry) trafiały do odczytu lotów — każdy lot liczył się 2× w „W locie”, „Imperium”, „MSU konta” i „w drodze” w Celach. Teraz tylko wiersze gry.</li>
