@@ -131,6 +131,9 @@
         //   pozycji kosztowej — rozpoznaje ją po samoreferencyjnym _key (patrz App.Config._fillSelfKeys).
         //   Statki/obrona: klucz w costs[] JEST już surowym ID (np. '202'), więc trafiamy bezpośrednio.
         //   Budynki/badania: klucz to nazwa (np. 'd_synth'), więc odwracamy _ipIdToKey żeby dostać ID.
+        // [55.023] Jedno MSU dla całego skryptu: kurs z modułu Handel (ogc_trade_ratio, domyślnie 3:2:1) → M + K×(m/c) + D×(m/d).
+        msuRate: function() { const q = App.Storage.get('ogc_trade_ratio', { m: 3, c: 2, d: 1 }) || {}, m = +q.m > 0 ? +q.m : 3, c = +q.c > 0 ? +q.c : 2, d = +q.d > 0 ? +q.d : 1; return { c: m / c, d: m / d, txt: [m, c, d].map(x => String(x).replace('.', ',')).join(':') }; },
+        msu: function(m, c, d) { const r = this.msuRate(); return (+m || 0) + (+c || 0) * r.c + (+d || 0) * r.d; },
         getCostReductionPct: function(cost) {
             if (!cost || !cost._key) return 0;
             let key = cost._key;

@@ -34,7 +34,17 @@
                 let now = App.Features.Passive._srvNowMs(), removedAny = false;   // [v54.840] finishAt jest w czasie serwera
                 Object.keys(ipStore.items).forEach(k => {
                     let it = ipStore.items[k];
-                    if (it && it.finishAt && now >= it.finishAt) { delete ipStore.items[k]; removedAny = true; }
+                    if (!(it && it.finishAt && now >= it.finishAt)) return;
+                    // [55.023] pozycja poziomowa obejmująca kilka poziomów/partii (np. Magma 23→25): finishAt = koniec AKTYWNEGO wpisu —
+                    //   nie kasujemy całości, tylko zdejmujemy ukończony poziom (fromLevel+1), przeliczamy koszt/punkty i czyścimy finishAt (odświeży go następny odczyt kolejki)
+                    let fL = parseInt(it.fromLevel, 10), tL = parseInt(it.toLevel, 10);
+                    if (!(+it.count > 0) && isFinite(fL) && isFinite(tL) && tL - fL > 1) {
+                        const P = App.Features.Passive, ck = P._ipResolveKey(it.id), cost = ck ? P.ipCostLevels(ck, fL + 1, tL) : null;
+                        it.fromLevel = fL + 1; delete it.finishAt;
+                        if (cost) { it.m = cost.m; it.c = cost.c; it.d = cost.d; it.points = P.ipPoints(cost.m, cost.c, cost.d); }
+                        removedAny = true; return;
+                    }
+                    delete ipStore.items[k]; removedAny = true;
                 });
                 if (removedAny) { ipStore.updatedAt = Date.now(); App.Storage.set(App.Features.Passive.IN_PROD_KEY, ipStore); App.State._ipNeedsRerender = true; }
             } catch (eExp) {}
@@ -376,6 +386,8 @@ let groupList = [];
         getPlanetMaxTemp: function() {
             let coordMeta = document.querySelector('meta[name="ogame-planet-coordinates"]');
             let coords = coordMeta ? coordMeta.getAttribute('content') : null;
+            // [55.023] czytelnicy (estimateRs, eksport konta) używają klucza '[g:s:p]' (+ 'm' dla księżyca) — meta daje 'g:s:p' bez nawiasów
+            if (coords) { const typeMeta = document.querySelector('meta[name="ogame-planet-type"]'), isMoon = !!typeMeta && typeMeta.getAttribute('content') === 'moon'; coords = '[' + String(coords).replace(/[\[\]]/g, '') + ']' + (isMoon ? 'm' : ''); }
             let cache = App.Storage.get('ogc_planet_temp_cache', {});
             let tEl = document.getElementById('temperatureContentField');
             if (tEl) {
@@ -490,14 +502,18 @@ let groupList = [];
                     let levelSpan = el.querySelector('.level');
                     if (techId && levelSpan) {
                         let level = parseInt(levelSpan.getAttribute('data-value'), 10) || 0;
-                        storedData.buildings[techId] = level;
-                        itemsUpdated++;
+                        // [55.023] tylko budynki FŻ (1x1xx) — badania (1x2xx) nie trafiają do buildings; trzymamy max(stary, nowy), bo zapis jest wspólny dla wszystkich planet
+                        if (/^1[1-4]1\d\d$/.test(techId)) {
+                            let prevLvl = parseInt(storedData.buildings[techId], 10) || 0;
+                            if (level > prevLvl) { storedData.buildings[techId] = level; itemsUpdated++; }
+                        }
                         if (storedData.activeLF === 0 && component === 'lfbuildings') {
                             let prefix = techId.substring(0, 2);
                             if (prefix === '11') storedData.activeLF = 1;
                             if (prefix === '12') storedData.activeLF = 2;
                             if (prefix === '13') storedData.activeLF = 3;
                             if (prefix === '14') storedData.activeLF = 4;
+                            if (storedData.activeLF !== 0) itemsUpdated++;
                         }
                     }
                 });
@@ -647,10 +663,12 @@ let groupList = [];
         // identyfikując Duży Transporter po data-base-value="25000" (Mały=5000, Recykler=20000...).
         _dtLastScan: 0,
         _dtCaptured: false,
+        // [55.023] ogc_dt_cap_manual zapisywany przez setRaw jako 'true'/'false' (ustawienia) — dawniej czytany jako === '1', więc tryb ręczny nigdy nie działał; akceptujemy oba zapisy
+        _dtCapManual: function() { return App.Storage.getBool('ogc_dt_cap_manual', false) || localStorage.getItem('ogc_dt_cap_manual') === '1'; },
         scanDtCapacity: function() {
             try {
                 if (!/component=shipyard/i.test(location.href)) return;
-                if (localStorage.getItem('ogc_dt_cap_manual') === '1') return; // tryb ręczny — nie nadpisuj
+                if (App.Core._dtCapManual()) return; // tryb ręczny — nie nadpisuj
                 let now = Date.now();
                 if (now - this._dtLastScan < 800) return; // lekki throttle (mouseover)
                 this._dtLastScan = now;
@@ -690,7 +708,7 @@ let groupList = [];
                     if (!tid && sp.getAttribute('data-base-value') === '5000') tid = '202';
                     if (['202', '203', '219', '210'].indexOf(tid) < 0) return; const v = parseInt((sp.getAttribute('data-value') || '').replace(/[^0-9]/g, ''), 10); if (!(v >= 0)) return;
                     if (caps[tid] !== v) { caps[tid] = v; ch = true; }
-                    if (tid === '203' && v > 0 && localStorage.getItem('ogc_dt_cap_manual') !== '1' && String(v) !== localStorage.getItem('ogc_dt_cap')) { localStorage.setItem('ogc_dt_cap', String(v)); localStorage.setItem('ogc_dt_cap_set', '1'); localStorage.setItem('ogc_dt_cap_auto', '1'); }
+                    if (tid === '203' && v > 0 && !App.Core._dtCapManual() &&String(v) !== localStorage.getItem('ogc_dt_cap')) { localStorage.setItem('ogc_dt_cap', String(v)); localStorage.setItem('ogc_dt_cap_set', '1'); localStorage.setItem('ogc_dt_cap_auto', '1'); }
                 });
                 if (ch) App.Storage.set('ogc_ship_caps', caps);
             } catch (e) { App.Logger.error('scanShipCaps', e); }
@@ -710,8 +728,9 @@ let groupList = [];
             let recalls = App.Storage.get('ogame_recall_timers', {});
             let recallsChanged = false;
             for (let fUid in recalls) {
-                let fArrival = parseInt(fUid.split('_')[1]);
-                if (fArrival && fArrival < absoluteNowUnix - 3600) { delete recalls[fUid]; recallsChanged = true; }
+                // [55.023] uid ma postać np. '12345_O' — parseInt(split[1]) dawał NaN i nic nie było usuwane; liczymy z targetUnix / clickUnix wpisu (sekundy serwera)
+                let r = recalls[fUid], rT = typeof r === 'number' ? r : (r ? (+r.targetUnix || +r.clickUnix || 0) : 0);
+                if (!r || (rT && rT < absoluteNowUnix - 3600)) { delete recalls[fUid]; recallsChanged = true; }
             }
             if (recallsChanged) { App.State.recallTargets = recalls; App.Storage.set('ogame_recall_timers', recalls); }
 

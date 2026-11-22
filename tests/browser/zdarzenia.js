@@ -98,6 +98,9 @@ const html = '<!doctype html><html><head><meta charset="utf-8"><style>td{font-si
   if (process.env.SHOT_MT) await p.locator('#eventboxContent').screenshot({ path: process.env.SHOT_MT });
   t(cl[1] < cl[0] && cl[2] === cl[0], 'klik w nagłówek grupy zwija / rozwija · ' + JSON.stringify(cl));
   if (process.env.SHOT2) await p.locator('#eventboxContent').screenshot({ path: process.env.SHOT2 });
+  // [55.023] lista MT nie przerysowuje się w kółko (wcześniej ~20 razy / 3 s, także w tle)
+  const loops = await p.evaluate(async () => { const E = window.__App.EventList || window.__App.Features.EventList, o = E.mtHtml.bind(E); let n = 0; E.mtHtml = function() { n++; return o.apply(this, arguments); }; await new Promise(r => setTimeout(r, 3000)); E.mtHtml = o; return n; });
+  t(loops <= 4, '[55.023] lista MT: bez pętli przerysowań (' + loops + ' w 3 s)');
   // [55.017] przy 📋 Liście MT odczyt lotów bierze tylko wiersze gry — wcześniej wiersze MT (te same klasy) dublowały W locie / Imperium / MSU
   const fx = await p.evaluate(() => { const S = window.__App.Features.Sync, P = window.__App.Features.Passive; S.doSync(); const a = P.sumFlightResources(), fl = JSON.parse(localStorage.getItem('ogame_live_flights_v35') || '[]');
     return { n: fl.length, mt: document.querySelectorAll('#ogc-evt-mtlist tr.ogc-mtrow').length, game: document.querySelectorAll('#eventContent tr.eventFleet').length, sum: a.m + a.c + a.d }; });

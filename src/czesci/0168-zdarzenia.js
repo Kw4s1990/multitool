@@ -126,7 +126,7 @@
             if (tmp) tmp.remove(); if (st) this._sprC[sel] = st; return st;
         },
         mtHtml: function() {
-            const now = Math.floor(Date.now() / 1000), E = this._esc, col = App.Storage.get(this.COL_KEY, {}) || {};
+            const now = Math.floor(Date.now() / 1000) + (App.State.serverUnixOffset || 0), E = this._esc, col = App.Storage.get(this.COL_KEY, {}) || {};   // [55.023] czas serwera (arrival = sekundy serwera)
             const G0 = this._gameFlights(), F = G0 || (App.Storage.get('ogame_live_flights_v35', []) || []).filter(f => f && f.arrival >= now - 2 && !f._dupLeg);
             if (!F.length) return '';
             const G = {}; F.forEach(f => { const mt = String(f.missionType || '0'), hos = f.hostile || f.themeKey === 'hostile', k = mt + '_' + (hos ? 'h' : 'o') + '_' + (f.isReturn ? 'ret' : 'to');
@@ -171,10 +171,10 @@
         renderMT: function(hold) {
             // [55.006] boki ramki jak w liście gry: tło #eventContent (środek ramki, repeat-y) — ukryta tabela gry go nie rysuje
             if (!hold._frameBg) { const ec = document.getElementById('eventContent'); if (ec) { const s = getComputedStyle(ec); if (s.backgroundImage && s.backgroundImage !== 'none') { hold.style.backgroundImage = s.backgroundImage; hold.style.backgroundPosition = s.backgroundPosition; hold.style.backgroundRepeat = s.backgroundRepeat; hold._frameBg = true; } } }
-            const html = this.mtHtml(), sig = html.replace(/data-arr="\d+">[^<]*</g, '');
+            const html = this.mtHtml(), sig = html.replace(/data-arr="\d+"[^>]*>[^<]*</g, '');   // [55.023] także data-arr z dalszymi atrybutami (data-s) — inaczej podpis zmieniał się co sekundę
             if (hold._sig !== sig) { hold._sig = sig; hold.innerHTML = html || '<div class="ogc-evt-hint">Brak lotów zapisanych przez Multitool.</div>'; this.apply(); }
-            const now = Math.floor(Date.now() / 1000);
-            hold.querySelectorAll('[data-arr]').forEach(el => { const s = (parseInt(el.getAttribute('data-arr'), 10) || 0) - now; el.textContent = el.hasAttribute('data-s') ? this._leftS(s) : this._left(s); });
+            const now = Math.floor(Date.now() / 1000) + (App.State.serverUnixOffset || 0);   // [55.023] czas serwera; zapis tylko przy zmianie (obserwator #eventboxContent nie zapętla renderu)
+            hold.querySelectorAll('[data-arr]').forEach(el => { const s = (parseInt(el.getAttribute('data-arr'), 10) || 0) - now, t = el.hasAttribute('data-s') ? this._leftS(s) : this._left(s); if (el.textContent !== t) el.textContent = t; });
             if (!hold._fw) { hold._fw = true; hold.addEventListener('click', e => this.mtClick(e, hold));
                 hold.addEventListener('mouseover', e => { const c = e.target.closest && e.target.closest('[data-ogc-tip]'); if (c) this.tipShow(c); });
                 hold.addEventListener('mouseout', e => { const c = e.target.closest && e.target.closest('[data-ogc-tip]'); if (c && !c.contains(e.relatedTarget)) { const tp = document.getElementById('ogc-evt-tip'); if (tp) tp.style.display = 'none'; } }); }
@@ -235,7 +235,8 @@
                 document.addEventListener('click', e => this.onClick(e), true);
                 const go = () => { try { this.apply(); this.applyView(); } catch (e) { App.Logger.error('EventList.apply', e); } };
                 go(); const box = document.getElementById('eventboxContent');
-                const watch = b => new MutationObserver(App.Utils.debounce ? App.Utils.debounce(go, 150) : go).observe(b, { childList: true, subtree: true });
+                const goD = App.Utils.debounce ? App.Utils.debounce(go, 150) : go;   // [55.023] mutacje wewnątrz własnej Listy MT / zakładek ignorowane — inaczej render → mutacja → render (pętla)
+                const watch = b => new MutationObserver(muts => { if (muts.some(m => { const t = m.target && m.target.nodeType === 1 ? m.target : m.target && m.target.parentElement; return !(t && t.closest && t.closest('#ogc-evt-mtlist, #ogc-evt-tabs')); })) goD(); }).observe(b, { childList: true, subtree: true });
                 if (box) watch(box);
                 else { const iv = setInterval(() => { if (document.hidden) return; go(); const b = document.getElementById('eventboxContent'); if (b) { clearInterval(iv); watch(b); } }, 2000); }   // [55.016] audyt: lista dociągana później — co 2 s tylko do jej pojawienia się, potem obserwator
                 setInterval(() => { try { this.tick(); if (!document.hidden) this.applyView(); } catch (e) { App.Logger.error('EventList.tick', e); } }, 1000);

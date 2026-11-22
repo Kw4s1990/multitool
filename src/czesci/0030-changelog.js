@@ -4,9 +4,10 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.022
+        Co nowego — v55.023
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🔍 Audyt (5 agentów) — poprawki</b>: lista zdarzeń MT przerysowywała się bez końca (także w tle) · odliczania w czasie serwera · jedno MSU wg kursu z Handlu (panel, kafelki, ekspedycje) · Zwrot: kurs ze spacjami („3 2 1”), pamięć kolejki nie gubi zmian (np. CBM), czas Astrofizyki w Planie bez budowy planety · W budowie: wielopoziomowe pozycje nie znikają po pierwszym poziomie · Cele: księżyce, starsza flota nie kasuje „wysłane”, faktycznie załadowane surowce, powrót na planetę, pojemność magazynu · ręczna ładowność DT działa · temperatura planet trafia do szacunków · zawrócenia czyszczą się · Imperium z ⟳ nie gubi pojemności magazynów · OGLight nie oznacza starych danych jako świeżych.</li>
         <li style="margin-bottom: 5px;"><b>⟳ Wszystko w tle</b>: odświeżenie pobiera pasywnie (GET, jak OGLight) kolejki <b>wszystkich planet</b> — budynki, budynki FŻ, badania FŻ, badania i stocznię — do „W budowie” bez wchodzenia na planety, oraz dane Zwrotu: <b>Ustawienia surowców każdej planety</b> (starsze niż 1 h) i <b>Bonusy FŻ</b>; na koniec wraca na Twoją planetę.</li>
         <li style="margin-bottom: 5px;"><b>🥧 Analiza konta → Rozkład punktów → zakładka „W budowie”</b>: wszystkie kolejki — planeta, element, poziomy / sztuki, punkty, czas do końca.</li>
         <li style="margin-bottom: 5px;"><b>🏗️ Pulpit — kafelek „W budowie”</b> na całą szerokość: punkty z kolejek, liczba pozycji, najbliższe zakończenie (dymek: lista).</li>

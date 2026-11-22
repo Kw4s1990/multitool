@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.022
+// @version      55.023
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.022';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.023';
 
     const App = {};
 
@@ -73,7 +73,7 @@
                 where: 'Stocznia',
                 done: function() {
                     return localStorage.getItem('ogc_dt_cap_set') === '1'
-                        || localStorage.getItem('ogc_dt_cap_manual') === '1';
+                        || App.Storage.getBool('ogc_dt_cap_manual', false) || localStorage.getItem('ogc_dt_cap_manual') === '1';   // [55.023] setRaw zapisuje 'true'/'false'
                 },
                 go: function() {
                     if (!/component=shipyard/i.test(location.href)) location.href = App.Checklist._baseUrl() + 'shipyard';
@@ -217,9 +217,10 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.022
+        Co nowego — v55.023
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🔍 Audyt (5 agentów) — poprawki</b>: lista zdarzeń MT przerysowywała się bez końca (także w tle) · odliczania w czasie serwera · jedno MSU wg kursu z Handlu (panel, kafelki, ekspedycje) · Zwrot: kurs ze spacjami („3 2 1”), pamięć kolejki nie gubi zmian (np. CBM), czas Astrofizyki w Planie bez budowy planety · W budowie: wielopoziomowe pozycje nie znikają po pierwszym poziomie · Cele: księżyce, starsza flota nie kasuje „wysłane”, faktycznie załadowane surowce, powrót na planetę, pojemność magazynu · ręczna ładowność DT działa · temperatura planet trafia do szacunków · zawrócenia czyszczą się · Imperium z ⟳ nie gubi pojemności magazynów · OGLight nie oznacza starych danych jako świeżych.</li>
         <li style="margin-bottom: 5px;"><b>⟳ Wszystko w tle</b>: odświeżenie pobiera pasywnie (GET, jak OGLight) kolejki <b>wszystkich planet</b> — budynki, budynki FŻ, badania FŻ, badania i stocznię — do „W budowie” bez wchodzenia na planety, oraz dane Zwrotu: <b>Ustawienia surowców każdej planety</b> (starsze niż 1 h) i <b>Bonusy FŻ</b>; na koniec wraca na Twoją planetę.</li>
         <li style="margin-bottom: 5px;"><b>🥧 Analiza konta → Rozkład punktów → zakładka „W budowie”</b>: wszystkie kolejki — planeta, element, poziomy / sztuki, punkty, czas do końca.</li>
         <li style="margin-bottom: 5px;"><b>🏗️ Pulpit — kafelek „W budowie”</b> na całą szerokość: punkty z kolejek, liczba pozycji, najbliższe zakończenie (dymek: lista).</li>
@@ -930,6 +931,9 @@
         //   pozycji kosztowej — rozpoznaje ją po samoreferencyjnym _key (patrz App.Config._fillSelfKeys).
         //   Statki/obrona: klucz w costs[] JEST już surowym ID (np. '202'), więc trafiamy bezpośrednio.
         //   Budynki/badania: klucz to nazwa (np. 'd_synth'), więc odwracamy _ipIdToKey żeby dostać ID.
+        // [55.023] Jedno MSU dla całego skryptu: kurs z modułu Handel (ogc_trade_ratio, domyślnie 3:2:1) → M + K×(m/c) + D×(m/d).
+        msuRate: function() { const q = App.Storage.get('ogc_trade_ratio', { m: 3, c: 2, d: 1 }) || {}, m = +q.m > 0 ? +q.m : 3, c = +q.c > 0 ? +q.c : 2, d = +q.d > 0 ? +q.d : 1; return { c: m / c, d: m / d, txt: [m, c, d].map(x => String(x).replace('.', ',')).join(':') }; },
+        msu: function(m, c, d) { const r = this.msuRate(); return (+m || 0) + (+c || 0) * r.c + (+d || 0) * r.d; },
         getCostReductionPct: function(cost) {
             if (!cost || !cost._key) return 0;
             let key = cost._key;
@@ -1738,7 +1742,7 @@
                         uid: flightUid, startTime: fStart, arrival: arrival, themeKey: themeKey,
                         isReturn: isReturn, isOwn: isOwn, missionType: mT, missionName: mName,
                         iconUrl: iconUrl, origin: originText + ' ' + originCoordsFull,
-                        dest: destText + ' ' + destCoordsFull, coordsOnly: coords,
+                        dest: destText + ' ' + destCoordsFull, coordsOnly: coords, dMoon: !!row.querySelector('.destFleet figure.moon, .destFleet .planetIcon.moon'),   // [55.023] cel = księżyc
                         destNameOnly: pNameOnly, res: { m: fM, c: fC, d: fD }, details: fleetDetails,
                         shipsTotal: shipsTotal, recallId: recallId,
                         _rawId: fleetIdMatch ? parseInt(fleetIdMatch[0]) : 0,
@@ -1892,6 +1896,8 @@
                 if (!ogl?.db?.myPlanets || !ogl?.account?.planets) return false;
                 const stored = App.Storage.get('ogc_planet_resources', {});
                 let count = 0;
+                // [55.023] lastRefresh bywa Date, liczbą albo napisem (JSON) — getTime?.() dawał 0 i strażnik „starszy stan” nie działał
+                const _oglToMs = v => v instanceof Date ? (v.getTime() || 0) : (+v || Date.parse(v) || 0);
 
                 ogl.account.planets.forEach(planet => {
                     if (!planet.coords) return;
@@ -1902,12 +1908,12 @@
                     const pData = ogl.db.myPlanets[planet.id];
                     if (pData && (pData.metal !== undefined || pData.crystal !== undefined || pData.deut !== undefined)) {
                         let prev = stored[key] || {};
-                        const oTs = pData.lastRefresh?.getTime?.() || 0, older = !!(oTs && prev.ts && prev.ts > oTs + 1000);   // [55.018] starszy stan z OGLight nie nadpisuje nowszego odczytu MT (np. „Wyślij braki”)
+                        const oTs = _oglToMs(pData.lastRefresh), older =!!(oTs && prev.ts && prev.ts > oTs + 1000);   // [55.018] starszy stan z OGLight nie nadpisuje nowszego odczytu MT (np. „Wyślij braki”)
                         // [v54.874] FIX: zachowaj pozostałe pola (bld: roboty/nanity/laboratorium, lfb, temp, nazwa…) — wcześniej odczyt z OGLight je kasował
                         if (!older) stored[key] = Object.assign({}, prev, {
                             m: Math.floor(pData.metal || 0), c: Math.floor(pData.crystal || 0), d: Math.floor(pData.deut || 0),
                             prodM: prev.prodM || 0, prodC: prev.prodC || 0, prodD: prev.prodD || 0,
-                            ts: pData.lastRefresh?.getTime?.() || Date.now(), isMoon: isMoon
+                            ts: oTs || prev.ts || 0, isMoon: isMoon   // [55.023] nieznany wiek danych OGLight → zostaw poprzedni ts (nie stempluj jako świeże)
                         });
                         count++;
                     }
@@ -1916,11 +1922,11 @@
                         if (moonData && (moonData.metal !== undefined || moonData.crystal !== undefined || moonData.deut !== undefined)) {
                             let mKey = `[${rawCoords}]m`;   // [v54.871] bez podwójnych nawiasów „[[1:2:3]]m” (drugi wpis tego samego księżyca)
                             let prevMoon = stored[mKey] || {};
-                            const omTs = moonData.lastRefresh?.getTime?.() || 0; if (omTs && prevMoon.ts && prevMoon.ts > omTs + 1000) return;   // [55.018] j.w.
+                            const omTs = _oglToMs(moonData.lastRefresh); if (omTs && prevMoon.ts && prevMoon.ts > omTs + 1000) return;   // [55.018] j.w.
                             stored[mKey] = Object.assign({}, prevMoon, {   // [v54.874] bez kasowania pozostałych pól
                                 m: Math.floor(moonData.metal || 0), c: Math.floor(moonData.crystal || 0), d: Math.floor(moonData.deut || 0),
                                 prodM: prevMoon.prodM || 0, prodC: prevMoon.prodC || 0, prodD: prevMoon.prodD || 0,
-                                ts: moonData.lastRefresh?.getTime?.() || Date.now(), isMoon: true
+                                ts: omTs || prevMoon.ts || 0, isMoon: true   // [55.023] j.w.
                             });
                         }
                     }
@@ -2110,9 +2116,10 @@
             sumFlightResources: function() {
                 let flights = App.Storage.get('ogame_live_flights_v35', []);
                 let m = 0, c = 0, d = 0;
+                const nowSrv = Date.now() / 1000 + (App.State.serverUnixOffset || 0);   // [55.023] loty już wylądowane (trzymane do 300 s) nie są „w locie”
                 if (Array.isArray(flights)) {
                     flights.forEach(f => {
-                        if (!f || !f.isOwn || f._dupLeg) return;
+                        if (!f || !f.isOwn || f._dupLeg || !(f.arrival > nowSrv)) return;
                         let r = f.res || {};
                         m += r.m || 0; c += r.c || 0; d += r.d || 0;
                     });
@@ -2628,8 +2635,8 @@
                     if (e.ts > s.maxTs) s.maxTs = e.ts;
                 });
                 s.dayCount = Object.keys(s.days).length || 0;
-                s.resMSU = s.m + s.c * 1.5 + s.d * 3;
-                s.fleetMSU = s.fM + s.fC * 1.5 + s.fD * 3;
+                s.resMSU = App.Utils.msu(s.m, s.c, s.d);   // [55.023] kurs z Handlu (było 3:2:1 na sztywno)
+                s.fleetMSU = App.Utils.msu(s.fM, s.fC, s.fD);
                 // [v54.816] FIX: dzielnik brał WYŁĄCZNIE dni z faktycznymi wpisami w historii (s.dayCount),
                 //   ignorując żądane okno (windowDays, np. 7). Zakładka Wiadomości→Ekspedycje pokazuje tylko
                 //   ostatnie wpisy (nie całe 7 dni na raz) — gdy historia jest niepełna (np. tylko dzisiejsze
@@ -2725,7 +2732,8 @@
                         if (rHtml.ok) {
                             const html = await rHtml.text();
                             const doc = new DOMParser().parseFromString(html, 'text/html');
-                            if (doc.getElementById('empire')) {
+                            // [55.023] tabela planet jest rysowana skryptem gry — w dokumencie z DOMParser zwykle jej nie ma; bez wierszy .values to NIE sukces
+                            if (doc.getElementById('empire') && doc.querySelector('.planet[id]:not(#planet0) .values')) {
                                 App.Features.Passive.readEmpire(doc);
                                 App.Storage.set('ogc_last_empire_fetch', Date.now());
                                 App.State._empireRefreshError = false;
@@ -2798,7 +2806,7 @@
                             if (_tn.length) tmpN = Math.max.apply(null, _tn);
                         }
                         if (tmpN == null || isNaN(tmpN)) tmpN = (prev.temp != null ? prev.temp : null);
-                        stored[key] = {
+                        stored[key] = Object.assign({}, prev, {   // [55.023] scalanie — pełna podmiana kasowała cap/capTs i inne pola spoza importu
                             m: parseInt(p.metal) || 0,
                             c: parseInt(p.crystal) || 0,
                             d: parseInt(p.deuterium) || 0,
@@ -2813,7 +2821,7 @@
                             sats: parseInt(p['212']) || 0,
                             name: p.name || prev.name || '',
                             ts: now, isMoon: isMoon
-                        };
+                        });
                         if (!isMoon) { const mn = {}, lt = {}; ['1', '2', '3'].forEach(id => { if (p[id] != null && !isNaN(parseInt(p[id]))) mn[id] = parseInt(p[id]); });
                             for (let k in p) { if (/^1[1-4]2\d\d$/.test(k)) { let v = parseInt(p[k]); if (!isNaN(v)) lt[k] = v; } }
                             amFresh[key] = { mines: mn, lfb: lfb, lft: lt }; if (p['217'] != null) amFresh[key].crawl = parseInt(p['217']) || 0;
@@ -3353,7 +3361,7 @@
                     let cM = document.querySelector('meta[name="ogame-planet-coordinates"]');
                     let tM = document.querySelector('meta[name="ogame-planet-type"]');
                     let coords = cM ? (cM.getAttribute('content') || '') : '';
-                    let key = coords ? '[' + coords + ']' + (tM && tM.getAttribute('content') === '3' ? 'm' : '') : '';
+                    let key = coords ? '[' + coords + ']' + (tM && (tM.getAttribute('content') === 'moon' || tM.getAttribute('content') === '3') ? 'm' : '') : '';   // [55.023] meta zwraca 'moon' — samo '3' nie pasowało
                     let store = App.Storage.get('ogc_lf_buildings', { activeLF: 0, buildings: {}, byPlanet: {} });
                     if (!store.byPlanet) store.byPlanet = {};
                     if (key) store.byPlanet[key] = { lf: activeLF, b: buildings, ts: Date.now() };
@@ -4456,7 +4464,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                     if (part.crawl != null && part.crawl >= 0) { cur.crawl = part.crawl; cur.crawlTs = now; ch = true; }
                     if (part.lft0) { cur.lft0 = part.lft0; cur.lft0Ts = now; ch = true; }   // odblokowane badania FŻ na poziomie 0
                 });
-                if (ch) { App.Storage.set(this.FRESH_KEY, all); this._dirty = true; }
+                if (ch) { App.Storage.set(this.FRESH_KEY, all); this._dirty = true; this._stepsCache = null; }   // [55.023] unieważnij pamięć kroków
             } catch (e) { App.Logger.error('Amort.noteFresh', e); }
         },
         // Poziomy z bieżącej strony budowy/badań (elementy [data-technology] z .level[data-value]) — tylko planety (nie księżyce).
@@ -5066,14 +5074,14 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                     const all = App.Storage.get(this.RS_KEY, {}) || {}; r.ts = Date.now(); r.name = cp.name; all[cp.coords] = r;
                     try { App.Storage.set(this.RS_KEY, all); }
                     catch (eS) { this._rsWhy = (eS && eS.name === 'QuotaExceededError') ? 'brak miejsca w pamięci przeglądarki (localStorage) — zapis się nie udał' : 'zapis się nie udał: ' + ((eS && eS.message) || eS); throw eS; }
-                    this._dirty = true; this._rsDone = cp.coords; return true;
+                    this._dirty = true; this._stepsCache = null; this._rsDone = cp.coords; return true;   // [55.023] unieważnij pamięć kroków
                 }
                 if (/component=(supplies|lfbuildings|lfresearch|facilities)\b/i.test(href) || document.querySelector('[data-technology="4001"],[data-technology="4003"],[data-technology="4004"],[data-technology="4006"]')) return this._captureLevels(document);
                 if (/component=lfbonuses/i.test(href)) {
                     const r = this.parseLfBonuses(document); if (!r) return false;
                     // [v54.855] Strona dorysowuje sekcje stopniowo — zapisujemy tylko odczyt nie uboższy niż poprzedni z TEJ wizyty.
                     if (this._lftBest && r.n < this._lftBest) return false;
-                    this._lftBest = r.n; r.ts = Date.now(); App.Storage.set(this.LFT_KEY, r); this._dirty = true;
+                    this._lftBest = r.n; r.ts = Date.now(); App.Storage.set(this.LFT_KEY, r); this._dirty = true; this._stepsCache = null;   // [55.023] unieważnij pamięć kroków
                     return this._lftComplete(r);
                 }
             } catch (e) { App.Logger.error('Amort.capture', e); }
@@ -5215,7 +5223,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
         },
         // [v55.009] Własny przelicznik Zwrotu (np. 3:2:1) — wpisany w oknie; puste = kurs z modułu Handel.
         parseRate: function(v) {
-            const a = String(v || '').trim().replace(/,/g, '.').split(/[:/;s]+/).map(Number);
+            const a = String(v || '').trim().replace(/,/g, '.').split(/[:/;\s]+/).map(Number);   // [55.023] \s = białe znaki (np. '3 2 1'); wcześniej zgubiony backslash dzielił po literze 's'
             return a.length === 3 && a.every(x => isFinite(x) && x > 0) ? { m: a[0], c: a[1], d: a[2] } : null;
         },
         ownRate: function() { const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; return this.parseRate(cfg.rate); },
@@ -5909,6 +5917,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 const nx = steps[i + 1]; if (nx) h += '<div style="margin-top:6px;color:#8ea2b8">Następny w kolejce: <b style="color:#dce9f6">' + this._esc(this.name(nx)) + ' ' + nx.from + '→' + (nx.to || nx.from + 1) + '</b>' + (nx.p ? ' ' + this._esc(nx.p) : '') + ' · ' + this.fmtDays(nx.days) + '</div>';
                 h += '</div>';
             } catch (e) { h = ''; }
+            if (Object.keys(this._effC).length > 300) this._effC = {};   // [55.023] limit pamięci podręcznej
             this._effC[key] = h; return h;
         },
         _stepSideHtml: function(x, i, p0, eff) {
@@ -5992,8 +6001,12 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
         },
         // [v54.858] Kolejne kroki: 10 / 50 / 100 / 200 (wybór zapamiętany), liczone w tle z pamięcią wyniku — dłuższe listy nie blokują okna.
         STEP_NS: [10, 50, 100, 200],
+        // [55.023] Prosty 32-bitowy skrót tekstu (do podpisu pamięci kroków) — sama długość JSON nie łapała zmian poziomów.
+        _strHash: function(s) { s = String(s); let h = 0; for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36) + '.' + s.length; },
         _stepsData: function(st, o, N, flt) {
-            const sig = JSON.stringify([N, o.val, this._filters(), Object.keys(st.planets).length]) + '|' + JSON.stringify(st).length + '|' + this.calc.prodValue(st, o.val);
+            // [55.023] Podpis: liczba liczonych kroków (zawsze max(N,150)), filtr typów, kurs, kurs zwrotu + cel, skrót całego stanu, zniżki kosztów i ustawienia. Bez N i filtra planety — wynik od nich nie zależy.
+            if (this._dirty) { this._stepsCache = null; this._dirty = false; }   // [55.023] _dirty (nowe odczyty ze stron gry) = unieważnij pamięć kroków
+            const sig = JSON.stringify([Math.max(N, 150), this._filters().types, o.val, o.gainVal, o.target]) + '|' + this._strHash(JSON.stringify(st)) + '|' + this._strHash(JSON.stringify([App.Storage.get('ogc_cost_reduction', null), Object.assign({}, App.Storage.get(this.CFG_KEY, {}) || {}, { stepsN: 0, pageBadge: 0, autoRefresh: 0, rankNow: 0, affTrade: 0, affRate: 0, stepsToAstro: 0 })]));   // [55.023] bez ustawień tylko-widoku (stepsN itp.)
             const c = this._stepsCache;
             if (c && c.sig === sig) return c.data;
             if (this._stepsBusy === sig) return null;
@@ -6001,6 +6014,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 const long = this.calc.steps(st, o, Math.max(N, 150), flt, null, 25000);
                 const ai = long.findIndex(x => x.type === 'astro');
                 this._stepsCache = { sig: sig, data: { long: long, ai: ai } }; this._stepsBusy = null;
+                this._effC = {}; this._deep = null;   // [55.023] nowa lista kroków = „Wpływ na dalsze kroki” i szukanie Astrofizyki od nowa
                 if (this.isOpen() && (this.tab === 'steps' || this.tab === 'rank')) this.render();
             };
             if (N <= 10 && !c) { run(); return this._stepsCache.data; }   // pierwsze otwarcie: od razu
@@ -6707,7 +6721,9 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             sp = sp || 1; const L = (x.to || x.from + 1), c = x.cost || { m: 0, c: 0, d: 0 }, mc = (c.m || 0) + (c.c || 0);
             const fac = () => { const b = this._bld(x.p), r = parseInt(b['14'], 10) || 0, n = parseInt(b['15'], 10) || 0; return (1 + r) * Math.pow(2, n); };
             if (x.type === 'mine' || x.type === 'anom') { let h = mc / (2500 * fac() * sp); if (L - 1 < 5) h *= 2 / (7 - (L - 1)); return { h: h, approx: x.type === 'anom' }; }
-            if (x.type === 'plasma' || x.type === 'astro') return { h: mc / (1000 * (1 + (labNet || 0)) * sp), approx: !labNet };
+            // [55.023] Astrofizyka: czas badania tylko z kosztu samej Astrofizyki (x.cost zawiera też zabudowę nowej planety z astroCost().total)
+            if (x.type === 'astro') { const a = x.to > x.from ? App.Utils.calcRangeCost(App.Config.costs.astro, x.from, x.to) : { m: 0, c: 0 }; return { h: ((a.m || 0) + (a.c || 0)) / (1000 * (1 + (labNet || 0)) * sp), approx: !labNet }; }
+            if (x.type === 'plasma') return { h: mc / (1000 * (1 + (labNet || 0)) * sp), approx: !labNet };
             const T = (App.Config.lfTime || {})[x.id];
             if ((x.type === 'lfb' || x.type === 'amp') && T) return { h: L * T[0] * Math.pow(T[1], L) / (fac() * sp) / 3600, approx: false };
             if ((x.type === 'tech' || x.type === 'etech') && T) return { h: L * T[0] * Math.pow(T[1], L) / sp / 3600, approx: false };
@@ -7171,10 +7187,11 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
         _k: function(n) { return App.GoalPlus && App.GoalPlus._kk ? App.GoalPlus._kk(n) : String(Math.round(+n || 0)); },
         _left: function(s) { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? h + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0') : m + ':' + String(x).padStart(2, '0'); },
         _e: function(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); },
-        flights: function() { const now = Date.now() / 1000; return (App.Storage.get('ogame_live_flights_v35', []) || []).filter(f => f && f.arrival > now && !f._dupLeg).sort((a, b) => a.arrival - b.arrival); },
+        _now: function() { return Date.now() / 1000 + (App.State.serverUnixOffset || 0); },   // [55.023] czas serwera w s (arrival = sekundy serwera)
+        flights: function() { const now = this._now(); return (App.Storage.get('ogame_live_flights_v35', []) || []).filter(f => f && f.arrival > now && !f._dupLeg).sort((a, b) => a.arrival - b.arrival); },
         // ── dane kafelków: { v: duża liczba, s: opis, warn: kolor ostrzeżenia } ──
         data: function() {
-            const now = Date.now() / 1000, F = this.flights(), own = F.filter(f => f.themeKey !== 'hostile'), hos = F.filter(f => f.themeKey === 'hostile'), D = {};
+            const now = this._now(), F = this.flights(), own = F.filter(f => f.themeKey !== 'hostile'), hos = F.filter(f => f.themeKey === 'hostile'), D = {};
             const nx = own[0];
             D.floty = own.length ? { v: this._left(nx.arrival - now), arr: nx.arrival, s: own.length + ' w locie · ' + String(nx.missionName || 'lot') + (nx.isReturn ? ' (powrót)' : '') + ' → ' + String(nx.dest || nx.coordsOnly || '').replace(/\s+/g, ' ').trim() } : { v: '—', s: 'brak lotów (lista zdarzeń gry)' };
             D.hostile = hos.length ? { n: hos.length, arr: hos[0].arrival, s: String(hos[0].dest || hos[0].coordsOnly || '').replace(/\s+/g, ' ').trim() } : null;
@@ -7192,9 +7209,9 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             try { const R = App.Storage.get('ogc_planet_resources', {}) || {}, t = { m: 0, c: 0, d: 0 }; let full = 0; if (PL) PL._Rc = R;
                 const ids = App.Storage.get('ogc_planet_ids', {}) || {}, known = Object.keys(ids).some(k => !/m$/.test(k));   // [v54.990] tylko planety z aktualnej listy (jak suma Imperium)
                 Object.keys(R).forEach(k => { if (!/^\[\d+:\d+:\d+\]m?$/.test(k) || (known && !ids[k.replace(/m$/, '')])) return; const r0 = R[k] || {}, r = (PL && PL._res && r0.ts > 0 ? PL._res(r0) : null) || r0; ['m', 'c', 'd'].forEach(x => { t[x] += +r[x] || 0; });   // [v55.000] stan TERAZ (zapis + produkcja od zapisu, do pojemności) — jak Stan; wcześniej sam zapis
-                    if (App.PlanetList && App.PlanetList._store) ['m', 'c', 'd'].forEach(x => { const s = App.PlanetList._store(k, x, null, true); if (s && s.f >= 0.999) full++; }); });
+                    if (App.PlanetList && App.PlanetList._store && ['m', 'c', 'd'].some(x => { const s = App.PlanetList._store(k, x, null, true); return s && s.f >= 0.999; })) full++; });   // [55.023] liczba planet z pełnym magazynem (raz na planetę), nie liczba surowców
                 // [v54.999] + surowce w locie (własne floty, bez drugiej nogi tej samej misji, tylko jeszcze nie dolecone) — jak „MSU konta” w Stanie i suma OGLight
-                const fl = { m: 0, c: 0, d: 0 }, nowS = Date.now() / 1000;
+                const fl = { m: 0, c: 0, d: 0 }, nowS = this._now();   // [55.023] czas serwera
                 (App.Storage.get('ogame_live_flights_v35', []) || []).forEach(f => { if (!f || !f.isOwn || f._dupLeg || !(+f.arrival > nowS)) return; const x = f.res || {}; ['m', 'c', 'd'].forEach(k => { fl[k] += +x[k] || 0; }); });
                 ['m', 'c', 'd'].forEach(k => { t[k] += fl[k]; });
                 const q = App.Storage.get('ogc_trade_ratio', { m: 3, c: 2, d: 1 }) || {}, rm = +q.m || 3, val = o => o.m + o.c * rm / (+q.c || 2) + o.d * rm / (+q.d || 1), msu = val(t), flV = val(fl);   // [v54.990] MSU wg kursu z Handlu (3:2:1 → K×1,5, D×3)
@@ -7208,8 +7225,8 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 const st = App.Storage.get('ogc_in_production_v1', null) || {}, it = st.items || {}, now = Date.now(), P = App.Features.Passive, srv = P && P._srvNowMs ? P._srvNowMs() : now;
                 const L = Object.keys(it).map(k => it[k]).filter(x => x && !(x.seenAt && now - x.seenAt > 7 * 86400000));
                 const pts = L.reduce((a, x) => a + (+x.points || 0), 0), nx = L.filter(x => x.finishAt > srv).sort((a, b) => a.finishAt - b.finishAt)[0];
-                const nm = x => (x.name || '') + (x.toLevel ? ' ' + x.toLevel : x.count ? ' ×' + x.count : '') + (x.coords ? ' ' + x.coords : '');
-                D.budowa = L.length ? { v: '+' + this._k(pts) + ' pkt', s: L.length + ' w kolejkach' + (nx ? ' · najbliżej: ' + nm(nx) + ' — za ' + this._left((nx.finishAt - srv) / 1000) : ''),
+                const nm = x => (x.name || '') + (x.toLevel ? ' ' + x.toLevel : x.count ? ' ×' + x.count : '') + (x.coords && x.coords !== '[konto]' ? ' ' + x.coords : '');   // [55.023] badania: bez „[konto]”
+                D.budowa = L.length ? { v: '+' + this._k(pts) + ' pkt', s: L.length + ' w kolejkach' + (nx ? ' · najbliżej: ' + nm(nx) + ' — ' : ''), sArr: nx ? Math.floor(nx.finishAt / 1000) : 0,   // [55.023] odliczanie w osobnym spanie data-arr (s serwera) — podpis pulpitu stały, bez przebudowy co sekundę
                     tip: L.map(x => '• ' + nm(x) + (x.points ? ' · +' + this._k(x.points) + ' pkt' : '')).join('\n') } : { v: '0', s: 'brak kolejek — ⟳ Imperium albo wejdź na planetę' };
             } catch (e) { D.budowa = { v: '—', s: 'brak danych' }; }
             return D;
@@ -7272,11 +7289,11 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
         html: function() {
             const D = this.data(), hid = this.hidden(), lay = !!this._layout;
             let h = '';
-            if (D.hostile) h += '<button type="button" class="alert" data-dk="hostile"><i></i><b>Wroga flota' + (D.hostile.n > 1 ? ' (' + D.hostile.n + ')' : '') + ' → ' + this._e(D.hostile.s) + '</b><span data-arr="' + D.hostile.arr + '">za ' + this._left(D.hostile.arr - Date.now() / 1000) + '</span></button>';
+            if (D.hostile) h += '<button type="button" class="alert" data-dk="hostile"><i></i><b>Wroga flota' + (D.hostile.n > 1 ? ' (' + D.hostile.n + ')' : '') + ' → ' + this._e(D.hostile.s) + '</b><span data-pre="za " data-arr="' + D.hostile.arr + '">za ' + this._left(D.hostile.arr - this._now()) + '</span></button>';
             const vis = this.TILES.filter(t => hid.indexOf(t[0]) < 0), nrm = vis.filter(x => x[0] !== 'floty' && x[0] !== 'budowa');   // [55.022] floty i W budowie zawsze na szerokość
             h += '<div class="grid">' + vis.map((t, i) => { const d = D[t[0]] || { v: '—', s: '' };
                 return '<button type="button" class="tile' + (this.isOpen(t[0]) ? ' on' : '') + (t[0] === 'floty' || t[0] === 'budowa' || (t === nrm[nrm.length - 1] && nrm.length % 2) ? ' wide' : '') + '" data-dk="' + t[0] + '" title="' + this._e(t[1] + ': ' + (d.tip || d.s)) + '"><span class="h" style="color:' + t[2] + '">' + t[1] + '</span>'
-                    + '<span class="v"' + (d.warn ? ' style="color:' + d.warn + '"' : '') + (d.arr ? ' data-arr="' + d.arr + '"' : '') + '>' + this._e(d.v) + '</span><span class="s">' + this._e(d.s) + '</span></button>'; }).join('') + '</div>';
+                    + '<span class="v"' + (d.warn ? ' style="color:' + d.warn + '"' : '') + (d.arr ? ' data-arr="' + d.arr + '"' : '') + '>' + this._e(d.v) + '</span><span class="s">' + this._e(d.s) + (d.sArr ? '<span data-pre="za " data-arr="' + d.sArr + '">za ' + this._left(d.sArr - this._now()) + '</span>' : '') + '</span></button>'; }).join('') + '</div>';
             h += '<div class="foot">' + (lay ? '<span>Pokaż / ukryj:</span>' + this.TILES.map(t => '<button type="button" data-dt="' + t[0] + '" class="' + (hid.indexOf(t[0]) >= 0 ? 'off' : '') + '">' + (hid.indexOf(t[0]) >= 0 ? '+ ' : '✓ ') + t[1] + '</button>').join('') : '')
                 + '<button type="button" class="lay" data-dlay="1">' + (lay ? 'Gotowe' : 'Układ') + '</button></div>';
             return h;
@@ -7290,7 +7307,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             if (box.offsetParent === null && box.innerHTML) return;   // zakładka nieaktywna / panel zwinięty — nie licz na darmo
             const h = this.html(), sig = h.replace(/data-arr="(\d+)">[^<]*</g, 'data-arr="$1"><');
             if (box._sig !== sig) { box._sig = sig; box.innerHTML = h; }
-            else box.querySelectorAll('[data-arr]').forEach(el => { const t = this._left(+el.getAttribute('data-arr') - Date.now() / 1000); const txt = el.tagName === 'SPAN' && el.parentNode.classList.contains('alert') ? 'za ' + t : t; if (el.textContent !== txt) el.textContent = txt; });
+            else { const now = this._now(); box.querySelectorAll('[data-arr]').forEach(el => { const txt = (el.getAttribute('data-pre') || '') + this._left(+el.getAttribute('data-arr') - now); if (el.textContent !== txt) el.textContent = txt; }); }   // [55.023] czas serwera; przedrostek z data-pre („za ” — alarm, W budowie)
         },
         _click: function(e) {
             const t = e.target.closest('[data-dk],[data-dt],[data-dlay]'); if (!t) return; e.stopPropagation();
@@ -12664,8 +12681,8 @@ Object.assign(App.UI, {
                 //   (base metal: M×1 + K×1.5 + D×3). Niezalezny od kursu handlu z celow.
                 let msuRow = '';
                 if (hasTotal) {
-                    let msuTotal = dispM * 1 + dispC * 1.5 + dispD * 3;
-                    msuRow = `<div style="${rowCss}"><span style="${lblBase} color:#3fd8ea;">MSU konta:</span><span style="font-family:monospace; font-size:12px; font-weight:700; color:#3fd8ea;">${App.Utils.fmtNumber(Math.round(msuTotal))} <span style="font-size:9px; opacity:0.6;">(3:2:1)</span></span></div>`;
+                    let msuTotal = App.Utils.msu(dispM, dispC, dispD);   // [55.023] kurs z Handlu jak kafelek Imperium (było na sztywno 3:2:1)
+                    msuRow = `<div style="${rowCss}"><span style="${lblBase} color:#3fd8ea;">MSU konta:</span><span style="font-family:monospace; font-size:12px; font-weight:700; color:#3fd8ea;">${App.Utils.fmtNumber(Math.round(msuTotal))} <span style="font-size:9px; opacity:0.6;">(${App.Utils.msuRate().txt})</span></span></div>`;
                 }
 
                 // Wydobycie — zawsze w tej samej belce (cala sekcja chowana ustawieniem ogc_hide_prod)
@@ -13813,26 +13830,34 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
         //   plus świeżo wysłane przez „📦 Wyślij surowce” (ogc_gp_sent — do czasu, aż lot pojawi się na liście zdarzeń, max 30 min).
         SENT_KEY: 'ogc_gp_sent',
         inbound: function(coords) {
-            const out = { m: 0, c: 0, d: 0, arr: 0, n: 0 }, now = Math.floor(Date.now() / 1000); let seenAfter = 0;
+            // [55.023] czas serwera (arrival jest w czasie serwera); księżyc = '[x:y:z]m' (lot z dMoon); zapis „wysłane” kasuje tylko lot z TYM SAMYM ładunkiem
+            const out = { m: 0, c: 0, d: 0, arr: 0, n: 0 }, now = Math.floor(Date.now() / 1000) + (App.State.serverUnixOffset || 0), seen = [], base = coords.replace(/m$/, ''), fk = f => (f.coordsOnly || '') + (f.dMoon ? 'm' : '');
             (App.Storage.get('ogame_live_flights_v35', []) || []).forEach(f => {
-                if (f && f.isOwn && f.isReturn && (String(f.origin || '') + ' ' + String(f.dest || '')).indexOf(coords) >= 0 && (f.missionType === '3' || f.missionType === '4')) seenAfter = 1;   // [55.009] powrót z tej planety = transport już doleciał
-                if (!f || !f.isOwn || f._dupLeg || f.coordsOnly !== coords || !(f.arrival > now)) return;
+                const tot = f && f.res ? (+f.res.m || 0) + (+f.res.c || 0) + (+f.res.d || 0) : 0;
+                const fid = f ? String(f._rawId || f.uid || '') : '';
+                if (f && f.isOwn && f.isReturn && (String(f.origin || '') + ' ' + String(f.dest || '')).indexOf(base) >= 0 && (f.missionType === '3' || f.missionType === '4')) seen.push({ id: fid, tot: tot, ret: 1 });   // powrót (doleciał / zawrócony)
+                if (!f || !f.isOwn || f._dupLeg || fk(f) !== coords || !(f.arrival > now)) return;
                 if (!(f.isReturn || f.missionType === '3' || f.missionType === '4')) return;
                 const r = f.res || {}; if (!((r.m || 0) + (r.c || 0) + (r.d || 0) > 0)) return;
                 out.m += r.m || 0; out.c += r.c || 0; out.d += r.d || 0; out.n++; if (!out.arr || f.arrival < out.arr) out.arr = f.arrival;
-                if (!f.isReturn) seenAfter = 1;   // lot na tę planetę widoczny na liście zdarzeń → zapis „wysłane przed chwilą” już niepotrzebny
+                if (!f.isReturn) seen.push({ id: fid, tot: (r.m || 0) + (r.c || 0) + (r.d || 0) });   // lot na tę planetę widoczny na liście zdarzeń
             });
             const S = (App.Storage.get(this.SENT_KEY, []) || []).filter(x => x && Date.now() - x.ts < 30 * 60000);
             const syncTs = parseInt(App.Storage.getRaw('ogc_flights_sync_ts', '0'), 10) || 0;   // [v54.908] lista zdarzeń przeczytana PO wysyłce → lot jest na niej albo już doleciał
             // [v55.009] „wysłane przed chwilą” liczy się, dopóki lot na tę planetę nie pojawi się na liście zdarzeń (max 30 min).
             //   Wcześniej znikało przy pierwszym odczycie listy po wysyłce, nawet gdy lotu na niej jeszcze nie było → „Dowieź” wracał i wysyłka się dublowała.
             //   [55.019] …ale gdy lista zdarzeń była odczytana ≥ 60 s po wysyłce i lotu na niej nie ma (zawrócony / doleciał) — zapis znika.
-            S.forEach(x => { if (x.to !== coords || seenAfter || syncTs > x.ts + 60000) return; out.m += x.m || 0; out.c += x.c || 0; out.d += x.d || 0; out.n++; out.pending = true; });
+            // lot TEJ wysyłki: nowy (nie było go na liście w chwili „Wyślij”) albo z tym samym ładunkiem (±2%); powrót starszej floty nie kasuje zapisu
+            const same = x => { const t = (x.m || 0) + (x.c || 0) + (x.d || 0), pre = x.pre || null; return seen.some(v => (pre && v.id && pre.indexOf(v.id) < 0) || (!v.ret && Math.abs(v.tot - t) <= Math.max(1000, t * 0.02))); };
+            S.forEach(x => { if (x.to !== coords || same(x) || syncTs > x.ts + 60000) return; out.m += x.m || 0; out.c += x.c || 0; out.d += x.d || 0; out.n++; out.pending = true; });
             return out;
         },
         _noteSent: function() {
             const f = this._sentCand; if (!f || Date.now() - f.ts > 10 * 60000) return; this._sentCand = null;
-            const S = (App.Storage.get(this.SENT_KEY, []) || []).filter(x => x && Date.now() - x.ts < 30 * 60000 && !(x.to === f.to && Date.now() - x.ts < 5000)); S.push({ to: f.to, m: f.m || 0, c: f.c || 0, d: f.d || 0, ts: Date.now() }); App.Storage.set(this.SENT_KEY, S);
+            try { const v = s => { const e = document.querySelector(s); return e ? parseInt(String(e.value || '').replace(/[^0-9]/g, ''), 10) : NaN; }, M = v('#metal'), C = v('#crystal'), D = v('#deuterium');   // [55.023] faktycznie załadowane (gracz mógł zmienić)
+                if (isFinite(M) || isFinite(C) || isFinite(D)) { f.m = isFinite(M) ? M : 0; f.c = isFinite(C) ? C : 0; f.d = isFinite(D) ? D : 0; } } catch (_) { /* zostaje plan */ }
+            const S = (App.Storage.get(this.SENT_KEY, []) || []).filter(x => x && Date.now() - x.ts < 30 * 60000 && !(x.to === f.to && Date.now() - x.ts < 5000)); const pre = (App.Storage.get('ogame_live_flights_v35', []) || []).filter(x => x && x.isOwn).map(x => String(x._rawId || x.uid || '')).filter(Boolean);   // [55.023] loty istniejące w chwili wysyłki
+            S.push({ to: f.to, m: f.m || 0, c: f.c || 0, d: f.d || 0, ts: Date.now(), pre: pre }); App.Storage.set(this.SENT_KEY, S);
         },
         // [v54.909] Statek do transportu („Dowieź” / „📦 Wyślij surowce”): DT, MT, Pionier, Sonda. Ładowność z pojemności DT z Opcji
         //   (te same mnożniki technologii): MT = DT / 5, Pionier = DT · 2 / 5, Sonda = 0 (nie przewozi) — chyba że ładowność danego statku jest odczytana z gry (ogc_ship_caps: szczegóły statku / okienko „Technika”). Wybór: „🚚 Transport ⚙” nad listą planet MT i nad Celami.
@@ -13889,8 +13914,8 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 G.have = { m: have.m || 0, c: have.c || 0, d: have.d || 0 }; G.inb = G.p ? this.inbound(G.p) : null;
                 G.miss = {}; R.forEach(r => { G.miss[r] = Math.max(0, G.need[r] - G.have[r] - (G.inb ? G.inb[r] : 0)); });
                 // [55.020] Do przylotu floty planeta jeszcze produkuje — mała reszta, którą pokryje produkcja do przylotu, nie jest brakiem (bez „Dowieź”).
-                if (G.p && G.inb && G.inb.n && G.inb.arr > 0) { const P0 = pr0[G.p] || {}, h = Math.max(0, (G.inb.arr * 1000 - Date.now()) / 3.6e6), PR = { m: +P0.prodM || 0, c: +P0.prodC || 0, d: +P0.prodD || 0 };
-                    R.forEach(r => { G.miss[r] = Math.max(0, G.miss[r] - PR[r] * h); }); }
+                if (G.p && G.inb && G.inb.n && G.inb.arr > 0) { const P0 = pr0[G.p] || {}, nowS = Date.now() / 1000 + (App.State.serverUnixOffset || 0), h = Math.max(0, (G.inb.arr - nowS) / 3600), PR = { m: +P0.prodM || 0, c: +P0.prodC || 0, d: +P0.prodD || 0 }, cap = P0.cap || {};
+                    R.forEach(r => { const room = (+cap[r] || Infinity) - G.have[r]; G.miss[r] = Math.max(0, G.miss[r] - Math.max(0, Math.min(PR[r] * h, room))); }); }   // [55.023] czas serwera, do pojemności magazynu
                 G.byFlight = !!(G.inb && G.inb.n && R.some(r => G.need[r] > G.have[r])); out.push(G); });
             // nadmiar planet = surowce − potrzeby ich własnych celów
             const surplus = {}; Object.keys(pr).forEach(c => { if (/m$/.test(c) && !pr[c]) return; const r = pr[c] || {}, G = groups[c]; surplus[c] = {}; R.forEach(x => { surplus[c][x] = Math.max(0, (r[x] || 0) - (G && G.n ? G.need[x] : 0)); }); });
@@ -13991,6 +14016,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             const v = k => { const e = d.querySelector('#resources_' + k); const n = e ? parseFloat(e.getAttribute('data-raw') || String(e.textContent).replace(/D/g, '')) : NaN; return isFinite(n) ? Math.floor(n) : null; };
             const res = { m: v('metal'), c: v('crystal'), d: v('deuterium') }; if (res.m == null || res.c == null || res.d == null) return null;
             const pr = App.Storage.get('ogc_planet_resources', {}) || {}; pr[coords] = Object.assign({}, pr[coords] || {}, res, { ts: Date.now() }); App.Storage.set('ogc_planet_resources', pr);
+            try { const cur = (document.querySelector('meta[name="ogame-planet-id"]') || {}).content; if (cur && cur !== String(id)) await fetch(base + 'index.php?page=ingame&component=overview&cp=' + encodeURIComponent(cur), { credentials: 'same-origin' }); } catch (_) { /* powrót na planetę */ }   // [55.023] GET z cp= zmienia planetę w grze — wracamy
             return res;
         },
         sendMissing: async function(to, btn) {
@@ -14012,7 +14038,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             const ids = App.Storage.get('ogc_planet_ids', {}) || {}, cp = ids[o.from]; const m = /\[(\d+):(\d+):(\d+)\]/.exec(o.to); if (!m) return;
             App.Storage.set(this.FILL_KEY, { ts: Date.now(), to: o.to, m: o.m, c: o.c, d: o.d, n: o.n, ship: o.ship || this.ship()[0] });
             const base = location.origin + location.pathname.replace(/index\.php.*/, '');
-            location.href = base + 'index.php?page=ingame&component=fleetdispatch' + (cp ? '&cp=' + cp : '') + '&galaxy=' + m[1] + '&system=' + m[2] + '&position=' + m[3] + '&type=1&mission=3';
+            location.href = base + 'index.php?page=ingame&component=fleetdispatch' + (cp ? '&cp=' + cp : '') + '&galaxy=' + m[1] + '&system=' + m[2] + '&position=' + m[3] + '&type=' + (/m$/.test(o.to) ? 3 : 1) + '&mission=3';   // [55.023] cel na księżycu → type=3
         },
         _setVal: function(el, v) { if (!el) return false; const d = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value'); if (d && d.set) d.set.call(el, String(v)); else el.value = String(v);
             ['input', 'keyup', 'change'].forEach(t => el.dispatchEvent(new Event(t, { bubbles: true }))); return true; },
@@ -14504,16 +14530,15 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             const st = App.Storage.get('ogc_in_production_v1', null) || {}, it = st.items || {}, now = Date.now(), P = App.Features.Passive, srv = P && P._srvNowMs ? P._srvNowMs() : now;
             const L = Object.keys(it).map(k => it[k]).filter(x => x && !(x.seenAt && now - x.seenAt > 7 * 86400000)).sort((a, b) => (b.points || 0) - (a.points || 0));
             if (!L.length) return '<div class="ft"><b>Brak kolejek — kliknij ⟳ Imperium (pobiera kolejki wszystkich planet) albo wejdź na Budynki / Badania / Stocznię planety.</b></div>';
-            const names = this._names ? this._names() : {}, nm = c => c ? ((App.Storage.get('ogc_planet_resources', {}) || {})[c] || {}).name || '' : 'konto (badania)';
+            const R = App.Storage.get('ogc_planet_resources', {}) || {}, acc = c => !c || c === '[konto]', nm = c => !acc(c) ? (R[c] || {}).name || '' : 'konto (badania)';   // [55.023] badania mają coords „[konto]” — bez „[konto] [konto]”
             const left = ms => { const sec = Math.max(0, Math.round(ms / 1000)), d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60); return d ? d + 'd ' + h + 'h' : h ? h + 'h ' + m + 'm' : m + 'm'; };
             const KIND = { supplies: 'Budynek', facilities: 'Budynek', lfbuildings: 'Budynek FŻ', lfresearch: 'Badanie FŻ', research: 'Badanie', ship: 'Statki', defense: 'Obrona' };
             const sum = L.reduce((a, x) => a + (+x.points || 0), 0), gc = 'grid-template-columns:minmax(70px,1fr) minmax(90px,1.4fr) 62px 66px 52px';
             let h = '<div class="tb gt" style="margin:0"><div class="g h" style="' + gc + '"><span>Planeta</span><span>Element</span><span>Poziom</span><span>Punkty</span><span>Koniec</span></div>';
-            L.forEach(x => { h += '<div class="g" style="' + gc + '"><span title="' + this._e(x.coords || '') + '">' + this._e(nm(x.coords) || x.coords) + ' <span style="color:#5d7188">' + this._e(x.coords || '') + '</span></span>'
+            L.forEach(x => { h += '<div class="g" style="' + gc + '"><span title="' + this._e(acc(x.coords) ? 'konto (badania)' : x.coords) + '">' + this._e(nm(x.coords) || x.coords) + (acc(x.coords) ? '' : ' <span style="color:#5d7188">' + this._e(x.coords) + '</span>') + '</span>'
                 + '<span><span style="color:#8298af">' + this._e(KIND[x.component] || '') + '</span> ' + this._e(x.name || ('#' + x.id)) + '</span>'
                 + '<span>' + (x.toLevel ? x.fromLevel + '→' + x.toLevel : x.count ? '×' + this._full(x.count) : '—') + '</span>'
                 + '<span style="color:#63e0a1">' + (x.points ? '+' + this._f(x.points) : '—') + '</span><span>' + (x.finishAt > srv ? left(x.finishAt - srv) : '—') + '</span></div>'; });
-            void names;
             return h + '</div><div class="ft">Razem w kolejkach: <span style="color:#63e0a1">+' + this._f(sum) + ' pkt</span> · ' + L.length + ' pozycji · źródło: kolejki gry (⟳ Imperium) i strony planet.</div>';
         },
         _flHtml: function(D) {
@@ -14669,7 +14694,7 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
             if (tmp) tmp.remove(); if (st) this._sprC[sel] = st; return st;
         },
         mtHtml: function() {
-            const now = Math.floor(Date.now() / 1000), E = this._esc, col = App.Storage.get(this.COL_KEY, {}) || {};
+            const now = Math.floor(Date.now() / 1000) + (App.State.serverUnixOffset || 0), E = this._esc, col = App.Storage.get(this.COL_KEY, {}) || {};   // [55.023] czas serwera (arrival = sekundy serwera)
             const G0 = this._gameFlights(), F = G0 || (App.Storage.get('ogame_live_flights_v35', []) || []).filter(f => f && f.arrival >= now - 2 && !f._dupLeg);
             if (!F.length) return '';
             const G = {}; F.forEach(f => { const mt = String(f.missionType || '0'), hos = f.hostile || f.themeKey === 'hostile', k = mt + '_' + (hos ? 'h' : 'o') + '_' + (f.isReturn ? 'ret' : 'to');
@@ -14714,10 +14739,10 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
         renderMT: function(hold) {
             // [55.006] boki ramki jak w liście gry: tło #eventContent (środek ramki, repeat-y) — ukryta tabela gry go nie rysuje
             if (!hold._frameBg) { const ec = document.getElementById('eventContent'); if (ec) { const s = getComputedStyle(ec); if (s.backgroundImage && s.backgroundImage !== 'none') { hold.style.backgroundImage = s.backgroundImage; hold.style.backgroundPosition = s.backgroundPosition; hold.style.backgroundRepeat = s.backgroundRepeat; hold._frameBg = true; } } }
-            const html = this.mtHtml(), sig = html.replace(/data-arr="\d+">[^<]*</g, '');
+            const html = this.mtHtml(), sig = html.replace(/data-arr="\d+"[^>]*>[^<]*</g, '');   // [55.023] także data-arr z dalszymi atrybutami (data-s) — inaczej podpis zmieniał się co sekundę
             if (hold._sig !== sig) { hold._sig = sig; hold.innerHTML = html || '<div class="ogc-evt-hint">Brak lotów zapisanych przez Multitool.</div>'; this.apply(); }
-            const now = Math.floor(Date.now() / 1000);
-            hold.querySelectorAll('[data-arr]').forEach(el => { const s = (parseInt(el.getAttribute('data-arr'), 10) || 0) - now; el.textContent = el.hasAttribute('data-s') ? this._leftS(s) : this._left(s); });
+            const now = Math.floor(Date.now() / 1000) + (App.State.serverUnixOffset || 0);   // [55.023] czas serwera; zapis tylko przy zmianie (obserwator #eventboxContent nie zapętla renderu)
+            hold.querySelectorAll('[data-arr]').forEach(el => { const s = (parseInt(el.getAttribute('data-arr'), 10) || 0) - now, t = el.hasAttribute('data-s') ? this._leftS(s) : this._left(s); if (el.textContent !== t) el.textContent = t; });
             if (!hold._fw) { hold._fw = true; hold.addEventListener('click', e => this.mtClick(e, hold));
                 hold.addEventListener('mouseover', e => { const c = e.target.closest && e.target.closest('[data-ogc-tip]'); if (c) this.tipShow(c); });
                 hold.addEventListener('mouseout', e => { const c = e.target.closest && e.target.closest('[data-ogc-tip]'); if (c && !c.contains(e.relatedTarget)) { const tp = document.getElementById('ogc-evt-tip'); if (tp) tp.style.display = 'none'; } }); }
@@ -14778,7 +14803,8 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 document.addEventListener('click', e => this.onClick(e), true);
                 const go = () => { try { this.apply(); this.applyView(); } catch (e) { App.Logger.error('EventList.apply', e); } };
                 go(); const box = document.getElementById('eventboxContent');
-                const watch = b => new MutationObserver(App.Utils.debounce ? App.Utils.debounce(go, 150) : go).observe(b, { childList: true, subtree: true });
+                const goD = App.Utils.debounce ? App.Utils.debounce(go, 150) : go;   // [55.023] mutacje wewnątrz własnej Listy MT / zakładek ignorowane — inaczej render → mutacja → render (pętla)
+                const watch = b => new MutationObserver(muts => { if (muts.some(m => { const t = m.target && m.target.nodeType === 1 ? m.target : m.target && m.target.parentElement; return !(t && t.closest && t.closest('#ogc-evt-mtlist, #ogc-evt-tabs')); })) goD(); }).observe(b, { childList: true, subtree: true });
                 if (box) watch(box);
                 else { const iv = setInterval(() => { if (document.hidden) return; go(); const b = document.getElementById('eventboxContent'); if (b) { clearInterval(iv); watch(b); } }, 2000); }   // [55.016] audyt: lista dociągana później — co 2 s tylko do jej pojawienia się, potem obserwator
                 setInterval(() => { try { this.tick(); if (!document.hidden) this.applyView(); } catch (e) { App.Logger.error('EventList.tick', e); } }, 1000);
@@ -14823,7 +14849,17 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 let now = App.Features.Passive._srvNowMs(), removedAny = false;   // [v54.840] finishAt jest w czasie serwera
                 Object.keys(ipStore.items).forEach(k => {
                     let it = ipStore.items[k];
-                    if (it && it.finishAt && now >= it.finishAt) { delete ipStore.items[k]; removedAny = true; }
+                    if (!(it && it.finishAt && now >= it.finishAt)) return;
+                    // [55.023] pozycja poziomowa obejmująca kilka poziomów/partii (np. Magma 23→25): finishAt = koniec AKTYWNEGO wpisu —
+                    //   nie kasujemy całości, tylko zdejmujemy ukończony poziom (fromLevel+1), przeliczamy koszt/punkty i czyścimy finishAt (odświeży go następny odczyt kolejki)
+                    let fL = parseInt(it.fromLevel, 10), tL = parseInt(it.toLevel, 10);
+                    if (!(+it.count > 0) && isFinite(fL) && isFinite(tL) && tL - fL > 1) {
+                        const P = App.Features.Passive, ck = P._ipResolveKey(it.id), cost = ck ? P.ipCostLevels(ck, fL + 1, tL) : null;
+                        it.fromLevel = fL + 1; delete it.finishAt;
+                        if (cost) { it.m = cost.m; it.c = cost.c; it.d = cost.d; it.points = P.ipPoints(cost.m, cost.c, cost.d); }
+                        removedAny = true; return;
+                    }
+                    delete ipStore.items[k]; removedAny = true;
                 });
                 if (removedAny) { ipStore.updatedAt = Date.now(); App.Storage.set(App.Features.Passive.IN_PROD_KEY, ipStore); App.State._ipNeedsRerender = true; }
             } catch (eExp) {}
@@ -15165,6 +15201,8 @@ let groupList = [];
         getPlanetMaxTemp: function() {
             let coordMeta = document.querySelector('meta[name="ogame-planet-coordinates"]');
             let coords = coordMeta ? coordMeta.getAttribute('content') : null;
+            // [55.023] czytelnicy (estimateRs, eksport konta) używają klucza '[g:s:p]' (+ 'm' dla księżyca) — meta daje 'g:s:p' bez nawiasów
+            if (coords) { const typeMeta = document.querySelector('meta[name="ogame-planet-type"]'), isMoon = !!typeMeta && typeMeta.getAttribute('content') === 'moon'; coords = '[' + String(coords).replace(/[\[\]]/g, '') + ']' + (isMoon ? 'm' : ''); }
             let cache = App.Storage.get('ogc_planet_temp_cache', {});
             let tEl = document.getElementById('temperatureContentField');
             if (tEl) {
@@ -15279,14 +15317,18 @@ let groupList = [];
                     let levelSpan = el.querySelector('.level');
                     if (techId && levelSpan) {
                         let level = parseInt(levelSpan.getAttribute('data-value'), 10) || 0;
-                        storedData.buildings[techId] = level;
-                        itemsUpdated++;
+                        // [55.023] tylko budynki FŻ (1x1xx) — badania (1x2xx) nie trafiają do buildings; trzymamy max(stary, nowy), bo zapis jest wspólny dla wszystkich planet
+                        if (/^1[1-4]1\d\d$/.test(techId)) {
+                            let prevLvl = parseInt(storedData.buildings[techId], 10) || 0;
+                            if (level > prevLvl) { storedData.buildings[techId] = level; itemsUpdated++; }
+                        }
                         if (storedData.activeLF === 0 && component === 'lfbuildings') {
                             let prefix = techId.substring(0, 2);
                             if (prefix === '11') storedData.activeLF = 1;
                             if (prefix === '12') storedData.activeLF = 2;
                             if (prefix === '13') storedData.activeLF = 3;
                             if (prefix === '14') storedData.activeLF = 4;
+                            if (storedData.activeLF !== 0) itemsUpdated++;
                         }
                     }
                 });
@@ -15436,10 +15478,12 @@ let groupList = [];
         // identyfikując Duży Transporter po data-base-value="25000" (Mały=5000, Recykler=20000...).
         _dtLastScan: 0,
         _dtCaptured: false,
+        // [55.023] ogc_dt_cap_manual zapisywany przez setRaw jako 'true'/'false' (ustawienia) — dawniej czytany jako === '1', więc tryb ręczny nigdy nie działał; akceptujemy oba zapisy
+        _dtCapManual: function() { return App.Storage.getBool('ogc_dt_cap_manual', false) || localStorage.getItem('ogc_dt_cap_manual') === '1'; },
         scanDtCapacity: function() {
             try {
                 if (!/component=shipyard/i.test(location.href)) return;
-                if (localStorage.getItem('ogc_dt_cap_manual') === '1') return; // tryb ręczny — nie nadpisuj
+                if (App.Core._dtCapManual()) return; // tryb ręczny — nie nadpisuj
                 let now = Date.now();
                 if (now - this._dtLastScan < 800) return; // lekki throttle (mouseover)
                 this._dtLastScan = now;
@@ -15479,7 +15523,7 @@ let groupList = [];
                     if (!tid && sp.getAttribute('data-base-value') === '5000') tid = '202';
                     if (['202', '203', '219', '210'].indexOf(tid) < 0) return; const v = parseInt((sp.getAttribute('data-value') || '').replace(/[^0-9]/g, ''), 10); if (!(v >= 0)) return;
                     if (caps[tid] !== v) { caps[tid] = v; ch = true; }
-                    if (tid === '203' && v > 0 && localStorage.getItem('ogc_dt_cap_manual') !== '1' && String(v) !== localStorage.getItem('ogc_dt_cap')) { localStorage.setItem('ogc_dt_cap', String(v)); localStorage.setItem('ogc_dt_cap_set', '1'); localStorage.setItem('ogc_dt_cap_auto', '1'); }
+                    if (tid === '203' && v > 0 && !App.Core._dtCapManual() &&String(v) !== localStorage.getItem('ogc_dt_cap')) { localStorage.setItem('ogc_dt_cap', String(v)); localStorage.setItem('ogc_dt_cap_set', '1'); localStorage.setItem('ogc_dt_cap_auto', '1'); }
                 });
                 if (ch) App.Storage.set('ogc_ship_caps', caps);
             } catch (e) { App.Logger.error('scanShipCaps', e); }
@@ -15499,8 +15543,9 @@ let groupList = [];
             let recalls = App.Storage.get('ogame_recall_timers', {});
             let recallsChanged = false;
             for (let fUid in recalls) {
-                let fArrival = parseInt(fUid.split('_')[1]);
-                if (fArrival && fArrival < absoluteNowUnix - 3600) { delete recalls[fUid]; recallsChanged = true; }
+                // [55.023] uid ma postać np. '12345_O' — parseInt(split[1]) dawał NaN i nic nie było usuwane; liczymy z targetUnix / clickUnix wpisu (sekundy serwera)
+                let r = recalls[fUid], rT = typeof r === 'number' ? r : (r ? (+r.targetUnix || +r.clickUnix || 0) : 0);
+                if (!r || (rT && rT < absoluteNowUnix - 3600)) { delete recalls[fUid]; recallsChanged = true; }
             }
             if (recallsChanged) { App.State.recallTargets = recalls; App.Storage.set('ogame_recall_timers', recalls); }
 

@@ -21,7 +21,7 @@
                 where: 'Stocznia',
                 done: function() {
                     return localStorage.getItem('ogc_dt_cap_set') === '1'
-                        || localStorage.getItem('ogc_dt_cap_manual') === '1';
+                        || App.Storage.getBool('ogc_dt_cap_manual', false) || localStorage.getItem('ogc_dt_cap_manual') === '1';   // [55.023] setRaw zapisuje 'true'/'false'
                 },
                 go: function() {
                     if (!/component=shipyard/i.test(location.href)) location.href = App.Checklist._baseUrl() + 'shipyard';

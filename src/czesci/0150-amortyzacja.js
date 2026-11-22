@@ -27,7 +27,7 @@
                     if (part.crawl != null && part.crawl >= 0) { cur.crawl = part.crawl; cur.crawlTs = now; ch = true; }
                     if (part.lft0) { cur.lft0 = part.lft0; cur.lft0Ts = now; ch = true; }   // odblokowane badania FŻ na poziomie 0
                 });
-                if (ch) { App.Storage.set(this.FRESH_KEY, all); this._dirty = true; }
+                if (ch) { App.Storage.set(this.FRESH_KEY, all); this._dirty = true; this._stepsCache = null; }   // [55.023] unieważnij pamięć kroków
             } catch (e) { App.Logger.error('Amort.noteFresh', e); }
         },
         // Poziomy z bieżącej strony budowy/badań (elementy [data-technology] z .level[data-value]) — tylko planety (nie księżyce).
@@ -637,14 +637,14 @@
                     const all = App.Storage.get(this.RS_KEY, {}) || {}; r.ts = Date.now(); r.name = cp.name; all[cp.coords] = r;
                     try { App.Storage.set(this.RS_KEY, all); }
                     catch (eS) { this._rsWhy = (eS && eS.name === 'QuotaExceededError') ? 'brak miejsca w pamięci przeglądarki (localStorage) — zapis się nie udał' : 'zapis się nie udał: ' + ((eS && eS.message) || eS); throw eS; }
-                    this._dirty = true; this._rsDone = cp.coords; return true;
+                    this._dirty = true; this._stepsCache = null; this._rsDone = cp.coords; return true;   // [55.023] unieważnij pamięć kroków
                 }
                 if (/component=(supplies|lfbuildings|lfresearch|facilities)\b/i.test(href) || document.querySelector('[data-technology="4001"],[data-technology="4003"],[data-technology="4004"],[data-technology="4006"]')) return this._captureLevels(document);
                 if (/component=lfbonuses/i.test(href)) {
                     const r = this.parseLfBonuses(document); if (!r) return false;
                     // [v54.855] Strona dorysowuje sekcje stopniowo — zapisujemy tylko odczyt nie uboższy niż poprzedni z TEJ wizyty.
                     if (this._lftBest && r.n < this._lftBest) return false;
-                    this._lftBest = r.n; r.ts = Date.now(); App.Storage.set(this.LFT_KEY, r); this._dirty = true;
+                    this._lftBest = r.n; r.ts = Date.now(); App.Storage.set(this.LFT_KEY, r); this._dirty = true; this._stepsCache = null;   // [55.023] unieważnij pamięć kroków
                     return this._lftComplete(r);
                 }
             } catch (e) { App.Logger.error('Amort.capture', e); }
@@ -786,7 +786,7 @@
         },
         // [v55.009] Własny przelicznik Zwrotu (np. 3:2:1) — wpisany w oknie; puste = kurs z modułu Handel.
         parseRate: function(v) {
-            const a = String(v || '').trim().replace(/,/g, '.').split(/[:/;s]+/).map(Number);
+            const a = String(v || '').trim().replace(/,/g, '.').split(/[:/;\s]+/).map(Number);   // [55.023] \s = białe znaki (np. '3 2 1'); wcześniej zgubiony backslash dzielił po literze 's'
             return a.length === 3 && a.every(x => isFinite(x) && x > 0) ? { m: a[0], c: a[1], d: a[2] } : null;
         },
         ownRate: function() { const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; return this.parseRate(cfg.rate); },
@@ -1480,6 +1480,7 @@
                 const nx = steps[i + 1]; if (nx) h += '<div style="margin-top:6px;color:#8ea2b8">Następny w kolejce: <b style="color:#dce9f6">' + this._esc(this.name(nx)) + ' ' + nx.from + '→' + (nx.to || nx.from + 1) + '</b>' + (nx.p ? ' ' + this._esc(nx.p) : '') + ' · ' + this.fmtDays(nx.days) + '</div>';
                 h += '</div>';
             } catch (e) { h = ''; }
+            if (Object.keys(this._effC).length > 300) this._effC = {};   // [55.023] limit pamięci podręcznej
             this._effC[key] = h; return h;
         },
         _stepSideHtml: function(x, i, p0, eff) {
@@ -1563,8 +1564,12 @@
         },
         // [v54.858] Kolejne kroki: 10 / 50 / 100 / 200 (wybór zapamiętany), liczone w tle z pamięcią wyniku — dłuższe listy nie blokują okna.
         STEP_NS: [10, 50, 100, 200],
+        // [55.023] Prosty 32-bitowy skrót tekstu (do podpisu pamięci kroków) — sama długość JSON nie łapała zmian poziomów.
+        _strHash: function(s) { s = String(s); let h = 0; for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36) + '.' + s.length; },
         _stepsData: function(st, o, N, flt) {
-            const sig = JSON.stringify([N, o.val, this._filters(), Object.keys(st.planets).length]) + '|' + JSON.stringify(st).length + '|' + this.calc.prodValue(st, o.val);
+            // [55.023] Podpis: liczba liczonych kroków (zawsze max(N,150)), filtr typów, kurs, kurs zwrotu + cel, skrót całego stanu, zniżki kosztów i ustawienia. Bez N i filtra planety — wynik od nich nie zależy.
+            if (this._dirty) { this._stepsCache = null; this._dirty = false; }   // [55.023] _dirty (nowe odczyty ze stron gry) = unieważnij pamięć kroków
+            const sig = JSON.stringify([Math.max(N, 150), this._filters().types, o.val, o.gainVal, o.target]) + '|' + this._strHash(JSON.stringify(st)) + '|' + this._strHash(JSON.stringify([App.Storage.get('ogc_cost_reduction', null), Object.assign({}, App.Storage.get(this.CFG_KEY, {}) || {}, { stepsN: 0, pageBadge: 0, autoRefresh: 0, rankNow: 0, affTrade: 0, affRate: 0, stepsToAstro: 0 })]));   // [55.023] bez ustawień tylko-widoku (stepsN itp.)
             const c = this._stepsCache;
             if (c && c.sig === sig) return c.data;
             if (this._stepsBusy === sig) return null;
@@ -1572,6 +1577,7 @@
                 const long = this.calc.steps(st, o, Math.max(N, 150), flt, null, 25000);
                 const ai = long.findIndex(x => x.type === 'astro');
                 this._stepsCache = { sig: sig, data: { long: long, ai: ai } }; this._stepsBusy = null;
+                this._effC = {}; this._deep = null;   // [55.023] nowa lista kroków = „Wpływ na dalsze kroki” i szukanie Astrofizyki od nowa
                 if (this.isOpen() && (this.tab === 'steps' || this.tab === 'rank')) this.render();
             };
             if (N <= 10 && !c) { run(); return this._stepsCache.data; }   // pierwsze otwarcie: od razu

@@ -152,7 +152,7 @@
                         uid: flightUid, startTime: fStart, arrival: arrival, themeKey: themeKey,
                         isReturn: isReturn, isOwn: isOwn, missionType: mT, missionName: mName,
                         iconUrl: iconUrl, origin: originText + ' ' + originCoordsFull,
-                        dest: destText + ' ' + destCoordsFull, coordsOnly: coords,
+                        dest: destText + ' ' + destCoordsFull, coordsOnly: coords, dMoon: !!row.querySelector('.destFleet figure.moon, .destFleet .planetIcon.moon'),   // [55.023] cel = księżyc
                         destNameOnly: pNameOnly, res: { m: fM, c: fC, d: fD }, details: fleetDetails,
                         shipsTotal: shipsTotal, recallId: recallId,
                         _rawId: fleetIdMatch ? parseInt(fleetIdMatch[0]) : 0,
@@ -306,6 +306,8 @@
                 if (!ogl?.db?.myPlanets || !ogl?.account?.planets) return false;
                 const stored = App.Storage.get('ogc_planet_resources', {});
                 let count = 0;
+                // [55.023] lastRefresh bywa Date, liczbą albo napisem (JSON) — getTime?.() dawał 0 i strażnik „starszy stan” nie działał
+                const _oglToMs = v => v instanceof Date ? (v.getTime() || 0) : (+v || Date.parse(v) || 0);
 
                 ogl.account.planets.forEach(planet => {
                     if (!planet.coords) return;
@@ -316,12 +318,12 @@
                     const pData = ogl.db.myPlanets[planet.id];
                     if (pData && (pData.metal !== undefined || pData.crystal !== undefined || pData.deut !== undefined)) {
                         let prev = stored[key] || {};
-                        const oTs = pData.lastRefresh?.getTime?.() || 0, older = !!(oTs && prev.ts && prev.ts > oTs + 1000);   // [55.018] starszy stan z OGLight nie nadpisuje nowszego odczytu MT (np. „Wyślij braki”)
+                        const oTs = _oglToMs(pData.lastRefresh), older =!!(oTs && prev.ts && prev.ts > oTs + 1000);   // [55.018] starszy stan z OGLight nie nadpisuje nowszego odczytu MT (np. „Wyślij braki”)
                         // [v54.874] FIX: zachowaj pozostałe pola (bld: roboty/nanity/laboratorium, lfb, temp, nazwa…) — wcześniej odczyt z OGLight je kasował
                         if (!older) stored[key] = Object.assign({}, prev, {
                             m: Math.floor(pData.metal || 0), c: Math.floor(pData.crystal || 0), d: Math.floor(pData.deut || 0),
                             prodM: prev.prodM || 0, prodC: prev.prodC || 0, prodD: prev.prodD || 0,
-                            ts: pData.lastRefresh?.getTime?.() || Date.now(), isMoon: isMoon
+                            ts: oTs || prev.ts || 0, isMoon: isMoon   // [55.023] nieznany wiek danych OGLight → zostaw poprzedni ts (nie stempluj jako świeże)
                         });
                         count++;
                     }
@@ -330,11 +332,11 @@
                         if (moonData && (moonData.metal !== undefined || moonData.crystal !== undefined || moonData.deut !== undefined)) {
                             let mKey = `[${rawCoords}]m`;   // [v54.871] bez podwójnych nawiasów „[[1:2:3]]m” (drugi wpis tego samego księżyca)
                             let prevMoon = stored[mKey] || {};
-                            const omTs = moonData.lastRefresh?.getTime?.() || 0; if (omTs && prevMoon.ts && prevMoon.ts > omTs + 1000) return;   // [55.018] j.w.
+                            const omTs = _oglToMs(moonData.lastRefresh); if (omTs && prevMoon.ts && prevMoon.ts > omTs + 1000) return;   // [55.018] j.w.
                             stored[mKey] = Object.assign({}, prevMoon, {   // [v54.874] bez kasowania pozostałych pól
                                 m: Math.floor(moonData.metal || 0), c: Math.floor(moonData.crystal || 0), d: Math.floor(moonData.deut || 0),
                                 prodM: prevMoon.prodM || 0, prodC: prevMoon.prodC || 0, prodD: prevMoon.prodD || 0,
-                                ts: moonData.lastRefresh?.getTime?.() || Date.now(), isMoon: true
+                                ts: omTs || prevMoon.ts || 0, isMoon: true   // [55.023] j.w.
                             });
                         }
                     }
@@ -524,9 +526,10 @@
             sumFlightResources: function() {
                 let flights = App.Storage.get('ogame_live_flights_v35', []);
                 let m = 0, c = 0, d = 0;
+                const nowSrv = Date.now() / 1000 + (App.State.serverUnixOffset || 0);   // [55.023] loty już wylądowane (trzymane do 300 s) nie są „w locie”
                 if (Array.isArray(flights)) {
                     flights.forEach(f => {
-                        if (!f || !f.isOwn || f._dupLeg) return;
+                        if (!f || !f.isOwn || f._dupLeg || !(f.arrival > nowSrv)) return;
                         let r = f.res || {};
                         m += r.m || 0; c += r.c || 0; d += r.d || 0;
                     });
@@ -1042,8 +1045,8 @@
                     if (e.ts > s.maxTs) s.maxTs = e.ts;
                 });
                 s.dayCount = Object.keys(s.days).length || 0;
-                s.resMSU = s.m + s.c * 1.5 + s.d * 3;
-                s.fleetMSU = s.fM + s.fC * 1.5 + s.fD * 3;
+                s.resMSU = App.Utils.msu(s.m, s.c, s.d);   // [55.023] kurs z Handlu (było 3:2:1 na sztywno)
+                s.fleetMSU = App.Utils.msu(s.fM, s.fC, s.fD);
                 // [v54.816] FIX: dzielnik brał WYŁĄCZNIE dni z faktycznymi wpisami w historii (s.dayCount),
                 //   ignorując żądane okno (windowDays, np. 7). Zakładka Wiadomości→Ekspedycje pokazuje tylko
                 //   ostatnie wpisy (nie całe 7 dni na raz) — gdy historia jest niepełna (np. tylko dzisiejsze
@@ -1139,7 +1142,8 @@
                         if (rHtml.ok) {
                             const html = await rHtml.text();
                             const doc = new DOMParser().parseFromString(html, 'text/html');
-                            if (doc.getElementById('empire')) {
+                            // [55.023] tabela planet jest rysowana skryptem gry — w dokumencie z DOMParser zwykle jej nie ma; bez wierszy .values to NIE sukces
+                            if (doc.getElementById('empire') && doc.querySelector('.planet[id]:not(#planet0) .values')) {
                                 App.Features.Passive.readEmpire(doc);
                                 App.Storage.set('ogc_last_empire_fetch', Date.now());
                                 App.State._empireRefreshError = false;
@@ -1212,7 +1216,7 @@
                             if (_tn.length) tmpN = Math.max.apply(null, _tn);
                         }
                         if (tmpN == null || isNaN(tmpN)) tmpN = (prev.temp != null ? prev.temp : null);
-                        stored[key] = {
+                        stored[key] = Object.assign({}, prev, {   // [55.023] scalanie — pełna podmiana kasowała cap/capTs i inne pola spoza importu
                             m: parseInt(p.metal) || 0,
                             c: parseInt(p.crystal) || 0,
                             d: parseInt(p.deuterium) || 0,
@@ -1227,7 +1231,7 @@
                             sats: parseInt(p['212']) || 0,
                             name: p.name || prev.name || '',
                             ts: now, isMoon: isMoon
-                        };
+                        });
                         if (!isMoon) { const mn = {}, lt = {}; ['1', '2', '3'].forEach(id => { if (p[id] != null && !isNaN(parseInt(p[id]))) mn[id] = parseInt(p[id]); });
                             for (let k in p) { if (/^1[1-4]2\d\d$/.test(k)) { let v = parseInt(p[k]); if (!isNaN(v)) lt[k] = v; } }
                             amFresh[key] = { mines: mn, lfb: lfb, lft: lt }; if (p['217'] != null) amFresh[key].crawl = parseInt(p['217']) || 0;
@@ -1767,7 +1771,7 @@
                     let cM = document.querySelector('meta[name="ogame-planet-coordinates"]');
                     let tM = document.querySelector('meta[name="ogame-planet-type"]');
                     let coords = cM ? (cM.getAttribute('content') || '') : '';
-                    let key = coords ? '[' + coords + ']' + (tM && tM.getAttribute('content') === '3' ? 'm' : '') : '';
+                    let key = coords ? '[' + coords + ']' + (tM && (tM.getAttribute('content') === 'moon' || tM.getAttribute('content') === '3') ? 'm' : '') : '';   // [55.023] meta zwraca 'moon' — samo '3' nie pasowało
                     let store = App.Storage.get('ogc_lf_buildings', { activeLF: 0, buildings: {}, byPlanet: {} });
                     if (!store.byPlanet) store.byPlanet = {};
                     if (key) store.byPlanet[key] = { lf: activeLF, b: buildings, ts: Date.now() };

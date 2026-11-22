@@ -16,10 +16,11 @@
         _k: function(n) { return App.GoalPlus && App.GoalPlus._kk ? App.GoalPlus._kk(n) : String(Math.round(+n || 0)); },
         _left: function(s) { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? h + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0') : m + ':' + String(x).padStart(2, '0'); },
         _e: function(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); },
-        flights: function() { const now = Date.now() / 1000; return (App.Storage.get('ogame_live_flights_v35', []) || []).filter(f => f && f.arrival > now && !f._dupLeg).sort((a, b) => a.arrival - b.arrival); },
+        _now: function() { return Date.now() / 1000 + (App.State.serverUnixOffset || 0); },   // [55.023] czas serwera w s (arrival = sekundy serwera)
+        flights: function() { const now = this._now(); return (App.Storage.get('ogame_live_flights_v35', []) || []).filter(f => f && f.arrival > now && !f._dupLeg).sort((a, b) => a.arrival - b.arrival); },
         // ── dane kafelków: { v: duża liczba, s: opis, warn: kolor ostrzeżenia } ──
         data: function() {
-            const now = Date.now() / 1000, F = this.flights(), own = F.filter(f => f.themeKey !== 'hostile'), hos = F.filter(f => f.themeKey === 'hostile'), D = {};
+            const now = this._now(), F = this.flights(), own = F.filter(f => f.themeKey !== 'hostile'), hos = F.filter(f => f.themeKey === 'hostile'), D = {};
             const nx = own[0];
             D.floty = own.length ? { v: this._left(nx.arrival - now), arr: nx.arrival, s: own.length + ' w locie · ' + String(nx.missionName || 'lot') + (nx.isReturn ? ' (powrót)' : '') + ' → ' + String(nx.dest || nx.coordsOnly || '').replace(/\s+/g, ' ').trim() } : { v: '—', s: 'brak lotów (lista zdarzeń gry)' };
             D.hostile = hos.length ? { n: hos.length, arr: hos[0].arrival, s: String(hos[0].dest || hos[0].coordsOnly || '').replace(/\s+/g, ' ').trim() } : null;
@@ -37,9 +38,9 @@
             try { const R = App.Storage.get('ogc_planet_resources', {}) || {}, t = { m: 0, c: 0, d: 0 }; let full = 0; if (PL) PL._Rc = R;
                 const ids = App.Storage.get('ogc_planet_ids', {}) || {}, known = Object.keys(ids).some(k => !/m$/.test(k));   // [v54.990] tylko planety z aktualnej listy (jak suma Imperium)
                 Object.keys(R).forEach(k => { if (!/^\[\d+:\d+:\d+\]m?$/.test(k) || (known && !ids[k.replace(/m$/, '')])) return; const r0 = R[k] || {}, r = (PL && PL._res && r0.ts > 0 ? PL._res(r0) : null) || r0; ['m', 'c', 'd'].forEach(x => { t[x] += +r[x] || 0; });   // [v55.000] stan TERAZ (zapis + produkcja od zapisu, do pojemności) — jak Stan; wcześniej sam zapis
-                    if (App.PlanetList && App.PlanetList._store) ['m', 'c', 'd'].forEach(x => { const s = App.PlanetList._store(k, x, null, true); if (s && s.f >= 0.999) full++; }); });
+                    if (App.PlanetList && App.PlanetList._store && ['m', 'c', 'd'].some(x => { const s = App.PlanetList._store(k, x, null, true); return s && s.f >= 0.999; })) full++; });   // [55.023] liczba planet z pełnym magazynem (raz na planetę), nie liczba surowców
                 // [v54.999] + surowce w locie (własne floty, bez drugiej nogi tej samej misji, tylko jeszcze nie dolecone) — jak „MSU konta” w Stanie i suma OGLight
-                const fl = { m: 0, c: 0, d: 0 }, nowS = Date.now() / 1000;
+                const fl = { m: 0, c: 0, d: 0 }, nowS = this._now();   // [55.023] czas serwera
                 (App.Storage.get('ogame_live_flights_v35', []) || []).forEach(f => { if (!f || !f.isOwn || f._dupLeg || !(+f.arrival > nowS)) return; const x = f.res || {}; ['m', 'c', 'd'].forEach(k => { fl[k] += +x[k] || 0; }); });
                 ['m', 'c', 'd'].forEach(k => { t[k] += fl[k]; });
                 const q = App.Storage.get('ogc_trade_ratio', { m: 3, c: 2, d: 1 }) || {}, rm = +q.m || 3, val = o => o.m + o.c * rm / (+q.c || 2) + o.d * rm / (+q.d || 1), msu = val(t), flV = val(fl);   // [v54.990] MSU wg kursu z Handlu (3:2:1 → K×1,5, D×3)
@@ -53,8 +54,8 @@
                 const st = App.Storage.get('ogc_in_production_v1', null) || {}, it = st.items || {}, now = Date.now(), P = App.Features.Passive, srv = P && P._srvNowMs ? P._srvNowMs() : now;
                 const L = Object.keys(it).map(k => it[k]).filter(x => x && !(x.seenAt && now - x.seenAt > 7 * 86400000));
                 const pts = L.reduce((a, x) => a + (+x.points || 0), 0), nx = L.filter(x => x.finishAt > srv).sort((a, b) => a.finishAt - b.finishAt)[0];
-                const nm = x => (x.name || '') + (x.toLevel ? ' ' + x.toLevel : x.count ? ' ×' + x.count : '') + (x.coords ? ' ' + x.coords : '');
-                D.budowa = L.length ? { v: '+' + this._k(pts) + ' pkt', s: L.length + ' w kolejkach' + (nx ? ' · najbliżej: ' + nm(nx) + ' — za ' + this._left((nx.finishAt - srv) / 1000) : ''),
+                const nm = x => (x.name || '') + (x.toLevel ? ' ' + x.toLevel : x.count ? ' ×' + x.count : '') + (x.coords && x.coords !== '[konto]' ? ' ' + x.coords : '');   // [55.023] badania: bez „[konto]”
+                D.budowa = L.length ? { v: '+' + this._k(pts) + ' pkt', s: L.length + ' w kolejkach' + (nx ? ' · najbliżej: ' + nm(nx) + ' — ' : ''), sArr: nx ? Math.floor(nx.finishAt / 1000) : 0,   // [55.023] odliczanie w osobnym spanie data-arr (s serwera) — podpis pulpitu stały, bez przebudowy co sekundę
                     tip: L.map(x => '• ' + nm(x) + (x.points ? ' · +' + this._k(x.points) + ' pkt' : '')).join('\n') } : { v: '0', s: 'brak kolejek — ⟳ Imperium albo wejdź na planetę' };
             } catch (e) { D.budowa = { v: '—', s: 'brak danych' }; }
             return D;
@@ -117,11 +118,11 @@
         html: function() {
             const D = this.data(), hid = this.hidden(), lay = !!this._layout;
             let h = '';
-            if (D.hostile) h += '<button type="button" class="alert" data-dk="hostile"><i></i><b>Wroga flota' + (D.hostile.n > 1 ? ' (' + D.hostile.n + ')' : '') + ' → ' + this._e(D.hostile.s) + '</b><span data-arr="' + D.hostile.arr + '">za ' + this._left(D.hostile.arr - Date.now() / 1000) + '</span></button>';
+            if (D.hostile) h += '<button type="button" class="alert" data-dk="hostile"><i></i><b>Wroga flota' + (D.hostile.n > 1 ? ' (' + D.hostile.n + ')' : '') + ' → ' + this._e(D.hostile.s) + '</b><span data-pre="za " data-arr="' + D.hostile.arr + '">za ' + this._left(D.hostile.arr - this._now()) + '</span></button>';
             const vis = this.TILES.filter(t => hid.indexOf(t[0]) < 0), nrm = vis.filter(x => x[0] !== 'floty' && x[0] !== 'budowa');   // [55.022] floty i W budowie zawsze na szerokość
             h += '<div class="grid">' + vis.map((t, i) => { const d = D[t[0]] || { v: '—', s: '' };
                 return '<button type="button" class="tile' + (this.isOpen(t[0]) ? ' on' : '') + (t[0] === 'floty' || t[0] === 'budowa' || (t === nrm[nrm.length - 1] && nrm.length % 2) ? ' wide' : '') + '" data-dk="' + t[0] + '" title="' + this._e(t[1] + ': ' + (d.tip || d.s)) + '"><span class="h" style="color:' + t[2] + '">' + t[1] + '</span>'
-                    + '<span class="v"' + (d.warn ? ' style="color:' + d.warn + '"' : '') + (d.arr ? ' data-arr="' + d.arr + '"' : '') + '>' + this._e(d.v) + '</span><span class="s">' + this._e(d.s) + '</span></button>'; }).join('') + '</div>';
+                    + '<span class="v"' + (d.warn ? ' style="color:' + d.warn + '"' : '') + (d.arr ? ' data-arr="' + d.arr + '"' : '') + '>' + this._e(d.v) + '</span><span class="s">' + this._e(d.s) + (d.sArr ? '<span data-pre="za " data-arr="' + d.sArr + '">za ' + this._left(d.sArr - this._now()) + '</span>' : '') + '</span></button>'; }).join('') + '</div>';
             h += '<div class="foot">' + (lay ? '<span>Pokaż / ukryj:</span>' + this.TILES.map(t => '<button type="button" data-dt="' + t[0] + '" class="' + (hid.indexOf(t[0]) >= 0 ? 'off' : '') + '">' + (hid.indexOf(t[0]) >= 0 ? '+ ' : '✓ ') + t[1] + '</button>').join('') : '')
                 + '<button type="button" class="lay" data-dlay="1">' + (lay ? 'Gotowe' : 'Układ') + '</button></div>';
             return h;
@@ -135,7 +136,7 @@
             if (box.offsetParent === null && box.innerHTML) return;   // zakładka nieaktywna / panel zwinięty — nie licz na darmo
             const h = this.html(), sig = h.replace(/data-arr="(\d+)">[^<]*</g, 'data-arr="$1"><');
             if (box._sig !== sig) { box._sig = sig; box.innerHTML = h; }
-            else box.querySelectorAll('[data-arr]').forEach(el => { const t = this._left(+el.getAttribute('data-arr') - Date.now() / 1000); const txt = el.tagName === 'SPAN' && el.parentNode.classList.contains('alert') ? 'za ' + t : t; if (el.textContent !== txt) el.textContent = txt; });
+            else { const now = this._now(); box.querySelectorAll('[data-arr]').forEach(el => { const txt = (el.getAttribute('data-pre') || '') + this._left(+el.getAttribute('data-arr') - now); if (el.textContent !== txt) el.textContent = txt; }); }   // [55.023] czas serwera; przedrostek z data-pre („za ” — alarm, W budowie)
         },
         _click: function(e) {
             const t = e.target.closest('[data-dk],[data-dt],[data-dlay]'); if (!t) return; e.stopPropagation();

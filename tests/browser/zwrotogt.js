@@ -37,8 +37,8 @@ const rs = { '[1:100:5]': { lvl: { 1: 45, 2: 38, 3: 40 }, mine: { m: 600000, c: 
   // własny przelicznik
   const K = await p.evaluate(() => { const A = window.__App.Features.Amort, out = {};
     out.trade = A.val(); const cfg = JSON.parse(localStorage.getItem('ogc_amort_cfg')); cfg.rate = '2:1:1'; localStorage.setItem('ogc_amort_cfg', JSON.stringify(cfg));
-    out.own = A.val(); out.bad = A.parseRate('3:x:1'); out.ok = A.parseRate('3,5 : 2 : 1'); return out; });
-  t(Math.abs(K.trade.c - 1.5) < 1e-9 && K.own.own && K.own.c === 2 && K.own.d === 2 && K.bad === null && K.ok && K.ok.m === 3.5, 'kurs: domyślnie z Handlu (3:2:1), własny 2:1:1 ma pierwszeństwo, błędny odrzucony · ' + JSON.stringify(K));
+    out.own = A.val(); out.bad = A.parseRate('3:x:1'); out.ok = A.parseRate('3,5 : 2 : 1'); out.sp = A.parseRate('3 2 1'); out.s = A.parseRate('3s2s1'); return out; });
+  t(Math.abs(K.trade.c - 1.5) < 1e-9 && K.own.own && K.own.c === 2 && K.own.d === 2 && K.bad === null && K.ok && K.ok.m === 3.5 && K.sp && K.sp.c === 2 && K.s === null, 'kurs: domyślnie z Handlu (3:2:1), własny 2:1:1 ma pierwszeństwo, błędny odrzucony · ' + JSON.stringify(K));
   await p.evaluate(() => { const A = window.__App.Features.Amort; A.tab = 'rank'; A.open(); }); await p.waitForTimeout(800);
   const U = await p.evaluate(() => { const i = document.querySelector('#am-rate'), sub = document.querySelector('#am-sub'), eq = document.querySelector('.am-rate-eq'); return { v: i && i.value, ph: i && i.placeholder, sub: sub && sub.textContent, eq: eq && eq.textContent }; });
   t(U.eq === '1 K = 2 M · 1 D = 2 M' && U.v === '2:1:1' && U.ph === '3:2:1' && /własny kurs 2:1:1/.test(U.sub), 'okno Zwrotu: pole „Kurs” z wpisanym 2:1:1, podpowiedź z Handlu, podpis „własny kurs” · ' + JSON.stringify(U));

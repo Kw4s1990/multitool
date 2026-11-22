@@ -193,16 +193,15 @@
             const st = App.Storage.get('ogc_in_production_v1', null) || {}, it = st.items || {}, now = Date.now(), P = App.Features.Passive, srv = P && P._srvNowMs ? P._srvNowMs() : now;
             const L = Object.keys(it).map(k => it[k]).filter(x => x && !(x.seenAt && now - x.seenAt > 7 * 86400000)).sort((a, b) => (b.points || 0) - (a.points || 0));
             if (!L.length) return '<div class="ft"><b>Brak kolejek — kliknij ⟳ Imperium (pobiera kolejki wszystkich planet) albo wejdź na Budynki / Badania / Stocznię planety.</b></div>';
-            const names = this._names ? this._names() : {}, nm = c => c ? ((App.Storage.get('ogc_planet_resources', {}) || {})[c] || {}).name || '' : 'konto (badania)';
+            const R = App.Storage.get('ogc_planet_resources', {}) || {}, acc = c => !c || c === '[konto]', nm = c => !acc(c) ? (R[c] || {}).name || '' : 'konto (badania)';   // [55.023] badania mają coords „[konto]” — bez „[konto] [konto]”
             const left = ms => { const sec = Math.max(0, Math.round(ms / 1000)), d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60); return d ? d + 'd ' + h + 'h' : h ? h + 'h ' + m + 'm' : m + 'm'; };
             const KIND = { supplies: 'Budynek', facilities: 'Budynek', lfbuildings: 'Budynek FŻ', lfresearch: 'Badanie FŻ', research: 'Badanie', ship: 'Statki', defense: 'Obrona' };
             const sum = L.reduce((a, x) => a + (+x.points || 0), 0), gc = 'grid-template-columns:minmax(70px,1fr) minmax(90px,1.4fr) 62px 66px 52px';
             let h = '<div class="tb gt" style="margin:0"><div class="g h" style="' + gc + '"><span>Planeta</span><span>Element</span><span>Poziom</span><span>Punkty</span><span>Koniec</span></div>';
-            L.forEach(x => { h += '<div class="g" style="' + gc + '"><span title="' + this._e(x.coords || '') + '">' + this._e(nm(x.coords) || x.coords) + ' <span style="color:#5d7188">' + this._e(x.coords || '') + '</span></span>'
+            L.forEach(x => { h += '<div class="g" style="' + gc + '"><span title="' + this._e(acc(x.coords) ? 'konto (badania)' : x.coords) + '">' + this._e(nm(x.coords) || x.coords) + (acc(x.coords) ? '' : ' <span style="color:#5d7188">' + this._e(x.coords) + '</span>') + '</span>'
                 + '<span><span style="color:#8298af">' + this._e(KIND[x.component] || '') + '</span> ' + this._e(x.name || ('#' + x.id)) + '</span>'
                 + '<span>' + (x.toLevel ? x.fromLevel + '→' + x.toLevel : x.count ? '×' + this._full(x.count) : '—') + '</span>'
                 + '<span style="color:#63e0a1">' + (x.points ? '+' + this._f(x.points) : '—') + '</span><span>' + (x.finishAt > srv ? left(x.finishAt - srv) : '—') + '</span></div>'; });
-            void names;
             return h + '</div><div class="ft">Razem w kolejkach: <span style="color:#63e0a1">+' + this._f(sum) + ' pkt</span> · ' + L.length + ' pozycji · źródło: kolejki gry (⟳ Imperium) i strony planet.</div>';
         },
         _flHtml: function(D) {

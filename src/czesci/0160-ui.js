@@ -4872,8 +4872,8 @@ Object.assign(App.UI, {
                 //   (base metal: M×1 + K×1.5 + D×3). Niezalezny od kursu handlu z celow.
                 let msuRow = '';
                 if (hasTotal) {
-                    let msuTotal = dispM * 1 + dispC * 1.5 + dispD * 3;
-                    msuRow = `<div style="${rowCss}"><span style="${lblBase} color:#3fd8ea;">MSU konta:</span><span style="font-family:monospace; font-size:12px; font-weight:700; color:#3fd8ea;">${App.Utils.fmtNumber(Math.round(msuTotal))} <span style="font-size:9px; opacity:0.6;">(3:2:1)</span></span></div>`;
+                    let msuTotal = App.Utils.msu(dispM, dispC, dispD);   // [55.023] kurs z Handlu jak kafelek Imperium (było na sztywno 3:2:1)
+                    msuRow = `<div style="${rowCss}"><span style="${lblBase} color:#3fd8ea;">MSU konta:</span><span style="font-family:monospace; font-size:12px; font-weight:700; color:#3fd8ea;">${App.Utils.fmtNumber(Math.round(msuTotal))} <span style="font-size:9px; opacity:0.6;">(${App.Utils.msuRate().txt})</span></span></div>`;
                 }
 
                 // Wydobycie — zawsze w tej samej belce (cala sekcja chowana ustawieniem ogc_hide_prod)

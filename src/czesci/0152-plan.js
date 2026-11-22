@@ -26,7 +26,9 @@
             sp = sp || 1; const L = (x.to || x.from + 1), c = x.cost || { m: 0, c: 0, d: 0 }, mc = (c.m || 0) + (c.c || 0);
             const fac = () => { const b = this._bld(x.p), r = parseInt(b['14'], 10) || 0, n = parseInt(b['15'], 10) || 0; return (1 + r) * Math.pow(2, n); };
             if (x.type === 'mine' || x.type === 'anom') { let h = mc / (2500 * fac() * sp); if (L - 1 < 5) h *= 2 / (7 - (L - 1)); return { h: h, approx: x.type === 'anom' }; }
-            if (x.type === 'plasma' || x.type === 'astro') return { h: mc / (1000 * (1 + (labNet || 0)) * sp), approx: !labNet };
+            // [55.023] Astrofizyka: czas badania tylko z kosztu samej Astrofizyki (x.cost zawiera też zabudowę nowej planety z astroCost().total)
+            if (x.type === 'astro') { const a = x.to > x.from ? App.Utils.calcRangeCost(App.Config.costs.astro, x.from, x.to) : { m: 0, c: 0 }; return { h: ((a.m || 0) + (a.c || 0)) / (1000 * (1 + (labNet || 0)) * sp), approx: !labNet }; }
+            if (x.type === 'plasma') return { h: mc / (1000 * (1 + (labNet || 0)) * sp), approx: !labNet };
             const T = (App.Config.lfTime || {})[x.id];
             if ((x.type === 'lfb' || x.type === 'amp') && T) return { h: L * T[0] * Math.pow(T[1], L) / (fac() * sp) / 3600, approx: false };
             if ((x.type === 'tech' || x.type === 'etech') && T) return { h: L * T[0] * Math.pow(T[1], L) / sp / 3600, approx: false };

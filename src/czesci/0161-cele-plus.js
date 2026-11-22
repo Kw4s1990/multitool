@@ -89,26 +89,34 @@
         //   plus świeżo wysłane przez „📦 Wyślij surowce” (ogc_gp_sent — do czasu, aż lot pojawi się na liście zdarzeń, max 30 min).
         SENT_KEY: 'ogc_gp_sent',
         inbound: function(coords) {
-            const out = { m: 0, c: 0, d: 0, arr: 0, n: 0 }, now = Math.floor(Date.now() / 1000); let seenAfter = 0;
+            // [55.023] czas serwera (arrival jest w czasie serwera); księżyc = '[x:y:z]m' (lot z dMoon); zapis „wysłane” kasuje tylko lot z TYM SAMYM ładunkiem
+            const out = { m: 0, c: 0, d: 0, arr: 0, n: 0 }, now = Math.floor(Date.now() / 1000) + (App.State.serverUnixOffset || 0), seen = [], base = coords.replace(/m$/, ''), fk = f => (f.coordsOnly || '') + (f.dMoon ? 'm' : '');
             (App.Storage.get('ogame_live_flights_v35', []) || []).forEach(f => {
-                if (f && f.isOwn && f.isReturn && (String(f.origin || '') + ' ' + String(f.dest || '')).indexOf(coords) >= 0 && (f.missionType === '3' || f.missionType === '4')) seenAfter = 1;   // [55.009] powrót z tej planety = transport już doleciał
-                if (!f || !f.isOwn || f._dupLeg || f.coordsOnly !== coords || !(f.arrival > now)) return;
+                const tot = f && f.res ? (+f.res.m || 0) + (+f.res.c || 0) + (+f.res.d || 0) : 0;
+                const fid = f ? String(f._rawId || f.uid || '') : '';
+                if (f && f.isOwn && f.isReturn && (String(f.origin || '') + ' ' + String(f.dest || '')).indexOf(base) >= 0 && (f.missionType === '3' || f.missionType === '4')) seen.push({ id: fid, tot: tot, ret: 1 });   // powrót (doleciał / zawrócony)
+                if (!f || !f.isOwn || f._dupLeg || fk(f) !== coords || !(f.arrival > now)) return;
                 if (!(f.isReturn || f.missionType === '3' || f.missionType === '4')) return;
                 const r = f.res || {}; if (!((r.m || 0) + (r.c || 0) + (r.d || 0) > 0)) return;
                 out.m += r.m || 0; out.c += r.c || 0; out.d += r.d || 0; out.n++; if (!out.arr || f.arrival < out.arr) out.arr = f.arrival;
-                if (!f.isReturn) seenAfter = 1;   // lot na tę planetę widoczny na liście zdarzeń → zapis „wysłane przed chwilą” już niepotrzebny
+                if (!f.isReturn) seen.push({ id: fid, tot: (r.m || 0) + (r.c || 0) + (r.d || 0) });   // lot na tę planetę widoczny na liście zdarzeń
             });
             const S = (App.Storage.get(this.SENT_KEY, []) || []).filter(x => x && Date.now() - x.ts < 30 * 60000);
             const syncTs = parseInt(App.Storage.getRaw('ogc_flights_sync_ts', '0'), 10) || 0;   // [v54.908] lista zdarzeń przeczytana PO wysyłce → lot jest na niej albo już doleciał
             // [v55.009] „wysłane przed chwilą” liczy się, dopóki lot na tę planetę nie pojawi się na liście zdarzeń (max 30 min).
             //   Wcześniej znikało przy pierwszym odczycie listy po wysyłce, nawet gdy lotu na niej jeszcze nie było → „Dowieź” wracał i wysyłka się dublowała.
             //   [55.019] …ale gdy lista zdarzeń była odczytana ≥ 60 s po wysyłce i lotu na niej nie ma (zawrócony / doleciał) — zapis znika.
-            S.forEach(x => { if (x.to !== coords || seenAfter || syncTs > x.ts + 60000) return; out.m += x.m || 0; out.c += x.c || 0; out.d += x.d || 0; out.n++; out.pending = true; });
+            // lot TEJ wysyłki: nowy (nie było go na liście w chwili „Wyślij”) albo z tym samym ładunkiem (±2%); powrót starszej floty nie kasuje zapisu
+            const same = x => { const t = (x.m || 0) + (x.c || 0) + (x.d || 0), pre = x.pre || null; return seen.some(v => (pre && v.id && pre.indexOf(v.id) < 0) || (!v.ret && Math.abs(v.tot - t) <= Math.max(1000, t * 0.02))); };
+            S.forEach(x => { if (x.to !== coords || same(x) || syncTs > x.ts + 60000) return; out.m += x.m || 0; out.c += x.c || 0; out.d += x.d || 0; out.n++; out.pending = true; });
             return out;
         },
         _noteSent: function() {
             const f = this._sentCand; if (!f || Date.now() - f.ts > 10 * 60000) return; this._sentCand = null;
-            const S = (App.Storage.get(this.SENT_KEY, []) || []).filter(x => x && Date.now() - x.ts < 30 * 60000 && !(x.to === f.to && Date.now() - x.ts < 5000)); S.push({ to: f.to, m: f.m || 0, c: f.c || 0, d: f.d || 0, ts: Date.now() }); App.Storage.set(this.SENT_KEY, S);
+            try { const v = s => { const e = document.querySelector(s); return e ? parseInt(String(e.value || '').replace(/[^0-9]/g, ''), 10) : NaN; }, M = v('#metal'), C = v('#crystal'), D = v('#deuterium');   // [55.023] faktycznie załadowane (gracz mógł zmienić)
+                if (isFinite(M) || isFinite(C) || isFinite(D)) { f.m = isFinite(M) ? M : 0; f.c = isFinite(C) ? C : 0; f.d = isFinite(D) ? D : 0; } } catch (_) { /* zostaje plan */ }
+            const S = (App.Storage.get(this.SENT_KEY, []) || []).filter(x => x && Date.now() - x.ts < 30 * 60000 && !(x.to === f.to && Date.now() - x.ts < 5000)); const pre = (App.Storage.get('ogame_live_flights_v35', []) || []).filter(x => x && x.isOwn).map(x => String(x._rawId || x.uid || '')).filter(Boolean);   // [55.023] loty istniejące w chwili wysyłki
+            S.push({ to: f.to, m: f.m || 0, c: f.c || 0, d: f.d || 0, ts: Date.now(), pre: pre }); App.Storage.set(this.SENT_KEY, S);
         },
         // [v54.909] Statek do transportu („Dowieź” / „📦 Wyślij surowce”): DT, MT, Pionier, Sonda. Ładowność z pojemności DT z Opcji
         //   (te same mnożniki technologii): MT = DT / 5, Pionier = DT · 2 / 5, Sonda = 0 (nie przewozi) — chyba że ładowność danego statku jest odczytana z gry (ogc_ship_caps: szczegóły statku / okienko „Technika”). Wybór: „🚚 Transport ⚙” nad listą planet MT i nad Celami.
@@ -165,8 +173,8 @@
                 G.have = { m: have.m || 0, c: have.c || 0, d: have.d || 0 }; G.inb = G.p ? this.inbound(G.p) : null;
                 G.miss = {}; R.forEach(r => { G.miss[r] = Math.max(0, G.need[r] - G.have[r] - (G.inb ? G.inb[r] : 0)); });
                 // [55.020] Do przylotu floty planeta jeszcze produkuje — mała reszta, którą pokryje produkcja do przylotu, nie jest brakiem (bez „Dowieź”).
-                if (G.p && G.inb && G.inb.n && G.inb.arr > 0) { const P0 = pr0[G.p] || {}, h = Math.max(0, (G.inb.arr * 1000 - Date.now()) / 3.6e6), PR = { m: +P0.prodM || 0, c: +P0.prodC || 0, d: +P0.prodD || 0 };
-                    R.forEach(r => { G.miss[r] = Math.max(0, G.miss[r] - PR[r] * h); }); }
+                if (G.p && G.inb && G.inb.n && G.inb.arr > 0) { const P0 = pr0[G.p] || {}, nowS = Date.now() / 1000 + (App.State.serverUnixOffset || 0), h = Math.max(0, (G.inb.arr - nowS) / 3600), PR = { m: +P0.prodM || 0, c: +P0.prodC || 0, d: +P0.prodD || 0 }, cap = P0.cap || {};
+                    R.forEach(r => { const room = (+cap[r] || Infinity) - G.have[r]; G.miss[r] = Math.max(0, G.miss[r] - Math.max(0, Math.min(PR[r] * h, room))); }); }   // [55.023] czas serwera, do pojemności magazynu
                 G.byFlight = !!(G.inb && G.inb.n && R.some(r => G.need[r] > G.have[r])); out.push(G); });
             // nadmiar planet = surowce − potrzeby ich własnych celów
             const surplus = {}; Object.keys(pr).forEach(c => { if (/m$/.test(c) && !pr[c]) return; const r = pr[c] || {}, G = groups[c]; surplus[c] = {}; R.forEach(x => { surplus[c][x] = Math.max(0, (r[x] || 0) - (G && G.n ? G.need[x] : 0)); }); });
@@ -267,6 +275,7 @@
             const v = k => { const e = d.querySelector('#resources_' + k); const n = e ? parseFloat(e.getAttribute('data-raw') || String(e.textContent).replace(/D/g, '')) : NaN; return isFinite(n) ? Math.floor(n) : null; };
             const res = { m: v('metal'), c: v('crystal'), d: v('deuterium') }; if (res.m == null || res.c == null || res.d == null) return null;
             const pr = App.Storage.get('ogc_planet_resources', {}) || {}; pr[coords] = Object.assign({}, pr[coords] || {}, res, { ts: Date.now() }); App.Storage.set('ogc_planet_resources', pr);
+            try { const cur = (document.querySelector('meta[name="ogame-planet-id"]') || {}).content; if (cur && cur !== String(id)) await fetch(base + 'index.php?page=ingame&component=overview&cp=' + encodeURIComponent(cur), { credentials: 'same-origin' }); } catch (_) { /* powrót na planetę */ }   // [55.023] GET z cp= zmienia planetę w grze — wracamy
             return res;
         },
         sendMissing: async function(to, btn) {
@@ -288,7 +297,7 @@
             const ids = App.Storage.get('ogc_planet_ids', {}) || {}, cp = ids[o.from]; const m = /\[(\d+):(\d+):(\d+)\]/.exec(o.to); if (!m) return;
             App.Storage.set(this.FILL_KEY, { ts: Date.now(), to: o.to, m: o.m, c: o.c, d: o.d, n: o.n, ship: o.ship || this.ship()[0] });
             const base = location.origin + location.pathname.replace(/index\.php.*/, '');
-            location.href = base + 'index.php?page=ingame&component=fleetdispatch' + (cp ? '&cp=' + cp : '') + '&galaxy=' + m[1] + '&system=' + m[2] + '&position=' + m[3] + '&type=1&mission=3';
+            location.href = base + 'index.php?page=ingame&component=fleetdispatch' + (cp ? '&cp=' + cp : '') + '&galaxy=' + m[1] + '&system=' + m[2] + '&position=' + m[3] + '&type=' + (/m$/.test(o.to) ? 3 : 1) + '&mission=3';   // [55.023] cel na księżycu → type=3
         },
         _setVal: function(el, v) { if (!el) return false; const d = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value'); if (d && d.set) d.set.call(el, String(v)); else el.value = String(v);
             ['input', 'keyup', 'change'].forEach(t => el.dispatchEvent(new Event(t, { bubbles: true }))); return true; },
