@@ -62,8 +62,8 @@
                 window.addEventListener('beforeunload', () => { this._unloading = true; });
                 document.addEventListener('mousedown', (e) => { const el = e.target && e.target.closest && e.target.closest(this._frontSel()); if (el) this.front(el); }, true);
                 // Zwrot / Anomalie mają własne okna (poza W) — na wierzch, gdy się pojawią
-                const seen = new WeakSet(); setInterval(() => { document.querySelectorAll(this.FRONT).forEach(el => { const v = this._vis(el); if (v && !seen.has(el)) { seen.add(el); this.front(el); } else if (!v) seen.delete(el); }); }, 300);
-                this.tick(); setInterval(() => this.tick(), 600);
+                const seen = new WeakSet(); setInterval(() => { if (document.hidden) return; document.querySelectorAll(this.FRONT).forEach(el => { const v = this._vis(el); if (v && !seen.has(el)) { seen.add(el); this.front(el); } else if (!v) seen.delete(el); }); }, 300);
+                this.tick(); setInterval(() => { if (!document.hidden) this.tick(); }, 600);   // [55.016] audyt: nie w tle
                 try { new MutationObserver(ms => { if (ms.some(m => Array.prototype.some.call(m.addedNodes, n => n.nodeType === 1 && /-popup$/.test(n.id || '')))) this.tick(); }).observe(document.body, { childList: true }); } catch (_) { /* jak wyżej */ }   // [v54.996] nowe okno → od razu na swoje miejsce
                 // przypięte i otwarte przed odświeżeniem → otwórz ponownie (po zbudowaniu panelu)
                 setTimeout(() => { this.W.forEach(w => { const s = this.get(w.k); if (!s.pin || !s.open) return; const el = document.querySelector(w.sel); if (el && this._vis(el)) return; try { w.open(); } catch (e) { App.Logger.error('WinPin.open ' + w.k, e); } }); this.tick(); }, 900);

@@ -105,7 +105,7 @@
                 document.addEventListener('click', (e) => { const bk = e.target.closest && e.target.closest('[data-dtback]'); if (bk) { e.stopPropagation(); e.preventDefault(); this.dock(bk.getAttribute('data-dtback')); } }, true);
                 document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('.ogc-detach-btn'); if (!b) return; e.stopPropagation(); e.preventDefault(); this.detach(b.getAttribute('data-detach')); }, true);
                 this.S.forEach(d => { if (this.on(d.k)) this.detach(d.k); });   // [v54.996] bez pinezki: wypięte zostają wypięte, dopóki nie klikniesz ⇤
-                this._decorateNodes(); setInterval(() => this.tick(), 2000);
+                this._decorateNodes(); setInterval(() => { if (!document.hidden) this.tick(); }, 2000);   // [55.016] audyt: nie w tle
             } catch (e) { App.Logger.error('Detach.setup', e); }
         }
     };

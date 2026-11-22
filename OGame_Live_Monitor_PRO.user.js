@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.015
+// @version      55.016
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.015';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.016';
 
     const App = {};
 
@@ -217,9 +217,10 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.015
+        Co nowego — v55.016
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🔍 Audyt</b>: okna, ramki i lista zdarzeń nie odświeżają się w kartach w tle (mniej pracy procesora, ważne na tablecie); powiadomienia 🔔 o przylocie działają dalej. Lista zdarzeń dociągana później — po pojawieniu się obserwowana zamiast sprawdzania co 2 s bez końca.</li>
         <li style="margin-bottom: 5px;"><b>🪙 Zwrot — „stać z wymianą ⇄”</b>: opcja obok „bez oficerów” — nadwyżka jednego surowca pokrywa brak innego po kursie wymiany (pole obok; puste = kurs Zwrotu). Dymek: co i ile wymienić.</li>
         <li style="margin-bottom: 5px;"><b>🪙 Zwrot — „stać Cię?”</b>: w Rankingu i Kolejnych krokach przy elemencie: <b>✔</b> surowce są na planecie, <b>🚚</b> starczy z Imperium (dowieź), <b>✖</b> brakuje. Zapas = to samo co wiersz <b>IMPERIUM</b> w panelu (Imperium + surowce w locie). W kolejce po kolei — koszt każdego kroku odejmowany od zapasu, od pierwszego ✖ dalej bez znaczków. Dymek: ile zostanie / ile dowieźć / ile brakuje.</li>
         <li style="margin-bottom: 5px;"><b>🪙 Zwrot — Ranking jak OGame Tracker</b>: domyślnie <b>kolejka</b> — każdy krok liczony po zbudowaniu poprzednich (jak lista OGT). Przełącznik „od stanu obecnego” przywraca dawny ranking.</li>
@@ -7418,8 +7419,8 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 window.addEventListener('beforeunload', () => { this._unloading = true; });
                 document.addEventListener('mousedown', (e) => { const el = e.target && e.target.closest && e.target.closest(this._frontSel()); if (el) this.front(el); }, true);
                 // Zwrot / Anomalie mają własne okna (poza W) — na wierzch, gdy się pojawią
-                const seen = new WeakSet(); setInterval(() => { document.querySelectorAll(this.FRONT).forEach(el => { const v = this._vis(el); if (v && !seen.has(el)) { seen.add(el); this.front(el); } else if (!v) seen.delete(el); }); }, 300);
-                this.tick(); setInterval(() => this.tick(), 600);
+                const seen = new WeakSet(); setInterval(() => { if (document.hidden) return; document.querySelectorAll(this.FRONT).forEach(el => { const v = this._vis(el); if (v && !seen.has(el)) { seen.add(el); this.front(el); } else if (!v) seen.delete(el); }); }, 300);
+                this.tick(); setInterval(() => { if (!document.hidden) this.tick(); }, 600);   // [55.016] audyt: nie w tle
                 try { new MutationObserver(ms => { if (ms.some(m => Array.prototype.some.call(m.addedNodes, n => n.nodeType === 1 && /-popup$/.test(n.id || '')))) this.tick(); }).observe(document.body, { childList: true }); } catch (_) { /* jak wyżej */ }   // [v54.996] nowe okno → od razu na swoje miejsce
                 // przypięte i otwarte przed odświeżeniem → otwórz ponownie (po zbudowaniu panelu)
                 setTimeout(() => { this.W.forEach(w => { const s = this.get(w.k); if (!s.pin || !s.open) return; const el = document.querySelector(w.sel); if (el && this._vis(el)) return; try { w.open(); } catch (e) { App.Logger.error('WinPin.open ' + w.k, e); } }); this.tick(); }, 900);
@@ -7675,7 +7676,7 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 document.addEventListener('click', (e) => { const bk = e.target.closest && e.target.closest('[data-dtback]'); if (bk) { e.stopPropagation(); e.preventDefault(); this.dock(bk.getAttribute('data-dtback')); } }, true);
                 document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('.ogc-detach-btn'); if (!b) return; e.stopPropagation(); e.preventDefault(); this.detach(b.getAttribute('data-detach')); }, true);
                 this.S.forEach(d => { if (this.on(d.k)) this.detach(d.k); });   // [v54.996] bez pinezki: wypięte zostają wypięte, dopóki nie klikniesz ⇤
-                this._decorateNodes(); setInterval(() => this.tick(), 2000);
+                this._decorateNodes(); setInterval(() => { if (!document.hidden) this.tick(); }, 2000);   // [55.016] audyt: nie w tle
             } catch (e) { App.Logger.error('Detach.setup', e); }
         }
     };
@@ -14636,9 +14637,10 @@ miniBarRow = `<div style="display:flex; gap:6px; margin-bottom:5px;">` +
                 document.addEventListener('click', e => this.onClick(e), true);
                 const go = () => { try { this.apply(); this.applyView(); } catch (e) { App.Logger.error('EventList.apply', e); } };
                 go(); const box = document.getElementById('eventboxContent');
-                if (box) new MutationObserver(App.Utils.debounce ? App.Utils.debounce(go, 150) : go).observe(box, { childList: true, subtree: true });
-                else setInterval(go, 2000);   // lista zdarzeń dociągana później — sprawdzamy co 2 s
-                setInterval(() => { try { this.tick(); this.applyView(); } catch (e) { App.Logger.error('EventList.tick', e); } }, 1000);
+                const watch = b => new MutationObserver(App.Utils.debounce ? App.Utils.debounce(go, 150) : go).observe(b, { childList: true, subtree: true });
+                if (box) watch(box);
+                else { const iv = setInterval(() => { if (document.hidden) return; go(); const b = document.getElementById('eventboxContent'); if (b) { clearInterval(iv); watch(b); } }, 2000); }   // [55.016] audyt: lista dociągana później — co 2 s tylko do jej pojawienia się, potem obserwator
+                setInterval(() => { try { this.tick(); if (!document.hidden) this.applyView(); } catch (e) { App.Logger.error('EventList.tick', e); } }, 1000);
             } catch (e) { App.Logger.error('EventList.setup', e); }
         }
     };

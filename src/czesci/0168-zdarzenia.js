@@ -235,9 +235,10 @@
                 document.addEventListener('click', e => this.onClick(e), true);
                 const go = () => { try { this.apply(); this.applyView(); } catch (e) { App.Logger.error('EventList.apply', e); } };
                 go(); const box = document.getElementById('eventboxContent');
-                if (box) new MutationObserver(App.Utils.debounce ? App.Utils.debounce(go, 150) : go).observe(box, { childList: true, subtree: true });
-                else setInterval(go, 2000);   // lista zdarzeń dociągana później — sprawdzamy co 2 s
-                setInterval(() => { try { this.tick(); this.applyView(); } catch (e) { App.Logger.error('EventList.tick', e); } }, 1000);
+                const watch = b => new MutationObserver(App.Utils.debounce ? App.Utils.debounce(go, 150) : go).observe(b, { childList: true, subtree: true });
+                if (box) watch(box);
+                else { const iv = setInterval(() => { if (document.hidden) return; go(); const b = document.getElementById('eventboxContent'); if (b) { clearInterval(iv); watch(b); } }, 2000); }   // [55.016] audyt: lista dociągana później — co 2 s tylko do jej pojawienia się, potem obserwator
+                setInterval(() => { try { this.tick(); if (!document.hidden) this.applyView(); } catch (e) { App.Logger.error('EventList.tick', e); } }, 1000);
             } catch (e) { App.Logger.error('EventList.setup', e); }
         }
     };
