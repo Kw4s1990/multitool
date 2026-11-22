@@ -1294,6 +1294,13 @@
             const pr = App.Storage.get('ogc_planet_resources', {}) || {}, R = this.RES, M = new Map(), acc = { m: 0, c: 0, d: 0 }, pl = {}, f = v => this.fmt(v);
             Object.keys(pr).forEach(k => { if (!/^\[\d+:\d+:\d+\]m?$/.test(k)) return; const x = pr[k] || {}, v = { m: +x.m || 0, c: +x.c || 0, d: +x.d || 0 }; pl[k] = v; R.forEach(r => { acc[r] += v[r]; }); });
             if (!Object.keys(pl).length) return M;
+            // [55.014] Zapas konta = to samo co wiersz „IMPERIUM” w panelu: snapshot Imperium (planety + księżyce) + surowce w locie;
+            //   bez snapshotu — suma odczytów planet + w locie. Planety (✔ / 🚚) dalej z odczytów planet.
+            try {
+                const es = App.Storage.get('ogc_empire_split', null), PS = App.Features.Passive, fl = (PS && PS.sumFlightResources && PS.sumFlightResources()) || {};
+                if (es && es.ts > 0 && es.planets) R.forEach(r => { acc[r] = (+es.planets[r] || 0) + (+(es.moons || {})[r] || 0); });
+                R.forEach(r => { acc[r] += +fl[r] || 0; });
+            } catch (_) { /* zostaje suma planet */ }
             const NM = { m: 'M', c: 'K', d: 'D' }, lst = o => R.filter(r => o[r] > 0).map(r => NM[r] + ' ' + f(o[r])).join(' · ');
             let stop = false;
             list.forEach(x => {
@@ -1301,12 +1308,12 @@
                 const c = x.cost || {}, need = r => Math.max(0, +c[r] || 0), A = seq ? acc : Object.assign({}, acc);
                 const P = x.p && pl[x.p] ? (seq ? pl[x.p] : Object.assign({}, pl[x.p])) : null;
                 const miss = {}; R.forEach(r => { miss[r] = Math.max(0, need(r) - A[r]); });
-                if (R.some(r => miss[r] > 0)) { M.set(x, { s: 'no', tip: 'Nie stać Cię' + (seq ? ' (po krokach wyżej)' : '') + ' — brakuje na koncie: ' + lst(miss) }); if (seq) stop = true; return; }
+                if (R.some(r => miss[r] > 0)) { M.set(x, { s: 'no', tip: 'Nie stać Cię' + (seq ? ' (po krokach wyżej)' : '') + ' — brakuje w Imperium: ' + lst(miss) }); if (seq) stop = true; return; }
                 const here = P ? R.every(r => P[r] >= need(r)) : Object.keys(pl).some(k => R.every(r => pl[k][r] >= need(r)));
                 const dow = {}; if (P) R.forEach(r => { dow[r] = Math.max(0, need(r) - P[r]); });
                 R.forEach(r => { A[r] -= need(r); if (P) P[r] = Math.max(0, P[r] - need(r)); });
-                M.set(x, here ? { s: 'ok', tip: 'Stać Cię — surowce są ' + (P ? 'na ' + x.p : 'na planecie') + (seq ? ' (licząc kroki wyżej)' : '') + '. Na koncie zostanie: ' + (lst(A) || '0') }
-                              : { s: 'tr', tip: 'Stać Cię z całego konta — dowieź' + (P ? ' na ' + x.p + ': ' + lst(dow) : '') + '. Na koncie zostanie: ' + (lst(A) || '0') });
+                M.set(x, here ? { s: 'ok', tip: 'Stać Cię — surowce są ' + (P ? 'na ' + x.p : 'na planecie') + (seq ? ' (licząc kroki wyżej)' : '') + '. W Imperium zostanie: ' + (lst(A) || '0') }
+                              : { s: 'tr', tip: 'Stać Cię z Imperium — dowieź' + (P ? ' na ' + x.p + ': ' + lst(dow) : '') + '. W Imperium zostanie: ' + (lst(A) || '0') });
             });
             return M;
         },

@@ -65,6 +65,11 @@ const rs = { '[1:100:5]': { lvl: { 1: 45, 2: 38, 3: 40 }, mine: { m: 600000, c: 
   const AF = await p.evaluate(() => Array.from(document.querySelectorAll('#am-body tr.am-row')).map(r => { const b = r.querySelector('.am-aff'); return b ? b.getAttribute('data-aff') : '-'; }));
   const iNo = AF.indexOf('no');
   t(AF[0] === 'ok' && iNo > 0 && AF.slice(0, iNo).every(x => x === 'ok') && AF.slice(iNo + 1).every(x => x === '-'), '[55.013] stać Cię: ✔ ×' + iNo + ' po kolei, potem ✖, dalej bez znaczków · ' + AF.slice(0, iNo + 3).join(','));
+  // [55.014] zapas = wiersz IMPERIUM (snapshot Imperium + w locie): więcej surowców → dalej ✔/🚚
+  await p.evaluate(() => { localStorage.setItem('ogc_empire_split', JSON.stringify({ ts: Date.now(), planets: { m: 1e6, c: 1e6, d: 1e6 }, moons: { m: 0, c: 0, d: 0 } })); localStorage.setItem('ogame_live_flights_v35', JSON.stringify([{ isOwn: true, isReturn: true, missionType: '3', arrival: Math.floor(Date.now() / 1000) + 3600, coordsOnly: '[1:100:5]', res: { m: 1e9, c: 1e9, d: 1e9 } }])); window.__App.Features.Amort.render(); }); await p.waitForTimeout(800);
+  const AF3 = await p.evaluate(() => Array.from(document.querySelectorAll('#am-body tr.am-row')).map(r => { const b = r.querySelector('.am-aff'); return b ? b.getAttribute('data-aff') : '-'; }));
+  t(AF3.slice(0, iNo).every(x => x === 'ok') && AF3[iNo] === 'tr', '[55.014] zapas jak IMPERIUM (Imperium + w locie): ✔ ×' + iNo + ', potem 🚚 zamiast ✖ · ' + AF3.slice(0, iNo + 3).join(','));
+  await p.evaluate(() => { localStorage.removeItem('ogame_live_flights_v35'); localStorage.removeItem('ogc_empire_split'); window.__App.Features.Amort.render(); });
   await p.evaluate(() => { const A = window.__App.Features.Amort; A.tab = 'steps'; A.render(); }); await p.waitForTimeout(2000);
   const AF2 = await p.evaluate(() => Array.from(document.querySelectorAll('#am-body tr.am-row .am-aff')).map(b => b.getAttribute('data-aff')).join(','));
   t(/^(ok,)+no$/.test(AF2), '[55.013] Kolejne kroki: te same znaczki · ' + AF2);

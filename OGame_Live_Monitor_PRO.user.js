@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.013
+// @version      55.014
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -25,7 +25,7 @@
     'use strict';
 
     // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.013';
+    const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.014';
 
     const App = {};
 
@@ -217,10 +217,10 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.013
+        Co nowego — v55.014
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>🪙 Zwrot — „stać Cię?”</b>: w Rankingu i Kolejnych krokach przy elemencie: <b>✔</b> surowce są na planecie, <b>🚚</b> starczy z całego konta (dowieź), <b>✖</b> brakuje. W kolejce po kolei — koszt każdego kroku odejmowany od zapasu, od pierwszego ✖ dalej bez znaczków. Dymek: ile zostanie / ile dowieźć / ile brakuje.</li>
+        <li style="margin-bottom: 5px;"><b>🪙 Zwrot — „stać Cię?”</b>: w Rankingu i Kolejnych krokach przy elemencie: <b>✔</b> surowce są na planecie, <b>🚚</b> starczy z Imperium (dowieź), <b>✖</b> brakuje. Zapas = to samo co wiersz <b>IMPERIUM</b> w panelu (Imperium + surowce w locie). W kolejce po kolei — koszt każdego kroku odejmowany od zapasu, od pierwszego ✖ dalej bez znaczków. Dymek: ile zostanie / ile dowieźć / ile brakuje.</li>
         <li style="margin-bottom: 5px;"><b>🪙 Zwrot — Ranking jak OGame Tracker</b>: domyślnie <b>kolejka</b> — każdy krok liczony po zbudowaniu poprzednich (jak lista OGT). Przełącznik „od stanu obecnego” przywraca dawny ranking.</li>
         <li style="margin-bottom: 5px;"><b>🪙 Kolejne kroki / Ranking — wpływ na dalsze kroki</b>: w panelu wybranego kroku, które następne kroki zwrócą się szybciej ▲ / wolniej ▼ (liczone od stanu po poprzednich krokach) i jaki jest następny krok kolejki.</li>
         <li style="margin-bottom: 5px;"><b>🧬 Strategie FŻ → Badania (Buildy)</b>: badania znów w kolorze rasy, z której pochodzą (Ludzie niebieski, Rock'tal pomarańczowy, Mechy fioletowy, Kaeleshowie turkusowy).</li>
@@ -5656,6 +5656,13 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
             const pr = App.Storage.get('ogc_planet_resources', {}) || {}, R = this.RES, M = new Map(), acc = { m: 0, c: 0, d: 0 }, pl = {}, f = v => this.fmt(v);
             Object.keys(pr).forEach(k => { if (!/^\[\d+:\d+:\d+\]m?$/.test(k)) return; const x = pr[k] || {}, v = { m: +x.m || 0, c: +x.c || 0, d: +x.d || 0 }; pl[k] = v; R.forEach(r => { acc[r] += v[r]; }); });
             if (!Object.keys(pl).length) return M;
+            // [55.014] Zapas konta = to samo co wiersz „IMPERIUM” w panelu: snapshot Imperium (planety + księżyce) + surowce w locie;
+            //   bez snapshotu — suma odczytów planet + w locie. Planety (✔ / 🚚) dalej z odczytów planet.
+            try {
+                const es = App.Storage.get('ogc_empire_split', null), PS = App.Features.Passive, fl = (PS && PS.sumFlightResources && PS.sumFlightResources()) || {};
+                if (es && es.ts > 0 && es.planets) R.forEach(r => { acc[r] = (+es.planets[r] || 0) + (+(es.moons || {})[r] || 0); });
+                R.forEach(r => { acc[r] += +fl[r] || 0; });
+            } catch (_) { /* zostaje suma planet */ }
             const NM = { m: 'M', c: 'K', d: 'D' }, lst = o => R.filter(r => o[r] > 0).map(r => NM[r] + ' ' + f(o[r])).join(' · ');
             let stop = false;
             list.forEach(x => {
@@ -5663,12 +5670,12 @@ html.ogc-tabview #ogc-expe-popup { position:relative !important; left:auto !impo
                 const c = x.cost || {}, need = r => Math.max(0, +c[r] || 0), A = seq ? acc : Object.assign({}, acc);
                 const P = x.p && pl[x.p] ? (seq ? pl[x.p] : Object.assign({}, pl[x.p])) : null;
                 const miss = {}; R.forEach(r => { miss[r] = Math.max(0, need(r) - A[r]); });
-                if (R.some(r => miss[r] > 0)) { M.set(x, { s: 'no', tip: 'Nie stać Cię' + (seq ? ' (po krokach wyżej)' : '') + ' — brakuje na koncie: ' + lst(miss) }); if (seq) stop = true; return; }
+                if (R.some(r => miss[r] > 0)) { M.set(x, { s: 'no', tip: 'Nie stać Cię' + (seq ? ' (po krokach wyżej)' : '') + ' — brakuje w Imperium: ' + lst(miss) }); if (seq) stop = true; return; }
                 const here = P ? R.every(r => P[r] >= need(r)) : Object.keys(pl).some(k => R.every(r => pl[k][r] >= need(r)));
                 const dow = {}; if (P) R.forEach(r => { dow[r] = Math.max(0, need(r) - P[r]); });
                 R.forEach(r => { A[r] -= need(r); if (P) P[r] = Math.max(0, P[r] - need(r)); });
-                M.set(x, here ? { s: 'ok', tip: 'Stać Cię — surowce są ' + (P ? 'na ' + x.p : 'na planecie') + (seq ? ' (licząc kroki wyżej)' : '') + '. Na koncie zostanie: ' + (lst(A) || '0') }
-                              : { s: 'tr', tip: 'Stać Cię z całego konta — dowieź' + (P ? ' na ' + x.p + ': ' + lst(dow) : '') + '. Na koncie zostanie: ' + (lst(A) || '0') });
+                M.set(x, here ? { s: 'ok', tip: 'Stać Cię — surowce są ' + (P ? 'na ' + x.p : 'na planecie') + (seq ? ' (licząc kroki wyżej)' : '') + '. W Imperium zostanie: ' + (lst(A) || '0') }
+                              : { s: 'tr', tip: 'Stać Cię z Imperium — dowieź' + (P ? ' na ' + x.p + ': ' + lst(dow) : '') + '. W Imperium zostanie: ' + (lst(A) || '0') });
             });
             return M;
         },

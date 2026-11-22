@@ -4,10 +4,10 @@
     App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.013
+        Co nowego — v55.014
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>🪙 Zwrot — „stać Cię?”</b>: w Rankingu i Kolejnych krokach przy elemencie: <b>✔</b> surowce są na planecie, <b>🚚</b> starczy z całego konta (dowieź), <b>✖</b> brakuje. W kolejce po kolei — koszt każdego kroku odejmowany od zapasu, od pierwszego ✖ dalej bez znaczków. Dymek: ile zostanie / ile dowieźć / ile brakuje.</li>
+        <li style="margin-bottom: 5px;"><b>🪙 Zwrot — „stać Cię?”</b>: w Rankingu i Kolejnych krokach przy elemencie: <b>✔</b> surowce są na planecie, <b>🚚</b> starczy z Imperium (dowieź), <b>✖</b> brakuje. Zapas = to samo co wiersz <b>IMPERIUM</b> w panelu (Imperium + surowce w locie). W kolejce po kolei — koszt każdego kroku odejmowany od zapasu, od pierwszego ✖ dalej bez znaczków. Dymek: ile zostanie / ile dowieźć / ile brakuje.</li>
         <li style="margin-bottom: 5px;"><b>🪙 Zwrot — Ranking jak OGame Tracker</b>: domyślnie <b>kolejka</b> — każdy krok liczony po zbudowaniu poprzednich (jak lista OGT). Przełącznik „od stanu obecnego” przywraca dawny ranking.</li>
         <li style="margin-bottom: 5px;"><b>🪙 Kolejne kroki / Ranking — wpływ na dalsze kroki</b>: w panelu wybranego kroku, które następne kroki zwrócą się szybciej ▲ / wolniej ▼ (liczone od stanu po poprzednich krokach) i jaki jest następny krok kolejki.</li>
         <li style="margin-bottom: 5px;"><b>🧬 Strategie FŻ → Badania (Buildy)</b>: badania znów w kolorze rasy, z której pochodzą (Ludzie niebieski, Rock'tal pomarańczowy, Mechy fioletowy, Kaeleshowie turkusowy).</li>
