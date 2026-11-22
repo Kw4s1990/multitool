@@ -177,6 +177,14 @@
             // [v54.858] Zastosuj krok na KOPII modelu — kopiowanie tylko tego, co krok zmienia (copy-on-write).
             //   Wcześniej pełna kopia JSON całego konta przy każdym kandydacie (~300 × na krok) — przy 17 planetach sekundy na listę.
             apply: function(st0, c, A) {
+                const st = this._apply(st0, c, A);
+                if (c.extra && c.extra.length && st0.planets[c.p]) {   // [v55.009] dobudowane razem poziomy CBM / Megalitu / centrum badań
+                    const P = st.planets[c.p] === st0.planets[c.p] ? (st.planets[c.p] = this.clone(st0.planets[c.p])) : st.planets[c.p];
+                    c.extra.forEach(x => { P[x.key] = x.to; });
+                }
+                return st;
+            },
+            _apply: function(st0, c, A) {
                 const st = Object.assign({}, st0); st.planets = Object.assign({}, st0.planets);
                 const ownP = () => (st.planets[c.p] = this.clone(st0.planets[c.p]));
                 const ownTech = pred => { st.tech = st0.tech.map(t => pred(t) ? this.clone(t) : t); return st.tech; };
@@ -290,9 +298,10 @@
             // Ranking: przyrost wartości/h po kroku vs koszt kroku. o = { val, costFn(c, st) → {m,c,d}, A }
             rank: function(st, o) {
                 const gv = o.gainVal || o.val, base = this.prodValue(st, gv), A = o.A;      // [v54.870] przyrost liczony w wybranym surowcu (koszt zawsze po kursie)
-                return this.candidates(st, A).map(c => {
+                return this.candidates(st, A).map(c0 => {
+                    const cost = o.costFn(c0, st) || { m: 0, c: 0, d: 0 };
+                    const c = cost.extra && cost.extra.length ? Object.assign({}, c0, { extra: cost.extra }) : c0;   // [v55.009] pakiet zniżek (jak OGT)
                     const after = this.apply(st, c, A), gainH = this.prodValue(after, gv) - base;
-                    const cost = o.costFn(c, st) || { m: 0, c: 0, d: 0 };
                     const costV = cost.m * o.val.m + cost.c * o.val.c + cost.d * o.val.d;
                     const days = gainH > 0 ? costV / (gainH * 24) : Infinity;
                     const flags = [];
@@ -473,7 +482,7 @@
         },
         // Procent w formacie PL: „7,28%”, „1.898%” (kropka = tysiące), „1.234,56%”, „-”. Zwraca liczbę albo null.
         _pct: function(t) {
-            let s = String(t == null ? '' : t).replace(/[\s\u00a0%+]/g, '').replace(/^Maks\.?/i, '');
+            let s = String(t == null ? '' : t).replace(/[\s\u00a0%+]/g, '').replace(/^Maks\.?/i, '').replace(/^[^\d-]*:/, '');   // [v55.009] „Łącznie: 37,4%” (bonus klasy w Bonusach FŻ)
             if (!/\d/.test(s)) return null;
             s = s.indexOf(',') >= 0 ? s.replace(/\./g, '').replace(',', '.') : (/^-?\d{1,3}(\.\d{3})+$/.test(s) ? s.replace(/\./g, '') : s);
             const v = parseFloat(s); return isFinite(v) ? v : null;
@@ -676,6 +685,41 @@
             if (P && P.mrc > 0) return 1 - Math.min(0.5, 0.005 * P.mrc);
             const cr = App.Utils.getCostReductionPct(cfg) || 0; return 1 - Math.min(50, Math.max(0, cr)) / 100;
         },
+        // [v55.009] Jak OGame Tracker: do kroku dokładamy poziomy budynków zniżkowych TEJ planety, jeśli razem wychodzi taniej
+        //   (koszt zniżki < oszczędność na pakiecie). Kopalnia: CBM (12111, −0,5%/poz.) i Megalit (12108, −1%/poz. budynków FŻ Rock'tal, także CBM);
+        //   budynek FŻ Rock'tal: Megalit; badanie FŻ: centrum badań rasy (−0,25%/poz.) i Megalit (gdy to Technologikum Run).
+        //   Wynik: koszt całego pakietu + extra = [{ id, key, from, to }] (apply ustawia poziomy).
+        BUNDLE: { mrc: { id: '12111', max: 100 }, meg: { id: '12108', max: 50 }, rc: { id: null, max: 200 } },
+        costB: function(c, st, val) {
+            const base = this.cost(c, st), P = st.planets[c.p];
+            if (!P || !P.race || !val || !(c.type === 'mine' || c.type === 'lfb' || c.type === 'amp' || c.type === 'tech' || c.type === 'etech')) return base;
+            const keys = [];
+            if (P.race === 2) { if (c.type === 'mine') keys.push('mrc'); keys.push('meg'); }
+            if ((c.type === 'tech' || c.type === 'etech') && this.RC[P.race]) keys.push('rc');
+            if (!keys.length) return base;
+            const V = x => x.m * val.m + x.c * val.c + x.d * val.d;
+            const idOf = k => k === 'rc' ? this.RC[P.race] : this.BUNDLE[k].id;
+            const total = (Q, items) => { const s2 = Object.assign({}, st, { planets: Object.assign({}, st.planets) }); s2.planets[c.p] = Q;
+                return items.reduce((a, it) => { const x = this.cost(it, s2); return { m: a.m + x.m, c: a.c + x.c, d: a.d + x.d }; }, { m: 0, c: 0, d: 0 }); };
+            let Q = Object.assign({}, P), items = [c], cur = base, curV = V(base); const extra = {};
+            for (let guard = 0; guard < 40; guard++) {
+                let best = null;
+                keys.forEach(k => {
+                    const L = Q[k] || 0; if (L >= this.BUNDLE[k].max || !App.Config.costs[idOf(k)]) return;
+                    if (k === 'meg' && !items.some(it => (it.type === 'lfb' || it.type === 'amp') && /^121/.test(String(it.id)))) return;   // Megalit obniża tylko budynki FŻ Rock'tal
+                    const Q2 = Object.assign({}, Q); Q2[k] = L + 1;
+                    const it2 = items.concat([{ type: 'lfb', p: c.p, id: idOf(k), from: L }]), t2 = total(Q2, it2), v2 = V(t2);
+                    if (v2 < curV && (!best || v2 < best.v)) best = { k: k, Q: Q2, items: it2, t: t2, v: v2 };
+                });
+                if (!best) break;
+                Q = best.Q; items = best.items; cur = best.t; curV = best.v;
+                if (!extra[best.k]) extra[best.k] = { id: idOf(best.k), key: best.k, from: P[best.k] || 0, to: 0 };
+                extra[best.k].to = Q[best.k];
+                if (best.k === 'mrc' && keys.indexOf('meg') < 0) keys.push('meg');
+            }
+            const ex = Object.keys(extra).map(k => extra[k]);
+            return ex.length ? Object.assign({}, cur, { extra: ex }) : base;
+        },
         cost: function(c, st) {
             const U = App.Utils, C = App.Config.costs, P = st.planets[c.p] || {};
             if (c.type === 'mine') {
@@ -685,7 +729,7 @@
             if (c.type === 'lfb' || c.type === 'amp') {
                 const x = U.calcLevelCost(C[c.id], c.from + 1);
                 // [v54.870] Megalit: −1% / poziom kosztu budynków FŻ Rock'tal (max 50%) — gdy gra nie podała już zniżki w Bonusach FŻ (bez liczenia podwójnie)
-                if (/^121/.test(String(c.id)) && P.meg > 0 && !(U.getCostReductionPct(C[c.id]) > 0)) { const red = 1 - Math.min(0.5, 0.01 * P.meg); return { m: Math.floor(x.m * red), c: Math.floor(x.c * red), d: Math.floor(x.d * red) }; }
+                if (/^121/.test(String(c.id)) && String(c.id) !== '12108' && P.meg > 0 && !(U.getCostReductionPct(C[c.id]) > 0)) { const red = 1 - Math.min(0.5, 0.01 * P.meg); return { m: Math.floor(x.m * red), c: Math.floor(x.c * red), d: Math.floor(x.d * red) }; }
                 return x;
             }
             if (c.type === 'anom') { const b = this.ANOM[c.id], k = Math.pow(1.5, c.from); return b && b.m != null ? { m: Math.floor(b.m * k), c: Math.floor(b.c * k), d: Math.floor(b.d * k) } : { m: 0, c: 0, d: 0 }; }
@@ -700,12 +744,21 @@
             }
             return { m: 0, c: 0, d: 0 };
         },
+        // [v55.009] Własny przelicznik Zwrotu (np. 3:2:1) — wpisany w oknie; puste = kurs z modułu Handel.
+        parseRate: function(v) {
+            const a = String(v || '').trim().replace(/,/g, '.').split(/[:/;s]+/).map(Number);
+            return a.length === 3 && a.every(x => isFinite(x) && x > 0) ? { m: a[0], c: a[1], d: a[2] } : null;
+        },
+        ownRate: function() { const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; return this.parseRate(cfg.rate); },
         val: function() {
+            const own = this.ownRate();
+            if (own) return { m: 1, c: own.m / own.c, d: own.m / own.d, base: 'm', own: true };
             const r = App.Storage.get('ogc_trade_ratio', { m: 3, c: 2, d: 1 }) || {};
             const R = { m: r.m > 0 ? r.m : 3, c: r.c > 0 ? r.c : 2, d: r.d > 0 ? r.d : 1 };
             const b = App.Storage.getRaw('ogc_trade_base', 'm'), bv = R[b] || R.m;
             return { m: bv / R.m, c: bv / R.c, d: bv / R.d, base: (R[b] ? b : 'm') };
         },
+        _tradeRateTxt: function() { const r = App.Storage.get('ogc_trade_ratio', { m: 3, c: 2, d: 1 }) || {}; return [r.m || 3, r.c || 2, r.d || 1].join(':'); },
         model: function() {
             const cfg = App.Storage.get(this.CFG_KEY, {}) || {};
             this.lfLv = App.Storage.get('ogc_lf_levels', {}) || {};
@@ -817,7 +870,7 @@
         opts: function() {
             const self = this, val = this.val(), t = ((App.Storage.get(this.CFG_KEY, {}) || {}).target) || 'all';
             const gainVal = t === 'all' ? val : { m: t === 'm' ? val.m : 0, c: t === 'c' ? val.c : 0, d: t === 'd' ? val.d : 0, base: val.base };      // [v54.870] zwrot w wybranym surowcu
-            return { val: val, gainVal: gainVal, target: t, A: this, costFn: (c, st) => self.cost(c, st) };
+            return { val: val, gainVal: gainVal, target: t, A: this, costFn: (c, st) => self.costB(c, st, val) };
         },
 
         // ── nazwy i formatowanie ────────────────────────────────────────────────────────────────
@@ -1105,6 +1158,11 @@
         onChange: function(e) {
             const t = e.target;
             if (t.id === 'am-target') { const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; cfg.target = /^(m|c|d)$/.test(t.value) ? t.value : 'all'; App.Storage.set(this.CFG_KEY, cfg); this._stepsCache = null; this.render(); return; }
+            if (t.id === 'am-rate') {   // [v55.009] własny przelicznik
+                const cfg = App.Storage.get(this.CFG_KEY, {}) || {}, v = String(t.value || '').trim();
+                if (v && !this.parseRate(v)) { t.style.borderColor = '#e05a5a'; t.title = 'Wpisz trzy liczby, np. 3:2:1'; return; }
+                if (v) cfg.rate = v; else delete cfg.rate; App.Storage.set(this.CFG_KEY, cfg); this._stepsCache = null; this.render(); return;
+            }
             if (t.id === 'am-est') { const cfg = App.Storage.get(this.CFG_KEY, {}) || {}; cfg.est = !!t.checked; App.Storage.set(this.CFG_KEY, cfg); this._stepsCache = null; this.render(); return; }
             if (t.id === 'am-planet') { const f = this._filters(); f.planet = t.value; App.Storage.set('ogc_amort_filters', f); this.render(); return; }
             if (/^am-cls-/.test(t.id)) {   // [v54.858] zakładka Klasa
@@ -1191,13 +1249,18 @@
             } catch (e) { App.Logger.error('Amort.focusOnPage', e); }
         },
         _kindChip: function(c) { const k = this.kind(c.type); return '<span class="am-kind" style="color:' + k[1] + '">' + k[0] + '</span>'; },
+        _extraHtml: function(x) {   // [v55.009] „+ CBM 5→8” — poziomy zniżek liczone razem z krokiem
+            if (!x || !x.extra || !x.extra.length) return '';
+            const t = x.extra.map(a => this.name({ type: 'lfb', id: a.id }) + ' ' + a.from + '→' + a.to).join(', ');
+            return ' <span class="am-extra" title="Koszt obejmuje też te poziomy — razem wychodzi taniej niż sam krok (jak w OGame Tracker)" style="color:#8fd18f;font-size:10px">+ ' + this._esc(t) + '</span>';
+        },
         _row: function(x, i, sel) {
             const e = this._esc, fl = x.flags.indexOf('energy') >= 0 ? ' <span title="Za mało wolnej energii na ten poziom — koszt elektrowni/satelitów NIE jest wliczony w koszt i zwrot" style="color:#f2c14e">⚡</span>' : '';
             const tz = (x.type === 'tech' || x.type === 'etech') && this._st ? (this._st[x.type === 'tech' ? 'tech' : 'etech'] || []).find(t => t.p === x.p && t.id === x.id && t.zero) : null;
             const ap = ((x.type === 'lfb' && this._st && this._st.planets[x.p] && this._st.planets[x.p].lfb[x.id] && this._st.planets[x.p].lfb[x.id].approx) || (tz && tz.approx)) ? ' <span title="Wartość bonusu domyślna (poziom 0 — gra jeszcze go nie pokazuje)" style="color:#5d7188">≈</span>' : '';
             const es = this._st && this._st.planets[x.p] && this._st.planets[x.p].est ? ' <span title="Planeta bez odczytu Ustawień surowców — produkcja SZACOWANA ze wzorów gry (poziomy kopalń, temperatura, pozycja, prędkość uniwersum). Otwórz Ustawienia surowców na tej planecie, żeby policzyć dokładnie." style="color:#5d7188">≈</span>' : '';
             const bl = this._st && this._st.building && this._st.building[x.key] ? ' <span title="W budowie do poziomu ' + this._st.building[x.key] + ' — ranking liczy już od tego poziomu" style="color:#f2c14e">⏳</span>' : '';
-            return '<tr class="am-row' + (sel ? ' sel' : '') + '" data-key="' + e(x.key) + '"><td class="num">' + (i + 1) + '</td><td class="am-actc">' + this._goalBtn(x) + '</td><td>' + this._kindChip(x) + '</td><td style="color:#dce9f6">' + e(this.name(x)) + ap + es + fl + bl + '</td>'
+            return '<tr class="am-row' + (sel ? ' sel' : '') + '" data-key="' + e(x.key) + '"><td class="num">' + (i + 1) + '</td><td class="am-actc">' + this._goalBtn(x) + '</td><td>' + this._kindChip(x) + '</td><td style="color:#dce9f6">' + e(this.name(x)) + ap + es + fl + bl + this._extraHtml(x) + '</td>'
                 + '<td>' + this._pcell(x) + '</td><td class="num">' + x.from + '→' + (x.to || x.from + 1) + '</td><td class="num">' + this.fmt(x.costV) + '</td><td class="num">+' + this.fmt(x.gainH * 24) + '</td>'
                 + '<td class="num" style="color:' + this.dayColor(x.days) + '; font-weight:700">' + this.fmtDays(x.days) + '</td></tr>';
         },
@@ -1210,7 +1273,7 @@
                 const shownTab = nP ? this.tab : 'data';   // bez danych zawsze zakładka Dane (i ona podświetlona)
                 this.el.querySelectorAll('.am-tab').forEach(t => t.classList.toggle('active', t.getAttribute('data-t') === shownTab));
                 const unit = { m: 'jedn. metalu', c: 'jedn. kryształu', d: 'jedn. deuteru' }[o.val.base];
-                this.el.querySelector('#am-sub').setAttribute('data-base', 'wartości w ' + unit + ' (kurs z modułu Handel)'); this._subNote();
+                this.el.querySelector('#am-sub').setAttribute('data-base', 'wartości w ' + unit + (o.val.own ? ' (własny kurs ' + this._esc(String((App.Storage.get(this.CFG_KEY, {}) || {}).rate || '')) + ')' : ' (kurs z modułu Handel)')); this._subNote();
                 if (this.tab === 'data' || !nP) { body.innerHTML = this.renderData(st); this._clamp(); return; }
                 const list = this.calc.rank(st, o);
                 if (this.tab === 'rank') body.innerHTML = this.renderRank(st, o, list);
@@ -1256,7 +1319,7 @@
             const pls = Object.keys(st.planets).sort();
             h += '<div class="am-sec"><div class="am-sec-t">Ranking zwrotu <span style="margin-left:auto; font-weight:500; text-transform:none; letter-spacing:0; color:#5d7188">' + shown.length + ' z ' + list.length + '</span></div>'
                + '<div class="am-chips">' + types.map(t => '<span class="am-chip' + (f.types[t] ? ' on' : '') + '" data-type="' + t + '">' + this.kind(t)[0] + '</span>').join('')
-               + '<span style="margin-left:auto"></span><select id="am-target" title="Zwrot liczony z przyrostu tylko w wybranym surowcu (koszt zawsze całkowity, po kursie Handlu)">'
+               + '<span style="margin-left:auto"></span><label class="am-rate" title="Przelicznik M:K:D do Zwrotu, np. 3:2:1. Puste = kurs z modułu Handel." style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#8ea2b8">Kurs <input id="am-rate" type="text" inputmode="decimal" placeholder="' + this._esc(this._tradeRateTxt()) + '" value="' + this._esc(String((App.Storage.get(this.CFG_KEY, {}) || {}).rate || '')) + '" style="width:72px;background:#0d1520;color:#dce9f6;border:1px solid #2a3b50;border-radius:3px;padding:2px 4px;font-size:11px"></label><select id="am-target" title="Zwrot liczony z przyrostu tylko w wybranym surowcu (koszt zawsze całkowity, po kursie Handlu)">'
                + [['all', 'Zwrot: wszystko po kursie'], ['m', 'Zwrot w metalu'], ['c', 'Zwrot w krysztale'], ['d', 'Zwrot w deuterze']].map(a => '<option value="' + a[0] + '"' + ((o && o.target) === a[0] ? ' selected' : '') + '>' + a[1] + '</option>').join('') + '</select>'
                + '<select id="am-planet"><option value="">Wszystkie planety</option>' + pls.map(p => '<option value="' + this._esc(p) + '"' + (f.planet === p ? ' selected' : '') + '>' + this._esc(p + ' ' + (st.planets[p].name || '')) + '</option>').join('') + '</select></div>'
                + '<div class="am-rk"><div class="am-rk-t"><div style="max-height:52vh; overflow:auto"><table>' + this._thead() + shown.map((x, i) => this._row(x, i, x.key === (this.selKey || (best && best.key)))).join('') + '</table></div></div>' + this._sideHtml(st, o, list, best) + '</div>'

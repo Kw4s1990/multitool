@@ -91,6 +91,7 @@
         inbound: function(coords) {
             const out = { m: 0, c: 0, d: 0, arr: 0, n: 0 }, now = Math.floor(Date.now() / 1000); let seenAfter = 0;
             (App.Storage.get('ogame_live_flights_v35', []) || []).forEach(f => {
+                if (f && f.isOwn && f.isReturn && (String(f.origin || '') + ' ' + String(f.dest || '')).indexOf(coords) >= 0 && (f.missionType === '3' || f.missionType === '4')) seenAfter = 1;   // [55.009] powrót z tej planety = transport już doleciał
                 if (!f || !f.isOwn || f._dupLeg || f.coordsOnly !== coords || !(f.arrival > now)) return;
                 if (!(f.isReturn || f.missionType === '3' || f.missionType === '4')) return;
                 const r = f.res || {}; if (!((r.m || 0) + (r.c || 0) + (r.d || 0) > 0)) return;
@@ -99,12 +100,15 @@
             });
             const S = (App.Storage.get(this.SENT_KEY, []) || []).filter(x => x && Date.now() - x.ts < 30 * 60000);
             const syncTs = parseInt(App.Storage.getRaw('ogc_flights_sync_ts', '0'), 10) || 0;   // [v54.908] lista zdarzeń przeczytana PO wysyłce → lot jest na niej albo już doleciał
-            S.forEach(x => { if (x.to !== coords || seenAfter || syncTs > x.ts + 2000) return; out.m += x.m || 0; out.c += x.c || 0; out.d += x.d || 0; out.n++; out.pending = true; });
+            // [v55.009] „wysłane przed chwilą” liczy się, dopóki lot na tę planetę nie pojawi się na liście zdarzeń (max 30 min).
+            //   Wcześniej znikało przy pierwszym odczycie listy po wysyłce, nawet gdy lotu na niej jeszcze nie było → „Dowieź” wracał i wysyłka się dublowała.
+            void syncTs;
+            S.forEach(x => { if (x.to !== coords || seenAfter) return; out.m += x.m || 0; out.c += x.c || 0; out.d += x.d || 0; out.n++; out.pending = true; });
             return out;
         },
         _noteSent: function() {
             const f = this._sentCand; if (!f || Date.now() - f.ts > 10 * 60000) return; this._sentCand = null;
-            const S = (App.Storage.get(this.SENT_KEY, []) || []).filter(x => x && Date.now() - x.ts < 30 * 60000); S.push({ to: f.to, m: f.m || 0, c: f.c || 0, d: f.d || 0, ts: Date.now() }); App.Storage.set(this.SENT_KEY, S);
+            const S = (App.Storage.get(this.SENT_KEY, []) || []).filter(x => x && Date.now() - x.ts < 30 * 60000 && !(x.to === f.to && Date.now() - x.ts < 5000)); S.push({ to: f.to, m: f.m || 0, c: f.c || 0, d: f.d || 0, ts: Date.now() }); App.Storage.set(this.SENT_KEY, S);
         },
         // [v54.909] Statek do transportu („Dowieź” / „📦 Wyślij surowce”): DT, MT, Pionier, Sonda. Ładowność z pojemności DT z Opcji
         //   (te same mnożniki technologii): MT = DT / 5, Pionier = DT · 2 / 5, Sonda = 0 (nie przewozi) — chyba że ładowność danego statku jest odczytana z gry (ogc_ship_caps: szczegóły statku / okienko „Technika”). Wybór: „🚚 Transport ⚙” nad listą planet MT i nad Celami.
@@ -203,7 +207,7 @@
                     + '<span style="flex:1 1 auto; min-width:0">🚚 Dowieź <b style="color:#ff9f5a">' + ['m', 'c', 'd'].filter(r => G.tr.amt[r] > 0).map(r => ({ m: 'M', c: 'K', d: 'D' })[r] + ' ' + f(G.tr.amt[r])).join(' · ') + '</b> z <b style="color:#ff9f5a">' + e(this._planetName(G.tr.from) || G.tr.from) + ' ' + e(G.tr.from) + '</b> — ' + G.tr.ships + ' × ' + (G.tr.shipName || 'Duży transp.') + '</span>'
                     + '<span style="margin-left:auto; flex:0 0 auto; display:inline-flex; gap:5px; flex-wrap:wrap; justify-content:flex-end">'
                     + '<span class="ogc-gp-fill"' + da + ' title="Wyślij braki: tyle, ile brakuje na planecie celu (licząc jej surowce i to, co już leci) — ' + G.tr.ships + ' × ' + e(G.tr.shipName || '') + '" style="white-space:nowrap; border:1px solid #ff9f5a; color:#ff9f5a; background:rgba(255,159,90,.12); border-radius:5px; padding:1px 8px; font-weight:600">📦 Wyślij braki</span>'
-                    + ('<span class="ogc-gp-fill" data-to="' + e(G.p) + '" data-from="' + e(G.tr.from) + '" data-m="' + G.tr.all.m + '" data-c="' + G.tr.all.c + '" data-d="' + G.tr.all.d + '" data-n="' + G.tr.allShips + '" data-ship="' + G.tr.ship + '" title="' + e('Wyślij całość: cały koszt celów tej planety (bez liczenia jej surowców i tego, co leci): ' + ['m', 'c', 'd'].filter(r => G.tr.all[r] > 0).map(r => ({ m: 'M', c: 'K', d: 'D' })[r] + ' ' + f(G.tr.all[r])).join(' · ') + ' — ' + G.tr.allShips + ' × ' + (G.tr.shipName || '')) + '" style="white-space:nowrap; border:1px solid #f2c14e; color:#f2c14e; background:rgba(242,193,78,.1); border-radius:5px; padding:1px 8px; font-weight:600">📦 Wyślij całość</span>')
+                    + ('<span class="ogc-gp-fill" data-kind="all" data-to="' + e(G.p) + '" data-from="' + e(G.tr.from) + '" data-m="' + G.tr.all.m + '" data-c="' + G.tr.all.c + '" data-d="' + G.tr.all.d + '" data-n="' + G.tr.allShips + '" data-ship="' + G.tr.ship + '" title="' + e('Wyślij całość: cały koszt celów tej planety (bez liczenia jej surowców i tego, co leci): ' + ['m', 'c', 'd'].filter(r => G.tr.all[r] > 0).map(r => ({ m: 'M', c: 'K', d: 'D' })[r] + ' ' + f(G.tr.all[r])).join(' · ') + ' — ' + G.tr.allShips + ' × ' + (G.tr.shipName || '')) + '" style="white-space:nowrap; border:1px solid #f2c14e; color:#f2c14e; background:rgba(242,193,78,.1); border-radius:5px; padding:1px 8px; font-weight:600">📦 Wyślij całość</span>')
                     + '</span></div>'; }
                 return h + '</div>'; }).join('') + '</div>';
         },
@@ -240,6 +244,34 @@
             this.decoratePlanetList();
         },
         // ── 4. wypełnij wysyłkę ──
+        // [v55.009] „Wyślij braki”: przed wysyłką świeży odczyt surowców planety celu (strona planety pobrana w tle, jak OGLight),
+        //   potem braki liczone od nowa: koszt celów − to, co planeta ma TERAZ − to, co już leci. Gdy nic nie brakuje — bez wysyłki.
+        freshRes: async function(coords) {
+            const ids = App.Storage.get('ogc_planet_ids', {}) || {}, id = ids[coords]; if (!id) return null;
+            const base = location.origin + location.pathname.replace(/index.php.*/, '');
+            const r = await fetch(base + 'index.php?page=ingame&component=resourcesettings&cp=' + encodeURIComponent(id), { credentials: 'same-origin' }); if (!r.ok) return null;
+            const d = new DOMParser().parseFromString(await r.text(), 'text/html'), co = ((d.querySelector('meta[name="ogame-planet-coordinates"]') || {}).content || '');
+            if ('[' + co + ']' !== coords.replace(/m$/, '')) return null;
+            const v = k => { const e = d.querySelector('#resources_' + k); const n = e ? parseFloat(e.getAttribute('data-raw') || String(e.textContent).replace(/D/g, '')) : NaN; return isFinite(n) ? Math.floor(n) : null; };
+            const res = { m: v('metal'), c: v('crystal'), d: v('deuterium') }; if (res.m == null || res.c == null || res.d == null) return null;
+            const pr = App.Storage.get('ogc_planet_resources', {}) || {}; pr[coords] = Object.assign({}, pr[coords] || {}, res, { ts: Date.now() }); App.Storage.set('ogc_planet_resources', pr);
+            return res;
+        },
+        sendMissing: async function(to, btn) {
+            if (this._busy) return; this._busy = true; const old = btn ? btn.innerHTML : '';
+            try {
+                if (btn) btn.innerHTML = '⟳ sprawdzam planetę…';
+                let fresh = null; try { fresh = await this.freshRes(to); } catch (_) { fresh = null; }
+                const G = this.summary().find(x => x.p === to);
+                if (!G || !(G.miss.m + G.miss.c + G.miss.d > 0) || !G.tr) {
+                    if (btn) { btn.innerHTML = fresh ? '✔ nic nie brakuje' : '✔ brak braków'; btn.title = 'Planeta celu ma już surowce (albo lecą) — nic nie wysyłam'; }
+                    try { if (App.UI && App.UI.renderStats) setTimeout(() => App.UI.renderStats(), 1200); } catch (_) { /* odśw. */ }
+                    return 'none';
+                }
+                this.startFill({ from: G.tr.from, to: G.p, m: G.tr.amt.m, c: G.tr.amt.c, d: G.tr.amt.d, n: G.tr.ships, ship: G.tr.ship, fresh: !!fresh });
+                return 'fill';
+            } finally { this._busy = false; if (btn && btn.innerHTML.indexOf('⟳') === 0) btn.innerHTML = old; }
+        },
         startFill: function(o) {
             const ids = App.Storage.get('ogc_planet_ids', {}) || {}, cp = ids[o.from]; const m = /\[(\d+):(\d+):(\d+)\]/.exec(o.to); if (!m) return;
             App.Storage.set(this.FILL_KEY, { ts: Date.now(), to: o.to, m: o.m, c: o.c, d: o.d, n: o.n, ship: o.ship || this.ship()[0] });
@@ -263,10 +295,11 @@
                 document.addEventListener('click', ev => { if (this._sentCand && ev.target.closest && ev.target.closest('#sendFleet, .send_fleet, [data-action="send"]')) this._noteSent(); }, true);   // [v54.904] Twoje „Wyślij” po wypełnieniu
                 document.addEventListener('click', ev => { const r = ev.target.closest && !ev.target.closest('.ogc-gp-fill') && ev.target.closest('.ogc-gp-row.act');   // [v54.901] klikalne wiersze podsumowania
                     if (r) { ev.preventDefault(); ev.stopPropagation(); if (r.dataset.act === 'go') { const g = this._goals()[+r.dataset.gi]; if (g) this.goGoal(g); }
-                        else if (r.dataset.act === 'fill') this.startFill({ from: r.dataset.from, to: r.dataset.to, m: +r.dataset.m, c: +r.dataset.c, d: +r.dataset.d, n: +r.dataset.n, ship: r.dataset.ship }); } }, true);
+                        else if (r.dataset.act === 'fill') this.sendMissing(r.dataset.to, null); } }, true);
                 document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-gpship]'); if (!b) return; ev.preventDefault(); ev.stopPropagation();   // [v54.909] wybór statku do transportu
                     const v = b.getAttribute('data-gpship'); if (v === 'toggle') { this._shipOpen = !this._shipOpen; try { if (App.UI && App.UI.renderStats) App.UI.renderStats(); if (App.PlanetList && App.PlanetList.decorate) App.PlanetList.decorate(); } catch (_) { /* */ } } else this.setShip(v); }, true);
                 document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('.ogc-gp-fill'); if (!b) return; ev.preventDefault(); ev.stopPropagation();
+                    if (b.dataset.kind !== 'all') { this.sendMissing(b.dataset.to, b.classList.contains('ogc-gp-tr') ? null : b); return; }   // [v55.009] braki — ze świeżym stanem planety
                     this.startFill({ from: b.dataset.from, to: b.dataset.to, m: +b.dataset.m, c: +b.dataset.c, d: +b.dataset.d, n: +b.dataset.n, ship: b.dataset.ship }); }, true);
                 if (this.PAGES.test(location.href)) { this.decorateTiles(); new MutationObserver(App.Utils.debounce(() => this.decorateTiles(), 400)).observe(document.body, { childList: true, subtree: true }); }
                 if (/component=fleetdispatch/i.test(location.href) && App.Storage.get(this.FILL_KEY, null)) { this.fillTick(); const iv = setInterval(() => { this.fillTick(); if (!App.Storage.get(this.FILL_KEY, null)) clearInterval(iv); }, 500); setTimeout(() => clearInterval(iv), 120000); }
