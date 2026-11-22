@@ -60,6 +60,14 @@ const rs = { '[1:100:5]': { lvl: { 1: 45, 2: 38, 3: 40 }, mine: { m: 600000, c: 
   t(Math.abs(NI.a.it - 0.4) < 1e-9 && NI.b.m < NI.a.m && Math.abs(NI.a.m / NI.b.m - 1) > 0.05 && Math.abs(NI.b.c - NI.a.c) < 1e-6 && /bez przedmiotów/.test(NI.sub2), '[55.010] „bez przedmiotów”: dopalacz +40% metalu pominięty (przyrost metalu ' + Math.round(NI.a.m) + ' → ' + Math.round(NI.b.m) + ' /h, kryształ bez zmian), przełącznik zaznaczony, podpis · ' + NI.sub);
   t(Math.abs(NI.def.m - NI.a.m) < 1e-6, '[55.011] domyślnie jak OGT: z przedmiotami (OGT liczy aktywne dopalacze) · ' + Math.round(NI.def.m));
   t(Math.abs(NI.off.m - 0.12) < 1e-9 && Math.abs(NI.off.c - 0.12) < 1e-9 && NI.o.m < NI.b.m && NI.o.c < NI.b.c && NI.cb2 && /bez oficerów/.test(NI.sub2), '[55.010] „bez oficerów”: geolog 10% + sztab 2% pominięte (metal ' + Math.round(NI.b.m) + ' → ' + Math.round(NI.o.m) + ' /h) · ' + NI.sub2);
+  // [55.013] „stać Cię?”: ✔ póki starczy surowców (po kolei), potem jeden ✖ i dalej bez znaczków
+  await p.evaluate(() => { localStorage.setItem('ogc_planet_resources', JSON.stringify({ '[1:100:5]': { m: 1e6, c: 1e6, d: 1e6 } })); const A = window.__App.Features.Amort; const cfg = JSON.parse(localStorage.getItem('ogc_amort_cfg')); delete cfg.rankNow; localStorage.setItem('ogc_amort_cfg', JSON.stringify(cfg)); A.tab = 'rank'; A.render(); }); await p.waitForTimeout(2500);
+  const AF = await p.evaluate(() => Array.from(document.querySelectorAll('#am-body tr.am-row')).map(r => { const b = r.querySelector('.am-aff'); return b ? b.getAttribute('data-aff') : '-'; }));
+  const iNo = AF.indexOf('no');
+  t(AF[0] === 'ok' && iNo > 0 && AF.slice(0, iNo).every(x => x === 'ok') && AF.slice(iNo + 1).every(x => x === '-'), '[55.013] stać Cię: ✔ ×' + iNo + ' po kolei, potem ✖, dalej bez znaczków · ' + AF.slice(0, iNo + 3).join(','));
+  await p.evaluate(() => { const A = window.__App.Features.Amort; A.tab = 'steps'; A.render(); }); await p.waitForTimeout(2000);
+  const AF2 = await p.evaluate(() => Array.from(document.querySelectorAll('#am-body tr.am-row .am-aff')).map(b => b.getAttribute('data-aff')).join(','));
+  t(/^(ok,)+no$/.test(AF2), '[55.013] Kolejne kroki: te same znaczki · ' + AF2);
   // [55.012] Ranking = kolejka jak OGT (po zbudowaniu poprzednich), przełącznik „od stanu obecnego”; wpływ kroku na dalsze w panelu
   await p.evaluate(() => { const A = window.__App.Features.Amort; A.tab = 'rank'; A.render(); }); await p.waitForTimeout(2500);
   const Q = await p.evaluate(() => { const A = window.__App.Features.Amort, rows = Array.from(document.querySelectorAll('#am-body tr.am-row')), st = A.model(), o = A.opts(), seq = A.calc.steps(st, o, 5);

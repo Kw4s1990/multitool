@@ -1283,9 +1283,37 @@
             const ap = ((x.type === 'lfb' && this._st && this._st.planets[x.p] && this._st.planets[x.p].lfb[x.id] && this._st.planets[x.p].lfb[x.id].approx) || (tz && tz.approx)) ? ' <span title="Wartość bonusu domyślna (poziom 0 — gra jeszcze go nie pokazuje)" style="color:#5d7188">≈</span>' : '';
             const es = this._st && this._st.planets[x.p] && this._st.planets[x.p].est ? ' <span title="Planeta bez odczytu Ustawień surowców — produkcja SZACOWANA ze wzorów gry (poziomy kopalń, temperatura, pozycja, prędkość uniwersum). Otwórz Ustawienia surowców na tej planecie, żeby policzyć dokładnie." style="color:#5d7188">≈</span>' : '';
             const bl = this._st && this._st.building && this._st.building[x.key] ? ' <span title="W budowie do poziomu ' + this._st.building[x.key] + ' — ranking liczy już od tego poziomu" style="color:#f2c14e">⏳</span>' : '';
-            return '<tr class="am-row' + (sel ? ' sel' : '') + '" data-key="' + e(x.key) + '"><td class="num">' + (i + 1) + '</td><td class="am-actc">' + this._goalBtn(x) + '</td><td>' + this._kindChip(x) + '</td><td style="color:#dce9f6">' + e(this.name(x)) + ap + es + fl + bl + this._extraHtml(x) + '</td>'
+            return '<tr class="am-row' + (sel ? ' sel' : '') + '" data-key="' + e(x.key) + '"><td class="num">' + (i + 1) + '</td><td class="am-actc">' + this._goalBtn(x) + '</td><td>' + this._kindChip(x) + '</td><td style="color:#dce9f6">' + this._affHtml(x) + e(this.name(x)) + ap + es + fl + bl + this._extraHtml(x) + '</td>'
                 + '<td>' + this._pcell(x) + '</td><td class="num">' + x.from + '→' + (x.to || x.from + 1) + '</td><td class="num">' + this.fmt(x.costV) + '</td><td class="num">+' + this.fmt(x.gainH * 24) + '</td>'
                 + '<td class="num" style="color:' + this.dayColor(x.days) + '; font-weight:700">' + this.fmtDays(x.days) + '</td></tr>';
+        },
+        // [55.013] „Stać Cię?” — surowce na planetach i księżycach (ogc_planet_resources) vs koszt kroku.
+        //   seq (kolejka): po kolei, koszt każdego kroku odejmowany od zapasu; od pierwszego kroku, na który nie starczy — dalej bez znaczków.
+        //   ✔ = surowce są na planecie kroku · 🚚 = starczy z całego konta (trzeba dowieźć) · ✖ = brakuje na koncie.
+        _affordMap: function(list, seq) {
+            const pr = App.Storage.get('ogc_planet_resources', {}) || {}, R = this.RES, M = new Map(), acc = { m: 0, c: 0, d: 0 }, pl = {}, f = v => this.fmt(v);
+            Object.keys(pr).forEach(k => { if (!/^\[\d+:\d+:\d+\]m?$/.test(k)) return; const x = pr[k] || {}, v = { m: +x.m || 0, c: +x.c || 0, d: +x.d || 0 }; pl[k] = v; R.forEach(r => { acc[r] += v[r]; }); });
+            if (!Object.keys(pl).length) return M;
+            const NM = { m: 'M', c: 'K', d: 'D' }, lst = o => R.filter(r => o[r] > 0).map(r => NM[r] + ' ' + f(o[r])).join(' · ');
+            let stop = false;
+            list.forEach(x => {
+                if (stop || !x) return;
+                const c = x.cost || {}, need = r => Math.max(0, +c[r] || 0), A = seq ? acc : Object.assign({}, acc);
+                const P = x.p && pl[x.p] ? (seq ? pl[x.p] : Object.assign({}, pl[x.p])) : null;
+                const miss = {}; R.forEach(r => { miss[r] = Math.max(0, need(r) - A[r]); });
+                if (R.some(r => miss[r] > 0)) { M.set(x, { s: 'no', tip: 'Nie stać Cię' + (seq ? ' (po krokach wyżej)' : '') + ' — brakuje na koncie: ' + lst(miss) }); if (seq) stop = true; return; }
+                const here = P ? R.every(r => P[r] >= need(r)) : Object.keys(pl).some(k => R.every(r => pl[k][r] >= need(r)));
+                const dow = {}; if (P) R.forEach(r => { dow[r] = Math.max(0, need(r) - P[r]); });
+                R.forEach(r => { A[r] -= need(r); if (P) P[r] = Math.max(0, P[r] - need(r)); });
+                M.set(x, here ? { s: 'ok', tip: 'Stać Cię — surowce są ' + (P ? 'na ' + x.p : 'na planecie') + (seq ? ' (licząc kroki wyżej)' : '') + '. Na koncie zostanie: ' + (lst(A) || '0') }
+                              : { s: 'tr', tip: 'Stać Cię z całego konta — dowieź' + (P ? ' na ' + x.p + ': ' + lst(dow) : '') + '. Na koncie zostanie: ' + (lst(A) || '0') });
+            });
+            return M;
+        },
+        _affHtml: function(x) {
+            const a = this._aff && this._aff.get(x); if (!a) return '';
+            const ic = { ok: ['✔', '#63e0a1'], tr: ['🚚', '#f2c14e'], no: ['✖', '#ff6b7a'] }[a.s];
+            return '<span class="am-aff" data-aff="' + a.s + '" title="' + this._esc(a.tip) + '" style="display:inline-block;width:16px;margin-right:4px;text-align:center;color:' + ic[1] + ';font-weight:700;cursor:help">' + ic[0] + '</span>';
         },
         _thead: function() { return '<tr><th class="num">#</th><th></th><th>Typ</th><th>Element</th><th>Planeta</th><th class="num">Poziom</th><th class="num">Koszt</th><th class="num">+ / dobę</th><th class="num">Zwrot</th></tr>'; },
         render: function() {
@@ -1341,6 +1369,7 @@
         },
         renderRank: function(st, o, list, seq, busy) {
             const f = this._filters(), types = ['mine', 'lfb', 'tech', 'amp', 'plasma', 'etech', 'astro'].concat(st.cls === 'collector' ? ['crawl'] : []).concat(st.anomCfg && st.anomCfg.on ? ['anom'] : []);
+            this._aff = this._affordMap(list.filter(x => f.types[x.type]), !!seq);   // [55.013] stać Cię?
             const shown = list.filter(x => f.types[x.type] && (!f.planet || x.p === f.planet || x.type === 'plasma' || x.type === 'astro'));
             const best = list.filter(x => isFinite(x.days) && f.types[x.type])[0];
             let h = this._warnHtml(st);
@@ -1527,6 +1556,7 @@
             if (!D) return this._warnHtml(st) + '<div class="am-sec"><div class="am-sec-t">Kolejne kroki' + chips + '</div><div class="am-hint">⏳ liczę ' + N + ' kroków (każdy krok = pełne przeliczenie konta)…</div></div>';
             const long = D.long, ai = D.ai;
             const steps = toAstro && ai >= 0 ? long.slice(0, Math.max(ai + 1, Math.min(N, long.length))) : long.slice(0, N);
+            this._aff = this._affordMap(steps, true);   // [55.013] stać Cię? (kolejka)
             const p0 = this.calc.prodValue(st, o.val);
             this._plans = [];
             const planBtn = x => { if (x.type !== 'astro' || !x.st) return ''; this._plans.push({ c: x, st: x.st }); return '<span class="am-planbtn" data-plan="' + (this._plans.length - 1) + '" title="Co zbudować na nowej planecie">🪐 plan</span>'; };
@@ -1543,7 +1573,7 @@
             if (!steps.length) return h + '<div class="am-hint">Brak kroków do policzenia.</div></div>';
             const si = Math.min(this.stepSel || 0, steps.length - 1);   // [v54.993] wybrany krok → panel boczny
             h += '<div class="am-rk"><div class="am-rk-t"><div style="max-height:' + (steps.length > 12 ? '52vh' : 'none') + '; overflow:auto"><table><tr><th class="num">#</th><th></th><th>Typ</th><th>Element</th><th>Planeta</th><th class="num">Poziom</th><th class="num">Koszt</th><th class="num">Zwrot</th><th class="num">Suma kosztów</th><th class="num">Czas (dni)</th><th class="num">Produkcja / dobę</th></tr>'
-               + steps.map((x, i) => '<tr class="am-row' + (i === si ? ' sel' : '') + '" data-si="' + i + '" data-key="' + this._esc(x.key) + '"><td class="num">' + (i + 1) + '</td><td class="am-actc">' + planBtn(x) + this._goalBtn(x) + '</td><td>' + this._kindChip(x) + '</td><td style="color:#dce9f6">' + this._esc(this.name(x)) + (x.flags.indexOf('energy') >= 0 ? ' ⚡' : '') + '</td><td>' + this._pcell(x) + '</td><td class="num">' + x.from + '→' + (x.to || x.from + 1) + '</td><td class="num">' + this.fmt(x.costV) + '</td><td class="num" style="color:' + this.dayColor(x.days) + '">' + this.fmtDays(x.days) + '</td><td class="num">' + this.fmt(x.cumCostV) + '</td><td class="num">' + this.fmtDays(x.tDays) + '</td><td class="num">' + this.fmt(x.prodAfter * 24) + ' <span class="am-up">(+' + ((x.prodAfter / p0 - 1) * 100).toFixed(2).replace('.', ',') + '%)</span></td></tr>').join('')
+               + steps.map((x, i) => '<tr class="am-row' + (i === si ? ' sel' : '') + '" data-si="' + i + '" data-key="' + this._esc(x.key) + '"><td class="num">' + (i + 1) + '</td><td class="am-actc">' + planBtn(x) + this._goalBtn(x) + '</td><td>' + this._kindChip(x) + '</td><td style="color:#dce9f6">' + this._affHtml(x) + this._esc(this.name(x)) + (x.flags.indexOf('energy') >= 0 ? ' ⚡' : '') + '</td><td>' + this._pcell(x) + '</td><td class="num">' + x.from + '→' + (x.to || x.from + 1) + '</td><td class="num">' + this.fmt(x.costV) + '</td><td class="num" style="color:' + this.dayColor(x.days) + '">' + this.fmtDays(x.days) + '</td><td class="num">' + this.fmt(x.cumCostV) + '</td><td class="num">' + this.fmtDays(x.tDays) + '</td><td class="num">' + this.fmt(x.prodAfter * 24) + ' <span class="am-up">(+' + ((x.prodAfter / p0 - 1) * 100).toFixed(2).replace('.', ',') + '%)</span></td></tr>').join('')
                + '</table></div></div>' + this._stepSideHtml(steps[si], si, p0, this._stepEff(st, o, steps, si)) + '</div><div class="am-hint" style="margin-top:6px">' + this._prodSplitHtml(st, o.val, p0) + ' „Czas” = ile dni całej produkcji konta trzeba odłożyć na kroki 1…n. Ten sam element może pojawić się kilka razy (kolejne poziomy). Po Astrofizyce kolejne kroki mogą dotyczyć „[nowa 1]” — to nowa planeta. Filtry typów z zakładki Ranking obowiązują też tutaj.</div></div>';
             return h;
         },
