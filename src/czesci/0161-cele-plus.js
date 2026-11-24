@@ -139,6 +139,8 @@
         },
         // ── 2 + 4. braki według planet i transport ──
         _planetName: function(c) { const r = (App.Storage.get('ogc_planet_resources', {}) || {})[c] || {}; return r.name || ''; },
+        // [v55.009] stan planety TERAZ (zapis + produkcja od zapisu, nie ponad pojemność) — jak sprawdza gra przy wysyłce
+        _live: function(r) { const L = App.PlanetList && App.PlanetList._res ? App.PlanetList._res(r) : null; return L ? { m: L.m, c: L.c, d: L.d } : { m: +(r && r.m) || 0, c: +(r && r.c) || 0, d: +(r && r.d) || 0 }; },
         summary: function() {
             const goals = this._goals(), pr = App.Storage.get('ogc_planet_resources', {}) || {}, groups = {};
             goals.forEach((g, gi) => { if (!g) return; const p = this.planetOf(g); const k = p || '(konto)'; const G = groups[k] = groups[k] || { p: p, n: 0, need: { m: 0, c: 0, d: 0 } };
@@ -148,16 +150,16 @@
                 G.need.m += rm.m; G.need.c += rm.c; G.need.d += rm.d; });
             const R = ['m', 'c', 'd'], out = [];
             Object.keys(groups).forEach(k => { const G = groups[k]; if (!G.n) return;
-                const have = G.p ? (pr[G.p] || {}) : (() => { const s = App.Storage.get('ogc_empire_split', null) || {}; const a = s.planets || {}, b = s.moons || {}; return { m: (a.m || 0) + (b.m || 0), c: (a.c || 0) + (b.c || 0), d: (a.d || 0) + (b.d || 0) }; })();
+                const have = G.p ? this._live(pr[G.p]) : (() => { const s = App.Storage.get('ogc_empire_split', null) || {}; const a = s.planets || {}, b = s.moons || {}; return { m: (a.m || 0) + (b.m || 0), c: (a.c || 0) + (b.c || 0), d: (a.d || 0) + (b.d || 0) }; })();
                 G.have = { m: have.m || 0, c: have.c || 0, d: have.d || 0 }; G.inb = G.p ? this.inbound(G.p) : null;
                 G.miss = {}; R.forEach(r => { G.miss[r] = Math.max(0, G.need[r] - G.have[r] - (G.inb ? G.inb[r] : 0)); });
                 G.byFlight = !!(G.inb && G.inb.n && R.some(r => G.need[r] > G.have[r])); out.push(G); });
             // nadmiar planet = surowce − potrzeby ich własnych celów
-            const surplus = {}; Object.keys(pr).forEach(c => { if (/m$/.test(c) && !pr[c]) return; const r = pr[c] || {}, G = groups[c]; surplus[c] = {}; R.forEach(x => { surplus[c][x] = Math.max(0, (r[x] || 0) - (G && G.n ? G.need[x] : 0)); }); });
+            const surplus = {}, surplusAll = {}; Object.keys(pr).forEach(c => { if (/m$/.test(c) && !pr[c]) return; const r = pr[c] || {}, G = groups[c]; surplus[c] = {}; surplusAll[c] = {}; const live = this._live(r); R.forEach(x => { surplus[c][x] = Math.max(0, (live[x] || 0) - (G && G.n ? G.need[x] : 0)); surplusAll[c][x] = Math.max(0, (r[x] || 0) - (G && G.n ? G.need[x] : 0)); }); });
             out.forEach(G => { if (!G.p || !(G.miss.m + G.miss.c + G.miss.d > 0)) return;
                 let best = null; Object.keys(surplus).forEach(c => { if (c === G.p) return; const s = surplus[c], cov = R.reduce((a, x) => a + Math.min(s[x], G.miss[x]), 0); if (cov > 0 && (!best || cov > best.cov)) best = { c: c, cov: cov }; });
-                if (!best) return; const s = surplus[best.c], amt = {}, all = {}; R.forEach(x => { amt[x] = Math.floor(Math.min(s[x], G.miss[x]));
-                    all[x] = Math.floor(Math.min(s[x], G.need[x])); });   // [v54.913] „całość” = cały koszt celów tej planety (bez jej surowców i bez tego, co leci)
+                if (!best) return; const s = surplus[best.c], sA = surplusAll[best.c], amt = {}, all = {}; R.forEach(x => { amt[x] = Math.floor(Math.min(s[x], G.miss[x]));
+                    all[x] = Math.floor(Math.min(sA[x], G.need[x])); });   // [v54.913] „całość” = cały koszt celów tej planety (bez jej surowców i bez tego, co leci)
                 const sh = this.ship(), cap = this.shipCap(sh[0]), n = a => Math.ceil((a.m + a.c + a.d) / cap);
                 G.tr = { from: best.c, amt: amt, ships: n(amt), cap: cap, ship: sh[0], shipName: sh[2], all: all, allShips: n(all) };
                 R.forEach(x => { surplus[best.c][x] -= amt[x]; }); });
