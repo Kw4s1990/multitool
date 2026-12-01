@@ -30,12 +30,12 @@ const page = (comp, cp, ev) => { const co = cp === '222' ? '4:253:8' : '5:125:8'
   t(b0 && b0.t === '🎯1' && /255, 159, 90|ff9f5a/.test(b0.col) && /Cel/.test(b0.tip) && !(await p.evaluate(() => !!document.querySelector('#planet-111 .ogc-gpb-box'))), 'znaczek przy planecie Chivas: 🎯1 (pomarańczowy — brak), Mysteryland bez znaczka · ' + JSON.stringify(b0));
   const og = await p.evaluate(() => { const sp = document.getElementById('planet-222'), x = sp.querySelector('.ogc-gpb-box'), a = sp.getBoundingClientRect(), b = x.getBoundingClientRect(); return { cls: document.getElementById('planetList').classList.contains('ogc-gpb-ogl'), right: Math.round(a.right), left: Math.round(b.left), bottom: Math.round(a.bottom - b.bottom) }; });
   t(og.cls && og.left >= og.right && og.bottom >= 0 && og.bottom < 12, 'z OGL: znaczki za prawą krawędzią wiersza (obok księżyca), przy dole · ' + JSON.stringify(og));
-  const s0 = await sum(); t(/Dowieź/.test(s0.txt) && s0.fill, 'przed wysyłką: „Dowieź” + „Wyślij surowce” · ' + s0.txt.slice(0, 120));
+  const s0 = await sum(); t(/Dowóz/.test(s0.txt) && s0.fill, 'przed wysyłką: „Dowieź” + „Wyślij surowce” · ' + s0.txt.slice(0, 120));
   const tot = await p.evaluate(() => { const x = document.querySelector('.ogc-gp-sum .ogc-gp-tot'); return x ? x.textContent.replace(/\s+/g, ' ') : ''; });
   t(/✔ starczy na wszystkie cele/.test(tot) && /18,1 mln \/ 901,0 mln/.test(tot) && /8,3 mln \/ 901,0 mln/.test(tot) && (await p.evaluate(() => document.querySelectorAll('.ogc-gp-tot .ogc-gp-tr2').length)) === 3 && (await p.evaluate(() => document.querySelector('.ogc-gp-tot .ogc-gp-tr2 i b').style.width)) === '2%', 'obok Transportu: wszystkie cele — wymagane / posiadane na koncie · ' + tot);
   if (process.env.SHOT) await p.locator('.ogc-gp-sum').screenshot({ path: process.env.SHOT });
   // 1) zaraz po Twoim „Wyślij” (lista zdarzeń jeszcze bez lotu)
-  await p.evaluate(() => document.querySelector('.ogc-gp-sum .ogc-gp-fill').click()); await p.waitForTimeout(2500);
+  await p.evaluate(() => document.querySelector('.ogc-gp-sum .ogc-gp-fill:not(.ogc-gp-tr)').click()); await p.waitForTimeout(2500);
   await p.evaluate(() => document.getElementById('continueToFleet2').click()); await p.waitForTimeout(1200);
   await p.evaluate(() => document.getElementById('sendFleet').click()); await p.waitForTimeout(200);
   await p.goto(base + 'overview&cp=111'); await p.waitForTimeout(1500);

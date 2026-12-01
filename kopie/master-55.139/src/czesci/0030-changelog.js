@@ -1,0 +1,63 @@
+// ============================================================
+// CHANGELOG — [v54.947] tylko bieżąca wersja (pełna historia zmian jest w repozytorium / PR-ach)
+// ============================================================
+App.Changelog = `
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
+    <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
+        Co nowego — v55.139
+    </h3>
+    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🗺 Mapa planet — karta po najechaniu</b>: produkcja na godzinę, magazyny z czasem do zapełnienia i kolejka budowy (zamiast zwykłej podpowiedzi przeglądarki).</li>
+        <li style="margin-bottom: 5px;"><b>🗺 Mapa — powrót floty</b>: gdy flota wróci (albo dotrze na Twoją planetę), planeta pulsuje na zielono, a w rogu pojawia się komunikat z ładunkiem i slotami ekspedycji.</li>
+        <li style="margin-bottom: 5px;"><b>🗺 Mapa — zaznaczanie wielu planet</b>: Shift+klik albo Shift+przeciągnięcie; pasek „Zbierz / transport do…” działa tylko na zaznaczonych planetach. Esc odznacza.</li>
+        <li style="margin-bottom: 5px;"><b>🗺 Mapa — własne etykiety</b>: pole „Etykieta” w karcie planety (do 20 znaków), widoczne pod nazwą; synchronizują się między urządzeniami.</li>
+        <li style="margin-bottom: 5px;"><b>📰 Wydarzenia już się nie ucinają</b>: sprawdzone na żywo — panel wycinał dół listy, bo kafelki nie chciały się zmniejszyć. Teraz to kafelki dostosowują wysokość (i się przewijają), a lista wydarzeń i newsów jest zawsze w całości.</li>
+        <li style="margin-bottom: 5px;"><b>📰 Lista wydarzeń bez suwaka</b>: wszystkie pozycje są widoczne; gdy brakuje miejsca, zmniejsza się i przewija część z kafelkami nad listą.</li>
+        <li style="margin-bottom: 5px;"><b>📰 Wydarzenia</b>: news usunięty z listy (✕) znika też z kafelka „Wydarzenia”, a kafelek pokazuje następny. Długa lista wydarzeń i newsów przewija się w panelu zamiast wychodzić poza ekran.</li>
+        <li style="margin-bottom: 5px;"><b>🔐 Klucz synchronizacji poza stroną gry</b>: klucz szyfrujący i token zapisu są teraz w pamięci skryptu (GM_setValue), a nie w localStorage gry, do którego ma dostęp każdy kod na stronie. Istniejące konto przenosi się samo, a obiekt OGC_App dostępny w konsoli nie zawiera już modułu synchronizacji. Konto jest wspólne dla wszystkich serwerów gry. Tampermonkey może poprosić o zgodę na nowe uprawnienia (GM_getValue/GM_setValue/GM_deleteValue).</li>
+        <li style="margin-bottom: 5px;"><b>🔒 Doprecyzowanie RODO</b>: poprawione opisy znaczników czasu, zakresu połączeń (@connect) i terminu czyszczenia nieużywanych kont.</li>
+        <li style="margin-bottom: 5px;"><b>🗺 Animacje mapy planet znów płynne</b>: gwiazdy, meteoryty, kometa i mgławice co sekundę „skakały” (błąd synchronizacji faz po 55.126). Naprawione.</li>
+        <li style="margin-bottom: 5px;"><b>🔒 Pełniejsze RODO w synchronizacji</b>: algorytmy (PBKDF2 600 tys. iteracji, AES-256-GCM), logi i lokalizacja Cloudflare, informacje z art. 13, prawa użytkownika i weryfikowalność kodu.</li>
+        <li style="margin-bottom: 5px;"><b>🗺 Animacje na mapie planet wróciły</b>: meteoryty, kometa, mrugające gwiazdy i pulsowanie nie są już wyłączane przy wielu lotach (rysowanie mapy trwa teraz ok. 12 ms).</li>
+        <li style="margin-bottom: 5px;"><b>🧩 Ikony belki zawsze widoczne</b>: przełączenie Full/Mini kasowało wersję i znaczek PC/Telefon; poprawione. Tryb Mini jest szerszy (440 px), a panel nie zwęża się poniżej rozmiaru, przy którym coś by zniknęło.</li>
+        <li style="margin-bottom: 5px;"><b>🔄 RODO w synchronizacji</b>: w oknie sync zwijana informacja „Dane i prywatność (RODO)”.</li>
+        <li style="margin-bottom: 5px;"><b>⚡ Mapa i cały skrypt szybsze</b>: znaleziona prawdziwa przyczyna zacięć — piaskownica menedżera skryptów spowalniała każde użycie Math/Object/JSON/Date w pętlach (rysowanie mapy trwało ok. 600 ms, teraz ok. 20 ms).</li>
+        <li style="margin-bottom: 5px;"><b>📱 Sync klikalny na telefonie</b>: stuknięcie w „sync” otwiera okno synchronizacji zamiast zwijać belkę.</li>
+        <li style="margin-bottom: 5px;"><b>🗺 Mapa dostosowuje częstość odświeżania</b>: jeśli rysowanie trwa długo, odświeża się rzadziej (maks. ~25% czasu procesora), więc gra i panel nie zamierają.</li>
+        <li style="margin-bottom: 5px;"><b>🗺 Mapa planet bez zacięć</b>: znaleziona przyczyna — ułożenie planet przeliczało się co sekundę (ponad sekundę pracy przy wielu planetach i lotach). Teraz liczy się raz i jest pamiętane, dopóki nic się nie zmieni.</li>
+        <li style="margin-bottom: 5px;"><b>🗺 Mapa planet płynniejsza przy wielu lotach</b>: powyżej 14 lotów mapa przerysowuje się co 2 s zamiast co 1 s i wyłącza animacje tła (mruganie gwiazd, kometa, pulsowanie) — mniej zacięć.</li>
+        <li style="margin-bottom: 5px;"><b>🗺 Mapa planet nie mruga</b>: pierwsze rysowanie liczyło wysokość mapy przed wstawieniem paska filtrów, więc po sekundzie układ skakał; teraz rysuje się poprawnie od razu i dopasowuje się do zmiany rozmiaru okna. Animacje tła (gwiazdy, mgławica, kometa) nie zaczynają się od nowa co sekundę.</li>
+        <li style="margin-bottom: 5px;"><b>🔄 Synchronizacja: wybór danych</b>: w oknie sync pola do zaznaczenia (ustawienia panelu, cele i plan, ekspedycje, handel, ekspedycje z dzisiaj), a przy zsynchronizowanych napis „OK”.</li>
+        <li style="margin-bottom: 5px;"><b>📋 Eksport tylko w Opcjach</b>: przycisk Eksport zniknął z paska Narzędzi — karta jest w Opcje → Narzędzia.</li>
+        <li style="margin-bottom: 5px;"><b>🗺 Mapa planet nie zmienia rozmiaru po otwarciu</b>: po odświeżeniu strony i ponownym otwarciu mapa od razu rysuje się w zapamiętanym rozmiarze okna (wcześniej najpierw w domyślnym, potem skakała).</li>
+        <li style="margin-bottom: 5px;"><b>🔄 Antymateria</b>: w statystykach ekspedycji „Ciemna materia” zmieniona na „Antymateria”.</li>
+        <li style="margin-bottom: 5px;"><b>🔄 Okienko synchronizacji mniejsze</b>: węższe, bez długiego opisu na dole.</li>
+        <li style="margin-bottom: 5px;"><b>🔄 Synchronizacja: ekspedycje z dzisiaj</b>: razem z ustawieniami wymieniane są wyniki ekspedycji z bieżącego dnia i licznik „ekspedycji dziś”. Brakujące wyniki dopisują się na urządzeniu, na którym ich nie było, a różniące się zastępuje pełniejszy zapis.</li>
+        <li style="margin-bottom: 5px;"><b>🎯 Znaczek celu: pomarańczowy, gdy brakuje surowców</b>: lot z częścią surowców nie robił już znaczka zielonym — teraz zielony jest tylko wtedy, gdy surowce w drodze pokrywają cały brak; inaczej pomarańczowy (także w kafelku Cele).</li>
+        <li style="margin-bottom: 5px;"><b>🔄 Synchronizacja między urządzeniami</b>: na belce przycisk <b>sync ON / OFF</b> — klik otwiera okienko logowania albo zakładania konta (nazwa + hasło synchronizacji, to nie hasło do gry). Ustawienia, cele i ustawienia ekspedycji są szyfrowane w przeglądarce i wymieniane automatycznie co 15 minut. Z MultiTool usunięte odwołania do Czat MT.</li>
+        <li style="margin-bottom: 5px;"><b>⏱️ Czasy lotów na telefonie</b>: po załadowaniu strony zegar serwera bywał przesunięty o kilka minut (loty „wykonano”, odliczanie do przodu). Rozbieżne pomiary czasu są teraz rozstrzygane zegarem gry; do dziennika trafia ostrzeżenie.</li>
+        <li style="margin-bottom: 5px;"><b>🚀 Ekspedycje: wypełnianie wolnych slotów</b>: przy 1 ekspedycji z planety kolejka pomijała planety z ekspedycją w drodze i kończyła się, choć zostawały wolne sloty. Teraz te planety idą na koniec kolejki i wysyłają kolejne ekspedycje, aż sloty się zapełnią.</li>
+        <li style="margin-bottom: 5px;"><b>🛠️ Zwrot: koniec z „liczę kroki…” bez końca</b>: kolejka kroków liczyła się w kółko, bo średni łup z anomalii zmieniał się przy każdym przeliczeniu i psuł rozpoznanie wyniku. Naprawione — kroki się dokańczają i wskakują kolejno; liczenie zostawia grze oddech (ok. połowa czasu procesora).</li>
+        <li style="margin-bottom: 5px;"><b>🧹 Porządki i niezależność od OGLight</b>: jedno wspólne wykrywanie OGLight (bez zgadywania), brak odczytu jego recapu (sumy tylko z własnego snapshotu), ostrzeżenie w diagnostyce gdy zmieni strukturę; lżejszy dymek Antymaterii; kod zbudowany lżej (−60 KB wcięć), changelog skrócony.</li>
+        <li style="margin-bottom: 5px;"><b>✨ Zwrot: kroki wskakują płynnie</b>: kolejka i lista kroków dopisuje wiersze jeden po drugim (z krótkim pojawieniem się) zamiast przerysowywać całą kartę; pozycja przewinięcia i pola wpisywania nie są ruszane.</li>
+        <li style="margin-bottom: 5px;"><b>⚡ Zwrot (Amortyzacja) nie blokuje już gry</b>: kolejka kroków liczy się porcjami i pojawia się krok po kroku, zamiast zamrażać kartę na kilkanaście sekund przy otwarciu. Dodatkowo lista rankingu nie jest liczona w zakładkach, które jej nie używają; na telefonie porcje są krótsze, a w karcie w tle liczenie czeka.</li>
+        <li style="margin-bottom: 5px;"><b>⚙ Opcje w zakładkach</b>: okno Opcji podzielone na zakładki — Wygląd, Moduły, Narzędzia (układy okien, eksport konta) oraz Dane i pomoc (diagnostyka, aktualizacje, kopia ustawień). Wybrana zakładka jest zapamiętywana.</li>
+        <li style="margin-bottom: 5px;"><b>⚙ Układy i Zmiany w Opcjach</b>: przyciski „Układy” i „Zmiany” zniknęły z paska Narzędzia — są w Opcjach, w karcie „Układy okien i zmiany”.</li>
+        <li style="margin-bottom: 5px;"><b>🧭 Pulpit „Teraz”</b>: przyciski „Wyślij ekspedycje” i „Zbierz” przeniesione na górę, nad kafelek Floty.</li>
+        <li style="margin-bottom: 5px;"><b>🚀 Kafelek „Wyślij ekspedycje”</b>: kliknięcie od razu rusza wysyłkę według zapisanych ustawień (planety, statek, statek bojowy, liczba z planety); zębatka ⚙ na kafelku otwiera okno ustawień (pierwszy raz kafelek otwiera to okno sam).</li>
+        <li style="margin-bottom: 5px;"><b>🚀 Okno „Ekspedycje z planet” jako ustawienia</b>: wybierasz planety, statek, statek bojowy i liczbę ekspedycji z planety (1/2/3) z listy; jeden przycisk Start przenosi do floty i wypełnia wysyłkę według tych ustawień (zapamiętywane).</li>
+        <li style="margin-bottom: 5px;"><b>🎯 Kolor znaczka celu przy planecie</b>: zielony, gdy planeta ma już surowce na cel albo leci tam wystarczająco dużo (wcześniej lecące były niebieskie); pomarańczowy — nadal brakuje; żółty — wszystko w budowie.</li>
+        <li style="margin-bottom: 5px;"><b>🚀 Ekspedycje: planety z lecącą / wracającą ekspedycją znów pomijane</b>: „Start po 1” idzie na pierwszą planetę, która ma statki i z której nic nie leci na ekspedycję (cofnięta zmiana z 55.105). Zostają poprawki: top1 serwera z ułamkiem i komunikat przy blokadzie wysyłki przez grę (np. urlop).</li>
+        <li style="margin-bottom: 5px;"><b>🏖 Wysyłka zablokowana przez grę</b>: gdy gra odmawia wysłania floty (np. tryb urlopowy: „W czasie urlopu nie mogą zostać wysłane żadne floty!”), kolejka ekspedycji / dowozu przerywa się z jasnym komunikatem zamiast „cichego” braku wypełnienia. Sloty 0/6 pokazują tylko liczniki — przy urlopie gra i tak nie pozwala wysłać.</li>
+        <li style="margin-bottom: 5px;"><b>🚀 Ekspedycje: błędny skład (37 DT zamiast 4214)</b>: serwer podaje punkty top1 z ułamkiem (np. 3291000950522.1), a skrypt czytał tylko liczby całkowite — wychodziło 0 i skład liczony jak dla malutkiego serwera. Poprawione; gdy top1 nadal nie da się ustalić (także z OGLight), skrypt niczego nie wypełnia i pokazuje komunikat.</li>
+        <li style="margin-bottom: 5px;"><b>📱 Telefon: tarcza 🎯 nie przeładowuje strony</b>: dotyk znaczka przy planecie przechwytuje całą serię zdarzeń dotyku i myszy (gra przechodziła na planetę już przy puszczeniu palca), a akcja odpala raz.</li>
+        <li style="margin-bottom: 5px;"><b>🎯 Tarcza przy planecie otwiera Cele</b>: klik w znaczek 🎯 obok planety otwiera panel, zakładkę Rozwój → Cele (gdy były zamknięte), przewija do celu tej planety i daje mu ramkę.</li>
+        <li style="margin-bottom: 5px;"><b>🎯 Cele: klik w cel tylko podświetla</b>: do Floty przenoszą wyłącznie przyciski Wyślij braki / Wyślij całość. Klik w wiersz celu i w pasek dowozu tylko zaznacza planetę; przejście do budynku / badania (gdy surowce są) to osobny przycisk Przejdź do budowy.</li>
+        <li style="margin-bottom: 5px;"><b>🎯 Cele: nazwa planety zawsze obok współrzędnych</b>: gdy skrypt nie ma zapisanej nazwy planety, bierze ją z listy planet na stronie (dotyczy nagłówka celu i dowozu).</li>
+    </ul>
+    <div style="margin-top: 12px; font-size: 11px; color: #8298af; text-align: right;">
+        <i>Dobrego lotu! ~ Wujek Kwas</i>
+    </div>
+</div>
+`;
+

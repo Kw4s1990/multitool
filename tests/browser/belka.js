@@ -25,9 +25,9 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   let s = await vis();
   t(await p.evaluate(() => (document.getElementById('ogc-env-badge') || {}).textContent === '💻 PC' && !document.documentElement.classList.contains('ogc-mobile')), 'na komputerze znaczek „💻 PC”');
   { const rows = await p.evaluate(async () => { const out = {}; for (const g of document.querySelectorAll('#ogc-tbg button')) { g.click(); await new Promise(r => setTimeout(r, 200)); const tb = document.querySelector('#customOgamePanelFull .ogc-toolbar.ogc-tbg-on'), bs = Array.from(tb.children).filter(e => e.tagName === 'BUTTON' && e.offsetParent);
-      out[g.getAttribute('data-g')] = { n: bs.length, rows: new Set(bs.map(e => Math.round(e.getBoundingClientRect().top))).size, cut: bs.filter(e => { const l = e.querySelector('.ogc-tab-lbl'); return l && l.scrollWidth > l.clientWidth + 1; }).map(e => e.textContent.trim()) }; }
+      out[g.getAttribute('data-g')] = { n: bs.length, rows: new Set(bs.map(e => { const r = e.getBoundingClientRect(); return Math.round((r.top + r.height / 2) / 12); })).size, cut: bs.filter(e => { const l = e.querySelector('.ogc-tab-lbl'); return l && l.scrollWidth > l.clientWidth + 1; }).map(e => e.textContent.trim()) }; }
       document.querySelector('#ogc-tbg button[data-g="teraz"]').click(); await new Promise(r => setTimeout(r, 200)); return out; });
-    t(Object.values(rows).every(r => r.rows === 1 && !r.cut.length) && rows.narz.n >= 6, '[54.997] każda zakładka: przyciski w jednym rzędzie, podpisy nieucięte (Narzędzia 6, Rozwój 5) · ' + JSON.stringify(rows)); }
+    t(Object.values(rows).every(r => r.rows === 1 && !r.cut.length) && rows.narz.n >= 5, '[54.997] każda zakładka: przyciski w jednym rzędzie, podpisy nieucięte (Narzędzia 5 — Eksport przeniesiony do Opcji w 55.125) · ' + JSON.stringify(rows)); }
   t(s.tabs.join(',') === 'Teraz*,Rozwój,Flota,Narzędzia' && s.barBeforeTb, '4 zakładki nad przyciskami, domyślnie Teraz · ' + s.tabs.join(','));
   t(s.fleet && s.news && !s.amort && !s.expe && !s.trade && !s.set, 'Teraz: Floty + Wydarzenia, reszta schowana (Opcje tylko w Narzędziach) · ' + JSON.stringify(s));
   const sec = () => p.evaluate(() => { const d = el => !!(el && getComputedStyle(el).display !== 'none'); const tab = document.querySelector('#ogc-tbg button.cur');

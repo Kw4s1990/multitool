@@ -21,21 +21,21 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   await p.goto('https://s259-pl.ogame.gameforge.com/game/index.php?page=ingame&component=overview&cp=111'); await p.waitForTimeout(5000);
   const vis = id => p.evaluate(id => { const x = document.getElementById(id); return !!(x && getComputedStyle(x).display !== 'none'); }, id);
   await p.click('#ogc-tbg button[data-g="narz"]'); await p.waitForTimeout(300);
-  t(await vis('ogc-export-btn-tb') && await vis('ogc-layout-btn-tb'), 'Narzędzia: przyciski 📋 Eksport i 🗔 Układy');
-  await p.click('#ogc-export-btn-tb'); await p.waitForTimeout(700);
-  t(await p.evaluate(() => { const sp = document.getElementById('ogc-settings-popup'), c = document.getElementById('ogc-exp-card'); return !!(sp && getComputedStyle(sp).display !== 'none' && c); }), 'Eksport: otwiera Opcje na karcie Eksportu konta');
+  t(!(await p.evaluate(() => !!document.getElementById('ogc-export-btn-tb'))) && !(await p.evaluate(() => !!document.getElementById('ogc-layout-btn-tb') || !!document.getElementById('ogc-changelog-btn-tb'))), '[55.125] Narzędzia: 📋 Eksport, 🗔 Układy i 📜 Zmiany zniknęły z paska (są w Opcjach)');
+  await p.evaluate(() => document.getElementById('ogc-settings-btn').click()); await p.waitForTimeout(700); await p.evaluate(() => { const b = document.querySelector('#ogc-set-tabs button[data-st="narz"]'); if (b) b.click(); }); await p.waitForTimeout(300);
+  t(await p.evaluate(() => { const sp = document.getElementById('ogc-settings-popup'), c = document.getElementById('ogc-exp-card'); return !!(sp && getComputedStyle(sp).display !== 'none' && c); }), 'Opcje → Narzędzia: jest karta Eksportu konta');
   await p.evaluate(() => document.getElementById('ogc-settings-btn').click()); await p.waitForTimeout(300);
   await p.evaluate(() => document.getElementById('ogc-state-sq').click()); await p.waitForTimeout(300);
   t(await p.evaluate(() => document.querySelector('#ogc-tbg button.cur').getAttribute('data-g')) === 'teraz', 'klik w kwadracik stanu → zakładka Teraz');
   // Układ: Zwrot + Analiza konta w ustalonych miejscach → zapisz „Rano” → zamknij → przywróć
   await p.evaluate(() => { window.__App.Features.Amort.open(); window.__App.UI.openAccountPopup(); }); await p.waitForTimeout(900);
   await p.evaluate(() => { const a = document.getElementById('ogc-amort'), c = document.getElementById('ogc-acct-popup'); a.style.transform = c.style.transform = 'none'; a.style.left = '40px'; a.style.top = '60px'; c.style.left = '820px'; c.style.top = '90px'; });
-  await p.evaluate(() => { document.querySelector('#ogc-tbg button[data-g="narz"]').click(); document.getElementById('ogc-layout-btn-tb').click(); }); await p.waitForTimeout(300);
+  await p.evaluate(() => { const sp = document.getElementById('ogc-settings-popup'); if (!sp || getComputedStyle(sp).display === 'none') document.getElementById('ogc-settings-btn').click(); }); await p.waitForTimeout(400); await p.evaluate(() => { document.getElementById('ogc-set-layouts').click(); }); await p.waitForTimeout(300);
   await p.evaluate(() => { document.getElementById('ogc-ly-name').value = 'Rano'; document.querySelector('#ogc-layouts-pop [data-lysave]').click(); }); await p.waitForTimeout(200);
   const saved = await p.evaluate(() => JSON.parse(localStorage.getItem('ogc_layouts') || '[]'));
   t(saved.length === 1 && saved[0].n === 'Rano' && saved[0].w.some(x => x.k === 'amort' && x.l === 40) && saved[0].w.some(x => x.k === 'acct' && x.l === 820), 'Układ „Rano” zapisany (Zwrot i Analiza konta z miejscem) · ' + JSON.stringify(saved.map(x => [x.n, x.w.map(y => y.k + '@' + y.l)])));
   await p.evaluate(() => { document.querySelector('#ogc-amort .ogc-wf-x').click(); window.__App.UI.openAccountPopup(); window.__App.Features.Anom.open(); }); await p.waitForTimeout(600);
-  await p.evaluate(() => { const pop = document.getElementById('ogc-layouts-pop'); if (pop) pop.remove(); document.getElementById('ogc-layout-btn-tb').click(); }); await p.waitForTimeout(300);
+  await p.evaluate(() => { const pop = document.getElementById('ogc-layouts-pop'); if (pop) pop.remove(); const sp = document.getElementById('ogc-settings-popup'); if (!sp || getComputedStyle(sp).display === 'none') document.getElementById('ogc-settings-btn').click(); }); await p.waitForTimeout(300); await p.evaluate(() => { document.getElementById('ogc-set-layouts').click(); }); await p.waitForTimeout(300);
   await p.evaluate(() => document.querySelector('#ogc-layouts-pop [data-ly="0"]').click()); await p.waitForTimeout(1200);
   const r = await p.evaluate(() => { const a = document.getElementById('ogc-amort'), c = document.getElementById('ogc-acct-popup'); return { amort: window.__App.Features.Amort.isOpen(), al: Math.round(a.getBoundingClientRect().left), acct: c.style.display === 'block', cl: Math.round(c.getBoundingClientRect().left), anom: window.__App.Features.Anom.isOpen() }; });
   t(r.amort && r.acct && Math.abs(r.al - 40) <= 2 && Math.abs(r.cl - 820) <= 2 && !r.anom, 'przywrócenie „Rano”: Zwrot i Analiza otwarte na swoich miejscach, Anomalie (spoza układu) zamknięte · ' + JSON.stringify(r));

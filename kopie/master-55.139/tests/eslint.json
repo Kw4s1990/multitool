@@ -1,0 +1,67 @@
+{
+ "root": true,
+ "env": {
+  "browser": true,
+  "es2022": true
+ },
+ "parserOptions": {
+  "ecmaVersion": 2022,
+  "sourceType": "script"
+ },
+ "globals": {
+  "GM_xmlhttpRequest": "readonly",
+  "GM_getValue": "readonly",
+  "GM_setValue": "readonly",
+  "GM_deleteValue": "readonly",
+  "GM_info": "readonly",
+  "unsafeWindow": "readonly"
+ },
+ "rules": {
+  "no-undef": "error",
+  "no-unused-vars": [
+   "warn",
+   {
+    "args": "none",
+    "caughtErrors": "none"
+   }
+  ],
+  "no-dupe-keys": "error",
+  "no-unreachable": "error",
+  "no-redeclare": "error",
+  "no-dupe-else-if": "error",
+  "no-self-assign": "error",
+  "no-self-compare": "error",
+  "no-duplicate-case": "error",
+  "no-unsafe-finally": "error",
+  "no-cond-assign": [
+   "error",
+   "except-parens"
+  ],
+  "use-isnan": "error",
+  "valid-typeof": "error",
+  "no-constant-condition": [
+   "warn",
+   {
+    "checkLoops": false
+   }
+  ],
+  "no-func-assign": "error",
+  "no-const-assign": "error",
+  "no-import-assign": "error",
+  "no-empty": "off",
+  "no-loss-of-precision": "error",
+  "no-unsafe-negation": "error",
+  "no-sparse-arrays": "error",
+  "no-fallthrough": "warn",
+  "getter-return": "error",
+  "no-setter-return": "error",
+  "no-async-promise-executor": "warn",
+  "no-compare-neg-zero": "error",
+  "no-unused-labels": "warn",
+  "require-yield": "error",
+  "no-useless-catch": "warn",
+  "no-shadow-restricted-names": "error",
+  "no-global-assign": "error",
+  "no-delete-var": "error"
+ }
+}

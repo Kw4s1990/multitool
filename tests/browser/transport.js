@@ -42,9 +42,44 @@ const page = (comp, cp) => {
   await p.evaluate(() => Array.from(document.querySelectorAll('.ogc-gp-sum [data-gpship]')).find(x => x.textContent === 'Pionier').click()); await p.waitForTimeout(400);
   const s1 = await p.evaluate(() => { const tr = document.querySelector('.ogc-gp-tr'); const G = window.__App.GoalPlus.summary().find(x => x.tr); return { txt: tr.textContent, n: tr.dataset.n, ship: tr.dataset.ship, exp: Math.ceil((G.tr.amt.m + G.tr.amt.c + G.tr.amt.d) / 18000) }; });
   t(s1.ship === '219' && +s1.n === s1.exp && /× Pionier/.test(s1.txt), 'Pionier: liczba sztuk z ładowności 18000 z gry (' + s1.exp + ') · ' + s1.txt.replace(/\s+/g, ' ').slice(0, 120));
-  await Promise.all([p.waitForNavigation(), p.evaluate(() => document.querySelector('.ogc-gp-tr').click())]); await p.waitForTimeout(1500);
+  await Promise.all([p.waitForNavigation(), p.evaluate(() => document.querySelector('.ogc-gp-tr .ogc-gp-fill').click())]); await p.waitForTimeout(2800);
   const f = await p.evaluate(() => ({ pf: document.querySelector('li[data-technology="219"] input').value, dt: document.querySelector('li[data-technology="203"] input').value }));
   t(+f.pf === s1.exp && !f.dt, 'wysyłka: wpisani Pionierzy (' + f.pf + '), DT puste');
-  t(!errs.length, 'błędy: ' + JSON.stringify(errs.slice(0, 3)));
+  // [55.026] obiekt gry (jak OGLight): selectShip + cargo* + refresh, ładowność z gry, dawca ogranicza ładunek
+  const calls = await (async () => {
+    const q = await ctx.newPage(); await q.addInitScript(() => { window.fleetDispatcher = { metalOnPlanet: 300000, crystalOnPlanet: 5e6, deuteriumOnPlanet: 0, shipsOnPlanet: [{ id: 203, number: 100 }, { id: 202, number: 4 }], shipsToSend: [], cargoMetal: 0, cargoCrystal: 0, cargoDeuterium: 0, log: [],
+      fleetHelper: { shipsData: { 203: { cargoCapacity: 50000 }, 202: { baseCargoCapacity: 5000 } } }, selectShip(id, n) { this.log.push('sel ' + id + ' ' + n); this.shipsToSend = n > 0 ? [{ id: id, number: n }] : []; }, refresh() { this.log.push('refresh'); } };
+      localStorage.setItem('ogc_fill_dispatch', JSON.stringify({ ts: Date.now(), to: '[1:100:5]', m: 500000, c: 400000, d: 100000, n: 99, ship: '203' })); });
+    await q.goto(base + 'fleetdispatch&cp=222'); await q.waitForTimeout(1800);
+    const r = await q.evaluate(() => { const d = window.fleetDispatcher; return { log: d.log, m: d.cargoMetal, c: d.cargoCrystal, d: d.cargoDeuterium, key: localStorage.getItem('ogc_fill_dispatch') }; }); await q.close(); return r; })();
+  t(calls.log.join('|') === 'sel 203 14|refresh' && calls.m === 300000 && calls.c === 400000 && calls.d === 0, 'obiekt gry: ładunek ≤ zasobom dawcy (M 300k, K 400k, D 0), 14 × DT z ładowności 50k z gry · ' + JSON.stringify(calls));
+  // [55.032] „zbierz wszystko” z OGLight na stronie: selectShip bez efektu, dopóki OGL nie zbuduje interfejsu → ponawianie; ładunek maks. przez selectMaxAll
+  const oglc = await (async () => {
+    const q = await ctx.newPage(); await q.addInitScript(() => { const t0 = Date.now(); window.fleetDispatcher = { metalOnPlanet: 3e6, crystalOnPlanet: 5e5, deuteriumOnPlanet: 6e5, shipsOnPlanet: [{ id: 203, number: 3000 }], shipsToSend: [], cargoMetal: 0, cargoCrystal: 0, cargoDeuterium: 0, log: [],
+      fleetHelper: { shipsData: { 203: { baseCargoCapacity: 162177 } } }, selectShip(id, n) { if (Date.now() - t0 < 1800) { this.log.push('noop'); return; } this.log.push('sel ' + id + ' ' + n); this.shipsToSend = n > 0 ? [{ id: +id, number: n }] : []; }, selectMaxAll() { this.log.push('max'); this.cargoMetal = 3e6; this.cargoCrystal = 5e5; this.cargoDeuterium = 5e5; }, refresh() {} };
+      localStorage.setItem('ogc_fill_dispatch', JSON.stringify({ ts: Date.now(), to: '[1:100:5]', m: 1e15, c: 1e15, d: 1e15, n: 0, ship: '203', all: true, mission: 3 })); });
+    await q.goto(base + 'fleetdispatch&cp=222'); await q.waitForTimeout(4500);
+    const r = await q.evaluate(() => { const d = window.fleetDispatcher; return { sel: JSON.stringify(d.shipsToSend), noops: d.log.filter(x => x === 'noop').length, max: d.log.includes('max'), cargo: d.cargoMetal, key: localStorage.getItem('ogc_fill_dispatch') }; }); await q.close(); return r; })();
+  t(oglc.sel === '[{"id":203,"number":26}]' && oglc.noops >= 1 && oglc.max && oglc.cargo === 3e6 && /null/.test(String(oglc.key)), 'OGL zbierz wszystko: ponawia, aż OGL przyjmie statki (26 × DT = ceil(4,1 mln / 162 177)), potem ładunek maks. · ' + JSON.stringify(oglc));
+  // [55.028] ⏰ przypominajka zwózki: czas lotu zapamiętany z lotu Transport, godzina = cel − najdłuższy lot − zapas 5 min
+  const rem = await p.evaluate(async () => { const G = window.__App.GoalPlus, now = Math.floor(Date.now() / 1000); localStorage.removeItem('ogc_tr_remind');
+    G.recordDurations([{ isOwn: true, isReturn: false, missionType: '3', startTime: now - 100, arrival: now - 100 + 4380, origin: 'Beta [2:200:8]', dest: 'Alfa [1:100:5]' }]);
+    const at = new Date(Date.now() + 5 * 3600000), hm = String(at.getHours()).padStart(2, '0') + ':' + String(at.getMinutes()).padStart(2, '0');
+    const ok = G.remSet('[1:100:5]', hm), P = G.remindPlan(), sec = P.far && P.far.s, html = G.remindHtml();
+    const diffMin = Math.round((P.rem.at - P.sendAt) / 60000);
+    window.__App.UI.notify = () => {}; G.remTick(); const before = !!document.getElementById('ogc-gp-rem-banner');
+    const r = JSON.parse(localStorage.getItem('ogc_tr_remind')); r.at = Date.now() + 60000; localStorage.setItem('ogc_tr_remind', JSON.stringify(r)); G.remTick(); const after = !!document.getElementById('ogc-gp-rem-banner');
+    const still = (G.remTick(), !!document.getElementById('ogc-gp-rem-banner')); document.getElementById('ogc-gp-rem-ok').click(); const gone = !document.getElementById('ogc-gp-rem-banner'); G.remTick(); const stay = !document.getElementById('ogc-gp-rem-banner');
+    const est = G.flightSec('[3:300:3]', '[1:100:5]'); localStorage.removeItem('ogc_tr_remind'); localStorage.removeItem('ogc_tr_dur'); const b = document.getElementById('ogc-gp-rem-banner'); if (b) b.remove();
+    return { ok, sec, diffMin, before, after, fired: r.fired, still, gone, stay, htmlHas: /wyślij najpóźniej/.test(html), est: !!(est && est.est) }; });
+  t(rem.ok && rem.sec === 4380 && rem.diffMin === 78 && rem.htmlHas && !rem.before && rem.after && rem.est && rem.still && rem.gone && rem.stay, 'przypominajka zwózki: lot 73 min + zapas 5 min = 78 min przed celem, brak alarmu przed czasem, alarm po czasie (baner wisi do OK, po OK znika i nie wraca), szacunek dla planety bez lotu · ' + JSON.stringify(rem));  await p.goto(base + 'overview&cp=111'); await p.waitForTimeout(1500);
+  const fm = await p.evaluate(async () => { localStorage.removeItem('ogc_tr_remind'); const btn = document.getElementById('ogc-rem-btn-tb'); if (!btn) return { has: false, btn: false }; btn.click(); await new Promise(r => setTimeout(r, 500)); const has = !!document.getElementById('ogc-gprem-to'); const tm = document.getElementById('ogc-gprem-time'); if (!tm) return { has }; tm.value = '23:59';
+    document.querySelector('[data-gprem="set"]').click(); await new Promise(r => setTimeout(r, 600)); const set = (document.querySelector('#ogc-rem .ogc-gp-rem') || {}).textContent || '', inGoals = !!document.querySelector('#ogc-stats-container .ogc-gp-rem');
+    const off = document.querySelector('[data-gprem="off"]'); if (off) off.click(); await new Promise(r => setTimeout(r, 600)); return { has, set: set.slice(0, 120), back: !!document.getElementById('ogc-gprem-time'), inGoals, flota: (document.getElementById('ogc-tbg') || document.body).innerHTML.includes('Flota') }; });
+  t(fm.has && /Zwózka na 23:59/.test(fm.set || '') && fm.back && !fm.inGoals, 'przycisk ⏰ Przypom. otwiera okno: ustaw → wiersz z godziną, anuluj → formularz wraca, w Celach już go nie ma · ' + JSON.stringify(fm));  // [55.028] Dowieź: dawca = planeta/księżyc, na którym jesteś (gdy ma czym pokryć brak), a nie „najlepsza z dostępnych”
+  const here = await p.evaluate(() => { const G = window.__App.GoalPlus, pr = JSON.parse(localStorage.getItem('ogc_planet_resources')), ids = JSON.parse(localStorage.getItem('ogc_planet_ids')), mt = document.querySelector('meta[name="ogame-planet-coordinates"]'), mp = document.querySelector('meta[name="ogame-planet-type"]'), old = [mt.content, mp.content];
+    pr['[3:300:3]'] = { m: 3e8, c: 3e8, d: 1e8, name: 'Gamma' }; pr['[3:300:3]m'] = { m: 2e8, c: 2e8, d: 5e7, name: 'Księżyc' }; ids['[3:300:3]'] = '333'; ids['[3:300:3]m'] = '334'; localStorage.setItem('ogc_planet_resources', JSON.stringify(pr)); localStorage.setItem('ogc_planet_ids', JSON.stringify(ids));
+    const from = () => { const g = G.summary().find(x => x.tr); return g && g.tr.from; }, base = from(); mt.content = '3:300:3'; mp.content = 'planet'; const onG = from(); mp.content = 'moon'; const onM = from(); mt.content = old[0]; mp.content = old[1]; return { base, onG, onM }; });
+  t(here.base === '[2:200:8]' && here.onG === '[3:300:3]' && here.onM === '[3:300:3]m', 'Dowieź bierze z planety/księżyca, na którym jesteś (bez tego: najlepsza dostępna) · ' + JSON.stringify(here));  t(!errs.length, 'błędy: ' + JSON.stringify(errs.slice(0, 3)));
   console.log(bad ? '✖ niezgodnych: ' + bad : 'OK'); await b.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error('✖', e.message); process.exit(1); });

@@ -1,0 +1,227 @@
+<h1>📊 MultiTool – poradnik krok po kroku</h1>
+<p class="lead">MultiTool („OGame – Live Monitor Zdarzeń PRO”) to skrypt do przeglądarki, który <b>czyta i liczy</b> to, co widać w grze: loty, surowce, kolejki, zwrot z inwestycji, cele rozbudowy i ekspedycje. Nie klika, nie buduje i nie wysyła flot za Ciebie. Działa <b>tylko z polskim językiem gry</b>.</p>
+<div class="tip"><b>Najważniejsze na start:</b> skrypt nie „wie” nic sam z siebie — liczby bierze ze stron, które odwiedzasz (Imperium, Flota → Wysyłka, Wiadomości → Ekspedycje…). Jeśli widzisz „pusto”, „+0” albo „—”, to znaczy: <b>odwiedź stronę, o którą prosi skrypt</b>. Zacznij od pomarańczowego przycisku <b>Start</b> (krok 3 i 4).<br><small>Zrzuty w poradniku pokazują <b>przykładowe, wymyślone dane</b> (planety, loty, cele, ranking) — u Ciebie liczby będą inne.</small></div>
+
+<div class="step"><div class="n">1</div><div><h2>Zainstaluj dodatek Tampermonkey</h2>
+<p>Tampermonkey to darmowy dodatek do przeglądarki, który uruchamia skrypty takie jak MultiTool. Wybierz swoją przeglądarkę:</p>
+<a class="btn" href="https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo" target="_blank" rel="noopener">Chrome</a>
+<a class="btn" href="https://microsoftedge.microsoft.com/addons/detail/tampermonkey/iikmkjmpaadaobahmlepeloendndfphd" target="_blank" rel="noopener">Edge</a>
+<a class="btn" href="https://addons.mozilla.org/firefox/addon/tampermonkey/" target="_blank" rel="noopener">Firefox</a>
+<a class="btn" href="https://addons.opera.com/extensions/details/tampermonkey-beta/" target="_blank" rel="noopener">Opera / Opera GX</a>
+<a class="btn g" href="https://www.tampermonkey.net/" target="_blank" rel="noopener">Strona producenta</a>
+<p>Na stronie sklepu kliknij <b>„Dodaj do przeglądarki”</b> i potwierdź. Po chwili w prawym górnym rogu pojawi się ikonka Tampermonkey.</p>
+<div class="warn">W nowszych wersjach Chrome i Edge trzeba jeszcze włączyć <b>Tryb programisty</b>: wpisz w pasku adresu <code>chrome://extensions</code> (w Edge: <code>edge://extensions</code>), włącz przełącznik „Tryb programisty” i odśwież stronę gry. Bez tego skrypty mogą się nie uruchamiać.</div></div></div>
+
+<div class="step"><div class="n">2</div><div><h2>Zainstaluj skrypt MultiTool</h2>
+<a class="btn" href="https://greasyfork.org/pl/scripts/581640" target="_blank" rel="noopener">Otwórz stronę skryptu</a>
+<p>Kliknij <b>„Zainstaluj ten skrypt”</b>, a w karcie Tampermonkey — <b>„Zainstaluj”</b>. Potem odśwież grę (F5). Po chwili w rogu strony pojawi się panel <b>MultiTool</b>.</p>
+<div class="tip">Aktualizacje przychodzą same. Ręcznie sprawdzisz je w <b>⚙ Opcje → „Sprawdź aktualizacje”</b> (zmienia się w „⬇️ Pobierz (nr)”).</div>
+<div class="warn"><b>Brak panelu?</b> Sprawdź, czy skrypt jest włączony w Tampermonkey i czy gra ma <b>język polski</b>. Skrypt działa na stronach <code>*.ogame.gameforge.com/game/…</code>.</div></div></div>
+
+<div class="step"><div class="n">3</div><div><h2>Panel, belka i zakładki</h2>
+{{mt_belka}}
+<p>Panel można przeciągać za nagłówek i zmieniać mu rozmiar za róg. W nagłówku widzisz czas serwera, przycisk <b>🔳 FULL / 🔲 MINI</b> (rozmiar widoku) i <b>—</b> (minimalizacja do okrągłego przycisku albo do przycisku „MultiTool” w lewym pasku gry). Kliknięcie w nagłówek zwija panel do samego paska.</p>
+<p>Przyciski są podzielone na <b>4 zakładki</b> (kropka na zakładce = coś z niej jest otwarte, pomarańczowa na „Narzędzia” = brakuje konfiguracji):</p>
+<table>
+<tr><td><b>Teraz</b></td><td>🚀 Floty, 🗞️ Wydarz.</td></tr>
+<tr><td><b>Rozwój</b></td><td>📊 Stan, 🎯 Cele, 📈 Zwrot, 🧬 FŻ</td></tr>
+<tr><td><b>Flota</b></td><td>🛰️ Ekspe., 🌀 Anomalie</td></tr>
+<tr><td><b>Narzędzia</b></td><td>⚖️ Handel, 🌙 Księżyc, 🌍 Kolonie, 📋 Eksport, 💬 Czat (tylko z Czatem MT), 🗔 Układy, 📋 Start (gdy brakuje danych), ⚙️ Opcje</td></tr>
+</table>
+<div class="tip"><kbd>Shift</kbd>+<kbd>F</kbd> chowa i pokazuje cały panel (nie działa, gdy piszesz w polu tekstowym). Zakładki możesz wyłączyć w ⚙ Opcje („Belka w grupach”).</div></div></div>
+
+<div class="step"><div class="n">4</div><div><h2>Pierwsze uruchomienie: przycisk Start (Checklista)</h2>
+{{mt_start}}
+<p>Pomarańczowy, migający przycisk <b>📋 Start</b> (zakładka Narzędzia, z liczbą braków) otwiera <b>Checklistę konfiguracji</b>. Kliknij pozycję oznaczoną ⬜ — skrypt przeniesie Cię na właściwą stronę gry, a dane odczytają się same po kilku sekundach (pozycja zmieni się na ✅).</p>
+<table>
+<tr><td><b>Pojemność Dużego Transportera</b></td><td>Stocznia → otwórz „?” przy Dużym Transporterze (albo wpisz ręcznie w ⚙ Opcje: „Pojemność DT ręcznie”).</td></tr>
+<tr><td><b>Poziomy budynków, badań, Formy życia</b></td><td>Wejdź w <b>Podgląd Imperium</b> (nie w zakładkę „Surowce”) i poczekaj 2–5 sekund.</td></tr>
+<tr><td><b>Odśwież dane Imperium (produkcja)</b></td><td>Też Podgląd Imperium — bez tego produkcja jest zaniżona, a paczki i czasy zawyżone.</td></tr>
+<tr><td><b>Statki stacjonujące (per-planeta)</b></td><td>Flota → Wysyłka na <b>każdej</b> planecie i księżycu (Imperium statków nie pokazuje).</td></tr>
+<tr><td><b>Zgoda na powiadomienia</b></td><td>Pojawia się tylko przy przypomnieniu Import/Eksport — klik pokazuje monit przeglądarki.</td></tr>
+</table>
+<div class="warn">Checklista odhacza pozycję po <b>jednej</b> wizycie (np. jednej planety we Flota → Wysyłka), ale pełne dane statków wymagają odwiedzenia każdej planety.</div></div></div>
+
+<div class="step"><div class="n">5</div><div><h2>Skąd skrypt bierze dane (czyli co odwiedzić)</h2>
+<p>Skrypt czyta strony, które otwierasz, a w tle robi też zwykłe odczyty (patrz krok 22). Jeśli jakaś liczba jest pusta, ta tabela mówi, gdzie zajrzeć:</p>
+<table>
+<tr><td><b>Surowce, produkcja, budynki, badania, FŻ, kolejki</b></td><td>Podgląd Imperium oraz przycisk <b>⟳</b> (przy „Imperium” w Stanie lub w oknie Zwrotu).</td></tr>
+<tr><td><b>Statki na planetach</b></td><td>Flota → Wysyłka na każdej planecie i księżycu.</td></tr>
+<tr><td><b>Ustawienia surowców planet, Bonusy FŻ</b></td><td>Pobierane w tle przy ⟳ i przy otwarciu Zwrotu; ręcznie: Surowce → Ustawienia, Formy życia → Bonusy.</td></tr>
+<tr><td><b>Historia ekspedycji</b></td><td>Wiadomości → Ekspedycje (przejrzyj raporty).</td></tr>
+<tr><td><b>Pojemność Dużego Transportera</b></td><td>Stocznia → „?” przy Dużym Transporterze.</td></tr>
+<tr><td><b>Punkty i miejsce w rankingu</b></td><td>Otwórz ANALIZĘ (migawka punktów).</td></tr>
+<tr><td><b>Loty</b></td><td>Rozwiń „Zdarzenia” w grze.</td></tr>
+</table>
+<div class="tip">Dane są zapisane w przeglądarce (nie synchronizują się między komputerami). Do przeniesienia służą <b>⬇ Eksport ustawień</b> i <b>⬆ Import ustawień</b> w ⚙ Opcje.</div></div></div>
+
+<div class="step"><div class="n">6</div><div><h2>Floty i lista zdarzeń</h2>
+{{mt_floty}}
+<p><b>🚀 Floty</b> (zakładka Teraz) pokazuje loty pogrupowane wg misji, z odliczaniem, godziną dolotu (czas serwera), trasą, statkami i ładunkiem. Ekspedycje dostają znacznik <b>FAST −</b> albo <b>LATE +</b> (powrót szybszy / opóźniony). Przy locie masz ikony: 📋 kopiuj opis, 📦 ładunek, ↩️ zawróć, ⚙ kalkulator zawracania (krok 7).</p>
+<ul>
+<li>Gdy panel pisze „BRAK ZESKANOWANYCH FLOT”, <b>rozwiń „Zdarzenia” w grze</b>.</li>
+<li>Klik w nagłówek grupy zwija ją, przeciągnięcie zmienia kolejność grup; klik w czas grupy przełącza „🔄 Ostatnia” ↔ „⏳ Pierwsza”.</li>
+</ul>
+{{mt_zdarzenia}}
+<p>W okienku „Zdarzenia” gry są dwie zakładki: <b>📋 Lista MT</b> (zwarta siatka: odliczanie, przylot, misja, skąd → dokąd, statki, ładunek, akcje, w tym <b>👁 Szpieguj</b>) i <b>🎮 Gra</b> (oryginalna lista). <b>🔔</b> przy wierszu włącza przypomnienie o przylocie — działa tylko w widoku „🎮 Gra” i tylko <b>bez dodatku OGLight</b>.</p>
+<div class="warn">↩ „Zawróć” tylko przekazuje <b>Twój</b> klik do natywnego przycisku gry. Skrypt niczego nie zawraca sam.</div></div></div>
+
+<div class="step"><div class="n">7</div><div><h2>Kalkulator zawracania (FS)</h2>
+<p>Chcesz, żeby flota wróciła o konkretnej godzinie? Kliknij <b>⚙</b> przy locie wychodzącym (w panelu lub w Liście MT), wybierz datę i godzinę powrotu (czas serwera) i zapisz. Skrypt policzy, o której kliknąć „Zawróć” (dokładnie w połowie między startem a docelowym powrotem) i pokaże przy locie <b>„⚠️ ZAWRÓĆ O: hh:mm:ss”</b>. W tej chwili <b>sam klikasz ↩ w grze</b>. ❌ usuwa zapisany timer.</p>
+<div class="tip">Komunikaty „Za wcześnie” i „Za późno / Flota już doleciała” podają najwcześniejszy i najpóźniejszy możliwy powrót. Czas startu możesz poprawić ręcznie (DD.MM.RRRR GG:MM:SS).</div></div></div>
+
+<div class="step"><div class="n">8</div><div><h2>Pulpit z kafelkami</h2>
+{{mt_pulpit}}
+<p>U góry zakładki <b>Teraz</b>: kafelki <b>Floty, Cele, Zwrot, Ekspedycje, Imperium, Punkty, Wydarzenia, W budowie</b>. To skrót „na żywo” z danych, które skrypt już ma. Klik w kafelek otwiera odpowiednie okno, drugi klik je zamyka. Wroga flota pokazuje się jako <b>czerwony pasek</b> nad kafelkami (skrypt nie ma alarmu dźwiękowego).</p>
+<table>
+<tr><td><b>Zwrot</b></td><td>Dni zwrotu najlepszego kroku (odświeżane co 60 s; „—” gdy brak danych).</td></tr>
+<tr><td><b>Ekspedycje</b></td><td>„+N MSU” dziś i liczba wyników.</td></tr>
+<tr><td><b>Imperium</b></td><td>MSU konta, M/K/D i liczba pełnych magazynów.</td></tr>
+<tr><td><b>Punkty</b></td><td>Miejsce w rankingu albo suma i tempo na dobę (po pierwszej migawce w Analizie).</td></tr>
+<tr><td><b>W budowie</b></td><td>Suma punktów z kolejek, liczba pozycji i najbliższe zakończenie.</td></tr>
+</table></div></div>
+
+<div class="step"><div class="n">9</div><div><h2>Stan: Imperium Surowce i przycisk ⟳</h2>
+{{mt_stan}}
+<p><b>📊 Stan</b> (zakładka Rozwój) to podsumowanie konta: <b>Planety</b>, <b>↗ w locie</b>, <b>Imperium</b> (z przyciskiem ⟳ i czasem od ostatniego odświeżenia), <b>MSU konta</b>, <b>📈 Wydobycie</b> (na godzinę / dobę), paczki handlowe 📦, kafelek <b>🛠️ W budowie</b> i <b>Dopalacze</b>.</p>
+<ul>
+<li><b>⟳ „wszystko w tle”</b> po kolei pobiera zwykłymi odczytami stron: eksport konta, kolejki wszystkich planet, stronę Imperium, ustawienia surowców i Bonusy FŻ, a na końcu wraca na Twoją planetę. Trwa chwilę — nie klikaj w tym czasie w grze.</li>
+<li><b>MSU</b> to surowce przeliczone na metal po kursie z kroku 15 (domyślnie 3:2:1).</li>
+<li>Przycisk <b>ANALIZA</b> otwiera Analizę konta (krok 13).</li>
+</ul>
+<div class="warn">Komunikat „Nie udało się pobrać danych w tle…” znaczy: wejdź na Podgląd Imperium ręcznie.</div></div></div>
+
+<div class="step"><div class="n">10</div><div><h2>Cele i „Wyślij braki”</h2>
+{{mt_cele}}
+<p><b>🎯 Cele</b> liczą koszt wybranych budynków, badań, statków i obrony do docelowego poziomu (ze zniżkami), kiedy uzbierasz surowce (ETA), ile brakuje i ile potrzeba Dużych Transporterów.</p>
+<ol>
+<li>Kliknij <b>＋ CEL</b> (albo przycisk <b>+ cel</b> na kafelku budynku/badania w grze — po dodaniu zmienia się w <b>✔ cel</b>). Wybierz pozycję (można szukać), poziom „od” i „do”, planety. Kliknij <b>➕ Dodaj Cel do Listy</b>.</li>
+<li>Nad listą widzisz pasek: <b>✔ starczy na wszystkie cele</b> albo <b>✖ nie starczy</b> z kreskami M / K / D (zielona = starczy, żółta ≥ 90%, czerwona = brakuje).</li>
+<li>Przy planetach: „brak: M … K … D …”, „surowce w drodze ✈”, „🏗️ w budowie” albo „surowce są ✔”.</li>
+<li><b>🚚 Dowieź</b> (planeta z nadmiarem): <b>📦 Wyślij braki</b> (tyle, ile brakuje na planecie celu — po świeżym odczycie i odjęciu tego, co już leci) albo <b>📦 Wyślij całość</b>. Otworzy się Flota z misją Transport i wpisanymi statkami — <b>przycisk „Wyślij” w grze klikasz sam</b>.</li>
+<li>Kolejność celów zmieniasz przeciągnięciem ⠿, edytujesz ✏️, usuwasz ✕.</li>
+</ol>
+<div class="tip"><b>🛠️ Flota jako złom → do celu</b> (ikona w nagłówku sekcji Cele) pozwala wliczyć do puli surowców wartość floty rozbitej na złom (domyślnie 81% odzysku). Złom liczy się tylko do Celów — panel Imperium pokazuje realne surowce.</div>
+<div class="warn">„Wymagane DT” jest wiarygodne dopiero po ustawieniu pojemności Dużego Transportera (domyślnie 25 000). „wysłane przed chwilą” znika samo po ok. minucie od wysyłki, gdy lotu nie ma na liście — albo kliknij ✕.</div></div></div>
+
+<div class="step"><div class="n">11</div><div><h2>Zwrot – co się najbardziej opłaca</h2>
+{{mt_zwrot}}
+<p><b>📈 Zwrot</b> liczy, <b>ile dni zwraca się</b> każda inwestycja w produkcję: kopalnie, budynki i badania Form Życia, plazma, Astrofizyka (nowa planeta z jej rozbudową), pełzacze, anomalie. Zwrot = koszt ÷ przyrost wartości produkcji na dobę, oba w „metalu po kursie” (domyślnie 3:2:1). Okno ma zakładki: <b>Ranking · Kolejne kroki · Plan · Zależności · Klasa · Dane</b>.</p>
+<ul>
+<li><b>Ranking</b> — domyślnie <b>kolejka</b> „jak OGT” (każdy krok liczony po zbudowaniu poprzednich). Filtry typów, planeta, tabela: # · Typ · Element · Planeta · Poziom · Koszt · + / dobę · Zwrot. Klik w wiersz pokazuje <b>wpływ kroku</b> (które następne zwrócą się szybciej ▲ lub wolniej ▼), link do budynku na planecie i przycisk „Dodaj do Celów”.</li>
+<li><b>Kolejne kroki</b> — lista 10 / 50 / 100 / 200 następnych kroków z sumą kosztów i czasem.</li>
+<li><b>Klasa</b> — porównanie Zbieracza z Odkrywcą. <b>Zależności</b> — pełna analiza jednego kroku. <b>Dane</b> — skąd pochodzą liczby i czego brakuje.</li>
+<li>Na stronach gry przy kartach budynków pojawiają się znaczki <b>🏆 1, 2, 3…</b> — co najlepiej podnieść na otwartej planecie.</li>
+</ul>
+<p><b>„Stać Cię?”</b> przy elemencie: <b>✔</b> surowce są na planecie, <b>🚚</b> starczy z całego konta (trzeba dowieźć), <b>✖</b> brakuje. Z opcją „stać z wymianą ⇄” nadwyżka jednego surowca pokrywa brak innego po kursie; pod listą jest zwijane podsumowanie wymiany („Otwórz Handlarza”, „Kopiuj ilości”). <b>Wymiany robisz sam u Handlarza.</b></p>
+<div class="tip"><b>Chcesz wynik zgodny z OGameTrackerem?</b> Ustaw ten sam kurs i zostaw domyślne „kolejka” oraz liczenie przedmiotów i oficerów. Opcja „od stanu obecnego” przywraca dawny ranking.</div>
+<div class="warn">Zwrot nie liczy energii (⚡ ostrzega, że zabraknie) ani czasu budowy (ten jest w Planie). Bez historii ekspedycji nie ma Astrofizyki i badań ekspedycyjnych. Planety bez odczytu są „≈ szacowane” ze wzorów gry.</div></div></div>
+
+<div class="step"><div class="n">12</div><div><h2>Plan rozbudowy</h2>
+{{mt_zwrot_plan}}
+<p>Zakładka <b>Plan</b> w Zwrocie rozpisuje kolejne kroki w czasie: kiedy uzbierasz koszt, kiedy zwolni się kolejka i kiedy budowa się skończy. Wybierz <b>Zakres</b> (3 / 7 / 14 / 30 dni) i liczbę kroków (10 / 20 / 40), zaznacz „licz kolejki budowy i badań” i przełączaj dni. Czasy z „≈” są przybliżone — są górnym oszacowaniem (bez skróceń z Bonusów FŻ i klasy). Plan to symulacja, nic nie jest wysyłane do gry.</p></div></div>
+
+<div class="step"><div class="n">13</div><div><h2>Analiza konta i Rozkład punktów</h2>
+{{mt_analiza}}
+{{mt_rozklad_konto}}
+<p>Przycisk <b>ANALIZA</b> w Stanie (albo kafelek „Punkty”) otwiera okno z <b>migawkami punktów</b> (zapis przy otwarciu i co 4 godziny), tempem w punktach na dobę i wykresem. Zakładki <b>Konto / Planety / Flota / W budowie</b> pokazują, skąd biorą się Twoje punkty: badania, budynki, budynki FŻ, statki, obrona. W „Planety” kliknij nagłówek kolumny, żeby sortować.</p>
+<div class="warn">Statki w widoku Konto są poprawne tylko przy <b>pełnych poziomach budynków</b> z Imperium; inaczej część wyniku to „Bez danych”. Pozycje „? pkt” oznaczają nieznaną ilość — odśwież Imperium (⟳) albo wejdź na Stocznię / Obronę.</div></div></div>
+
+<div class="step"><div class="n">14</div><div><h2>Ekspedycje i MSU</h2>
+{{mt_ekspe}}
+<p>Otwórz <b>Wiadomości → Ekspedycje</b> i przejrzyj raporty — skrypt zbiera je sam. <b>🛰️ Ekspe.</b> (zakładka Flota) liczy łup (M/K/D, antymateria, złapane statki), <b>Razem MSU</b>, najlepszy dzień 🏆 i historię dni; zakładka <b>Analiza</b> pokazuje rytm fal i porównania. <b>MSU</b> to surowce w jednostkach metalu po kursie z Handlu plus wartość złomu floty (stawka złomu domyślnie 81%). Na telefonie ustaw w ⚙ Opcje „Okna Ekspedycji i Zwrotu: W nowej zakładce”.</p></div></div>
+
+<div class="step"><div class="n">15</div><div><h2>Handel – kalkulator 3:2:1</h2>
+{{mt_handel}}
+<p><b>⚖️ Handel</b> (Narzędzia) to kalkulator wymiany: wpisz, co <b>📤 sprzedajesz</b> (MET / KRY / DEU), zaznacz, co <b>📥 kupujesz</b>, a dostaniesz wynik; <b>📋 Kopiuj</b> przygotowuje tekst do wklejenia. <b>Kurs</b> (domyślnie 3 : 2 : 1, czyli 1 K = 1,5 M, 1 D = 3 M) ustawisz w okienku „Przelicznik handlowy”. Kurs steruje też MSU, Zwrotem (gdy jego pole Kurs jest puste) i podpowiedziami „wymień aby zakończyć cel →”. <b>Rezerwa FS</b> to surowce, których nie wolno handlować (akceptuje 1k, 1kk, 1g, 1.5kk).</p>
+<div class="warn">Skrypt niczego nie wymienia — wymiany robisz u Handlarza w grze.</div></div></div>
+
+<div class="step"><div class="n">16</div><div><h2>Formy Życia – strategie i bonusy</h2>
+{{mt_fz}}
+{{mt_fz_strategie}}
+<p><b>🧬 FŻ → STRATEGIE</b> otwiera tabele buildów krok po kroku dla ras (Rock'tal, Ludzie, Mechy, Kaeleshowie), zakładkę <b>🔬 Badania (Buildy)</b> (kolor rasy) i opisy badań i budynków. Zakładka <b>Bonusy FŻ</b> sumuje bonusy do surowców wg kategorii (📋 kopiuje kategorię). Podpowiada też <b>🎯 Twój kolejny krok</b>. Dane uzupełniają się po wizycie w Formy życia → Bonusy albo po ⟳.</p></div></div>
+
+<div class="step"><div class="n">17</div><div><h2>Wydarzenia i newsy</h2>
+<p><b>🗞️ Wydarz.</b> (zakładka Teraz) pokazuje eventy płatne i antymaterii (forum PL, Dział 3), ogłoszenia i newsy (Dział 2) oraz przypomnienie o dziennej nagrodzie <b>Import/Eksport</b>. Klik w wydarzenie otwiera wątek na forum. Dane są pobierane z forum polskiego co ok. 4 godziny; sekcje wyłączysz w ⚙ Opcje („Ukryj newsy”, „Ukryj eventy forum”).</p></div></div>
+
+<div class="step"><div class="n">18</div><div><h2>Pozostałe narzędzia</h2>
+{{mt_kolonie}}{{mt_ksiezyc}}
+<table>
+<tr><td><b>🌀 Anomalie</b></td><td>Poziomy skanera i budynków anomalii, dziennik misji (nagrody, lit), produkcja litu i zwrot kolejnych poziomów. Nic nie wysyła do gry.</td></tr>
+<tr><td><b>🌍 Kolonie</b></td><td>Tabela pozycji 1–15: zakresy pól, temperatura, bonusy — do planowania kolonii.</td></tr>
+<tr><td><b>🌙 Księżyc</b></td><td>Szansa zniszczenia księżyca (G. Śmierci) i szansa na jego powstanie. To szacunki ze wzorów, nie z Twojej gry.</td></tr>
+<tr><td><b>📋 Eksport</b></td><td>Gotowy opis konta do wklejenia na Discorda (markdown) lub forum (BBCode): kopalnie, produkcja, punkty, badania, FŻ. Nic nie jest wysyłane.</td></tr>
+<tr><td><b>Magazyny na liście planet</b></td><td>Cienkie paski zapełnienia pod liczbami M/K/D na liście planet (żółty od 90%, czerwony przy pełnym). Z OGLight działa tak samo.</td></tr>
+<tr><td><b>Sklep</b></td><td>Na stronie Sklepu: badge „📦 N×” (ile paczek potrzeba do celu) i dymek Antymaterii (ile paczek da się kupić za posiadaną AM).</td></tr>
+</table></div></div>
+
+<div class="step"><div class="n">19</div><div><h2>Okna: przypinanie, odpinanie i układy</h2>
+{{mt_uklady}}
+<p>Każde okno (Cele, Zwrot, Ekspedycje, FŻ, Anomalie, Opcje, Analiza…) przeciągasz za nagłówek, a jego położenie jest zapamiętane — po odświeżeniu wraca na miejsce, dopóki go nie zamkniesz <b>✕</b>. <b>⇱</b> w nagłówku sekcji panelu (Imperium surowce, Cele, Formy życia, Floty, Wydarzenia) odpina ją do osobnego okna, a <b>⇲ / ⇤</b> przypina z powrotem. <b>🗔 Układy</b> (Narzędzia) zapisują zestaw otwartych okien pod nazwą (np. „Rano”) i przywracają go jednym kliknięciem.</p></div></div>
+
+<div class="step"><div class="n">20</div><div><h2>⚙ Opcje – wszystkie ustawienia</h2>
+{{mt_opcje_widok}}{{mt_opcje_mechanika}}
+<p><b>Narzędzia → ⚙️ Opcje</b>. Zmiany zapisują się od razu.</p>
+{{mt_opcje_eksport}}
+<table>
+<tr><td><b>Ukryj zegarek</b></td><td>Chowa zegar czasu serwera w nagłówku (wył.).</td></tr>
+<tr><td><b>Auto-opacity panelu (5s)</b></td><td>Po 5 s bezczynności panel ściemnieje (wł.).</td></tr>
+<tr><td><b>Ukryj panel: Imperium Surowce / Floty</b></td><td>Chowa całe sekcje (wył.).</td></tr>
+<tr><td><b>Pokaż statki i surowce we flotach</b></td><td>Druga linia lotu (wł.).</td></tr>
+<tr><td><b>Pulpit z kafelkami</b></td><td>Włącza kafelki w zakładce Teraz (wł.).</td></tr>
+<tr><td><b>Belka w grupach</b></td><td>4 zakładki zamiast wszystkich ikon naraz (wł.).</td></tr>
+<tr><td><b>Magazyny na liście planet</b></td><td>Paski zapełnienia (wł.).</td></tr>
+<tr><td><b>Po minimalizacji — pokaż</b></td><td>Bubble Button (okrągła ikona) albo Menu Button (lewy pasek gry); „Rozmiar bubble” 24–80 px (42).</td></tr>
+<tr><td><b>Okna Ekspedycji i Zwrotu</b></td><td>„W grze” (okno na stronie) albo „W nowej zakładce” (telefon).</td></tr>
+<tr><td><b>Auto-kolejkowanie celów (ETA)</b></td><td>Sortuje cele po czasie uzbierania i dodaje plakietki #1, #2… (wył.).</td></tr>
+<tr><td><b>Pojemność DT ręcznie / Pojemność 1 DT</b></td><td>Ręczna ładowność Dużego Transportera (domyślnie 25 000).</td></tr>
+<tr><td><b>Ukryj panel Bonus F. Życia / dymki FŻ</b></td><td>Chowa sekcję FŻ i opisy (wył.).</td></tr>
+<tr><td><b>Ukryj newsy / eventy forum</b></td><td>Wyłącza Dział 2 / Dział 3 forum PL (wył.).</td></tr>
+<tr><td><b>Wygląd skryptu</b></td><td>„Nowoczesny (zalecany)” albo „Klasyczny (natywny OGame, bez stylu)”.</td></tr>
+<tr><td><b>Eksport ustawień / Import ustawień</b></td><td>Kopia ustawień do pliku JSON i przywrócenie (po imporcie strona się przeładuje).</td></tr>
+<tr><td><b>PRZYWRÓĆ USTAWIENIA DOMYŚLNE</b></td><td>Twardy reset: kasuje wszystko (cele, ustawienia, pozycje okien) — po potwierdzeniu.</td></tr>
+<tr><td><b>Pamięć skryptu (diagnostyka)</b></td><td>„Otwórz podgląd danych” (edycja zapisanych poziomów), „Zapisz diagnostykę (JSON)” do zgłaszania błędów, nagrywanie diagnostyczne (lokalnie).</td></tr>
+</table>
+<p>W oknach modułów są dodatkowe opcje: w <b>Zwrocie</b> kurs, „bez przedmiotów”, „bez oficerów”, „stać z wymianą ⇄”, „od stanu obecnego”, filtry typów oraz zakładka Dane (np. szacowanie produkcji ze wzorów gry, usuwanie osiągniętych celów).</p></div></div>
+
+<div class="step"><div class="n">21</div><div><h2>MultiTool z OGLight i z Czatem MT</h2>
+<ul>
+<li><b>OGLight:</b> MultiTool działa z nim i bez niego. Z OGLight nie zmienia stylu listy zdarzeń (jest OGLightowy), dokłada paski magazynów pod liczbami na liście planet, a dzwonek 🔔 jest wyłączony — za to jest <b>📋 Lista MT</b>. Starszy stan surowców z OGLight nie nadpisuje nowszego odczytu MultiTool.</li>
+<li><b>Czat MT</b> (osobny skrypt): gdy jest zainstalowany, w Narzędziach pojawia się przycisk <b>💬 Czat</b>. MultiTool sam nie łączy się z serwerem czatu. Z czatu możesz udostępnić <b>„🎯 cel ze Zwrotu”</b>, a odbiorca dodaje go do swoich Celów przyciskiem <b>„+ do Celów”</b> (o ile ma ten krok w rankingu).</li>
+</ul></div></div>
+
+<div class="step"><div class="n">22</div><div><h2>Pasywność – czego skrypt nie robi (i co robi w tle)</h2>
+<p><b>Nie robi nigdy:</b> nie wysyła flot, nie buduje, nie zleca badań, nie kupuje, nie wymienia u Handlarza, nie odbiera nagród i nie klika w grze za Ciebie. Przyciski „↩ Zawróć”, „Wyślij braki” i „Dowieź” tylko <b>przygotowują</b> akcję — ostatni klik jest Twój.</p>
+<p><b>Robi w tle:</b> czyta strony, które otwierasz, a przy ⟳, otwarciu Zwrotu i „Wyślij braki” wykonuje zwykłe odczyty stron (jak OGLight): eksport konta, kolejki, Imperium, ustawienia surowców planet, Bonusy FŻ, ranking punktów, forum PL (wydarzenia) i sprawdzanie aktualizacji. Dane zapisuje <b>lokalnie</b> w przeglądarce.</p>
+<div class="warn">Nie ma się co obiecywać „zero zapytań do serwera” — chodzi o to, że skrypt <b>czyta i liczy</b>, a nie działa za Ciebie. Odczyty w tle przeskakują po planetach i mogą zmienić „bieżącą planetę” w grze, więc po ⟳ sprawdź, na której jesteś.</div></div></div>
+
+<div class="step"><div class="n">23</div><div><h2>Skróty i gesty</h2>
+<table>
+<tr><td><kbd>Shift</kbd>+<kbd>F</kbd></td><td>Pokaż / ukryj cały panel.</td></tr>
+<tr><td>Klik w nagłówek panelu</td><td>Zwiń / rozwiń do samego paska.</td></tr>
+<tr><td>Przeciągnięcie nagłówka / rogu</td><td>Przesuń / zmień rozmiar panelu lub okna (zapamiętane; na telefonie palcem).</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Zamyka okno Zwrotu / Anomalii i okna dialogowe.</td></tr>
+<tr><td>Klik w kafelek Pulpitu</td><td>Otwiera okno; drugi klik zamyka.</td></tr>
+<tr><td>Klik w opis lotu / 📋</td><td>Kopiuje do schowka.</td></tr>
+<tr><td>Klik w wiersz grupy w 📋 Lista MT</td><td>Zwija grupę; współrzędne otwierają Galaktykę; 👁 szpieguje cel.</td></tr>
+<tr><td>„+ cel” na kafelku gry</td><td>Dodaje do Celów (1–4 poziomów naraz).</td></tr>
+<tr><td>Klik wiersza w Rankingu</td><td>Panel „Wpływ wybranego kroku”.</td></tr>
+<tr><td>Najechanie na ikonę Antymaterii (AM)</td><td>Dymek z przelicznikiem na paczki i Pakiety Surowców.</td></tr>
+</table></div></div>
+
+<div class="faq"><h2>❓ Najczęstsze problemy</h2>
+<details><summary>„W budowie: +0, brak kolejek” mimo kolejek na planetach</summary>Podgląd Imperium rysuje tabelę z opóźnieniem. Wejdź na Imperium, odczekaj kilka sekund (skrypt ponawia odczyt do ok. 15 s), potem ⟳. Kolejki stoczni i obrony zapisują się po wizycie w Stoczni / Obronie danej planety.</details>
+<details><summary>Produkcja jest nieświeża („NIGDY”), a paczki i czasy zawyżone</summary>Brak świeżego odczytu Imperium. Wejdź na Podgląd Imperium albo kliknij ⟳ (licznik „od ostatniego odświeżenia” pokazuje nowszy z tych dwóch odczytów).</details>
+<details><summary>Zwrot jest pusty albo pokazuje „—”</summary>Brakuje odczytów (ustawienia surowców, Bonusy FŻ, Imperium). Zakładka <b>Dane</b> pokazuje, czego brakuje; planety bez odczytu są „≈ szacowane”.</details>
+<details><summary>Brak ekspedycji w Zwrocie</summary>Przejrzyj raporty w Wiadomości → Ekspedycje. Bez historii nie ma Astrofizyki i badań ekspedycyjnych w rankingu.</details>
+<details><summary>„Wymagane DT” się nie zgadza</summary>Ustaw pojemność Dużego Transportera: Stocznia → „?” przy DT albo ⚙ Opcje → „Pojemność DT ręcznie”.</details>
+<details><summary>Nie widzę „Dowieź” / „Wyślij braki”</summary>Potrzebne są statki na planecie-dawcy (Flota → Wysyłka na tej planecie), nadmiar surowców gdzie indziej i brak lotu, który już dowozi surowce („surowce w drodze”).</details>
+<details><summary>Po „Wyślij braki” nadal widzę brak</summary>Stan planety jest liczony „na teraz” (odczyt + produkcja od odczytu). Odczekaj 1–2 minuty produkcji i odśwież planetę.</details>
+<details><summary>Nie widzę floty w panelu</summary>Rozwiń „Zdarzenia” w grze. Karta w tle się nie odświeża — po powrocie dane liczą się od nowa.</details>
+<details><summary>🔔 nie działa</summary>Dzwonek działa tylko w widoku „🎮 Gra” listy zdarzeń i tylko bez OGLight; wymaga zgody na powiadomienia przeglądarki (inaczej widać tylko komunikat w grze).</details>
+<details><summary>Wynik Zwrotu różni się od OGameTrackera</summary>Ustaw ten sam kurs (np. 3:2:1) i ten sam tryb: domyślnie MultiTool liczy kolejkę oraz przedmioty i oficerów, jak OGT. Różnicę robi też zniżka CBM / Megalit.</details>
+<details><summary>Okno albo panel jest poza ekranem / zasłania grę</summary>Zwiń panel klikiem w nagłówek, <kbd>Shift</kbd>+<kbd>F</kbd>, minimalizuj (—), włącz tryb MINI. Na telefonie ustaw „Okna: W nowej zakładce”. 🗔 Układy przywracają zapisany zestaw okien.</details>
+<details><summary>Zniknęły moje cele i ustawienia</summary>Dane są w przeglądarce — reset przeglądarki lub „PRZYWRÓĆ USTAWIENIA DOMYŚLNE” kasuje wszystko. Rób kopię: ⚙ Opcje → „⬇ Eksport ustawień”.</details>
+<details><summary>Brak przycisku 💬 Czat</summary>Zainstaluj osobny skrypt Czat MT. MultiTool sprawdza jego obecność do ok. 10 sekund po starcie.</details>
+<details><summary>Skrypt nic nie rozpoznaje</summary>Działa tylko z polskim językiem gry.</details>
+</div>

@@ -32,7 +32,27 @@ const html = '<!doctype html><html><head><meta name="ogame-planet-id" content="1
     out.split = JSON.parse(localStorage.getItem('ogc_empire_split'));
     // limit pełzaczy 50%
     const C = App.Features.Amort.calc; out.crawl = C.crawlT({ crawlMul: 1 }, { crawl: { n: 5000, max: 6000, pc: { m: 0.0003 } } }, 'm');
-    return out; });
+    // kalkulator misji: Lit 1 mln, Chaos ×32, 10 fal, PvP, Generał, rzut wysoki, premie 0 → 1e6·0,306·(60/51)·32·4
+    localStorage.removeItem('ogc_anom_calc'); An.open();
+    const det = An.el.querySelector('#an-calc'); out.calcCollapsed = !!det && !det.open; det.open = true;
+    const setv = (k, v) => { const x = An.el.querySelector('[data-cc="' + k + '"]'); x.value = v; x.dispatchEvent(new Event(x.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); };
+    const fin = () => parseFloat(An.el.querySelector('[data-an-final]').getAttribute('data-an-final'));
+    setv('lit', '1000000'); setv('mission', 'chaos'); setv('waves', '10'); setv('sector', 'pvp'); setv('cls', 'general'); setv('mecha', '0'); setv('roll', 'high'); setv('bonus', '0');
+    out.cHigh = fin(); setv('roll', 'low'); out.cLow = fin(); setv('roll', 'high'); setv('mecha', '50'); out.cMecha = fin(); setv('mecha', '0'); setv('sector', 'pve'); out.cPve = fin();
+    out.cSaved = JSON.parse(localStorage.getItem('ogc_anom_calc')); An.close();
+    out.infoOk = /szansy na zwrot litu/.test(An.INFO['4002']) && /przekształcania surowców w lit/.test(An.INFO['4007']);
+    // [55.069] wycena 4005 (+0,2% artefaktów) i 4007 (−0,05% kosztu przekształcania): 5 lvl × 0,002 × 24000/24 = 10 m/h; 20 lvl × 0,0005 × 48000/24 = 20 m/h
+    const val = { m: 1, c: 1, d: 1 }, mk = (a, loot) => ({ anom: { p: a }, anomCfg: { on: true, li: 0, loot: loot }, speed: 1 });
+    out.v5 = C.anomValue(mk({ 4005: 5 }, { art: 24000 }), val); out.v7 = C.anomValue(mk({ 4007: 20 }, { conv: 48000 }), val); out.v0 = C.anomValue(mk({ 4005: 5, 4007: 20 }, {}), val);
+    // [55.070] ranking kart skanera (prawdziwy DOM z gry: .scannerResultCard, wiersz .cell, nagrody w .rewardLine z resource-icon)
+    const rl = (cls, nm, amt) => '<span class="rewardLine"><resource-icon class="' + cls + '"></resource-icon><span class="rewardName">' + nm + '</span><span class="rewardAmount">≈' + amt + '</span></span>';
+    const card = (nm, pv, cost, ttl, rews) => '<div class="scannerResultCard"><div class="scannerResultTitleContainer"><div class="scannerResultTitle"><span class="scannerResultName">' + nm + '</span><span class="scannerResultTypeIcon ' + pv + '">' + pv + '</span></div></div>'
+      + '<div class="scannerResultTable"><div class="scannerResultRow header"><span class="cell">Poziom</span></div><div class="scannerResultRow"><span class="cell">641</span><span class="cell"><a>[7:299:12]</a></span><span class="cell">0h 57m</span><span class="cell">1</span><span class="cell">60.000</span><span class="cell">Bitwa</span><span class="cell" data-tooltip-title="' + ttl + '">' + cost + '</span></div></div>'
+      + '<div class="scannerResultRewards"><span class="scannerResultRewardsTitle">Możliwe nagrody</span><span class="scannerResultRewardsList">' + rews + '</span></div></div>';
+    const cb = document.createElement('div'); cb.innerHTML = card('A', 'pve', '3,458m', '3.458.607', rl('crystal', 'Kryształ', '9.300.636')) + card('B', 'pvp', '2,305m', '2.305.020', rl('metal', 'Metal', '5.805.331') + rl('crystal', 'Kryształ', '1.962.201') + rl('deuterium', 'Deuter', '505.415')) + card('E', 'pve', '675.534', '675.534', rl('deuterium', 'Deuter', '1.397.382'));
+    document.body.appendChild(cb); out.deco = An.decorate(cb); out.badges = Array.prototype.map.call(cb.querySelectorAll('.ogc-an-badge'), x => x.textContent); out.deco2 = An.decorate(cb); out.badgeN = cb.querySelectorAll('.ogc-an-badge').length;
+    const vv = App.Features.Amort.val(), q = (m, c, d, k) => (m * vv.m + c * vv.c + d * vv.d) / (vv.m || 1) / k; const qs = [q(0, 9300636, 0, 3458607), q(5805331, 1962201, 505415, 2305020), q(0, 0, 1397382, 675534)];
+    out.expOrder = qs.map((x, i) => qs.filter(y => y > x).length + 1); out.gotOrder = out.badges.map(x => +(x.match(/#(\d)\//) || [0, 0])[1]); out.pvpTip = cb.querySelectorAll('.ogc-an-badge')[1].title;    return out; });
   let bad = 0; const t = (ok, msg) => { console.log((ok ? '✔ ' : '✖ ') + msg); if (!ok) bad++; };
   t(R.n1 === 2 && R.n2 === 0, 'dziennik: 2 misje zapisane, ponowny odczyt bez duplikatów (' + R.n1 + '/' + R.n2 + ')');
   t(R.m501 && R.m501.m === 1200000 && R.m501.c === 600000 && R.m501.d === 300000 && R.m501.li === 5000 && R.m501.ships['204'] === 10 && R.m501.cost === 2000, 'karta misji: tylko zdobyte nagrody (bez „możliwych”) ' + JSON.stringify(R.m501));
@@ -42,6 +62,16 @@ const html = '<!doctype html><html><head><meta name="ogame-planet-id" content="1
   t(R.win, 'okno Anomalie pokazuje dziennik');
   t(R.split.planets.m === 150 && R.split.nP === 1 && R.split.nM === 1 && R.split.skipped === 1, 'suma Imperium bez planety spoza listy: ' + JSON.stringify(R.split));
   t(Math.abs(R.crawl - 0.5) < 1e-9, 'pełzacze: limit 50% (' + R.crawl + ')');
+  const E = 1e6 * 0.306 * (60 / 51) * 32 * 4;
+  t(R.calcCollapsed, 'kalkulator: sekcja domyślnie zwinięta');
+  t(Math.abs(R.cHigh - E) < 1 && Math.round(R.cHigh) === 46080000, 'kalkulator: Chaos/10 fal/PvP/Generał/rzut wysoki = ' + Math.round(R.cHigh) + ' (46 080 000 = 0,36 · 128 mln)');
+  t(Math.abs(R.cLow - E * 0.375) < 1, 'kalkulator: niski rzut = 37,5% (' + Math.round(R.cLow) + ')');
+  t(Math.abs(R.cMecha - E * 5 / 4) < 1 && Math.abs(R.cPve - E / 4 * 1.5) < 1, 'kalkulator: Mecha Tech 50% PvP ×5, PvE Generał ×1,5 (' + Math.round(R.cMecha) + ' / ' + Math.round(R.cPve) + ')');
+  t(R.cSaved && R.cSaved.mission === 'chaos' && R.cSaved.lit === '1000000', 'kalkulator: formularz zapisany w ogc_anom_calc ' + JSON.stringify(R.cSaved));
+  t(R.infoOk, 'opisy budynków 4002/4007 poprawione');
+  t(Math.abs(R.v5 - 10) < 1e-9 && Math.abs(R.v7 - 20) < 1e-9 && R.v0 === 0, 'wycena 4005/4007: ' + R.v5 + ' / ' + R.v7 + ' / bez wpisu ' + R.v0);
+  t(R.deco === 3 && R.deco2 === 3 && R.badgeN === 3, 'karty skanera: 3 odznaki, ponowne odświeżenie bez duplikatów ' + R.deco + '/' + R.badgeN);
+  t(JSON.stringify(R.expOrder) === JSON.stringify(R.gotOrder) && /🏆/.test(R.badges[R.expOrder.indexOf(1)]) && /PvP/.test(R.pvpTip), 'ranking kart wg wartości po kursie: oczekiwany ' + JSON.stringify(R.expOrder) + ', jest ' + JSON.stringify(R.gotOrder) + ' ' + JSON.stringify(R.badges));
   t(!errs.length, 'błędy: ' + JSON.stringify(errs.slice(0, 3)));
   console.log(bad ? '✖ niezgodnych: ' + bad : 'OK'); await b.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error('✖', e.message); process.exit(1); });

@@ -120,6 +120,7 @@ const html = '<!doctype html><html><head><meta charset="utf-8"><style>td{font-si
   await p.evaluate(() => { localStorage.setItem('ogc_evt_mt', 'true'); localStorage.setItem('ogc_planet_style_mt', 'false'); window.__App.EventList.apply(); });
   t(await p.evaluate(() => document.body.classList.contains('ogc-evt-mt')), 'lista zdarzeń działa niezależnie (bez trybu MT)');
   // v54.944: z OGL na stronie lista gry zostaje w stylu OGL (bez naszej siatki i 🔔), nasz styl tylko w 📋 Lista MT
+  await p.waitForTimeout(1200);   // [55.115] hasOGL() ma cache 1 s
   const og = await p.evaluate(() => { const d = document.createElement('div'); d.className = 'ogl_topbar'; document.body.appendChild(d); localStorage.setItem('ogc_evt_mt', 'true'); window.__App.EventList.apply();
     return { own: document.getElementById('eventContent').classList.contains('ogc-evt-own'), grid: getComputedStyle(document.getElementById('eventRow-1')).display, bells: document.querySelectorAll('#eventContent .ogc-bell').length }; });
   t(!og.own && og.grid !== 'grid' && og.bells === 0, 'z OGL: lista gry bez naszego stylu i dzwonków (OGL ma swoje) · ' + JSON.stringify(og));
