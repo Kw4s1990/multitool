@@ -4,9 +4,10 @@
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.218
+        Co nowego — v55.219
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🔄 Synchronizacja z GitHubem</b>: nowe wersje trafiają na Greasy Fork automatycznie z repozytorium (webhook), bez ręcznego wgrywania.</li>
         <li style="margin-bottom: 5px;"><b>🖼 Wtyczka: ikona</b>: paczki z GitHuba miały zastępczą ikonę, bo pliki PNG nie trafiały do repozytorium. Teraz ikony MultiTool są w repozytorium i w każdej paczce.</li>
         <li style="margin-bottom: 5px;"><b>⏭ Zbierz: „Pomiń” to „nie wysyłaj z tej planety”</b>: pominięta planeta (także wybrana ręcznie skrótem) jest oznaczana w kolejce i nie wraca w tym cyklu — kolejka przechodzi dalej, a po przejściu wszystkich planet kończy się, nie wracając do pominiętych. Na pominiętej planecie skrypt niczego nie wypełnia.</li>
         <li style="margin-bottom: 5px;"><b>🌐 Aktualizacje przez GitHub</b>: wydania na GitHubie zawierają skrypt z adresem aktualizacji „najnowsze wydanie” (Tampermonkey sprawdza wersje sam) oraz paczkę wtyczki. Wersja z Greasy Fork działa jak dotąd.</li>
