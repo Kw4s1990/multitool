@@ -35,7 +35,7 @@ jobs:
         with:
           name: multitool-ext
           path: |
-            dist-ext/*.zip
+            extension/dist-ext/*.zip
             dist-gh/*.js
           if-no-files-found: error
 
@@ -73,5 +73,5 @@ jobs:
           body_path: extension/docs/RELEASE-TEMPLATE.md
           generate_release_notes: true
           files: |
-            artefakty/dist-ext/*.zip
+            artefakty/extension/dist-ext/*.zip
             artefakty/dist-gh/*.js

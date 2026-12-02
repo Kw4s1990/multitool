@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.215
+// @version      55.216
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -61,7 +61,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.215';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.216';
 
 const App = {};
 
@@ -253,9 +253,10 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.215
+        Co nowego — v55.216
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🌐 Aktualizacje przez GitHub</b>: wydania na GitHubie zawierają skrypt z adresem aktualizacji „najnowsze wydanie” (Tampermonkey sprawdza wersje sam) oraz paczkę wtyczki. Wersja z Greasy Fork działa jak dotąd.</li>
         <li style="margin-bottom: 5px;"><b>⚡ Wydajność: panel planet i ramki ekspedycji</b>: panel planet porównuje się co sekundę tanim podpisem (pełny zapis do pamięci tylko po zmianie), a ikony są budowane raz. Ramki wyników: własne zmiany nie wywołują drugiego przebiegu, błąd w jednym raporcie nie psuje reszty (po kilku błędach wracają oryginały), a reguła ukrywająca oryginały nie zostaje poza wiadomościami.</li>
         <li style="margin-bottom: 5px;"><b>🔍 Audyt: poprawki Zbierz i skrótów</b>: ręczna zmiana planety nie przestawia już kolejki (pominięte planety nie giną, „Pomiń” zawsze pomija); wysyłka z księżyca albo na inny cel nie zalicza planety; strona floty z innym celem (np. atak z galaktyki) nie jest nadpisywana celem zbierania; kolejka po uśpieniu komputera nie wisi; „↺ Od nowa” pamięta wybór planet; przy celu na księżycu planeta-matka też jest zbierana. Skróty: Enter nie zapętla się i nie klika „Wyślij” z innych przycisków, ponowne otwarcie okna skrótów w trakcie nagrywania nie blokuje klawiszy, ekspedycja z księżyca daje komunikat.</li>
         <li style="margin-bottom: 5px;"><b>🧲 Zbierz: po ręcznej zmianie planety strona floty miała cel = własna planeta i brak misji</b>: skrypt dobierał statki i ładunek, ale nie ustawiał celu ani misji (robi to adres strony). Teraz po przejściu na inną planetę strona ładuje się od razu z celem zbierania i misją (transport / stacjonuj).</li>
