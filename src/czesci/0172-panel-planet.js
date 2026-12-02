@@ -234,7 +234,7 @@ App.PlanetPanel = {
         this._measure(); document.body.classList.add('ogc-pp-on'); document.documentElement.classList.add('ogc-pp-early');
         if (!el) { el = document.createElement('div'); el.id = 'ogc-pp'; document.body.appendChild(el); }
         if (el.dataset.w !== '1') { el.dataset.w = '1';
-            el.addEventListener('click', ev => { const fx = ev.target.closest && ev.target.closest('.fx[data-fk]'); if (fx) { ev.preventDefault(); ev.stopPropagation(); this._fpop(fx); return; } const oa = ev.target.closest && ev.target.closest('[data-oa]'); if (oa) { ev.preventDefault(); this._oact(oa.getAttribute('data-oa')); return; } if (ev.target.closest && ev.target.closest('.gb')) { ev.preventDefault(); return; } if (ev.target.closest && ev.target.closest('.hd')) { const c = !el.classList.contains('col'); el.classList.toggle('col', c); App.Storage.setRaw(this.COL_KEY, c ? 'true' : 'false'); } });
+            el.addEventListener('click', ev => { const fx = ev.target.closest && ev.target.closest('.fx[data-fk]'); if (fx) { ev.preventDefault(); ev.stopPropagation(); this._fpop(fx); return; } const pk = ev.target.closest && ev.target.closest('a[href*="cp="]'); if (pk && this._fleetPick(pk, ev)) { ev.preventDefault(); ev.stopPropagation(); return; } const oa = ev.target.closest && ev.target.closest('[data-oa]'); if (oa) { ev.preventDefault(); this._oact(oa.getAttribute('data-oa')); return; } if (ev.target.closest && ev.target.closest('.gb')) { ev.preventDefault(); return; } if (ev.target.closest && ev.target.closest('.hd')) { const c = !el.classList.contains('col'); el.classList.toggle('col', c); App.Storage.setRaw(this.COL_KEY, c ? 'true' : 'false'); } });
             el.addEventListener('mouseover', ev => { const f = ev.target.closest && ev.target.closest('.fx[data-fk]'); if (f) f.title = this._tip(f.getAttribute('data-fk'), f.getAttribute('data-fw')); }); }
         const rail = this.railOn(), L = this.list(); let B = null; try { B = App.GoalPlus && App.GoalPlus.planetBadges ? App.GoalPlus.planetBadges() : null; } catch (_) { B = null; }
         const FB = this.flightsBy(); this._fb = FB;
@@ -254,7 +254,23 @@ App.PlanetPanel = {
         { const sg = cls + '\u0001' + (el.getAttribute('style') || '') + '\u0001' + this._ck() + '\u0001' + html;   // [55.215] tanie porównanie co sekundę; JSON.stringify i zapis tylko po zmianie
             if (sg !== this._sg && (!this._hold || Date.now() >= this._hold)) { this._sg = sg; const sv = JSON.stringify({ c: cls, h: html, s: el.getAttribute('style') || '', k: this._ck(), i: this._ids(L) }); if (sv !== this._sv) { this._sv = sv; try { App.Storage.setRaw('ogc_pp_html', sv); } catch (_) { /* brak miejsca */ } } } }   // pamięć dla etapu „pre” (HTML + styl położenia)
     },
-    _oact: function(a) {   // pasek ikon trybu „jak OGLight”
+    // [55.222] Na stronie floty, gdy są już wybrane statki: klik planety / księżyca w panelu ustawia CEL wysyłki (np. fleet save) zamiast przenosić na tę planetę. Ctrl / Shift / środkowy przycisk = zwykłe przejście.
+    _fleetPick: function(a, ev) {
+        try {
+            if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey || ev.button) return false; if (!/component=fleetdispatch/i.test(location.search)) return false;
+            const fd = App.GoalPlus && App.GoalPlus._fd(); if (!fd || !fd.targetPlanet || !(fd.shipsToSend || []).some(s => s.number > 0)) return false;
+            const cp = (String(a.getAttribute('href') || '').match(/[?&]cp=(\d+)/) || [])[1]; if (!cp) return false;
+            let co = null, ty = 1; (this.list() || []).forEach(p => { const mc = p.moon && (String(p.moon.href || '').match(/[?&]cp=(\d+)/) || [])[1]; if (String(p.id) === cp) { co = p.coords; ty = 1; } else if (mc === cp) { co = p.coords; ty = 3; } });
+            const m = /(\d+):(\d+):(\d+)/.exec(String(co || '')); if (!m) return false;
+            const g = +m[1], s = +m[2], ps = +m[3];   // [55.222] jak w grze: pola #galaxy/#system/#position → updateTarget() czyta je do targetPlanet; typ przez setTargetType; refreshTarget() odświeża przyciski i dystans
+            [['galaxy', g], ['system', s], ['position', ps]].forEach(z => { const i = document.getElementById(z[0]); if (i) i.value = z[1]; });
+            if (typeof fd.setTargetType === 'function') fd.setTargetType(ty, true); else fd.targetPlanet.type = ty;
+            if (typeof fd.updateTarget === 'function') fd.updateTarget(); else { fd.targetPlanet.galaxy = g; fd.targetPlanet.system = s; fd.targetPlanet.position = ps; }
+            fd.targetPlanet.type = ty; if (typeof fd.refreshTarget === 'function') fd.refreshTarget();
+            try { App.GoalPlus._note('🎯 Cel floty: ' + co + (ty === 3 ? ' (księżyc)' : '')); } catch (_) { /* bez komunikatu */ }
+            return true;
+        } catch (e) { App.Logger.error('PlanetPanel.fleetPick', e); return false; }
+    },    _oact: function(a) {   // pasek ikon trybu „jak OGLight”
         try { if (a === 'map') { const b = document.getElementById('ogc-map-btn-tb'); if (b) b.click(); else if (App.PlanetMap) App.PlanetMap.show(); }
             else if (a === 'tags') { if (App.GalTags) App.GalTags.openList(); }
             else if (a === 'acc') { if (App.UI.openAccountPopup) App.UI.openAccountPopup(); }

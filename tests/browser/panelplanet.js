@@ -80,6 +80,24 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
     await p.waitForTimeout(1900); t(await p.evaluate(() => !!document.querySelector('#ogc-pp .otb a.rfb.ok')), 'po odświeżeniu: zielony ✓');
     await p.waitForTimeout(2200); t(await p.evaluate(() => !document.querySelector('#ogc-pp .otb a.rfb.ok') && !document.querySelector('#ogc-pp .otb a.rfb.run')), 'po chwili: przycisk wraca do stanu spoczynku'); }
   await p.reload(); await p.waitForTimeout(3500); d = await q(); t(d && d.cls.includes('m-o'), 'wybór trybu pamiętany po przeładowaniu');
+  // [55.222] strona floty: klik planety w panelu ustawia CEL wysyłki (bez przejścia), gdy wybrano statki; Ctrl albo brak statków = zwykłe przejście
+  { await p.evaluate(() => { history.pushState({}, '', '?page=ingame&component=fleetdispatch&cp=111'); document.body.insertAdjacentHTML('beforeend', '<div id="fdt"><input id="galaxy" value="1"><input id="system" value="100"><input id="position" value="5"><a id="pbutton" class="planet_selected"></a><a id="mbutton" class="moon"></a></div>');
+      window.__nav = 1; window.fleetDispatcher = { targetPlanet: { galaxy: 1, system: 100, position: 5, type: 1 }, shipsToSend: [], log: [],
+        setTargetType(ty) { this.targetPlanet.type = ty; this.log.push('type' + ty); }, updateTarget() { const v = id => +document.getElementById(id).value; this.targetPlanet.galaxy = v('galaxy'); this.targetPlanet.system = v('system'); this.targetPlanet.position = v('position'); this.log.push('upd'); },
+        refreshTarget() { document.getElementById('mbutton').className = this.targetPlanet.type === 3 ? 'moon_selected' : 'moon'; this.log.push('ref'); } };
+      document.querySelector('#planet-111').insertAdjacentHTML('beforeend', '<a class="moonlink" href="?page=ingame&component=overview&cp=999"><img src="x.png"></a>'); window.__App.PlanetPanel.apply();
+      document.addEventListener('click', e => { window.__reach = 1; if (e.target.closest && e.target.closest('#ogc-pp a[href*="cp="]')) e.preventDefault(); }, false); document.getElementById('fdt').style.display = 'none'; });
+    const clk = (sel, mod) => p.evaluate(([sel, mod]) => { window.__reach = 0; const a = document.querySelector(sel); const ev = new MouseEvent('click', Object.assign({ bubbles: true, cancelable: true }, mod || {})); a.dispatchEvent(ev); return { prevented: !window.__reach, tp: JSON.stringify(window.fleetDispatcher.targetPlanet), log: window.fleetDispatcher.log.join(',') }; }, [sel, mod]);
+    const betaP = '#ogc-pp .r a.zl[href*="cp=222"]', alfaM = '#ogc-pp .r a.zr[href*="cp=999"]';
+    let r = await clk(betaP); t(!r.prevented && /"galaxy":1,/.test(r.tp), 'strona floty bez wybranych statków: klik planety = zwykłe przejście (cel bez zmian)');
+    await p.evaluate(() => { window.fleetDispatcher.shipsToSend = [{ id: 202, number: 5 }]; });
+    r = await clk(betaP, { ctrlKey: true }); t(!r.prevented && /"galaxy":1,/.test(r.tp), 'ze statkami + Ctrl: zwykłe przejście, cel bez zmian');
+    r = await clk(betaP); t(r.prevented && /"galaxy":2,"system":200,"position":8,"type":1/.test(r.tp) && /upd/.test(r.log) && /ref/.test(r.log), 'ze statkami: klik planety ustawia cel 2:200:8 (' + r.tp + ') bez przejścia');
+    t(await p.evaluate(() => document.getElementById('galaxy').value + '/' + document.getElementById('system').value + '/' + document.getElementById('position').value) === '2/200/8', 'pola galaktyka/układ/pozycja uzupełnione');
+    r = await clk(alfaM); t(r.prevented && /"galaxy":1,"system":100,"position":5,"type":3/.test(r.tp) && await p.evaluate(() => document.getElementById('mbutton').className) === 'moon_selected', 'klik księżyca: cel 1:100:5, typ księżyc');
+    await p.evaluate(() => { document.getElementById('fdt').style.display = ''; window.fleetDispatcher.log = []; });   // krok 2: pola widoczne
+    r = await clk(betaP); t(r.prevented && /"galaxy":2,"system":200,"position":8,"type":1/.test(r.tp) && /upd/.test(r.log), 'krok 2 (pola widoczne): klik planety też ustawia cel (pola ukryte na kroku 1 działały tak samo, cel zostaje po „Dalej”)');
+    t(await p.evaluate(() => window.__nav === 1), 'strona nie została przeładowana (brak nawigacji)'); }
   await p.evaluate(() => window.__App.PlanetPanel.setMode('gra')); await p.waitForTimeout(300);
   t(await p.evaluate(() => !document.getElementById('ogc-pp') && getComputedStyle(document.getElementById('planetList')).visibility !== 'hidden' && !document.documentElement.classList.contains('ogc-pp-early')), 'tryb Gra / OGLight: panel znika, lista z gry wraca');
   t(!errs.length, 'brak błędów JS ' + JSON.stringify(errs.slice(0, 2)));
