@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.216
+// @version      55.217
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -61,7 +61,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.216';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.217';
 
 const App = {};
 
@@ -253,9 +253,10 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.216
+        Co nowego — v55.217
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>⏭ Zbierz: „Pomiń” to „nie wysyłaj z tej planety”</b>: pominięta planeta (także wybrana ręcznie skrótem) jest oznaczana w kolejce i nie wraca w tym cyklu — kolejka przechodzi dalej, a po przejściu wszystkich planet kończy się, nie wracając do pominiętych. Na pominiętej planecie skrypt niczego nie wypełnia.</li>
         <li style="margin-bottom: 5px;"><b>🌐 Aktualizacje przez GitHub</b>: wydania na GitHubie zawierają skrypt z adresem aktualizacji „najnowsze wydanie” (Tampermonkey sprawdza wersje sam) oraz paczkę wtyczki. Wersja z Greasy Fork działa jak dotąd.</li>
         <li style="margin-bottom: 5px;"><b>⚡ Wydajność: panel planet i ramki ekspedycji</b>: panel planet porównuje się co sekundę tanim podpisem (pełny zapis do pamięci tylko po zmianie), a ikony są budowane raz. Ramki wyników: własne zmiany nie wywołują drugiego przebiegu, błąd w jednym raporcie nie psuje reszty (po kilku błędach wracają oryginały), a reguła ukrywająca oryginały nie zostaje poza wiadomościami.</li>
         <li style="margin-bottom: 5px;"><b>🔍 Audyt: poprawki Zbierz i skrótów</b>: ręczna zmiana planety nie przestawia już kolejki (pominięte planety nie giną, „Pomiń” zawsze pomija); wysyłka z księżyca albo na inny cel nie zalicza planety; strona floty z innym celem (np. atak z galaktyki) nie jest nadpisywana celem zbierania; kolejka po uśpieniu komputera nie wisi; „↺ Od nowa” pamięta wybór planet; przy celu na księżycu planeta-matka też jest zbierana. Skróty: Enter nie zapętla się i nie klika „Wyślij” z innych przycisków, ponowne otwarcie okna skrótów w trakcie nagrywania nie blokuje klawiszy, ekspedycja z księżyca daje komunikat.</li>
@@ -14780,6 +14781,7 @@ App.GoalPlus = {
         const C = App.Storage.get(this.CHAIN_KEY, null); if (!C || C.exp || C.pend || !/component=fleetdispatch/i.test(location.href) || App.Storage.get(this.FILL_KEY, null)) return;
         const meta = n => (document.querySelector('meta[name="' + n + '"]') || {}).content || '', m = /(\d+):(\d+):(\d+)/.exec(meta('ogame-planet-coordinates')); if (!m || meta('ogame-planet-type') === 'moon') return;
         const key = '[' + m[1] + ':' + m[2] + ':' + m[3] + ']';
+        if (C.q.some(x => x.k === key && x.sk)) return;   // [55.217] planeta pominięta w tym cyklu — nic na niej nie wypełniam
         if (key === C.to) return;   // [55.211] planeta będąca celem — nie ma po co z niej zbierać
         { const q = new URLSearchParams(location.search), g = q.get('galaxy'); if (g && ('[' + g + ':' + q.get('system') + ':' + q.get('position') + ']' + (q.get('type') === '3' ? 'm' : '')) !== C.to) return; }   // [55.214] strona floty z innym celem (np. atak z galaktyki) to ręczna wysyłka — nie nadpisuj jej celem zbierania
         // [55.214] postęp kolejki (C.i) zostaje na swoim kroku — planeta wybrana ręcznie jest tylko wypełniana, a po wysyłce zapisywana jako zebrana (chainAdvance); pominięte wcześniej planety nie giną
@@ -14850,7 +14852,7 @@ App.GoalPlus = {
         const C = App.Storage.get(this.CHAIN_KEY, null); if (!C) return; C.pend = false;
         if (C.exp && !(C.per > 1)) { let sk = 0; while (C.i < C.q.length && !C.q[C.i].late && this.expBusy(C.q[C.i].k)) { C.q.push({ k: C.q[C.i].k, late: true }); C.i++; sk++; }   // [55.117] planety z lecącą ekspedycją idą na koniec kolejki — gdy po pierwszym przejściu zostają wolne sloty, wysyłamy z nich kolejne (do limitu slotów)
         if (sk) { C.skipped = (C.skipped || 0) + sk; App.Storage.set(this.CHAIN_KEY, C); this._note('🚀 ' + sk + ' planet(y) z ekspedycją w drodze — wrócę do nich, jeśli zostaną wolne sloty.'); } }
-        if (!C.exp) while (C.i < C.q.length && C.q[C.i].ok) C.i++;   // [55.211] planety wysłane ręcznie w trakcie zbierania są pomijane
+        if (!C.exp) while (C.i < C.q.length && (C.q[C.i].ok || C.q[C.i].sk)) C.i++;   // [55.211] planety wysłane ręcznie w trakcie zbierania są pomijane
         if (C.i >= C.q.length) { App.Storage.set(this.CHAIN_KEY, null); App.Storage.set(this.FILL_KEY, null); if (!C.exp) App.Storage.set(this.DONE_KEY, null); location.href = location.origin + location.pathname.replace(/index\.php.*/, '') + 'index.php?page=ingame&component=overview'; return; }
         if (C.exp) { const m = /\[(\d+):(\d+):\d+\]/.exec(C.q[C.i].k); if (!m) { this.chainAdvance(); return; } C.ts = Date.now(); App.Storage.set(this.CHAIN_KEY, C); this.startFill({ from: C.q[C.i].k, to: '[' + m[1] + ':' + m[2] + ':16]', mission: 15, exp: true, ship: C.ship, escort: C.escort }); return; }
         C.ts = Date.now(); App.Storage.set(this.CHAIN_KEY, C); this.startFill({ from: C.q[C.i].k, to: C.to, mission: C.mission, all: true, ship: C.ship });
@@ -14859,11 +14861,13 @@ App.GoalPlus = {
         const C = App.Storage.get(this.CHAIN_KEY, null); if (!C || C.pend) return;
         if (!C.exp && C.q[C.i] && /component=fleetdispatch/i.test(location.href)) {   // [55.211] wysyłka z planety innej niż bieżący krok kolejki (ręczna zmiana planety): zapamiętaj ją jako zebraną i wróć do bieżącego kroku, nie przesuwając kolejki
             const mt = n => (document.querySelector('meta[name="' + n + '"]') || {}).content || '', mm = /(\d+):(\d+):(\d+)/.exec(mt('ogame-planet-coordinates')), mo = mt('ogame-planet-type') === 'moon', cur = mm ? '[' + mm[1] + ':' + mm[2] + ':' + mm[3] + ']' : '';
+            if (!sent && cur && !mo && cur !== C.q[C.i].k) { const e = C.q.find(x => x.k === cur); if (e) e.sk = 1; C.pend = true; C.ts = Date.now(); App.Storage.set(this.CHAIN_KEY, C); setTimeout(() => this.chainStep(), 120); return; }   // [55.217] „Pomiń” na ręcznie wybranej planecie = nie wysyłaj z niej w tym cyklu (kolejka wraca do swojego kroku, tej planety już nie odwiedza)
             if (sent && cur && (mo || cur !== C.q[C.i].k)) { if (!mo) { const e = C.q.find(x => x.k === cur); if (e) e.ok = 1; const D = App.Storage.get(this.DONE_KEY, null), d = D && D.to === C.to ? D : { to: C.to, done: [], ts: 0 }; if (d.done.indexOf(cur) < 0) d.done.push(cur); d.ts = Date.now(); App.Storage.set(this.DONE_KEY, d); }   // [55.214] wysyłka z księżyca nie zalicza planety; „Pomiń” (sent puste) zawsze przesuwa kolejkę
                 C.pend = true; C.ts = Date.now(); App.Storage.set(this.CHAIN_KEY, C); setTimeout(() => this.chainStep(), 120); return; } }
         if (sent && C.exp && C.q[C.i]) { const m = App.Storage.get('ogc_exp_sent', {}) || {}; m[C.q[C.i].k] = Date.now(); App.Storage.set('ogc_exp_sent', m); }
         if (sent && C.exp) { C.n = (C.n || 0) + 1; if (C.cap > 0 && C.n >= C.cap) { App.Storage.set(this.CHAIN_KEY, null); App.Storage.set(this.FILL_KEY, null); this._note('🚀 Wysłano ' + C.n + ' ekspedycji — wszystkie wolne sloty zajęte, kolejka zakończona.'); setTimeout(() => { location.href = location.origin + location.pathname.replace(/index\.php.*/, '') + 'index.php?page=ingame&component=overview'; }, 1500); return; } }   // [55.207] koniec przy komplecie slotów
         if (sent && !C.exp && C.q[C.i]) { C.q[C.i].ok = 1; const D = App.Storage.get(this.DONE_KEY, null), d = D && D.to === C.to ? D : { to: C.to, done: [], ts: 0 }; if (d.done.indexOf(C.q[C.i].k) < 0) d.done.push(C.q[C.i].k); d.ts = Date.now(); App.Storage.set(this.DONE_KEY, d); }   // [55.207] zapamiętaj, skąd już wysłano
+        if (!sent && !C.exp && C.q[C.i]) C.q[C.i].sk = 1;   // [55.217] pominięta planeta nie wraca w tym cyklu
         C.i++; C.pend = true; C.ts = Date.now(); App.Storage.set(this.CHAIN_KEY, C); setTimeout(() => this.chainStep(), 120);   // [55.037] od razu na następną planetę (bez czekania na przeładowanie strony przez grę)
     },
     chainStop: function() { App.Storage.set(this.CHAIN_KEY, null); App.Storage.set(this.FILL_KEY, null); const b = document.getElementById('ogc-gp-chain'); if (b) b.remove(); },
