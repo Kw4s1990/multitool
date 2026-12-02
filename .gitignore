@@ -4,3 +4,5 @@ dist/
 dist-gh/
 dist-js/
 extension/dist-ext/
+!extension/src/icons/*.png
+!extension/docs/logo/*.png
