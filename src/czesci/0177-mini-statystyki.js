@@ -7,10 +7,10 @@ App.MiniStats = {
     KEY: 'ogc_mini_on',
     on: function() { return App.Storage.getRaw(this.KEY, '1') !== '0'; },
     IC: {
-        m: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 16l3-8 5-3 6 4 2 7-5 4H8z"/><path d="M7 8l5 4 6-4M12 12v9"/></svg>',
-        c: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l6 6-6 12L6 9z"/><path d="M6 9h12M12 3v18"/></svg>',
-        d: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8 9.5a5 5 0 0 1 5-2.2"/></svg>',
-        a: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8 12c2-3 6-3 8 0M8 14c2 2 6 2 8 0"/></svg>',
+        m: '<span class="ri"><i class="resourceIcon metal"></i></span>',   // [55.220] ikony z gry (jak w ramkach ekspedycji w wiadomościach)
+        c: '<span class="ri"><i class="resourceIcon crystal"></i></span>',
+        d: '<span class="ri"><i class="resourceIcon deuterium"></i></span>',
+        a: '<span class="ri"><i class="resourceIcon darkmatter"></i></span>',
         s: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l3 6 6 3-6 3-3 6-3-6-6-3 6-3z"/></svg>',   // artefakty
         r: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 5v8l-8 5-8-5V8z"/><path d="M12 3v18M4 8l8 5 8-5"/></svg>'
     },
@@ -31,7 +31,7 @@ App.MiniStats = {
         + '#ogc-mini:hover{border-color:#3fd8ea}#ogc-mini h3{margin:0;padding:6px 5px 5px;font:700 11px Arial,sans-serif;text-align:center;color:#7fa6cf;letter-spacing:.2px}'
         + '#ogc-mini .g{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:2px}'
         + '#ogc-mini .t{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:40px;border-radius:6px;background:#0a1220;border:1px solid #1d3552;min-width:0}'
-        + '#ogc-mini .t i{display:block;width:16px;height:16px;color:var(--c)}#ogc-mini .t i svg{width:16px;height:16px;display:block}'
+        + '#ogc-mini .t>i{display:flex;align-items:center;justify-content:center;min-width:16px;height:17px;color:var(--c)}#ogc-mini .t>i svg{width:16px;height:16px;display:block}#ogc-mini .ri{display:inline-block;zoom:.55;flex:none}#ogc-mini .ri i{display:block}'
         + '#ogc-mini .t b{font:600 11px Arial,sans-serif;color:var(--c);line-height:12px;white-space:nowrap}#ogc-mini .t b small{font-size:9px;margin-left:1px;opacity:.8}'
         + '#ogc-mini .m{--c:#a9b4c2}#ogc-mini .c{--c:#6fa8ff}#ogc-mini .d{--c:#4fd18f}#ogc-mini .a{--c:#b08cff}#ogc-mini .s{--c:#f2b84a}#ogc-mini .u{--c:#e6f1fb;justify-content:center}#ogc-mini .u b{display:block;text-align:center}#ogc-mini .u em{display:block;font:700 10px Arial,sans-serif;line-height:11px;font-style:normal;color:#dce9f6}'
         + '.ogl_miniStats{display:none!important}',

@@ -13,7 +13,7 @@
 App.PlanetPanel = {
     MODE_KEY: 'ogc_pp_mode', RAIL_KEY: 'ogc_pp_rail', DX_KEY: 'ogc_pp_dx', CACHE_KEY: 'ogc_pp_cache', TOP_KEY: 'ogc_pp_top', COL_KEY: 'ogc_pp_collapsed',
     MODES: ['a', 'b', 'c', 'd', 'e', 'o'],
-    mode: function() { const v = App.Storage.getRaw(this.MODE_KEY, 'gra'); return this.MODES.indexOf(v) >= 0 ? v : 'gra'; },
+    mode: function() { const v = App.Storage.getRaw(this.MODE_KEY, 'o'); return this.MODES.indexOf(v) >= 0 || v === 'gra' ? v : 'o'; },   // [55.220] domyślnie 
     setMode: function(v) { App.Storage.setRaw(this.MODE_KEY, this.MODES.indexOf(v) >= 0 ? v : 'gra'); this.apply(); },
     railPref: function() { return App.Storage.getRaw(this.RAIL_KEY, 'true') !== 'false'; },
     setRail: function(v) { App.Storage.setRaw(this.RAIL_KEY, v ? 'true' : 'false'); this.apply(); },

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.219
+// @version      55.220
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -31,7 +31,7 @@
 /*@pre*/(function () {   // [55.174] etap „pre” — od pierwszej klatki (document-start): lista z gry znika, a panel planet rysuje się z pamięci
     const go = () => {
         try {
-            const ls = window.localStorage, mode = ls.getItem('ogc_pp_mode') || 'gra'; if (mode === 'gra') return;
+            const ls = window.localStorage, mode = ls.getItem('ogc_pp_mode') || 'o'; if (mode === 'gra') return;
             const de = document.documentElement, css = ls.getItem('ogc_pp_css'); let o = null; try { o = JSON.parse(ls.getItem('ogc_pp_html') || 'null'); } catch (_) { o = null; }
             if (!css || !o || !o.h || !o.c || o.c.indexOf('m-' + mode) !== 0) return;
             de.classList.add('ogc-pp-early');
@@ -61,7 +61,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.219';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.220';
 
 const App = {};
 

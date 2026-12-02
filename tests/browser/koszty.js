@@ -23,8 +23,8 @@ const page = () => `<!doctype html><html><head><title>OGame</title>
   t(await p.evaluate(() => document.querySelectorAll('#ogc-cp .r').length) === 4, 'wiersze: metal, kryształ, deuter i MSU');
   t(/−500k/.test(x) && /\+400k/.test(x) && /\+0/.test(x), 'brak metalu −500k, zostaje kryształ +400k i deuter +0 (' + x + ')');
   t(await p.evaluate(() => !!document.querySelector('#ogc-cp .c.miss') && !!document.querySelector('#ogc-cp .c.ok')), 'braki czerwone, zapas zielony');
-  t(/Brakuje[^]*MSU/.test(x) && /Z produkcji tej planety: 5g 0min/.test(x), 'czas z produkcji: brak 500k przy 100k/h = 5g ('  + x.replace(/^.*(Brakuje)/, '$1') + ')');
-  t(/Magazyn za mały na: Metal/.test(x), 'ostrzeżenie: magazyn metalu 1,8M < koszt 2M');
+  t(/Brakuje[^]*MSU/.test(x) && /z produkcji5g 0min/.test(x), 'czas z produkcji: brak 500k przy 100k/h = 5g ('  + x.replace(/^.*(Brakuje)/, '$1') + ')');
+  t(/magazyn za mały: Metal/.test(x), 'ostrzeżenie: magazyn metalu 1,8M < koszt 2M');
   t(await p.evaluate(() => getComputedStyle(document.querySelector('.ogl_costsWrapper')).display) === 'none', 'cudzy panel kosztów (OGL) jest ukryty');
   await p.evaluate(() => { const i = document.getElementById('build_amount'); i.value = '2'; i.dispatchEvent(new Event('input', { bubbles: true })); }); await p.waitForTimeout(300);
   x = await txt(); t(/−2,50M/.test(x), 'liczba w polu zmienia koszt (×2: brak 2,50M) ' + x.slice(0, 90));

@@ -4,9 +4,11 @@
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.219
+        Co nowego — v55.220
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🧮 Panel kosztów i braków znów widoczny</b>: okno szczegółów budowy w grze ma stałą wysokość i obcinało nasz panel (bez OGLight nie było go widać). Teraz panel pojawia się pod oknem szczegółów (koszt, ile masz, ile brakuje, MSU, czas z produkcji, ostrzeżenie o magazynie).</li>
+        <li style="margin-bottom: 5px;"><b>🧭 Nowe ustawienia domyślne i ikony mini-kafelka</b>: panel planet domyślnie w trybie „MultiTool — jak OGLight” (z kolumną lotów po prawej, wygląd „Nowoczesny”; wybór „Gra” nadal możliwy). Mini-kafelek ekspedycji w lewym menu ma ikony surowców z gry (jak w ramkach ekspedycji w wiadomościach).</li>
         <li style="margin-bottom: 5px;"><b>🔄 Synchronizacja z GitHubem</b>: nowe wersje trafiają na Greasy Fork automatycznie z repozytorium (webhook), bez ręcznego wgrywania.</li>
         <li style="margin-bottom: 5px;"><b>🖼 Wtyczka: ikona</b>: paczki z GitHuba miały zastępczą ikonę, bo pliki PNG nie trafiały do repozytorium. Teraz ikony MultiTool są w repozytorium i w każdej paczce.</li>
         <li style="margin-bottom: 5px;"><b>⏭ Zbierz: „Pomiń” to „nie wysyłaj z tej planety”</b>: pominięta planeta (także wybrana ręcznie skrótem) jest oznaczana w kolejce i nie wraca w tym cyklu — kolejka przechodzi dalej, a po przejściu wszystkich planet kończy się, nie wracając do pominiętych. Na pominiętej planecie skrypt niczego nie wypełnia.</li>

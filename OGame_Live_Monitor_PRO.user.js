@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.219
+// @version      55.220
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -31,7 +31,7 @@
 /*@pre*/(function () {   // [55.174] etap „pre” — od pierwszej klatki (document-start): lista z gry znika, a panel planet rysuje się z pamięci
     const go = () => {
         try {
-            const ls = window.localStorage, mode = ls.getItem('ogc_pp_mode') || 'gra'; if (mode === 'gra') return;
+            const ls = window.localStorage, mode = ls.getItem('ogc_pp_mode') || 'o'; if (mode === 'gra') return;
             const de = document.documentElement, css = ls.getItem('ogc_pp_css'); let o = null; try { o = JSON.parse(ls.getItem('ogc_pp_html') || 'null'); } catch (_) { o = null; }
             if (!css || !o || !o.h || !o.c || o.c.indexOf('m-' + mode) !== 0) return;
             de.classList.add('ogc-pp-early');
@@ -61,7 +61,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.219';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.220';
 
 const App = {};
 
@@ -253,9 +253,11 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.219
+        Co nowego — v55.220
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🧮 Panel kosztów i braków znów widoczny</b>: okno szczegółów budowy w grze ma stałą wysokość i obcinało nasz panel (bez OGLight nie było go widać). Teraz panel pojawia się pod oknem szczegółów (koszt, ile masz, ile brakuje, MSU, czas z produkcji, ostrzeżenie o magazynie).</li>
+        <li style="margin-bottom: 5px;"><b>🧭 Nowe ustawienia domyślne i ikony mini-kafelka</b>: panel planet domyślnie w trybie „MultiTool — jak OGLight” (z kolumną lotów po prawej, wygląd „Nowoczesny”; wybór „Gra” nadal możliwy). Mini-kafelek ekspedycji w lewym menu ma ikony surowców z gry (jak w ramkach ekspedycji w wiadomościach).</li>
         <li style="margin-bottom: 5px;"><b>🔄 Synchronizacja z GitHubem</b>: nowe wersje trafiają na Greasy Fork automatycznie z repozytorium (webhook), bez ręcznego wgrywania.</li>
         <li style="margin-bottom: 5px;"><b>🖼 Wtyczka: ikona</b>: paczki z GitHuba miały zastępczą ikonę, bo pliki PNG nie trafiały do repozytorium. Teraz ikony MultiTool są w repozytorium i w każdej paczce.</li>
         <li style="margin-bottom: 5px;"><b>⏭ Zbierz: „Pomiń” to „nie wysyłaj z tej planety”</b>: pominięta planeta (także wybrana ręcznie skrótem) jest oznaczana w kolejce i nie wraca w tym cyklu — kolejka przechodzi dalej, a po przejściu wszystkich planet kończy się, nie wracając do pominiętych. Na pominiętej planecie skrypt niczego nie wypełnia.</li>
@@ -17842,7 +17844,7 @@ App.Ext = {
 App.PlanetPanel = {
     MODE_KEY: 'ogc_pp_mode', RAIL_KEY: 'ogc_pp_rail', DX_KEY: 'ogc_pp_dx', CACHE_KEY: 'ogc_pp_cache', TOP_KEY: 'ogc_pp_top', COL_KEY: 'ogc_pp_collapsed',
     MODES: ['a', 'b', 'c', 'd', 'e', 'o'],
-    mode: function() { const v = App.Storage.getRaw(this.MODE_KEY, 'gra'); return this.MODES.indexOf(v) >= 0 ? v : 'gra'; },
+    mode: function() { const v = App.Storage.getRaw(this.MODE_KEY, 'o'); return this.MODES.indexOf(v) >= 0 || v === 'gra' ? v : 'o'; },   // [55.220] domyślnie 
     setMode: function(v) { App.Storage.setRaw(this.MODE_KEY, this.MODES.indexOf(v) >= 0 ? v : 'gra'); this.apply(); },
     railPref: function() { return App.Storage.getRaw(this.RAIL_KEY, 'true') !== 'false'; },
     setRail: function(v) { App.Storage.setRaw(this.RAIL_KEY, v ? 'true' : 'false'); this.apply(); },
@@ -18509,10 +18511,10 @@ App.MiniStats = {
     KEY: 'ogc_mini_on',
     on: function() { return App.Storage.getRaw(this.KEY, '1') !== '0'; },
     IC: {
-        m: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 16l3-8 5-3 6 4 2 7-5 4H8z"/><path d="M7 8l5 4 6-4M12 12v9"/></svg>',
-        c: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l6 6-6 12L6 9z"/><path d="M6 9h12M12 3v18"/></svg>',
-        d: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8 9.5a5 5 0 0 1 5-2.2"/></svg>',
-        a: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8 12c2-3 6-3 8 0M8 14c2 2 6 2 8 0"/></svg>',
+        m: '<span class="ri"><i class="resourceIcon metal"></i></span>',   // [55.220] ikony z gry (jak w ramkach ekspedycji w wiadomościach)
+        c: '<span class="ri"><i class="resourceIcon crystal"></i></span>',
+        d: '<span class="ri"><i class="resourceIcon deuterium"></i></span>',
+        a: '<span class="ri"><i class="resourceIcon darkmatter"></i></span>',
         s: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l3 6 6 3-6 3-3 6-3-6-6-3 6-3z"/></svg>',   // artefakty
         r: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 5v8l-8 5-8-5V8z"/><path d="M12 3v18M4 8l8 5 8-5"/></svg>'
     },
@@ -18533,7 +18535,7 @@ App.MiniStats = {
         + '#ogc-mini:hover{border-color:#3fd8ea}#ogc-mini h3{margin:0;padding:6px 5px 5px;font:700 11px Arial,sans-serif;text-align:center;color:#7fa6cf;letter-spacing:.2px}'
         + '#ogc-mini .g{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:2px}'
         + '#ogc-mini .t{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:40px;border-radius:6px;background:#0a1220;border:1px solid #1d3552;min-width:0}'
-        + '#ogc-mini .t i{display:block;width:16px;height:16px;color:var(--c)}#ogc-mini .t i svg{width:16px;height:16px;display:block}'
+        + '#ogc-mini .t>i{display:flex;align-items:center;justify-content:center;min-width:16px;height:17px;color:var(--c)}#ogc-mini .t>i svg{width:16px;height:16px;display:block}#ogc-mini .ri{display:inline-block;zoom:.55;flex:none}#ogc-mini .ri i{display:block}'
         + '#ogc-mini .t b{font:600 11px Arial,sans-serif;color:var(--c);line-height:12px;white-space:nowrap}#ogc-mini .t b small{font-size:9px;margin-left:1px;opacity:.8}'
         + '#ogc-mini .m{--c:#a9b4c2}#ogc-mini .c{--c:#6fa8ff}#ogc-mini .d{--c:#4fd18f}#ogc-mini .a{--c:#b08cff}#ogc-mini .s{--c:#f2b84a}#ogc-mini .u{--c:#e6f1fb;justify-content:center}#ogc-mini .u b{display:block;text-align:center}#ogc-mini .u em{display:block;font:700 10px Arial,sans-serif;line-height:11px;font-style:normal;color:#dce9f6}'
         + '.ogl_miniStats{display:none!important}',
@@ -18732,19 +18734,22 @@ App.CostPanel = {
     },
     _amount: function() { const i = document.querySelector('#technologydetails #build_amount, #technologydetails input[name="amount"], #build_amount'); const v = i ? parseInt(String(i.value).replace(/\D/g, ''), 10) : 0; return v > 0 ? v : 1; },
     css: '#technologydetails .ogl_costsWrapper{display:none!important}'
-        + '#ogc-cp{margin:8px 0 2px;padding:6px 8px 8px;border-radius:8px;background:linear-gradient(#0f1826,#0a111c);border:1px solid #1d3552;color:#dce9f6;font:11px Arial,sans-serif}'
-        + '#ogc-cp .h{display:grid;grid-template-columns:34px repeat(3,minmax(0,1fr));gap:4px;margin-bottom:4px;color:#7f93aa;text-align:center;font-size:10px}#ogc-cp .h b{font-weight:600}'
-        + '#ogc-cp .r{display:grid;grid-template-columns:34px repeat(3,minmax(0,1fr));gap:4px;align-items:center;margin-top:3px}'
-        + '#ogc-cp .ic{width:30px;height:24px;border-radius:5px;background:#0a1220;border:1px solid #1d3552;display:flex;align-items:center;justify-content:center;font:700 11px Arial,sans-serif;color:var(--c)}'
-        + '#ogc-cp .c{height:24px;border-radius:5px;background:#0a1220;border:1px solid #1d3552;display:flex;align-items:center;justify-content:center;font:600 12px Arial,sans-serif;font-variant-numeric:tabular-nums;position:relative;overflow:hidden}'
-        + '#ogc-cp .c small{font-size:9px;margin-left:1px;opacity:.8}#ogc-cp .c.need{color:#f2b84a}#ogc-cp .c.have{color:#a9c6e8}#ogc-cp .c.miss{color:#ff6b7a;border-color:#5a2a33}#ogc-cp .c.ok{color:#63e0a1}'
+        + '#ogc-cp{margin:6px 0 0;padding:5px 6px 6px;border-radius:6px;background:linear-gradient(#0f1826,#0a111c);border:1px solid #1d3552;color:#dce9f6;font:10px Arial,sans-serif}'
+        + '#ogc-cp.ov{position:absolute;box-sizing:border-box;margin:0;z-index:1000;box-shadow:0 5px 14px rgba(0,0,0,.55)}'
+        + '#ogc-cp .h,#ogc-cp .r{display:grid;grid-template-columns:26px repeat(3,minmax(0,1fr));gap:3px;align-items:center}'
+        + '#ogc-cp .h{margin-bottom:2px;color:#7f93aa;text-align:center;font-size:9px;line-height:11px}#ogc-cp .h b{font-weight:600;white-space:nowrap}'
+        + '#ogc-cp .r{margin-top:2px}'
+        + '#ogc-cp .ic{height:17px;display:flex;align-items:center;justify-content:center;font:700 9px Arial,sans-serif;color:#e6f1fb}#ogc-cp .ic .ri{display:inline-block;zoom:.5;flex:none}#ogc-cp .ic .ri i{display:block}'
+        + '#ogc-cp .c{height:17px;border-radius:4px;background:#0a1220;border:1px solid #17304a;display:flex;align-items:center;justify-content:center;font:600 11px Arial,sans-serif;font-variant-numeric:tabular-nums;position:relative;overflow:hidden;white-space:nowrap}'
+        + '#ogc-cp .c small{font-size:8px;margin-left:1px;opacity:.75}#ogc-cp .c.need{color:#f2b84a}#ogc-cp .c.have{color:#a9c6e8}#ogc-cp .c.miss{color:#ff6b7a;border-color:#5a2a33}#ogc-cp .c.ok{color:#63e0a1}'
         + '#ogc-cp .c i{position:absolute;left:0;bottom:0;height:2px;background:var(--c);opacity:.8}'
-        + '#ogc-cp .r.msu .ic{color:#e6f1fb;font-size:9px}#ogc-cp .f{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:7px;color:#9fb4c9}#ogc-cp .f b{color:#e6f1fb;font-weight:600}#ogc-cp .f .w{color:#ff9f5a}#ogc-cp .f .g{color:#63e0a1}',
+        + '#ogc-cp .f{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px}#ogc-cp .f span{display:inline-flex;align-items:center;height:17px;padding:0 6px;border-radius:4px;background:#0a1220;border:1px solid #17304a;color:#9fb4c9;font-size:10px;white-space:nowrap}#ogc-cp .f b{color:#e6f1fb;font-weight:600;margin-left:3px}#ogc-cp .f .w{color:#ff9f5a;border-color:#5a3a22}#ogc-cp .f .g{color:#63e0a1}#ogc-cp .f .m{color:#ff6b7a;border-color:#5a2a33}',
     cell: function(cls, v, bar, color, sign) { const f = (sign || '') + this._f(v), m = /^([^\dA-Za-z]?[\d,]+)([a-zA-Z]*)$/.exec(f); return '<div class="c ' + cls + '" title="' + this._x(v) + '"' + (color ? ' style="--c:' + color + '"' : '') + '>' + (m ? m[1] + (m[2] ? '<small>' + m[2] + '</small>' : '') : f) + (bar != null ? '<i style="width:' + Math.max(0, Math.min(100, bar)) + '%"></i>' : '') + '</div>'; },
     render: function() {
         try {
             const box = document.querySelector('#technologydetails .costs'); let el = document.getElementById('ogc-cp');
-            if (!this.on() || !box) { if (el) el.remove(); return; }
+            const wr = document.getElementById('technologydetails_wrapper'), ov = !!(wr && getComputedStyle(wr).overflow === 'hidden');   // [55.220] okno szczegółów w grze ma stałą wysokość z obcięciem (overflow:hidden) — panel w środku był niewidoczny; wtedy rysujemy go jako nakładkę pod oknem
+            if (!this.on() || !box || (ov && !(wr.getBoundingClientRect().height > 0))) { if (el) el.remove(); return; }
             const items = [], amt = this._amount(); box.querySelectorAll('ul li.resource').forEach(li => { const k = ['metal', 'crystal', 'deuterium'].find(x => li.classList.contains(x)); if (!k) return; const v = parseFloat(li.getAttribute('data-value')); if (isFinite(v)) items.push({ k: k, v: v * amt }); });
             if (!items.length) { if (el) el.remove(); return; }
             if (!document.getElementById('ogc-cp-css')) { const st = document.createElement('style'); st.id = 'ogc-cp-css'; st.textContent = this.css; (document.head || document.documentElement).appendChild(st); }
@@ -18755,9 +18760,11 @@ App.CostPanel = {
             let h = '<div class="h"><span></span><b>' + (from !== '' ? 'Koszt ' + from + ' → ' + to : 'Koszt' + (amt > 1 ? ' × ' + amt : '')) + '</b><b>Masz</b><b>Po zakupie</b></div>';
             this.RES.forEach(r => { const k = r[0]; if (!(cost[k] > 0)) return; const left = have[k] - cost[k]; h += '<div class="r"><div class="ic" style="--c:' + r[3] + '" title="' + r[2] + '">' + r[1] + '</div>' + this.cell('need', cost[k]) + this.cell('have', have[k], Math.min(100, have[k] / cost[k] * 100), r[3]) + this.cell(left < 0 ? 'miss' : 'ok', left, null, null, left < 0 ? '−' : '+') + '</div>'; });
             h += '<div class="r msu"><div class="ic" title="Razem w MSU">MSU</div>' + this.cell('need', msuCost) + this.cell('have', sum(have)) + this.cell(msuMiss > 0 ? 'miss' : 'ok', msuMiss > 0 ? msuMiss : sum(have) - msuCost, null, null, msuMiss > 0 ? '−' : '+') + '</div>';
-            h += '<div class="f">' + (msuMiss > 0 ? '<span>Brakuje <b>' + this._f(msuMiss) + ' MSU</b></span>' + (hours > 0 && !noProd ? '<span>Z produkcji tej planety: <b>' + this._d(hours) + '</b></span>' : noProd ? '<span class="w">Brak produkcji brakującego surowca na tej planecie</span>' : '') : '<span class="g">Wystarczy surowców ✔</span>') + (small.length ? '<span class="w">⚠ Magazyn za mały na: ' + small.join(', ') + '</span>' : '') + '</div>';
+            h += '<div class="f">' + (msuMiss > 0 ? '<span class="m">Brakuje<b>' + this._f(msuMiss) + ' MSU</b></span>' + (hours > 0 && !noProd ? '<span>z produkcji<b>' + this._d(hours) + '</b></span>' : noProd ? '<span class="w">brak produkcji brakującego surowca</span>' : '') : '<span class="g">Wystarczy surowców ✔</span>') + (small.length ? '<span class="w">⚠ magazyn za mały: ' + small.join(', ') + '</span>' : '') + '</div>';
             if (!el) { el = document.createElement('div'); el.id = 'ogc-cp'; }
-            if (el.parentNode !== box) box.appendChild(el); if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
+            if (ov) { const host = wr.parentElement; if (el.parentNode !== host) host.appendChild(el); el.classList.add('ov'); el.style.left = wr.offsetLeft + 'px'; el.style.top = (wr.offsetTop + wr.offsetHeight + 4) + 'px'; el.style.width = wr.offsetWidth + 'px'; }
+            else { el.classList.remove('ov'); el.style.left = el.style.top = el.style.width = ''; if (el.parentNode !== box) box.appendChild(el); }
+            if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
         } catch (e) { App.Logger.error('CostPanel.render', e); }
     },
     kick: function() { if (this._t) return; this._t = setTimeout(() => { this._t = 0; this.render(); }, 60); },
