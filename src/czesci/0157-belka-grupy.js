@@ -93,9 +93,11 @@ App.TbGroups = {
             [document.getElementById('ogc-stats-container'), 'rozwoj'], [document.getElementById('ogc-trade-calc'), 'narz'], [document.getElementById('ogc-dash'), 'teraz']];
         T.forEach(([el, g]) => { if (!el) return; if (el.parentNode === panel && el.getAttribute('data-tbg') !== g) el.setAttribute('data-tbg', g); if (el.parentNode !== panel && el.hasAttribute('data-tbg')) el.removeAttribute('data-tbg');
             // [v54.988] sekcja z innej zakładki właśnie się rozwinęła (przycisk, przypięte okno, skrót) → przejdź na jej zakładkę, żeby nie była ukryta
-            const shown = el.style.display !== 'none';
-            if (el._tbgShown === false && shown && el.parentNode === panel && g !== this.cur()) App.Storage.setRaw(this.TAB_KEY, g);
-            el._tbgShown = shown;
+            if (!panel.classList.contains('ogc-rolled-up')) {
+                const shown = el.style.display !== 'none';
+                if (el._tbgShown === false && shown && el.parentNode === panel && g !== this.cur()) App.Storage.setRaw(this.TAB_KEY, g);
+                el._tbgShown = shown;
+            }
             if (!el._tbgObs) { el._tbgObs = new MutationObserver(() => { try { this.apply(); } catch (_) {} }); el._tbgObs.observe(el, { attributes: true, attributeFilter: ['style'] }); } });
         return T;
     },
@@ -107,8 +109,8 @@ App.TbGroups = {
         { const o = document.getElementById('ogc-export-btn-tb'); if (o) o.remove(); }   // [55.125] Eksport konta tylko w Opcjach → Narzędzia
         // [55.111] Układy i Zmiany przeniesione z paska Narzędzi do Opcji (karta „Układy okien i zmiany”)
         ['ogc-layout-btn-tb', 'ogc-changelog-btn-tb'].forEach(id => { const o = document.getElementById(id); if (o) o.remove(); });
-        if (!this._optBound) { this._optBound = true; document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('#ogc-set-layouts, #ogc-set-changelog'); if (!b) return; e.preventDefault(); e.stopPropagation();
-            if (b.id === 'ogc-set-layouts') { if (App.Layouts) App.Layouts.toggle(b); } else App.UI.dialog(App.Changelog, '📜 Zmiany w wersji v' + SCRIPT_VERSION, '#63e0a1'); }, true); }
+        if (!this._optBound) { this._optBound = true; document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('#ogc-set-layouts, #ogc-set-changelog, #ogc-set-keys'); if (!b) return; e.preventDefault(); e.stopPropagation();
+            if (b.id === 'ogc-set-layouts') { if (App.Layouts) App.Layouts.toggle(b); } else if (b.id === 'ogc-set-keys') { if (App.Keys) App.Keys.open(); } else App.UI.dialog(App.Changelog, '📜 Zmiany w wersji v' + SCRIPT_VERSION, '#63e0a1'); }, true); }
         const sq = document.getElementById('ogc-state-sq'); if (sq && !sq._tbg) { sq._tbg = true; sq.style.cursor = 'pointer'; sq.addEventListener('click', e => { e.stopPropagation(); if (this.on()) { App.Storage.setRaw(this.TAB_KEY, 'teraz'); this.apply(); } }); }
     },
     apply: function() {
@@ -135,7 +137,8 @@ App.TbGroups = {
             // podpowiedź, gdy w zakładce nic nie jest rozwinięte (np. Flota, albo Rozwój przy zamkniętym Stanie)
             let hint = document.getElementById('ogc-tbg-hint'); if (!hint) { hint = document.createElement('div'); hint.id = 'ogc-tbg-hint'; }
             if (hint.previousElementSibling !== tb) tb.parentNode.insertBefore(hint, tb.nextSibling);
-            const anyShown = T.some(([el, g]) => el && g === cur && el.parentNode === panel && el.style.display !== 'none');
+            // [55.150] w Teraz pulpit powstaje chwilę po starcie (≈175 ms) — przy przeładowaniu podpowiedź mignęła/zostawała między przyciskami a kafelkami; gdy pulpit jest włączony, nie pokazujemy jej wcale
+            const anyShown = T.some(([el, g]) => el && g === cur && el.parentNode === panel && el.style.display !== 'none') || (cur === 'teraz' && !!App.Dash && App.Dash.on());
             // [v54.997] tylko przyciski widoczne na belce, w ich kolejności (wcześniej lista z GROUPS: ukryty „Start” i inna kolejność niż na belce)
             const G = this.GROUPS.find(g => g[0] === cur), inG = id => G[3].indexOf(id) >= 0 && this.ALWAYS.indexOf(id) < 0;
             const names = Array.prototype.filter.call(tb.children, b => b.tagName === 'BUTTON' && inG(b.id) && b.style.display !== 'none').map(b => this._label(b.id)).filter(Boolean);

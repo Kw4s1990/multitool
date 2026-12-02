@@ -368,9 +368,11 @@
                 else if (document.querySelector('.smallplanet.hightlightMoon')) isMoon = true;
                 let storageKey = isMoon ? coords + 'm' : coords;
                 if (stored[storageKey]) {
-                    stored[storageKey].prodM = prodM > 0 ? prodM : (stored[storageKey].prodM || 0);
+                    if (isMoon) { stored[storageKey].prodM = stored[storageKey].prodC = stored[storageKey].prodD = 0; } else {
+stored[storageKey].prodM = prodM > 0 ? prodM : (stored[storageKey].prodM || 0);
                     stored[storageKey].prodC = prodC > 0 ? prodC : (stored[storageKey].prodC || 0);
                     stored[storageKey].prodD = prodD > 0 ? prodD : (stored[storageKey].prodD || 0);
+                    }
                 }
             }
             if (!count) return false;
@@ -499,7 +501,7 @@
             //   pojemność, nazwę, temperaturę, obronę i FŻ z Imperium (paski magazynów znikały, Cele / Zwrot traciły poziomy).
             stored[storageKey] = Object.assign({}, prev, {
                 m, c, d,
-                prodM: prodM > 0 ? prodM : (prev.prodM || 0), prodC: prodC > 0 ? prodC : (prev.prodC || 0), prodD: prodD > 0 ? prodD : (prev.prodD || 0),
+                prodM: isMoon ? 0 : prodM > 0 ? prodM : (prev.prodM || 0), prodC: isMoon ? 0 : prodC > 0 ? prodC : (prev.prodC || 0), prodD: isMoon ? 0 : prodD > 0 ? prodD : (prev.prodD || 0),   // księżyc nie produkuje
                 ts: Date.now(), isMoon: isMoon
             });
             App.Storage.set('ogc_planet_resources', stored);
@@ -805,7 +807,20 @@
         // Skan zakładki Wiadomości→Ekspedycje: zlicza raporty (data-raw-messagetype=41) z dzisiejszą
         //   datą lokalną, dedup po data-msg-id. Pasywne — czyta tylko to, co jest w DOM (bez fetch).
         //   Dodatkowo zapisuje HISTORIĘ (flota+surowce+wynik) do ogc_expe_history (twardy limit okna 180 dni).
+        // [55.193] Artefakty z ekspedycji: raporty formy życia (messagetype 61, discoverytype=artifacts, artifactsfound=N) — osobny zapis ogc_expe_art { idWiadomości: { ts, n } },
+        //   żeby nie liczyły się jako zwykłe ekspedycje; okno 180 dni jak historia. Wynik: expeStats(...).art
+        tallyArtifacts: function() {
+            const holder = document.querySelector('.messagesHolder'); if (!holder) return;
+            const nodes = holder.querySelectorAll('.rawMessageData[data-raw-messagetype="61"][data-raw-discoverytype="artifacts"][data-raw-timestamp]'); if (!nodes.length) return;
+            const A = App.Storage.get('ogc_expe_art', {}) || {}; let ch = false;
+            nodes.forEach(rd => { const msg = rd.closest('.msg[data-msg-id]'), id = msg && msg.getAttribute('data-msg-id'), ts = parseInt(rd.getAttribute('data-raw-timestamp'), 10); if (!id || !ts || A[id]) return;
+                if (msg.querySelector('.msgHeadItem.delActions') && /Udostępnione przez/i.test(msg.textContent)) return;
+                A[id] = { ts: ts, n: parseInt(rd.getAttribute('data-raw-artifactsfound'), 10) || 0 }; ch = true; });
+            if (!ch) return; const lim = Math.floor(Date.now() / 1000) - 180 * 86400; Object.keys(A).forEach(k => { if ((A[k].ts || 0) < lim) delete A[k]; });
+            App.Storage.set('ogc_expe_art', A);
+        },
         tallyExpeditionMessages: function() {
+            try { this.tallyArtifacts(); } catch (eA) { App.Logger.error('tallyArtifacts', eA); }
             try {
                 // [v54.817] FIX: selektor szukał .rawMessageData GDZIEKOLWIEK w całym dokumencie, bez
                 //   sprawdzenia skąd pochodzi. Panel "Komunikacja" (rozwijany z górnego paska, może być
@@ -1063,6 +1078,7 @@
                 if (e.ts > s.maxTs) s.maxTs = e.ts;
             });
             s.dayCount = Object.keys(s.days).length || 0;
+            s.art = 0; try { const AR = App.Storage.get('ogc_expe_art', {}) || {}; Object.keys(AR).forEach(k => { const x = AR[k]; if (x && (x.ts || 0) >= from && (x.ts || 0) <= to) s.art += x.n || 0; }); } catch (eA) { /* brak zapisu artefaktów */ }   // [55.193]
             s.resMSU = App.Utils.msu(s.m, s.c, s.d);   // [55.023] kurs z Handlu (było 3:2:1 na sztywno)
             s.fleetMSU = App.Utils.msu(s.fM, s.fC, s.fD);
             // [v54.816] FIX: dzielnik brał WYŁĄCZNIE dni z faktycznymi wpisami w historii (s.dayCount),
@@ -2506,6 +2522,7 @@
                 if (App.Features.Passive.reconcileInProduction(storedLike, techMaxRaw, lfResMaxRaw, lfResPerPlanet)) changed = true;
             } catch (eRec) { App.Logger.error('readEmpire.reconcile', eRec); }
 
+            try { const A = App.Features.Amort; if (A && A.sweepGoals) A.sweepGoals(); } catch (eSw) { App.Logger.error('readEmpire.sweep', eSw); }   // [55.151] cele osiągnięte na innym urządzeniu
             App.Logger.info('readEmpire', {
                 builds: Object.keys(buildMax).length,
                 lfBuild: Object.keys(lfStore.buildings).length,
@@ -2568,6 +2585,14 @@
                 App.Features.Passive.readFromOGLight();
                 App.UI.renderStats();
             }, 300);
+
+            // [55.151] Wejście do gry (nowa sesja karty / po zalogowaniu) → samo odśwież Imperium raz (stany, kolejki, cele); potem normalnie na żądanie ⟳
+            setTimeout(() => App.Core.guard('passive.loginRefresh', async () => {
+                let first = true; try { first = !sessionStorage.getItem('ogc_login_refresh'); sessionStorage.setItem('ogc_login_refresh', String(Date.now())); } catch (_) {}
+                if (!first || App.Storage.get('ogc_login_refresh_off', false) === true) return;
+                const P = App.Features.Passive; try { await P._fetchEmpireCore(true); } finally { try { P.applyProductionQueue(); } catch (eAp) { App.Logger.error('applyProductionQueue', eAp); } }
+                try { App.UI.renderStats(); if (App.Checklist) App.Checklist.updateButton(); } catch (_) {}
+            }), 3500);
 
             // [v54.733] Strony FŻ (lfresearch/lfbuildings) bywają renderowane z opóźnieniem — ponów odczyt raz.
             setTimeout(() => {

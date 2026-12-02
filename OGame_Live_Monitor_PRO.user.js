@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.139
+// @version      55.215
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -21,13 +21,37 @@
 // @connect      update.greasyfork.org
 // @connect      mt-czat.wujekkwas.workers.dev
 // @license      MIT
-// @run-at       document-end
+// @run-at       document-start
 // @downloadURL https://update.greasyfork.org/scripts/581640/OGame%20-%20Live%20Monitor%20Zdarze%C5%84%20PRO%20%28100%25%20Passive%29%20Stable.user.js
 // @updateURL https://update.greasyfork.org/scripts/581640/OGame%20-%20Live%20Monitor%20Zdarze%C5%84%20PRO%20%28100%25%20Passive%29%20Stable.meta.js
 // ==/UserScript==
 
 (function() {
 'use strict';
+/*@pre*/(function () {   // [55.174] etap „pre” — od pierwszej klatki (document-start): lista z gry znika, a panel planet rysuje się z pamięci
+    const go = () => {
+        try {
+            const ls = window.localStorage, mode = ls.getItem('ogc_pp_mode') || 'gra'; if (mode === 'gra') return;
+            const de = document.documentElement, css = ls.getItem('ogc_pp_css'); let o = null; try { o = JSON.parse(ls.getItem('ogc_pp_html') || 'null'); } catch (_) { o = null; }
+            if (!css || !o || !o.h || !o.c || o.c.indexOf('m-' + mode) !== 0) return;
+            de.classList.add('ogc-pp-early');
+            if (!document.getElementById('ogc-pp-css')) { const st = document.createElement('style'); st.id = 'ogc-pp-css'; st.textContent = css; (document.head || de).appendChild(st); }
+            const fx = el => {   // klik w planetę / księżyc = adres z cp=ID → aktywna ramka przesuwa się na nowe ciało już w pierwszej klatce
+                try { const m = /[?&]cp=(\d+)/.exec(location.search), w = m && o.i && o.i[m[1]]; if (!w) return;
+                    el.querySelectorAll('.cur').forEach(x => x.classList.remove('cur')); el.querySelectorAll('.on').forEach(x => x.classList.remove('on'));
+                    el.querySelectorAll('.r[data-co="' + w[0] + '"], .tile[data-co="' + w[0] + '"]').forEach(x => { x.classList.add('cur'); x.querySelectorAll(w[1] === 'm' ? '.zr, .omo, .mo, .tm' : '.zl, .opl, .pl').forEach(y => y.classList.add('on')); });
+                } catch (_) { /* bez przesunięcia ramki */ } };
+            const al = el => { try { const pn = el.querySelector('.pn'), rl = el.querySelector('.rail'); if (!pn || !rl || el.classList.contains('m-e')) return; const rows = {}; pn.querySelectorAll('.r[data-co]').forEach(r => { rows[r.getAttribute('data-co')] = r; }); let h = 0;   // [55.189] kolumna lotów (strzałki) wyrównana do wierszy już w pierwszej klatce — wcześniej po przeładowaniu strzałki leżały stłoczone u góry, dopóki nie ruszył cały skrypt
+                rl.querySelectorAll('.rrow').forEach(rr => { const r = rows[rr.getAttribute('data-co')]; if (!r) { rr.style.display = 'none'; return; } rr.style.display = ''; rr.style.top = (r.offsetTop + 1) + 'px'; rr.style.height = r.offsetHeight + 'px'; h = Math.max(h, r.offsetTop + r.offsetHeight); }); rl.style.minHeight = (h + 2) + 'px'; } catch (_) { /* bez wyrównania */ } };
+            const mk = () => { if (document.getElementById('ogc-pp')) return true; if (!document.body) return false;
+                const el = document.createElement('div'); el.id = 'ogc-pp'; el.className = o.c; if (o.s) el.setAttribute('style', o.s); el.dataset.h = o.h; el.innerHTML = o.h; document.body.appendChild(el); fx(el); al(el); document.body.classList.add('ogc-pp-on'); return true; };
+            if (!mk()) { const mo = new MutationObserver(() => { if (mk()) mo.disconnect(); }); mo.observe(de, { childList: true, subtree: true }); }
+        } catch (_) { /* start bez wstępnego rysunku */ }
+    };
+    if (document.documentElement) go(); else { const mo0 = new MutationObserver(() => { if (document.documentElement) { mo0.disconnect(); go(); } }); mo0.observe(document, { childList: true }); }
+})();/*@endpre*/
+// [55.174] @run-at document-start: reszta skryptu rusza po zbudowaniu DOM (jak dawne document-end), a etap „pre” powyżej działa od razu
+function __ogcMain() {
 // [55.138] Tampermonkey uruchamia skrypt w piaskownicy, w której KAŻDE odwołanie do globalnej nazwy (Math, Object, JSON, Date…) idzie przez Proxy — w gorących pętlach
 //   (rysowanie mapy, układ planet) to ~20× wolniej (mapa: 600 ms zamiast 20 ms). Lokalne aliasy przesłaniają Proxy; to te same obiekty, więc nic się nie zmienia poza szybkością.
 const Math = window.Math, Object = window.Object, Array = window.Array, JSON = window.JSON, Date = window.Date, String = window.String, Number = window.Number, Set = window.Set, Map = window.Map,
@@ -37,7 +61,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.139';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.215';
 
 const App = {};
 
@@ -229,56 +253,14 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.139
+        Co nowego — v55.215
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>🗺 Mapa planet — karta po najechaniu</b>: produkcja na godzinę, magazyny z czasem do zapełnienia i kolejka budowy (zamiast zwykłej podpowiedzi przeglądarki).</li>
-        <li style="margin-bottom: 5px;"><b>🗺 Mapa — powrót floty</b>: gdy flota wróci (albo dotrze na Twoją planetę), planeta pulsuje na zielono, a w rogu pojawia się komunikat z ładunkiem i slotami ekspedycji.</li>
-        <li style="margin-bottom: 5px;"><b>🗺 Mapa — zaznaczanie wielu planet</b>: Shift+klik albo Shift+przeciągnięcie; pasek „Zbierz / transport do…” działa tylko na zaznaczonych planetach. Esc odznacza.</li>
-        <li style="margin-bottom: 5px;"><b>🗺 Mapa — własne etykiety</b>: pole „Etykieta” w karcie planety (do 20 znaków), widoczne pod nazwą; synchronizują się między urządzeniami.</li>
-        <li style="margin-bottom: 5px;"><b>📰 Wydarzenia już się nie ucinają</b>: sprawdzone na żywo — panel wycinał dół listy, bo kafelki nie chciały się zmniejszyć. Teraz to kafelki dostosowują wysokość (i się przewijają), a lista wydarzeń i newsów jest zawsze w całości.</li>
-        <li style="margin-bottom: 5px;"><b>📰 Lista wydarzeń bez suwaka</b>: wszystkie pozycje są widoczne; gdy brakuje miejsca, zmniejsza się i przewija część z kafelkami nad listą.</li>
-        <li style="margin-bottom: 5px;"><b>📰 Wydarzenia</b>: news usunięty z listy (✕) znika też z kafelka „Wydarzenia”, a kafelek pokazuje następny. Długa lista wydarzeń i newsów przewija się w panelu zamiast wychodzić poza ekran.</li>
-        <li style="margin-bottom: 5px;"><b>🔐 Klucz synchronizacji poza stroną gry</b>: klucz szyfrujący i token zapisu są teraz w pamięci skryptu (GM_setValue), a nie w localStorage gry, do którego ma dostęp każdy kod na stronie. Istniejące konto przenosi się samo, a obiekt OGC_App dostępny w konsoli nie zawiera już modułu synchronizacji. Konto jest wspólne dla wszystkich serwerów gry. Tampermonkey może poprosić o zgodę na nowe uprawnienia (GM_getValue/GM_setValue/GM_deleteValue).</li>
-        <li style="margin-bottom: 5px;"><b>🔒 Doprecyzowanie RODO</b>: poprawione opisy znaczników czasu, zakresu połączeń (@connect) i terminu czyszczenia nieużywanych kont.</li>
-        <li style="margin-bottom: 5px;"><b>🗺 Animacje mapy planet znów płynne</b>: gwiazdy, meteoryty, kometa i mgławice co sekundę „skakały” (błąd synchronizacji faz po 55.126). Naprawione.</li>
-        <li style="margin-bottom: 5px;"><b>🔒 Pełniejsze RODO w synchronizacji</b>: algorytmy (PBKDF2 600 tys. iteracji, AES-256-GCM), logi i lokalizacja Cloudflare, informacje z art. 13, prawa użytkownika i weryfikowalność kodu.</li>
-        <li style="margin-bottom: 5px;"><b>🗺 Animacje na mapie planet wróciły</b>: meteoryty, kometa, mrugające gwiazdy i pulsowanie nie są już wyłączane przy wielu lotach (rysowanie mapy trwa teraz ok. 12 ms).</li>
-        <li style="margin-bottom: 5px;"><b>🧩 Ikony belki zawsze widoczne</b>: przełączenie Full/Mini kasowało wersję i znaczek PC/Telefon; poprawione. Tryb Mini jest szerszy (440 px), a panel nie zwęża się poniżej rozmiaru, przy którym coś by zniknęło.</li>
-        <li style="margin-bottom: 5px;"><b>🔄 RODO w synchronizacji</b>: w oknie sync zwijana informacja „Dane i prywatność (RODO)”.</li>
-        <li style="margin-bottom: 5px;"><b>⚡ Mapa i cały skrypt szybsze</b>: znaleziona prawdziwa przyczyna zacięć — piaskownica menedżera skryptów spowalniała każde użycie Math/Object/JSON/Date w pętlach (rysowanie mapy trwało ok. 600 ms, teraz ok. 20 ms).</li>
-        <li style="margin-bottom: 5px;"><b>📱 Sync klikalny na telefonie</b>: stuknięcie w „sync” otwiera okno synchronizacji zamiast zwijać belkę.</li>
-        <li style="margin-bottom: 5px;"><b>🗺 Mapa dostosowuje częstość odświeżania</b>: jeśli rysowanie trwa długo, odświeża się rzadziej (maks. ~25% czasu procesora), więc gra i panel nie zamierają.</li>
-        <li style="margin-bottom: 5px;"><b>🗺 Mapa planet bez zacięć</b>: znaleziona przyczyna — ułożenie planet przeliczało się co sekundę (ponad sekundę pracy przy wielu planetach i lotach). Teraz liczy się raz i jest pamiętane, dopóki nic się nie zmieni.</li>
-        <li style="margin-bottom: 5px;"><b>🗺 Mapa planet płynniejsza przy wielu lotach</b>: powyżej 14 lotów mapa przerysowuje się co 2 s zamiast co 1 s i wyłącza animacje tła (mruganie gwiazd, kometa, pulsowanie) — mniej zacięć.</li>
-        <li style="margin-bottom: 5px;"><b>🗺 Mapa planet nie mruga</b>: pierwsze rysowanie liczyło wysokość mapy przed wstawieniem paska filtrów, więc po sekundzie układ skakał; teraz rysuje się poprawnie od razu i dopasowuje się do zmiany rozmiaru okna. Animacje tła (gwiazdy, mgławica, kometa) nie zaczynają się od nowa co sekundę.</li>
-        <li style="margin-bottom: 5px;"><b>🔄 Synchronizacja: wybór danych</b>: w oknie sync pola do zaznaczenia (ustawienia panelu, cele i plan, ekspedycje, handel, ekspedycje z dzisiaj), a przy zsynchronizowanych napis „OK”.</li>
-        <li style="margin-bottom: 5px;"><b>📋 Eksport tylko w Opcjach</b>: przycisk Eksport zniknął z paska Narzędzi — karta jest w Opcje → Narzędzia.</li>
-        <li style="margin-bottom: 5px;"><b>🗺 Mapa planet nie zmienia rozmiaru po otwarciu</b>: po odświeżeniu strony i ponownym otwarciu mapa od razu rysuje się w zapamiętanym rozmiarze okna (wcześniej najpierw w domyślnym, potem skakała).</li>
-        <li style="margin-bottom: 5px;"><b>🔄 Antymateria</b>: w statystykach ekspedycji „Ciemna materia” zmieniona na „Antymateria”.</li>
-        <li style="margin-bottom: 5px;"><b>🔄 Okienko synchronizacji mniejsze</b>: węższe, bez długiego opisu na dole.</li>
-        <li style="margin-bottom: 5px;"><b>🔄 Synchronizacja: ekspedycje z dzisiaj</b>: razem z ustawieniami wymieniane są wyniki ekspedycji z bieżącego dnia i licznik „ekspedycji dziś”. Brakujące wyniki dopisują się na urządzeniu, na którym ich nie było, a różniące się zastępuje pełniejszy zapis.</li>
-        <li style="margin-bottom: 5px;"><b>🎯 Znaczek celu: pomarańczowy, gdy brakuje surowców</b>: lot z częścią surowców nie robił już znaczka zielonym — teraz zielony jest tylko wtedy, gdy surowce w drodze pokrywają cały brak; inaczej pomarańczowy (także w kafelku Cele).</li>
-        <li style="margin-bottom: 5px;"><b>🔄 Synchronizacja między urządzeniami</b>: na belce przycisk <b>sync ON / OFF</b> — klik otwiera okienko logowania albo zakładania konta (nazwa + hasło synchronizacji, to nie hasło do gry). Ustawienia, cele i ustawienia ekspedycji są szyfrowane w przeglądarce i wymieniane automatycznie co 15 minut. Z MultiTool usunięte odwołania do Czat MT.</li>
-        <li style="margin-bottom: 5px;"><b>⏱️ Czasy lotów na telefonie</b>: po załadowaniu strony zegar serwera bywał przesunięty o kilka minut (loty „wykonano”, odliczanie do przodu). Rozbieżne pomiary czasu są teraz rozstrzygane zegarem gry; do dziennika trafia ostrzeżenie.</li>
-        <li style="margin-bottom: 5px;"><b>🚀 Ekspedycje: wypełnianie wolnych slotów</b>: przy 1 ekspedycji z planety kolejka pomijała planety z ekspedycją w drodze i kończyła się, choć zostawały wolne sloty. Teraz te planety idą na koniec kolejki i wysyłają kolejne ekspedycje, aż sloty się zapełnią.</li>
-        <li style="margin-bottom: 5px;"><b>🛠️ Zwrot: koniec z „liczę kroki…” bez końca</b>: kolejka kroków liczyła się w kółko, bo średni łup z anomalii zmieniał się przy każdym przeliczeniu i psuł rozpoznanie wyniku. Naprawione — kroki się dokańczają i wskakują kolejno; liczenie zostawia grze oddech (ok. połowa czasu procesora).</li>
-        <li style="margin-bottom: 5px;"><b>🧹 Porządki i niezależność od OGLight</b>: jedno wspólne wykrywanie OGLight (bez zgadywania), brak odczytu jego recapu (sumy tylko z własnego snapshotu), ostrzeżenie w diagnostyce gdy zmieni strukturę; lżejszy dymek Antymaterii; kod zbudowany lżej (−60 KB wcięć), changelog skrócony.</li>
-        <li style="margin-bottom: 5px;"><b>✨ Zwrot: kroki wskakują płynnie</b>: kolejka i lista kroków dopisuje wiersze jeden po drugim (z krótkim pojawieniem się) zamiast przerysowywać całą kartę; pozycja przewinięcia i pola wpisywania nie są ruszane.</li>
-        <li style="margin-bottom: 5px;"><b>⚡ Zwrot (Amortyzacja) nie blokuje już gry</b>: kolejka kroków liczy się porcjami i pojawia się krok po kroku, zamiast zamrażać kartę na kilkanaście sekund przy otwarciu. Dodatkowo lista rankingu nie jest liczona w zakładkach, które jej nie używają; na telefonie porcje są krótsze, a w karcie w tle liczenie czeka.</li>
-        <li style="margin-bottom: 5px;"><b>⚙ Opcje w zakładkach</b>: okno Opcji podzielone na zakładki — Wygląd, Moduły, Narzędzia (układy okien, eksport konta) oraz Dane i pomoc (diagnostyka, aktualizacje, kopia ustawień). Wybrana zakładka jest zapamiętywana.</li>
-        <li style="margin-bottom: 5px;"><b>⚙ Układy i Zmiany w Opcjach</b>: przyciski „Układy” i „Zmiany” zniknęły z paska Narzędzia — są w Opcjach, w karcie „Układy okien i zmiany”.</li>
-        <li style="margin-bottom: 5px;"><b>🧭 Pulpit „Teraz”</b>: przyciski „Wyślij ekspedycje” i „Zbierz” przeniesione na górę, nad kafelek Floty.</li>
-        <li style="margin-bottom: 5px;"><b>🚀 Kafelek „Wyślij ekspedycje”</b>: kliknięcie od razu rusza wysyłkę według zapisanych ustawień (planety, statek, statek bojowy, liczba z planety); zębatka ⚙ na kafelku otwiera okno ustawień (pierwszy raz kafelek otwiera to okno sam).</li>
-        <li style="margin-bottom: 5px;"><b>🚀 Okno „Ekspedycje z planet” jako ustawienia</b>: wybierasz planety, statek, statek bojowy i liczbę ekspedycji z planety (1/2/3) z listy; jeden przycisk Start przenosi do floty i wypełnia wysyłkę według tych ustawień (zapamiętywane).</li>
-        <li style="margin-bottom: 5px;"><b>🎯 Kolor znaczka celu przy planecie</b>: zielony, gdy planeta ma już surowce na cel albo leci tam wystarczająco dużo (wcześniej lecące były niebieskie); pomarańczowy — nadal brakuje; żółty — wszystko w budowie.</li>
-        <li style="margin-bottom: 5px;"><b>🚀 Ekspedycje: planety z lecącą / wracającą ekspedycją znów pomijane</b>: „Start po 1” idzie na pierwszą planetę, która ma statki i z której nic nie leci na ekspedycję (cofnięta zmiana z 55.105). Zostają poprawki: top1 serwera z ułamkiem i komunikat przy blokadzie wysyłki przez grę (np. urlop).</li>
-        <li style="margin-bottom: 5px;"><b>🏖 Wysyłka zablokowana przez grę</b>: gdy gra odmawia wysłania floty (np. tryb urlopowy: „W czasie urlopu nie mogą zostać wysłane żadne floty!”), kolejka ekspedycji / dowozu przerywa się z jasnym komunikatem zamiast „cichego” braku wypełnienia. Sloty 0/6 pokazują tylko liczniki — przy urlopie gra i tak nie pozwala wysłać.</li>
-        <li style="margin-bottom: 5px;"><b>🚀 Ekspedycje: błędny skład (37 DT zamiast 4214)</b>: serwer podaje punkty top1 z ułamkiem (np. 3291000950522.1), a skrypt czytał tylko liczby całkowite — wychodziło 0 i skład liczony jak dla malutkiego serwera. Poprawione; gdy top1 nadal nie da się ustalić (także z OGLight), skrypt niczego nie wypełnia i pokazuje komunikat.</li>
-        <li style="margin-bottom: 5px;"><b>📱 Telefon: tarcza 🎯 nie przeładowuje strony</b>: dotyk znaczka przy planecie przechwytuje całą serię zdarzeń dotyku i myszy (gra przechodziła na planetę już przy puszczeniu palca), a akcja odpala raz.</li>
-        <li style="margin-bottom: 5px;"><b>🎯 Tarcza przy planecie otwiera Cele</b>: klik w znaczek 🎯 obok planety otwiera panel, zakładkę Rozwój → Cele (gdy były zamknięte), przewija do celu tej planety i daje mu ramkę.</li>
-        <li style="margin-bottom: 5px;"><b>🎯 Cele: klik w cel tylko podświetla</b>: do Floty przenoszą wyłącznie przyciski Wyślij braki / Wyślij całość. Klik w wiersz celu i w pasek dowozu tylko zaznacza planetę; przejście do budynku / badania (gdy surowce są) to osobny przycisk Przejdź do budowy.</li>
-        <li style="margin-bottom: 5px;"><b>🎯 Cele: nazwa planety zawsze obok współrzędnych</b>: gdy skrypt nie ma zapisanej nazwy planety, bierze ją z listy planet na stronie (dotyczy nagłówka celu i dowozu).</li>
+        <li style="margin-bottom: 5px;"><b>⚡ Wydajność: panel planet i ramki ekspedycji</b>: panel planet porównuje się co sekundę tanim podpisem (pełny zapis do pamięci tylko po zmianie), a ikony są budowane raz. Ramki wyników: własne zmiany nie wywołują drugiego przebiegu, błąd w jednym raporcie nie psuje reszty (po kilku błędach wracają oryginały), a reguła ukrywająca oryginały nie zostaje poza wiadomościami.</li>
+        <li style="margin-bottom: 5px;"><b>🔍 Audyt: poprawki Zbierz i skrótów</b>: ręczna zmiana planety nie przestawia już kolejki (pominięte planety nie giną, „Pomiń” zawsze pomija); wysyłka z księżyca albo na inny cel nie zalicza planety; strona floty z innym celem (np. atak z galaktyki) nie jest nadpisywana celem zbierania; kolejka po uśpieniu komputera nie wisi; „↺ Od nowa” pamięta wybór planet; przy celu na księżycu planeta-matka też jest zbierana. Skróty: Enter nie zapętla się i nie klika „Wyślij” z innych przycisków, ponowne otwarcie okna skrótów w trakcie nagrywania nie blokuje klawiszy, ekspedycja z księżyca daje komunikat.</li>
+        <li style="margin-bottom: 5px;"><b>🧲 Zbierz: po ręcznej zmianie planety strona floty miała cel = własna planeta i brak misji</b>: skrypt dobierał statki i ładunek, ale nie ustawiał celu ani misji (robi to adres strony). Teraz po przejściu na inną planetę strona ładuje się od razu z celem zbierania i misją (transport / stacjonuj).</li>
+        <li style="margin-bottom: 5px;"><b>🚚 Zbieranie + ręczna zmiana planety</b>: gdy skrótem wchodzisz na planetę spoza kolejki albo już zebraną, strona floty nie jest pusta — cel i statki są wypełniane jak przy zwykłym kroku, a postęp kolejki zostaje. Wysyłka z takiej planety jest zapamiętywana, a kolejka wraca do swojego kroku (zebrane ręcznie planety są pomijane).</li>
+        <li style="margin-bottom: 5px;"><b>🔘 Przyciski skrótów zależne od strony</b>: akcje floty (Enter, zaznacz/odwróć/wyzeruj, P, Q, ekspedycje z planety, zbieranie, fleetsave) widać tylko na stronie wysyłania floty, akcje galaktyki tylko w galaktyce; nawigacja, planety i MultiTool są wszędzie. Przyciski pokazują same klawisze (bez opisów, także na telefonie — rozmiar bez zmian), a na komputerze opis wyskakuje w dymku po najechaniu.</li>
     </ul>
     <div style="margin-top: 12px; font-size: 11px; color: #8298af; text-align: right;">
         <i>Dobrego lotu! ~ Wujek Kwas</i>
@@ -1345,6 +1327,17 @@ App.Network = {
     setTimeout(() => { try { App.TbGroups.setup(); } catch (eTg) { App.Logger.error('TbGroups.setup', eTg); } }, 170);   // [v54.987] belka w grupach
     setTimeout(() => { try { if (App.DevApi) App.DevApi.setup(); } catch (eDv) { App.Logger.error('DevApi.setup', eDv); } }, 260);   // [v55.000] tryb diagnostyczny
     setTimeout(() => { try { App.Dash.setup(); } catch (eDs) { App.Logger.error('Dash.setup', eDs); } }, 175);   // [v54.989] pulpit z kafelkami
+    setTimeout(() => { try { App.PlanetPanel.setup(); } catch (ePp) { App.Logger.error('PlanetPanel.setup', ePp); } }, 140);   // [55.154] własny panel planet (opcja)
+    setTimeout(() => { try { App.Keys.setup(); } catch (eKy) { App.Logger.error('Keys.setup', eKy); } }, 120);   // [55.151] skróty klawiszowe
+    setTimeout(() => { try { App.GalTags.setup(); } catch (eGt) { App.Logger.error('GalTags.setup', eGt); } }, 900);   // [55.179] tagi planet w galaktyce (dane galaktyki dochodzą po starcie)
+    setTimeout(() => { try { App.GalCard.setup(); } catch (eGc) { App.Logger.error('GalCard.setup', eGc); } }, 950);   // [55.180] karta gracza (API gry)
+    setTimeout(() => { try { App.GalMap.setup(); } catch (eGm) { App.Logger.error('GalMap.setup', eGm); } }, 800);   // [55.195] widok galaktyki w mapie planet
+    setTimeout(() => { try { App.ExpeMark.setup(); } catch (eEm) { App.Logger.error('ExpeMark.setup', eEm); } }, 400);   // [55.201] oznaczenia wysokich wyników w wiadomościach
+    setTimeout(() => { try { App.CostPanel.setup(); } catch (eCp) { App.Logger.error('CostPanel.setup', eCp); } }, 300);   // [55.199] panel kosztów i braków w oknie budowy
+    setTimeout(() => { try { App.MiniStats.setup(); } catch (eMs) { App.Logger.error('MiniStats.setup', eMs); } }, 150);   // [55.192] mini-statystyki dnia w lewym menu
+    setTimeout(() => { try { App.Gate.setup(); } catch (eGt2) { App.Logger.error('Gate.setup', eGt2); } }, 700);   // [55.185] odliczanie teleportera przy księżycu
+    setTimeout(() => { try { App.Limiters.setup(); } catch (eLm) { App.Logger.error('Limiters.setup', eLm); } }, 300);   // [55.178] limity jak w OGLight
+    setTimeout(() => { try { App.Ext.setup(); } catch (eEx) { App.Logger.error('Ext.setup', eEx); } }, 600);   // [55.148] migawka stanu dla wtyczki (tylko w wersji wtyczkowej)
     setTimeout(() => { try { App.WinPin.setup(); } catch (eWp) { App.Logger.error('WinPin.setup', eWp); } }, 180);   // [v54.879] przypinanie okien
     setTimeout(() => { try { App.WinFrame.setup(); } catch (eWf) { App.Logger.error('WinFrame.setup', eWf); } }, 185);   // [v54.991] wspólna ramka okien (📌 / ✕)
     setTimeout(() => { try { App.StratTabs.setup(); } catch (eSt) { App.Logger.error('StratTabs.setup', eSt); } }, 186);   // [v54.995] Strategie + Bonusy FŻ
@@ -2052,9 +2045,11 @@ App.Network = {
                 else if (document.querySelector('.smallplanet.hightlightMoon')) isMoon = true;
                 let storageKey = isMoon ? coords + 'm' : coords;
                 if (stored[storageKey]) {
-                    stored[storageKey].prodM = prodM > 0 ? prodM : (stored[storageKey].prodM || 0);
+                    if (isMoon) { stored[storageKey].prodM = stored[storageKey].prodC = stored[storageKey].prodD = 0; } else {
+stored[storageKey].prodM = prodM > 0 ? prodM : (stored[storageKey].prodM || 0);
                     stored[storageKey].prodC = prodC > 0 ? prodC : (stored[storageKey].prodC || 0);
                     stored[storageKey].prodD = prodD > 0 ? prodD : (stored[storageKey].prodD || 0);
+                    }
                 }
             }
             if (!count) return false;
@@ -2183,7 +2178,7 @@ App.Network = {
             //   pojemność, nazwę, temperaturę, obronę i FŻ z Imperium (paski magazynów znikały, Cele / Zwrot traciły poziomy).
             stored[storageKey] = Object.assign({}, prev, {
                 m, c, d,
-                prodM: prodM > 0 ? prodM : (prev.prodM || 0), prodC: prodC > 0 ? prodC : (prev.prodC || 0), prodD: prodD > 0 ? prodD : (prev.prodD || 0),
+                prodM: isMoon ? 0 : prodM > 0 ? prodM : (prev.prodM || 0), prodC: isMoon ? 0 : prodC > 0 ? prodC : (prev.prodC || 0), prodD: isMoon ? 0 : prodD > 0 ? prodD : (prev.prodD || 0),   // księżyc nie produkuje
                 ts: Date.now(), isMoon: isMoon
             });
             App.Storage.set('ogc_planet_resources', stored);
@@ -2489,7 +2484,20 @@ App.Network = {
         // Skan zakładki Wiadomości→Ekspedycje: zlicza raporty (data-raw-messagetype=41) z dzisiejszą
         //   datą lokalną, dedup po data-msg-id. Pasywne — czyta tylko to, co jest w DOM (bez fetch).
         //   Dodatkowo zapisuje HISTORIĘ (flota+surowce+wynik) do ogc_expe_history (twardy limit okna 180 dni).
+        // [55.193] Artefakty z ekspedycji: raporty formy życia (messagetype 61, discoverytype=artifacts, artifactsfound=N) — osobny zapis ogc_expe_art { idWiadomości: { ts, n } },
+        //   żeby nie liczyły się jako zwykłe ekspedycje; okno 180 dni jak historia. Wynik: expeStats(...).art
+        tallyArtifacts: function() {
+            const holder = document.querySelector('.messagesHolder'); if (!holder) return;
+            const nodes = holder.querySelectorAll('.rawMessageData[data-raw-messagetype="61"][data-raw-discoverytype="artifacts"][data-raw-timestamp]'); if (!nodes.length) return;
+            const A = App.Storage.get('ogc_expe_art', {}) || {}; let ch = false;
+            nodes.forEach(rd => { const msg = rd.closest('.msg[data-msg-id]'), id = msg && msg.getAttribute('data-msg-id'), ts = parseInt(rd.getAttribute('data-raw-timestamp'), 10); if (!id || !ts || A[id]) return;
+                if (msg.querySelector('.msgHeadItem.delActions') && /Udostępnione przez/i.test(msg.textContent)) return;
+                A[id] = { ts: ts, n: parseInt(rd.getAttribute('data-raw-artifactsfound'), 10) || 0 }; ch = true; });
+            if (!ch) return; const lim = Math.floor(Date.now() / 1000) - 180 * 86400; Object.keys(A).forEach(k => { if ((A[k].ts || 0) < lim) delete A[k]; });
+            App.Storage.set('ogc_expe_art', A);
+        },
         tallyExpeditionMessages: function() {
+            try { this.tallyArtifacts(); } catch (eA) { App.Logger.error('tallyArtifacts', eA); }
             try {
                 // [v54.817] FIX: selektor szukał .rawMessageData GDZIEKOLWIEK w całym dokumencie, bez
                 //   sprawdzenia skąd pochodzi. Panel "Komunikacja" (rozwijany z górnego paska, może być
@@ -2747,6 +2755,7 @@ App.Network = {
                 if (e.ts > s.maxTs) s.maxTs = e.ts;
             });
             s.dayCount = Object.keys(s.days).length || 0;
+            s.art = 0; try { const AR = App.Storage.get('ogc_expe_art', {}) || {}; Object.keys(AR).forEach(k => { const x = AR[k]; if (x && (x.ts || 0) >= from && (x.ts || 0) <= to) s.art += x.n || 0; }); } catch (eA) { /* brak zapisu artefaktów */ }   // [55.193]
             s.resMSU = App.Utils.msu(s.m, s.c, s.d);   // [55.023] kurs z Handlu (było 3:2:1 na sztywno)
             s.fleetMSU = App.Utils.msu(s.fM, s.fC, s.fD);
             // [v54.816] FIX: dzielnik brał WYŁĄCZNIE dni z faktycznymi wpisami w historii (s.dayCount),
@@ -4190,6 +4199,7 @@ App.Network = {
                 if (App.Features.Passive.reconcileInProduction(storedLike, techMaxRaw, lfResMaxRaw, lfResPerPlanet)) changed = true;
             } catch (eRec) { App.Logger.error('readEmpire.reconcile', eRec); }
 
+            try { const A = App.Features.Amort; if (A && A.sweepGoals) A.sweepGoals(); } catch (eSw) { App.Logger.error('readEmpire.sweep', eSw); }   // [55.151] cele osiągnięte na innym urządzeniu
             App.Logger.info('readEmpire', {
                 builds: Object.keys(buildMax).length,
                 lfBuild: Object.keys(lfStore.buildings).length,
@@ -4252,6 +4262,14 @@ App.Network = {
                 App.Features.Passive.readFromOGLight();
                 App.UI.renderStats();
             }, 300);
+
+            // [55.151] Wejście do gry (nowa sesja karty / po zalogowaniu) → samo odśwież Imperium raz (stany, kolejki, cele); potem normalnie na żądanie ⟳
+            setTimeout(() => App.Core.guard('passive.loginRefresh', async () => {
+                let first = true; try { first = !sessionStorage.getItem('ogc_login_refresh'); sessionStorage.setItem('ogc_login_refresh', String(Date.now())); } catch (_) {}
+                if (!first || App.Storage.get('ogc_login_refresh_off', false) === true) return;
+                const P = App.Features.Passive; try { await P._fetchEmpireCore(true); } finally { try { P.applyProductionQueue(); } catch (eAp) { App.Logger.error('applyProductionQueue', eAp); } }
+                try { App.UI.renderStats(); if (App.Checklist) App.Checklist.updateButton(); } catch (_) {}
+            }), 3500);
 
             // [v54.733] Strony FŻ (lfresearch/lfbuildings) bywają renderowane z opóźnieniem — ponów odczyt raz.
             setTimeout(() => {
@@ -4335,9 +4353,10 @@ App.Features.Launcher = {
             if (_minBtn) _minBtn.style.display = '';
             let _vBtn = panel.querySelector('#ogc-header-right button:first-child');
             if (_vBtn) { _vBtn.style.display = ''; _vBtn.innerText = App.State.isMiniView ? App.I18N.t('btnFull') : App.I18N.t('btnMini'); }
-            panel.style.minWidth = App.State.isMiniView ? 'min(320px, calc(100vw - 12px))' : 'min(400px, calc(100vw - 12px))';
+            if (App.Mini) App.Mini.apply(panel);
+            panel.style.minWidth = App.State.isMiniView ? 'min(340px, calc(100vw - 12px))' : 'min(400px, calc(100vw - 12px))';
             if (!panel.style.width || panel.style.width === '100%' || panel.style.width.indexOf('%') !== -1) {
-                panel.style.width = App.State.isMiniView ? 'min(400px, calc(100vw - 12px))' : 'min(580px, calc(100vw - 12px))';
+                panel.style.width = App.State.isMiniView ? 'min(340px, calc(100vw - 12px))' : 'min(580px, calc(100vw - 12px))';
             }
         }
         if (minMode === 'bubble') {
@@ -4586,6 +4605,40 @@ App.DevApi = {
         try { if (this.on()) w.__MT = this.api(); else if (w.__MT) delete w.__MT; } catch (e) { App.Logger.error('DevApi.apply', e); }
     },
     setup: function() { this.apply(); }
+};
+// ============================================================
+// TRYB MINI — [55.147] naprawdę mały: panel 340 px, czcionki 8–10 px, niższe sekcje i kafelki.
+// Klasa .ogc-mini na panelu (z App.State.isMiniView) + własny arkusz. Wersja i znaczek PC/Telefon zostają widoczne.
+// ============================================================
+App.Mini = {
+    P: '#customOgamePanelFull.ogc-mini',
+    css: function() {
+        const P = this.P;
+        return ''
+        + P + '{--sec-h:26px;--sec-pad:0 6px}'
+        + P + ' #ogc-header{height:34px!important;gap:5px!important}'
+        + P + ' .ogc-t-name{font-size:11px!important}' + P + ' .ogc-t-ver{font-size:9px!important;opacity:.6!important;margin-left:3px!important}'
+        + P + ' #ogc-env-badge{margin-left:3px!important;padding:0 4px!important;font-size:8px!important;line-height:14px!important}'
+        + P + ' #ogc-server-time{font-size:9px!important;margin-left:4px!important;padding:1px 4px!important}'
+        + P + ' #ogc-header-right{gap:3px!important}' + P + ' #ogc-header-right button{padding:0 5px!important;font-size:9px!important;min-height:0!important}'
+        + P + ' #ogc-header-right button:last-child{padding:0!important;width:22px}'
+        + P + ' #ogc-tbg{padding:3px 4px 2px;gap:2px}' + P + ' #ogc-tbg button{min-height:22px;font-size:9px}'
+        + P + ' .ogc-toolbar{gap:2px;padding:2px 4px}' + P + ' .ogc-toolbar button{padding:1px 4px;font-size:9px;min-width:0}'
+        + P + ' .ogc-toolbar.ogc-tbg-on > button{flex-basis:70px!important;font-size:9px!important;padding-left:3px!important;padding-right:3px!important}'
+        + P + ' #ogc-dash{padding:4px 4px 2px}' + P + ' #ogc-dash .grid{gap:3px}'
+        + P + ' #ogc-dash .tile{min-height:0;padding:3px 6px}' + P + ' #ogc-dash .tile .h{font-size:9px;gap:4px}'
+        + P + ' #ogc-dash .tile .v{font-size:14px;margin-top:1px}' + P + ' #ogc-dash .tile .s{font-size:8px;margin-top:1px;line-height:1.25}' + P + ' #ogc-dash .tile .s+.s{display:none}'
+        + P + ' #ogc-dash .alert{padding:4px 6px;margin-bottom:3px}' + P + ' #ogc-dash .alert b{font-size:9px}' + P + ' #ogc-dash .alert span{font-size:8px}' + P + ' #ogc-dash .foot{margin-top:3px;font-size:8px}'
+        + P + ' .ogc-section-header,' + P + ' .group-header{font-size:10px!important;padding-top:3px!important;padding-bottom:3px!important}'
+        + P + ' table,' + P + ' td,' + P + ' th,' + P + ' input,' + P + ' select,' + P + ' label,' + P + ' .ogc-section-body{font-size:9px!important}'
+        + P + ' td,' + P + ' th{padding-top:1px!important;padding-bottom:1px!important}'
+        + P + ' input,' + P + ' select{padding:1px 3px!important;min-height:0!important;height:20px!important}';
+    },
+    apply: function(panel) {
+        panel = panel || document.getElementById('customOgamePanelFull'); if (!panel) return;
+        panel.classList.toggle('ogc-mini', !!App.State.isMiniView);
+        if (!document.getElementById('ogc-mini-style')) { const st = document.createElement('style'); st.id = 'ogc-mini-style'; st.textContent = this.css(); (document.head || document.documentElement).appendChild(st); }
+    }
 };
 // ============================================================
 // [v54.855] AMORTYZACJA — zwrot inwestycji w produkcję: kopalnie, budynki FŻ, badania FŻ, wzmacniacze badań, plazma.
@@ -6507,7 +6560,22 @@ App.Features.Amort = {
         } catch (e) { App.Logger.error('Amort.goalLevel', e); }
         return null;
     },
-    goalDone: function(g) { const L = this.goalLevel(g); return L != null && L >= ((g.roi && g.roi.to) || g.lT); },
+    // [55.151] Sprawdza cele i usuwa osiągnięte (poziom jest / ruszyła budowa ostatniego poziomu). Woła: renderStats, odświeżenie Imperium, synchronizacja. → liczba usuniętych
+    sweepGoals: function() {
+        try {
+            if (App.Storage.get('ogc_goal_autoremove', true) === false) return 0;
+            let goals = App.Storage.get('ogc_goals', []); if (!Array.isArray(goals) || !goals.length) return 0;
+            this._gdc = null;
+            const _bld = g => { try { return !!(App.GoalPlus && App.GoalPlus.remaining && App.GoalPlus.remaining(g).building); } catch (_) { return false; } };
+            const done = goals.filter(g => this.goalDone(g) || _bld(g)); if (!done.length) return 0;
+            const nB = done.filter(g => !this.goalDone(g)).length;
+            goals = goals.filter(g => done.indexOf(g) < 0); App.Storage.set('ogc_goals', goals);
+            this.toast('🎯 ' + (nB === done.length ? (done.length === 1 ? 'Budowa ruszyła — cel usunięty z listy: ' : 'Budowa ruszyła — cele usunięte z listy: ') : done.length === 1 ? 'Cel osiągnięty i usunięty z listy: ' : 'Cele osiągnięte i usunięte z listy: ') + done.map(g => String(g.name || 'cel').replace(/\s*\(Poz\.\s*\d+\s*→\s*\d+\)/, '')).join(', '), true);
+            return done.length;
+        } catch (e) { App.Logger.error('Amort.sweepGoals', e); return 0; }
+    },
+    goalDone: function(g) {
+ const L = this.goalLevel(g); return L != null && L >= ((g.roi && g.roi.to) || g.lT); },
     // ── [v54.860] Znaczki zwrotu na stronach gry: czołowa 10 rankingu przy kafelkach otwartej planety (sam napis, bez akcji) ──
     // [v54.867] Znaczki na stronie gry: co najlepiej podnieść NA TEJ PLANECIE, na TEJ karcie — 🏆 1, 2, 3… (do 5), w dymku zwrot i miejsce w całym koncie.
     //   Surowce → kopalnie, Budynki FŻ → budynki FŻ i wzmacniacze, Badania FŻ → badania FŻ (także ekspedycyjne), Badania → plazma (konto).
@@ -7565,6 +7633,16 @@ App.Dash = {
     KEY: 'ogc_dash', HID_KEY: 'ogc_dash_hidden',
     TILES: [['floty', 'Floty', '#5b9dff'], ['cele', 'Cele', '#ff9f5a'], ['zwrot', 'Zwrot', '#63e0a1'], ['ekspe', 'Ekspedycje', '#5b9dff'], ['anom', 'Anomalie', '#e879f9'],
         ['imperium', 'Imperium', '#3fd8ea'], ['punkty', 'Punkty', '#a97bff'], ['wydarz', 'Wydarzenia', '#f2c14e'], ['budowa', 'W budowie', '#63e0a1']],   // [55.022] W budowie — na całą szerokość
+    // [55.148] Własny zestaw ikon pulpitu: jedna kreska 1,4 px, kolor = kolor nagłówka kafelka (currentColor)
+    ICONS: {
+        floty: '<path d="M1.5 8h4l1.5-3.5L9 11.5 10.5 8h4"/>', cele: '<circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="2.5"/>', zwrot: '<path d="M13 8a5 5 0 1 1-1.5-3.5M13 2.5v3h-3"/>',
+        ekspe: '<path d="M8 1.5c2 2 2.6 4.6 2.2 7.5L8 11 5.8 9C5.4 6.1 6 3.5 8 1.5z"/><circle cx="8" cy="6" r="1"/><path d="M5.8 9.5 3.5 12M10.2 9.5 12.5 12M8 11v3"/>',
+        anom: '<circle cx="8" cy="8" r="2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M12.6 3.4l-1.4 1.4M4.8 11.2l-1.4 1.4"/>',
+        imperium: '<circle cx="8" cy="8" r="2.5"/><ellipse cx="8" cy="8" rx="6.5" ry="2.5" transform="rotate(-25 8 8)"/>', punkty: '<path d="M2 13V9M6 13V5M10 13V7M14 13V2"/>',
+        wydarz: '<rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5 1.5v3M11 1.5v3"/>', budowa: '<path d="M2 14l5.5-5.5M9 3l4 4-2 2-4-4z"/><path d="M6.5 7.5 8 9"/>',
+        rakieta: '<path d="M8 1.5c2 2 2.6 4.6 2.2 7.5L8 11 5.8 9C5.4 6.1 6 3.5 8 1.5z"/><circle cx="8" cy="6" r="1"/><path d="M5.8 9.5 3.5 12M10.2 9.5 12.5 12M8 11v3"/>', magnes: '<path d="M3 3v5a5 5 0 0 0 10 0V3h-3v5a2 2 0 0 1-4 0V3z"/><path d="M3 5.5h3M10 5.5h3"/>'
+    },
+    ico: function(k) { return '<svg class="ic" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (this.ICONS[k] || '') + '</svg>'; },
     on: function() { return App.Storage.getRaw(this.KEY, 'true') !== 'false'; },
     hidden: function() { const h = App.Storage.get(this.HID_KEY, []); return Array.isArray(h) ? h : []; },
     _c: {},   // pamięć podręczna wolniejszych kafelków (Zwrot, Ekspedycje)
@@ -7676,7 +7754,14 @@ App.Dash = {
     },
     _modal: function(html, onClick) {
         let m = document.getElementById('ogc-dash-dlg'); if (m) m.remove();
-        if (!document.getElementById('ogc-dash-dlg-css')) { const st = document.createElement('style'); st.id = 'ogc-dash-dlg-css'; st.textContent = '#ogc-dash-dlg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:100000;width:min(780px,94vw);max-height:88vh;overflow:auto;background:#0a1830;border:1px solid #3fd8ea;border-radius:12px;padding:12px 16px;color:#dce9f6;font:13px Arial,sans-serif;box-shadow:0 0 30px rgba(0,0,0,.7)}#ogc-dash-dlg h4{margin:0 0 8px;font-size:15px;color:#7fd8ff}#ogc-dash-dlg .row{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:8px 0}#ogc-dash-dlg .grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:3px 14px}#ogc-dash-dlg label{display:block;cursor:pointer}#ogc-dash-dlg select{background:#0a1830;color:#dce9f6;border:1px solid #2f6fb5;border-radius:6px;padding:2px 6px}#ogc-dash-dlg .b{cursor:pointer;display:inline-block;border:1px solid #2f6fb5;border-radius:999px;padding:3px 12px;background:#10203a;color:#dce9f6}#ogc-dash-dlg .b.on{background:#1a4a7a;border-color:#3fd8ea}#ogc-dash-dlg small{color:#8298af}#ogc-dash-dlg .x{float:right}'; document.head.appendChild(st); }
+        if (!document.getElementById('ogc-dash-dlg-css')) { const st = document.createElement('style'); st.id = 'ogc-dash-dlg-css'; st.textContent = '#ogc-dash-dlg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:100000;width:min(780px,94vw);max-height:88vh;overflow:auto;background:#0a1830;border:1px solid #3fd8ea;border-radius:12px;padding:12px 16px;color:#dce9f6;font:13px Arial,sans-serif;box-shadow:0 0 30px rgba(0,0,0,.7)}#ogc-dash-dlg h4{margin:0 0 8px;font-size:15px;color:#7fd8ff}#ogc-dash-dlg .row{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:8px 0}#ogc-dash-dlg .grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:3px 14px}#ogc-dash-dlg label{display:block;cursor:pointer}#ogc-dash-dlg select{background:#0a1830;color:#dce9f6;border:1px solid #2f6fb5;border-radius:6px;padding:2px 6px}#ogc-dash-dlg .b{cursor:pointer;display:inline-block;border:1px solid #2f6fb5;border-radius:999px;padding:3px 12px;background:#10203a;color:#dce9f6}#ogc-dash-dlg .b.on{background:#1a4a7a;border-color:#3fd8ea}#ogc-dash-dlg small{color:#8298af}#ogc-dash-dlg .x{float:right}'
+            + '#ogc-dash-dlg:has(.cs){width:min(500px,94vw);padding:16px 18px 14px}#ogc-dash-dlg .cs h4{display:flex;align-items:center;gap:8px;margin:0 0 14px;padding-right:36px;font-size:16px}#ogc-dash-dlg .cs h4 i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;background:#12304f;font-size:16px}'
+            + '#ogc-dash-dlg .cs .x{position:absolute;right:12px;top:12px;float:none;width:28px;height:28px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:8px}'
+            + '#ogc-dash-dlg .cs .g{display:grid;grid-template-columns:1fr 1fr;gap:12px}#ogc-dash-dlg .cs .f{display:flex;flex-direction:column;gap:5px;min-width:0}#ogc-dash-dlg .cs .f.w{grid-column:1/-1}#ogc-dash-dlg .cs .f>span:first-child{font-size:11px;color:#8298af;letter-spacing:.3px;text-transform:uppercase}'
+            + '#ogc-dash-dlg .cs select{width:100%;box-sizing:border-box;height:34px;padding:0 8px;font-size:13px;background:#0c1d36;border-color:#24507f}#ogc-dash-dlg .cs select:focus{outline:0;border-color:#3fd8ea}'
+            + '#ogc-dash-dlg .cs .tr{display:flex;gap:8px}#ogc-dash-dlg .cs .tr select{flex:1}#ogc-dash-dlg .cs .tr .b{flex:none;height:34px;box-sizing:border-box;display:inline-flex;align-items:center;border-radius:8px}'
+            + '#ogc-dash-dlg .cs .ft{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;padding-top:12px;border-top:1px solid #1b3350}#ogc-dash-dlg .cs .ft .b{height:34px;box-sizing:border-box;display:inline-flex;align-items:center;border-radius:8px;padding:0 16px}#ogc-dash-dlg .cs small{display:block;margin-top:12px;line-height:1.5;font-size:11.5px}'
+            + '@media(max-width:520px){#ogc-dash-dlg .cs .g{grid-template-columns:1fr}#ogc-dash-dlg .cs .tr{flex-direction:column}}'; document.head.appendChild(st); }
         m = document.createElement('div'); m.id = 'ogc-dash-dlg'; m.innerHTML = html; document.body.appendChild(m);
         m.addEventListener('click', ev => { const b = ev.target.closest('[data-a]'); if (!b) return; const a = b.getAttribute('data-a'); if (a === 'x') m.remove(); else onClick(a, m, b); });
         return m;
@@ -7699,24 +7784,45 @@ App.Dash = {
             (a, m) => { if (a === 'all' || a === 'none') m.querySelectorAll('.ogc-ex-c').forEach(c => { c.checked = a === 'all'; });
                 else if (a === 'go' || a === 'go2' || a === 'go3') { const ks = Array.from(m.querySelectorAll('.ogc-ex-c')).filter(c => c.checked).map(c => c.getAttribute('data-k')), sh = +m.querySelector('#ogc-ex-ship').value, es = m.querySelector('#ogc-ex-esc').value; if (!ks.length) return; App.Storage.set(G.EXP_PL_KEY, ks); App.Storage.set(G.EXP_SHIP_KEY, sh); App.Storage.set(G.EXP_ESC_KEY, es); const pr = +m.querySelector('#ogc-ex-per').value || 1; App.Storage.set('ogc_exp_per', pr); m.remove(); G.startExpeditions(ks, sh, es, pr); } });
     },
-    collectPick: function() {   // klik w planetę (albo jej księżyc) w panelu planet gry = cel zbierania
+    collectPick: function(setOnly) {   // klik w planetę (albo jej księżyc) w panelu planet gry = cel zbierania (setOnly: tylko zapisuje cel domyślny)
         if (this._pickOff) { this._pickOff(); return; }
         const bar = document.createElement('div'); bar.id = 'ogc-pick-bar'; bar.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:99999;background:#0a1830;border:1px solid #3fd8ea;border-radius:10px;padding:6px 14px;color:#dce9f6;font:12px Arial,sans-serif;box-shadow:0 0 16px rgba(63,216,234,.4)';
         bar.innerHTML = '<b style="color:#7fd8ff">🧲 Zbierz</b> — kliknij planetę docelową w panelu planet po prawej (ikonka księżyca = cel na księżycu) · <span data-x="1" style="cursor:pointer;border:1px solid #ff5a5a;color:#ff9a9a;border-radius:6px;padding:1px 8px">Anuluj</span>'; document.body.appendChild(bar);
         const off = () => { document.removeEventListener('click', onc, true); document.removeEventListener('keydown', onk, true); bar.remove(); this._pickOff = null; };
-        const onc = ev => { if (ev.target.closest('#ogc-pick-bar [data-x]')) { off(); return; } const el = ev.target.closest && ev.target.closest('#planetList .smallplanet'); if (!el) return; ev.preventDefault(); ev.stopPropagation();
-            const m = /(\d+):(\d+):(\d+)/.exec((el.querySelector('.planet-koords') || {}).textContent || ''); if (!m) return; const k = '[' + m[1] + ':' + m[2] + ':' + m[3] + ']', moon = !!ev.target.closest('.moonlink, .moon'); off(); this.collectDialog(k + (moon ? 'm' : '')); };
+        const onc = ev => { if (ev.target.closest('#ogc-pick-bar [data-x]')) { off(); return; } const el = ev.target.closest && ev.target.closest('#planetList .smallplanet'), rp = !el && ev.target.closest && ev.target.closest('#ogc-pp .r[data-co], #ogc-pp .tile[data-co]'); if (!el && !(rp && !ev.target.closest('.fx, .otb, [data-oa]'))) return; ev.preventDefault(); ev.stopPropagation();   // [55.200] celownik działa też w naszym panelu planet (gdy ukrywa listę z gry) — wcześniej klik przechodził na planetę i wybór ginął
+            let k, moon; if (el) { const m = /(\d+):(\d+):(\d+)/.exec((el.querySelector('.planet-koords') || {}).textContent || ''); if (!m) return; k = '[' + m[1] + ':' + m[2] + ':' + m[3] + ']'; moon = !!ev.target.closest('.moonlink, .moon'); } else { k = rp.getAttribute('data-co'); moon = !!ev.target.closest('.zr, .omo, .mo, .tm'); } if (!/^\[\d+:\d+:\d+\]$/.test(k || '')) return; off(); const to = k + (moon ? 'm' : ''); if (setOnly) { const c = this.colCfg(); c.target = to; App.Storage.set(this.COL_KEY, c); const bx = document.getElementById('ogc-dash'); if (bx) bx._sig = null; this.render(); this.colDialog(); } else this.colStart(to); };
         const onk = ev => { if (ev.key === 'Escape') off(); };
         document.addEventListener('click', onc, true); document.addEventListener('keydown', onk, true); this._pickOff = off;
     },
+    // [55.178] Zbierz: ustawienia pod ⚙ (statek, misja, cel domyślny). Z celem: 1 klik = start; bez celu: klik → celownik → wybór planety = start
+    COL_KEY: 'ogc_col_cfg',
+    colCfg: function() { const c = App.Storage.get(this.COL_KEY, null) || {}; return { ship: +c.ship || +App.Storage.get('ogc_map_ship', 0) || 203, mission: c.mission === 4 ? 4 : 3, target: String(c.target || ''), prio: /^(?!.*(.).*\1)[mcd]{3}$/.test(String(c.prio || '')) ? String(c.prio) : 'dcm', nofood: !!c.nofood }; },   // [55.201] nofood = nie dokładaj jedzenia do ładunku; [55.200] prio = kolejność pakowania ładunku (m = metal, c = kryształ, d = deuter)
+    colStart: function(to) { const c = this.colCfg(); try { App.GoalPlus.startCollect(to, c.mission, c.ship); } catch (err) { App.Logger.error('Dash.colStart', err); } },
+    colRun: function() {
+        if (this._pickOff) { this._pickOff(); return; }
+        const c = this.colCfg(), base = c.target.replace(/m$/, ''), known = this._pl().some(p => p.k === base);
+        if (c.target && known) { setTimeout(() => this.colStart(c.target), 250); return; }
+        this.collectPick();
+    },
+    colDialog: function() {
+        const c = this.colCfg(), e = this._e.bind(this), pl = this._pl(), opt = (v, t, cur) => '<option value="' + v + '"' + (String(cur) === String(v) ? ' selected' : '') + '>' + t + '</option>';
+        const tg = ['<option value="">— brak (wybieram celownikiem) —</option>'].concat(pl.reduce((a, p) => { a.push(opt(p.k, e(p.name) + ' ' + e(p.k), c.target)); if (p.moon) a.push(opt(p.k + 'm', '🌙 ' + e(p.name) + ' ' + e(p.k), c.target)); return a; }, [])).join('');
+        this._modal('<div class="cs"><span class="b x" data-a="x">✕</span><h4><i>🧲</i>Zbierz — ustawienia</h4><div class="g"><label class="f"><span>Statek do transportu</span><select id="ogc-cs-ship">' + opt(203, 'Duży transporter (DT)', c.ship) + opt(202, 'Mały transporter (MT)', c.ship) + opt(219, 'Pionier', c.ship) + opt(209, 'Recykler', c.ship) + '</select></label><label class="f"><span>Misja</span><select id="ogc-cs-mis">' + opt(3, 'Transport', c.mission) + opt(4, 'Stacjonuj', c.mission) + '</select></label>'
+            + '<label class="f w"><span>Kolejność pakowania, gdy brakuje statków</span><select id="ogc-cs-prio">' + [['dcm', 'Deuter → Kryształ → Metal (jak w grze)'], ['mdc', 'Metal → Deuter → Kryształ'], ['mcd', 'Metal → Kryształ → Deuter'], ['dmc', 'Deuter → Metal → Kryształ'], ['cmd', 'Kryształ → Metal → Deuter'], ['cdm', 'Kryształ → Deuter → Metal']].map(x => opt(x[0], x[1], c.prio)).join('') + '</select></label>'
+            + '<label class="f w" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="ogc-cs-nofood"' + (c.nofood ? ' checked' : '') + '><span>Ignoruj jedzenie (nie dodawaj do transportu / stacjonuj)</span></label>'
+            + '<div class="f w"><span>Planeta docelowa (zawsze tu)</span><div class="tr"><select id="ogc-cs-to">' + tg + '</select><span class="b" data-a="pick">🎯 Wybierz celownikiem</span></div></div></div>'
+            + '<div class="ft"><span class="b" data-a="go">🧲 Zapisz i zbierz</span><span class="b on" data-a="save">💾 Zapisz</span></div><small>Z ustawioną planetą docelową jeden klik w „Zbierz” od razu przechodzi do floty. Bez planety: klik → celownik → klik w planetę w panelu po prawej. Statki dobierane są pod zawartość każdej planety, ładunek maksymalny; „Dalej” i „Wyślij” klikasz sam.</small></div>',
+            (a, m) => { const sv =() => { const cf = { ship: +m.querySelector('#ogc-cs-ship').value, mission: +m.querySelector('#ogc-cs-mis').value === 4 ? 4 : 3, target: m.querySelector('#ogc-cs-to').value, prio: m.querySelector('#ogc-cs-prio').value, nofood: !!m.querySelector('#ogc-cs-nofood').checked }; App.Storage.set(this.COL_KEY, cf); App.Storage.set('ogc_map_ship', cf.ship); const bx = document.getElementById('ogc-dash'); if (bx) bx._sig = null; this.render(); return cf; };
+                if (a === 'save') { sv(); m.remove(); } else if (a === 'pick') { sv(); m.remove(); this.collectPick(true); } else if (a === 'go') { const cf = sv(); m.remove(); if (cf.target) this.colStart(cf.target); else this.collectPick(); } });
+    },
     collectDialog: function(to) {
         const G = App.GoalPlus, base = to.replace(/m$/, ''), pl = this._pl().find(x => x.k === base), nm = (pl ? pl.name : base) + (/m$/.test(to) ? ' 🌙' : ''), e = this._e.bind(this), cur = String(App.Storage.get('ogc_map_ship', '') || G.ship()[0]);
-        this._modal('<span class="b x" data-a="x">✕</span><h4>🧲 Zbierz do: ' + e(nm) + ' <small>' + e(to) + '</small></h4><div class="row"><span>Statek: <select id="ogc-co-ship">' + [['203', 'Duży transporter (DT)'], ['202', 'Mały transporter (MT)'], ['219', 'Pionier'], ['209', 'Recykler / zbieracz']].map(s => '<option value="' + s[0] + '"' + (cur === s[0] ? ' selected' : '') + '>' + s[1] + '</option>').join('') + '</select></span></div>'
+        this._modal('<span class="b x" data-a="x">✕</span><h4>🧲 Zbierz do: ' + e(nm) + ' <small>' + e(to) + '</small></h4><div class="row"><span>Statek: <select id="ogc-co-ship">' + [['203', 'Duży transporter (DT)'], ['202', 'Mały transporter (MT)'], ['219', 'Pionier'], ['209', 'Recykler']].map(s => '<option value="' + s[0] + '"' + (cur === s[0] ? ' selected' : '') + '>' + s[1] + '</option>').join('') + '</select></span></div>'
             + '<div class="row"><span class="b on" data-a="m3">🚚 Transportuj</span><span class="b on" data-a="m4">🏠 Stacjonuj</span></div><small>Ze wszystkich pozostałych planet, po kolei: statki dobrane pod zawartość planety, ładunek maksymalny. „Dalej” i „Wyślij” klikasz sam; po wysyłce skrypt przechodzi do następnej planety.</small>',
             (a, m) => { if (a !== 'm3' && a !== 'm4') return; const sh = +m.querySelector('#ogc-co-ship').value; App.Storage.set('ogc_map_ship', sh); m.remove(); try { G.startCollect(to, a === 'm4' ? 4 : 3, sh); } catch (err) { App.Logger.error('Dash.collect', err); } });
     },
     go: function(k) {
-        if (k === 'a_expcfg') { this.expDialog(); return; } if (k === 'a_exp') { this.expRun(); return; } if (k === 'a_col') { this.collectPick(); return; }
+        if (k === 'a_expcfg') { this.expDialog(); return; } if (k === 'a_exp') { this.expRun(); return; } if (k === 'a_col') { this.colRun(); return; } if (k === 'a_colcfg') { this.colDialog(); return; }
         if (k === 'hostile') { if (!this.isOpen('floty')) this._btn('ogc-fleet-toolbar-btn'); const h = document.getElementById('ogc-fleet-header'); if (h) h.scrollIntoView({ block: 'nearest' }); return; }
         const open = this.isOpen(k);
         if (k === 'floty') { this._btn('ogc-fleet-toolbar-btn'); if (!open) { const h = document.getElementById('ogc-fleet-header'); if (h) h.scrollIntoView({ block: 'nearest' }); } }
@@ -7741,6 +7847,9 @@ App.Dash = {
         + '#ogc-dash .tile .v{display:block;margin-top:3px;font:800 15px/1.2 monospace;color:#fff}#ogc-dash .tile .s{display:block;margin-top:2px;font-size:9.5px;color:#9fb4ca;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
         + '#ogc-dash .alert{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;cursor:pointer;margin-bottom:6px;padding:8px 10px;border-radius:8px;background:rgba(255,107,122,.12);border:1px solid rgba(255,107,122,.5);font-family:Arial,sans-serif}'
         + '#ogc-dash .alert b{color:#ff6b7a;font-size:11px}#ogc-dash .alert span{color:#e7b9bf;font-size:10px}#ogc-dash .alert i{width:10px;height:10px;border-radius:3px;background:#ff6b7a;flex-shrink:0}'
+        + '#ogc-dash .tile .h svg{flex:none}.mt-fonts #ogc-dash .tile .h{font-family:"MT Orbitron",Arial,sans-serif;font-weight:500;font-size:9.5px;letter-spacing:.05em;text-transform:uppercase}.mt-fonts #ogc-dash .tile .v{font-family:"MT JetBrains Mono",monospace;font-weight:500;font-feature-settings:"zero" 1,"tnum" 1}.mt-fonts #ogc-dash .tile .s{font-family:"MT Rajdhani",Arial,sans-serif;font-weight:500;font-size:11px}'
+        + '#ogc-dash .gear{float:right;font-size:15px;line-height:1;padding:2px 4px;cursor:pointer}'
+        + '@media (pointer:coarse),(max-width:700px){#ogc-dash .grid.act .tile{min-height:92px;padding:12px 12px}#ogc-dash .grid.act .tile .h{font-size:13px}#ogc-dash .grid.act .tile .s{font-size:12px;white-space:normal;margin-top:5px}#ogc-dash .grid.act .gear{font-size:24px;padding:10px 12px;margin:-8px -8px 0 6px;border-radius:10px;background:rgba(63,216,234,.1)}}'
         + '#ogc-dash .foot{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:5px;font-size:9px;color:#8fa3b8}#ogc-dash .foot button{all:unset;cursor:pointer;padding:2px 7px;border-radius:10px;border:1px solid #13233a;color:#9fb4ca;font:9px Arial,sans-serif}'
         + '#ogc-dash .foot button.off{border-style:dashed;color:#6f8399}#ogc-dash .foot button.lay{margin-left:auto}',
     html: function() {
@@ -7750,10 +7859,11 @@ App.Dash = {
         const vis = this.TILES.filter(t => hid.indexOf(t[0]) < 0), nrm = vis.filter(x => x[0] !== 'floty' && x[0] !== 'budowa');   // [55.022] floty i W budowie zawsze na szerokość
         const hostLen = h.length;   // [55.110] przyciski akcji wstawiane nad kafelki (pod alarm wrogiej floty)
         h += '<div class="grid">' + vis.map((t, i) => { const d = D[t[0]] || { v: '—', s: '' };
-            return '<button type="button" class="tile' + (this.isOpen(t[0]) ? ' on' : '') + (t[0] === 'floty' || t[0] === 'budowa' || (t === nrm[nrm.length - 1] && nrm.length % 2) ? ' wide' : '') + '" data-dk="' + t[0] + '" title="' + this._e(t[1] + ': ' + (d.tip || d.s)) + '"><span class="h" style="color:' + t[2] + '">' + t[1] + '</span>'
+            return '<button type="button" class="tile' + (this.isOpen(t[0]) ? ' on' : '') + (t[0] === 'floty' || t[0] === 'budowa' || (t === nrm[nrm.length - 1] && nrm.length % 2) ? ' wide' : '') + '" data-dk="' + t[0] + '" title="' + this._e(t[1] + ': ' + (d.tip || d.s)) + '"><span class="h" style="color:' + t[2] + '">' + this.ico(t[0]) + t[1] + '</span>'
                 + '<span class="v"' + (d.warn ? ' style="color:' + d.warn + '"' : '') + (d.arr ? ' data-arr="' + d.arr + '"' : '') + '>' + this._e(d.v) + '</span><span class="s">' + this._e(d.s) + (d.sArr ? '<span data-pre="za " data-arr="' + d.sArr + '">za ' + this._left(d.sArr - this._now()) + '</span>' : '') + '</span>' + (d.s2 ? '<span class="s">' + this._e(d.s2) + '</span>' : '') + '</button>'; }).join('') + '</div>';
         const SL = this.slots(), slS = SL && SL.e ? 'sloty ekspedycji ' + (SL.live ? '~' : '') + SL.e[0] + '/' + SL.e[1] + (SL.f ? ' · floty ' + (SL.live ? '~' : '') + SL.f[0] + '/' + SL.f[1] : '') : 'wybór planet i statku';   // [55.046] sloty na kafelku
-        const act = '<div class="grid" style="margin-bottom:6px"><button type="button" class="tile" data-dk="a_exp" title="Wyślij ekspedycje według zapisanych ustawień (⚙ — zmień ustawienia)"><span data-dk="a_expcfg" title="Ustawienia ekspedycji" style="float:right; font-size:15px; line-height:1; padding:2px 4px; cursor:pointer">⚙</span><span class="h" style="color:#5b9dff">🚀 Wyślij ekspedycje</span><span class="s"' + (SL && SL.e && SL.e[0] >= SL.e[1] ? ' style="color:#f2c14e"' : '') + '>' + this._e(slS) + '</span></button><button type="button" class="tile' + (this._pickOff ? ' on' : '') + '" data-dk="a_col" title="Zbierz surowce ze wszystkich planet — cel wybierzesz w panelu planet z prawej"><span class="h" style="color:#3fd8ea">🧲 Zbierz</span><span class="s">cel: planeta z panelu po prawej</span></button></div>';
+        const cc = this.colCfg(), colS = (cc.target ? '→ ' + ((this._pl().find(p => p.k === cc.target.replace(/m$/, '')) || {}).name || cc.target) + (/m$/.test(cc.target) ? ' 🌙' : '') : 'cel: celownik') + ' · ' + ({ 203: 'DT', 202: 'MT', 219: 'Pionier', 209: 'Recykler' }[cc.ship] || cc.ship) + ' · ' + (cc.mission === 4 ? 'stacjonuj' : 'transport');
+        const act = '<div class="grid act" style="margin-bottom:6px"><button type="button" class="tile" data-dk="a_exp" title="Wyślij ekspedycje według zapisanych ustawień (⚙ — zmień ustawienia)"><span class="gear" data-dk="a_expcfg" title="Ustawienia ekspedycji">⚙</span><span class="h" style="color:#5b9dff">🚀 Wyślij ekspedycje</span><span class="s"' + (SL && SL.e && SL.e[0] >= SL.e[1] ? ' style="color:#f2c14e"' : '') + '>' + this._e(slS) + '</span></button><button type="button" class="tile' + (this._pickOff ? ' on' : '') + '" data-dk="a_col" title="Zbierz surowce ze wszystkich planet do planety docelowej (⚙ — statek, misja, cel)"><span class="gear" data-dk="a_colcfg" title="Ustawienia zbierania (statek, misja, cel)">⚙</span><span class="h" style="color:#3fd8ea">🧲 Zbierz</span><span class="s">' + this._e(colS) + '</span></button></div>';
         h = h.slice(0, hostLen) + act + h.slice(hostLen);
         h += '<div class="foot">' + (lay ? '<span>Pokaż / ukryj:</span>' + this.TILES.map(t => '<button type="button" data-dt="' + t[0] + '" class="' + (hid.indexOf(t[0]) >= 0 ? 'off' : '') + '">' + (hid.indexOf(t[0]) >= 0 ? '+ ' : '✓ ') + t[1] + '</button>').join('') : '')
             + '<button type="button" class="lay" data-dlay="1">' + (lay ? 'Gotowe' : 'Układ') + '</button></div>';
@@ -7877,9 +7987,11 @@ App.TbGroups = {
             [document.getElementById('ogc-stats-container'), 'rozwoj'], [document.getElementById('ogc-trade-calc'), 'narz'], [document.getElementById('ogc-dash'), 'teraz']];
         T.forEach(([el, g]) => { if (!el) return; if (el.parentNode === panel && el.getAttribute('data-tbg') !== g) el.setAttribute('data-tbg', g); if (el.parentNode !== panel && el.hasAttribute('data-tbg')) el.removeAttribute('data-tbg');
             // [v54.988] sekcja z innej zakładki właśnie się rozwinęła (przycisk, przypięte okno, skrót) → przejdź na jej zakładkę, żeby nie była ukryta
-            const shown = el.style.display !== 'none';
-            if (el._tbgShown === false && shown && el.parentNode === panel && g !== this.cur()) App.Storage.setRaw(this.TAB_KEY, g);
-            el._tbgShown = shown;
+            if (!panel.classList.contains('ogc-rolled-up')) {
+                const shown = el.style.display !== 'none';
+                if (el._tbgShown === false && shown && el.parentNode === panel && g !== this.cur()) App.Storage.setRaw(this.TAB_KEY, g);
+                el._tbgShown = shown;
+            }
             if (!el._tbgObs) { el._tbgObs = new MutationObserver(() => { try { this.apply(); } catch (_) {} }); el._tbgObs.observe(el, { attributes: true, attributeFilter: ['style'] }); } });
         return T;
     },
@@ -7891,8 +8003,8 @@ App.TbGroups = {
         { const o = document.getElementById('ogc-export-btn-tb'); if (o) o.remove(); }   // [55.125] Eksport konta tylko w Opcjach → Narzędzia
         // [55.111] Układy i Zmiany przeniesione z paska Narzędzi do Opcji (karta „Układy okien i zmiany”)
         ['ogc-layout-btn-tb', 'ogc-changelog-btn-tb'].forEach(id => { const o = document.getElementById(id); if (o) o.remove(); });
-        if (!this._optBound) { this._optBound = true; document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('#ogc-set-layouts, #ogc-set-changelog'); if (!b) return; e.preventDefault(); e.stopPropagation();
-            if (b.id === 'ogc-set-layouts') { if (App.Layouts) App.Layouts.toggle(b); } else App.UI.dialog(App.Changelog, '📜 Zmiany w wersji v' + SCRIPT_VERSION, '#63e0a1'); }, true); }
+        if (!this._optBound) { this._optBound = true; document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('#ogc-set-layouts, #ogc-set-changelog, #ogc-set-keys'); if (!b) return; e.preventDefault(); e.stopPropagation();
+            if (b.id === 'ogc-set-layouts') { if (App.Layouts) App.Layouts.toggle(b); } else if (b.id === 'ogc-set-keys') { if (App.Keys) App.Keys.open(); } else App.UI.dialog(App.Changelog, '📜 Zmiany w wersji v' + SCRIPT_VERSION, '#63e0a1'); }, true); }
         const sq = document.getElementById('ogc-state-sq'); if (sq && !sq._tbg) { sq._tbg = true; sq.style.cursor = 'pointer'; sq.addEventListener('click', e => { e.stopPropagation(); if (this.on()) { App.Storage.setRaw(this.TAB_KEY, 'teraz'); this.apply(); } }); }
     },
     apply: function() {
@@ -7919,7 +8031,8 @@ App.TbGroups = {
             // podpowiedź, gdy w zakładce nic nie jest rozwinięte (np. Flota, albo Rozwój przy zamkniętym Stanie)
             let hint = document.getElementById('ogc-tbg-hint'); if (!hint) { hint = document.createElement('div'); hint.id = 'ogc-tbg-hint'; }
             if (hint.previousElementSibling !== tb) tb.parentNode.insertBefore(hint, tb.nextSibling);
-            const anyShown = T.some(([el, g]) => el && g === cur && el.parentNode === panel && el.style.display !== 'none');
+            // [55.150] w Teraz pulpit powstaje chwilę po starcie (≈175 ms) — przy przeładowaniu podpowiedź mignęła/zostawała między przyciskami a kafelkami; gdy pulpit jest włączony, nie pokazujemy jej wcale
+            const anyShown = T.some(([el, g]) => el && g === cur && el.parentNode === panel && el.style.display !== 'none') || (cur === 'teraz' && !!App.Dash && App.Dash.on());
             // [v54.997] tylko przyciski widoczne na belce, w ich kolejności (wcześniej lista z GROUPS: ukryty „Start” i inna kolejność niż na belce)
             const G = this.GROUPS.find(g => g[0] === cur), inG = id => G[3].indexOf(id) >= 0 && this.ALWAYS.indexOf(id) < 0;
             const names = Array.prototype.filter.call(tb.children, b => b.tagName === 'BUTTON' && inG(b.id) && b.style.display !== 'none').map(b => this._label(b.id)).filter(Boolean);
@@ -8042,7 +8155,7 @@ App.WinFrame = {
         // [v54.992] Telefon / tablet (ekran dotykowy): większe pola do stuknięcia, nagłówki okien przesuwane palcem bez przewijania strony
         + ':is(#ogc-amort,#ogc-anom,#ogc-rem,#ogc-map) .am-head,.ogc-detach-h{touch-action:none}'
         // telefon / tablet (App.Env: dotyk albo wąskie okno) — html.ogc-mobile
-        + 'html.ogc-mobile #customOgamePanelFull #ogc-tbg button{min-height:42px!important;font-size:13px!important}'
+        + 'html.ogc-mobile #customOgamePanelFull #ogc-tbg button{min-height:44px!important;font-size:13px!important}'
         + 'html.ogc-mobile #customOgamePanelFull .ogc-toolbar > button{min-height:46px!important}'
         + 'html.ogc-mobile .ogc-wf-btn.ogc-wf-btn{min-width:38px!important;height:38px!important;font-size:16px!important}'
         + 'html.ogc-mobile #ogc-dash .tile{min-height:80px}html.ogc-mobile #ogc-dash .tile .v{font-size:17px}html.ogc-mobile #ogc-dash .tile .s{font-size:10.5px}html.ogc-mobile #ogc-dash .foot button{padding:7px 11px;font-size:11px}'
@@ -8661,6 +8774,7 @@ App.Detach = {
                 #customOgamePanelFull.ogc-rolled-up > *:not(:first-child) { display:none !important; }   /* [v54.991] zwinięty = sam nagłówek (nazwa, zegar, FULL, —) */
             `;
         document.head.appendChild(style);
+        if (!document.getElementById('ogc-header-style')) { const hs = document.createElement('style'); hs.id = 'ogc-header-style'; hs.textContent = "#customOgamePanelFull #ogc-header{height:36px!important;flex-wrap:nowrap!important;gap:6px!important;min-width:0}#customOgamePanelFull #ogc-header>*{flex-shrink:0}#customOgamePanelFull #ogc-header>div:first-child{flex-shrink:1;min-width:0}#customOgamePanelFull #ogc-header-right{gap:4px!important}#customOgamePanelFull .ogc-t-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#customOgamePanelFull .ogc-t-ver{font-size:10px!important;opacity:.6!important;flex-shrink:0;white-space:nowrap}#customOgamePanelFull #ogc-env-badge{flex-shrink:0;white-space:nowrap}#customOgamePanelFull #ogc-sync-chip::before{content:\"\";display:block;width:9px;height:9px;border-radius:50%;background:var(--sy,#8298af)}#customOgamePanelFull #ogc-sync-chip{background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:5px!important;padding:0!important;min-height:0!important}#customOgamePanelFull #ogc-header-right button:last-child{padding:0!important;width:24px;height:24px;box-sizing:border-box}@media (max-width:480px){#customOgamePanelFull #ogc-header{padding:0 8px!important;gap:4px!important}#customOgamePanelFull #ogc-server-time{font-size:10px!important;padding:1px 4px!important}#customOgamePanelFull #ogc-env-badge{margin-left:4px!important;padding:0 5px!important}}"; document.head.appendChild(hs); }   // [55.140] belka nagłówka w jednym rzędzie
     },
     updateEventBadge: function(quiet) {
         let badge = App.State.ui.eventBadge || document.getElementById('ogc-event-badge');
@@ -9363,6 +9477,7 @@ App.Detach = {
                         <div class="ogc-set-card-body" style="padding-bottom:10px;">
                             <div style="color:var(--t2);font-size:9px;line-height:1.4;margin-bottom:6px;">Układy: zapisz otwarte okna z miejscem i rozmiarem i przywracaj jednym kliknięciem. Zmiany: co nowego w tej wersji skryptu.</div>
                             <button class="ogc-set-btn" id="ogc-set-layouts" style="width:100%; background:transparent; border:1px solid rgba(130,152,175,0.35); color:#cbdcf0; font-size:11px; padding:7px 0; border-radius:5px;">🗔 Układy okien</button>
+                            <button class="ogc-set-btn" id="ogc-set-keys" style="width:100%; margin-top:6px; background:transparent; border:1px solid rgba(63,216,234,0.35); color:#3fd8ea; font-size:11px; padding:7px 0; border-radius:5px;">⌨ Skróty klawiszowe</button>
                             <button class="ogc-set-btn" id="ogc-set-changelog" style="width:100%; margin-top:6px; background:transparent; border:1px solid rgba(99,224,161,0.35); color:#63e0a1; font-size:11px; padding:7px 0; border-radius:5px;">📜 Zmiany w tej wersji</button>
                         </div>
                     </div>
@@ -9376,6 +9491,9 @@ App.Detach = {
                                 <option value="modern">Nowoczesny (zalecany)</option>
                                 <option value="classic">Klasyczny (natywny OGame, bez stylu)</option>
                             </select>
+                            <div style="margin-top:8px; display:flex; align-items:center; gap:8px; font-size:11px; color:#9fb4c9;"><span style="flex:1;">Panel planet (prawa strona)</span><select id="ogc-set-pp" style="background:#0b1524; color:#cbdcf0; border:1px solid rgba(63,216,234,0.35); border-radius:5px; font-size:11px; padding:4px 6px;"><option value="gra"${App.PlanetPanel.mode() === 'gra' ? ' selected' : ''}>Gra / OGLight</option><option value="a"${App.PlanetPanel.mode() === 'a' ? ' selected' : ''}>MultiTool — zwarty</option><option value="b"${App.PlanetPanel.mode() === 'b' ? ' selected' : ''}>MultiTool — rozszerzony</option><option value="o"${App.PlanetPanel.mode() === 'o' ? ' selected' : ''}>MultiTool — jak OGLight</option><option value="c"${App.PlanetPanel.mode() === 'c' ? ' selected' : ''}>MultiTool — Orbita</option><option value="d"${App.PlanetPanel.mode() === 'd' ? ' selected' : ''}>MultiTool — Szklane karty</option><option value="e"${App.PlanetPanel.mode() === 'e' ? ' selected' : ''}>MultiTool — Siatka</option></select></div>
+                            ${window.__MT_EXT__ ? `<div style="margin-top:8px; display:flex; align-items:center; gap:8px; font-size:11px; color:#9fb4c9;"><span style="flex:1;">Styl wtyczki (popup i panel boczny)</span><select id="ogc-set-extst" style="background:#0b1524; color:#cbdcf0; border:1px solid rgba(63,216,234,0.35); border-radius:5px; font-size:11px; padding:4px 6px;"><option value="default"${App.Storage.getRaw('ogc_ext_style', 'default') !== 'ogi' ? ' selected' : ''}>MultiTool (domyślny)</option><option value="ogi"${App.Storage.getRaw('ogc_ext_style', 'default') === 'ogi' ? ' selected' : ''}>OGame Infinity</option></select></div>` : ''}
+                            <label style="margin-top:4px; display:flex; align-items:center; gap:6px; font-size:11px; color:#9fb4c9; cursor:pointer;"><input type="checkbox" id="ogc-set-ppr"${App.PlanetPanel.railPref() ? ' checked' : ''}> Kolumna lotów po prawej (poza panelem planet)</label>
                         </div>
                     </div>
 
@@ -11302,11 +11420,11 @@ buildPanel: function() {
         panel.style.position = 'absolute';
         panel.style.left = App.Storage.getRaw('ogame_panel_full_x', '50px');
         panel.style.top = App.Storage.getRaw('ogame_panel_full_y', '100px');
-        panel.style.minWidth = App.State.isMiniView ? 'min(420px, calc(100vw - 12px))' : 'min(440px, calc(100vw - 12px))';   // [55.130] tyle miejsca potrzebuje belka (wersja, PC, zegar, sync, Mini, —), żeby nic nie znikało
+        panel.style.minWidth = App.State.isMiniView ? 'min(340px, calc(100vw - 12px))' : 'min(440px, calc(100vw - 12px))'; if (App.Mini) App.Mini.apply(panel);   // [55.130] tyle miejsca potrzebuje belka (wersja, PC, zegar, sync, Mini, —), żeby nic nie znikało
         panel.style.minHeight = '100px'; panel.style.maxHeight = '85vh';
 
         let savedW = App.Storage.getRaw('ogame_panel_width');
-        panel.style.width = savedW ? ('min(' + savedW + ', calc(100vw - 12px))') : (App.State.isMiniView ? 'min(440px, calc(100vw - 12px))' : 'min(580px, calc(100vw - 12px))');
+        panel.style.width = savedW ? ('min(' + savedW + ', calc(100vw - 12px))') : (App.State.isMiniView ? 'min(340px, calc(100vw - 12px))' : 'min(580px, calc(100vw - 12px))');
         // [v54.648] Wysokość zawsze auto (dynamiczna, rośnie z treścią do max-height); nie wymuszamy zapisanej wysokości.
         panel.style.height = 'auto';
         panel.style.backgroundColor = 'var(--bg1)';
@@ -11323,7 +11441,7 @@ buildPanel: function() {
         panel.style.flexDirection = 'column';
 
         const header = document.createElement('div');
-        header.style.cssText = 'background:var(--bg2); padding:0 12px; height:40px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--ogc-box-border); cursor:move; flex-shrink:0; user-select:none;';
+        header.id = 'ogc-header'; header.style.cssText = 'background:var(--bg2); padding:0 12px; height:40px; display:flex; flex-wrap:nowrap; gap:6px; justify-content:space-between; align-items:center; border-bottom:1px solid var(--ogc-box-border); cursor:move; flex-shrink:0; user-select:none;';
 
         const createBtn = (icon, color, bg, title) => {
             let b = document.createElement('button'); b.innerHTML = icon; b.title = title;
@@ -11578,19 +11696,19 @@ buildPanel: function() {
             sp.style.top  = Math.max(4, Math.round((window.innerHeight - spH) / 2)) + 'px';
         };
 
-        const viewBtn = document.createElement('button'); viewBtn.innerText = App.State.isMiniView ? App.I18N.t('btnFull') : App.I18N.t('btnMini'); viewBtn.style.cssText = `cursor:pointer; padding:4px 6px; font-size:10px; font-weight:bold; border:1px solid #5b9dff; background-color:rgba(91,157,255,0.15); color:#a97bff; border-radius:3px; outline:none;`;
+        const viewBtn = document.createElement('button'); viewBtn.innerText = App.State.isMiniView ? App.I18N.t('btnFull') : App.I18N.t('btnMini'); viewBtn.style.cssText = `cursor:pointer; padding:0 8px; height:24px; box-sizing:border-box; flex-shrink:0; white-space:nowrap; line-height:1; font-size:10px; font-weight:bold; border:1px solid #5b9dff; background-color:rgba(91,157,255,0.15); color:#a97bff; border-radius:3px; outline:none;`;
 
         header.style.justifyContent = 'center';
 
-        const titleBox = document.createElement('div'); titleBox.style.pointerEvents = 'none'; titleBox.style.display = 'flex'; titleBox.style.alignItems = 'center'; titleBox.style.flexWrap = 'wrap'; titleBox.style.minWidth = '0';
+        const titleBox = document.createElement('div'); titleBox.style.pointerEvents = 'none'; titleBox.style.display = 'flex'; titleBox.style.alignItems = 'center'; titleBox.style.flexWrap = 'nowrap'; titleBox.style.minWidth = '0'; titleBox.style.flex = '1 1 0'; titleBox.style.overflow = 'hidden';
         const title = document.createElement('span');
-        title.innerHTML = `MultiTool <span style="color:#a97bff; font-size:10px; font-weight:600; margin-left:5px; opacity:0.85;">v${SCRIPT_VERSION}</span>${App.Env ? App.Env.badge() : ''}<span id="ogc-rec-dot" title="Nagrywanie diagnostyczne WŁĄCZONE (Ustawienia → Pamięć skryptu)" style="display:none; color:#ff4d4d; font-size:9px; margin-left:6px; font-weight:700;">● REC</span>`;
-        title.style.cssText = 'color:#fff; font-weight:700; font-size:12px; letter-spacing:-0.01em;';
+        title.innerHTML = `<span class="ogc-t-name">MultiTool</span><span class="ogc-t-ver" style="color:#a97bff; font-size:10px; font-weight:600; margin-left:5px; opacity:0.6;">v${SCRIPT_VERSION}</span>${App.Env ? App.Env.badge() : ''}<span id="ogc-rec-dot" title="Nagrywanie diagnostyczne WŁĄCZONE (Ustawienia → Pamięć skryptu)" style="display:none; color:#ff4d4d; font-size:9px; margin-left:6px; font-weight:700;">● REC</span>`;
+        title.style.cssText = 'color:#fff; font-weight:700; font-size:12px; letter-spacing:-0.01em; white-space:nowrap; display:flex; align-items:center; min-width:0;';
         title.style.marginLeft = '0';
 
         const serverTimeSpan = document.createElement('span');
         serverTimeSpan.id = 'ogc-server-time';
-        serverTimeSpan.style.cssText = "color:#f2c14e; font-weight:500; font-size:11px; margin-left:10px; font-family:'JetBrains Mono','Fira Code','Consolas',monospace; background:rgba(242,193,78,0.1); border:1px solid rgba(242,193,78,0.2); border-radius:5px; padding:2px 7px;";
+        serverTimeSpan.style.cssText = "color:#f2c14e; font-weight:500; font-size:11px; margin-left:0; flex-shrink:0; white-space:nowrap; font-family:'JetBrains Mono','Fira Code','Consolas',monospace; background:rgba(242,193,78,0.1); border:1px solid rgba(242,193,78,0.2); border-radius:5px; padding:2px 7px;";
         serverTimeSpan.innerText = '--:--:--';
         serverTimeSpan.style.display = App.Storage.getBool('ogc_hide_clock', false) ? 'none' : 'inline';
 
@@ -11609,10 +11727,11 @@ buildPanel: function() {
         minimizeBtn.onmouseover = () => { minimizeBtn.style.color = '#fff'; minimizeBtn.style.borderColor = 'rgba(255,255,255,0.3)'; minimizeBtn.style.background = 'rgba(255,255,255,0.1)'; };
         minimizeBtn.onmouseout  = () => { minimizeBtn.style.color = '#5d7188'; minimizeBtn.style.borderColor = 'rgba(255,255,255,0.12)'; minimizeBtn.style.background = 'rgba(255,255,255,0.05)'; };
 
-        titleBox.appendChild(title); titleBox.appendChild(serverTimeSpan);
+        titleBox.appendChild(title);
 
         header.style.justifyContent = 'space-between';
         header.appendChild(titleBox);
+        header.appendChild(serverTimeSpan);   // [55.140] zegar (i chip sync za nim) po prawej, poza titleBox — belka w jednym rzędzie
 
         const headerRight = document.createElement('div');
         headerRight.id = 'ogc-header-right';
@@ -12370,17 +12489,14 @@ buildPanel: function() {
 
         viewBtn.addEventListener('click', () => {
             App.State.isMiniView = !App.State.isMiniView; App.Storage.setRaw('ogame_panel_mini_view', App.State.isMiniView);
-            panel.style.width = App.State.isMiniView ? '440px' : '580px'; panel.style.height = 'auto'; panel.style.minWidth = App.State.isMiniView ? 'min(420px, calc(100vw - 12px))' : 'min(440px, calc(100vw - 12px))';
+            panel.style.width = App.State.isMiniView ? '340px' : '580px'; panel.style.height = 'auto'; panel.style.minWidth = App.State.isMiniView ? 'min(340px, calc(100vw - 12px))' : 'min(440px, calc(100vw - 12px))'; if (App.Mini) App.Mini.apply(panel);
             App.Storage.setRaw('ogame_panel_width', panel.style.width); App.Storage.setRaw('ogame_panel_height', 'auto');
             viewBtn.innerText = App.State.isMiniView ? App.I18N.t('btnFull') : App.I18N.t('btnMini');
             // [55.130] bez nadpisywania tytułu — wcześniej to kasowało wersję i znaczek PC/Telefon po przełączeniu Full/Mini
             App.Core.engine(true);
         });
 
-        document.addEventListener('keydown', (e) => {
-            if (e.target.matches('input,textarea,select,[contenteditable]')) return;
-            if (e.shiftKey && e.key === 'F') { let p = App.State.ui.panel; if (p) p.style.visibility = (p.style.visibility === 'hidden') ? 'visible' : 'hidden'; }
-        });
+        // [55.151] Shift+F (pokaż/ukryj panel) to teraz domyślny skrót akcji mt_panel w App.Keys (0165-skroty.js) — zmienisz go w Opcjach › Skróty klawiszowe
 
         let _idleTimer = null;
         const floaters = [App.State.ui.panel, App.State.ui.bubble, App.State.ui.stratPopup, App.State.ui.incomePopup, App.State.ui.settingsPopup, App.State.ui.customCalendar, App.State.ui.dialogBox, App.State.ui.coloPopup, App.State.ui.moonCalcPopup];
@@ -13198,13 +13314,8 @@ buildPanel: function() {
         }
 
         let goalsHtmlCombined = '', goals = App.Storage.get('ogc_goals', []);
-        // [v54.869] Osiągnięte cele (poziom już jest albo budowa / badanie właśnie ruszyło) znikają same — z komunikatem. Wyłączane: Zwrot → Dane → Cele.
-        if (App.Features.Amort && App.Storage.get('ogc_goal_autoremove', true) !== false && Array.isArray(goals) && goals.length) {
-            const _bldG = g => { try { return !!(App.GoalPlus && App.GoalPlus.remaining && App.GoalPlus.remaining(g).building); } catch (_) { return false; } };   // [v54.911] ruszyła budowa ostatniego poziomu
-            const doneG = goals.filter(g => App.Features.Amort.goalDone(g) || _bldG(g)), nB = doneG.filter(g => !App.Features.Amort.goalDone(g)).length;
-            if (doneG.length) { goals = goals.filter(g => doneG.indexOf(g) < 0); App.Storage.set('ogc_goals', goals); App.Storage.set('ogc_goals_collapsed', App.Storage.get('ogc_goals_collapsed', {}) || {});
-                App.Features.Amort.toast('🎯 ' + (nB === doneG.length ? (doneG.length === 1 ? 'Budowa ruszyła — cel usunięty z listy: ' : 'Budowa ruszyła — cele usunięte z listy: ') : doneG.length === 1 ? 'Cel osiągnięty i usunięty z listy: ' : 'Cele osiągnięte i usunięte z listy: ') + doneG.map(g => String(g.name || 'cel').replace(/\s*\(Poz\.\s*\d+\s*→\s*\d+\)/, '')).join(', '), true); }
-        }
+        // [v54.869] Osiągnięte cele znikają same — [55.151] logika w Amort.sweepGoals() (woła też odświeżenie Imperium i synchronizacja)
+        if (App.Features.Amort && Array.isArray(goals) && goals.length && App.Features.Amort.sweepGoals()) goals = App.Storage.get('ogc_goals', []);
         let sumTargetM = 0, sumTargetC = 0, sumTargetD = 0;
         // Czytamy rezerwę FS raz — używana w forEach i bloku handlu
         const fsResGlobal = App.Storage.get('ogc_fs_reserve', {m:0, c:0, d:0});
@@ -14535,7 +14646,7 @@ App.GoalPlus = {
     },
     summaryHtml: function() {
         const S = this.summary(); if (!S.length) return ''; const e = this._esc.bind(this), f = this._fmt.bind(this);
-        const miss = G => { const t = G.miss.m + G.miss.c + G.miss.d; return t > 0 ? '<span style="color:#ff6b7a"><b>Brakuje:</b> ' + ['m', 'c', 'd'].filter(r => G.miss[r] > 0).map(r => '<span style="white-space:nowrap">' + ({ m: 'Metal', c: 'Kryształ', d: 'Deuter' })[r] + ' <b>' + f(G.miss[r]) + '</b></span>').join(' &nbsp;·&nbsp; ') + '</span>' : (G.byFlight ? '<span style="color:#7fb4ff">surowce w drodze ✈</span>' : G.bld && G.bld === G.n ? '<span style="color:#f2c14e">🏗️ w budowie</span>' : '<span style="color:#63e0a1">surowce są ✔</span>' + (G.bld ? ' <span style="color:#f2c14e">· 🏗️ ' + G.bld + '</span>' : '')); };
+        const miss = G => { const t = G.miss.m + G.miss.c + G.miss.d; return t > 0 ? '<span style="color:' + (G.inb && G.inb.n ? '#5aa9ff' : '#ff6b7a') + '"><b>' + (G.inb && G.inb.n ? 'Wysłano część, brakuje:' : 'Brakuje:') + '</b> ' + ['m', 'c', 'd'].filter(r => G.miss[r] > 0).map(r => '<span style="white-space:nowrap">' + ({ m: 'Metal', c: 'Kryształ', d: 'Deuter' })[r] + ' <b>' + f(G.miss[r]) + '</b></span>').join(' &nbsp;·&nbsp; ') + '</span>' : (G.byFlight ? '<span style="color:#7fb4ff">surowce w drodze ✈</span>' : G.bld && G.bld === G.n ? '<span style="color:#f2c14e">🏗️ w budowie</span>' : '<span style="color:#63e0a1">surowce są ✔</span>' + (G.bld ? ' <span style="color:#f2c14e">· 🏗️ ' + G.bld + '</span>' : '')); };
         return '<div class="ogc-gp-sum" style="margin:4px 0 8px"><div style="margin-bottom:5px; display:flex; flex-wrap:wrap; align-items:center; gap:5px 8px">' + this.shipPickerHtml() + this.totalsHtml(S) + '</div>' + S.map(G => {
             const nm = G.p ? (this._planetName(G.p) || '') : 'Konto', sel = !!(G.p && this._selP() === G.p.replace(/m$/, ''));   // [55.098] sel = ramka wybranego celu
             const NMR = { m: 'Metal', c: 'Kryształ', d: 'Deuter' }, plx = c => { const n = this._planetName(c); return '<b style="color:#ff9f5a">' + (n ? e(n) + '</b> <span style="color:#8fa3b8">' + e(c) + '</span>' : e(c) + '</b>'); };   // nazwa + współrzędne bez dublowania
@@ -14560,13 +14671,13 @@ App.GoalPlus = {
     },
     // Po każdym przerysowaniu Celów (przed odpięciem sekcji): podsumowanie nad listą.
     // [v54.905] Znaczki przy planetach (lista gry / OGLight i lista MT): 🎯 N = cele „to do” tej planety (zielony — surowce są,
-    //   pomarańczowy — brak, niebieski — brakujące lecą). Tylko informacja (dymek).
+    //   pomarańczowy — brak, niebieski — wysłane tylko częściowo, zielony — wszystko wysłane / jest). Tylko informacja (dymek).
     planetBadges: function() {
         const out = {}, goals = this._goals(), f = this._fmt.bind(this), hm = t => new Date(t * 1000).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
         let S = []; try { S = this.summary(); } catch (_) { S = []; }
         S.forEach(G => { if (!G.p) return; const names = goals.filter(g => g && this.planetOf(g) === G.p && !(App.Features.Amort && App.Features.Amort.goalDone(g))).map(g => '• ' + String(g.name || 'cel'));
-            const miss = G.miss.m + G.miss.c + G.miss.d > 0, allB = G.bld && G.bld === G.n, col = miss ? '#ff9f5a' : G.byFlight ? '#63e0a1' : allB ? '#f2c14e' : '#63e0a1';
-            out[G.p] = { goal: '<span class="ogc-gpb" data-p="' + this._esc(G.p.replace(/m$/, '')) + '" style="color:' + col + '" title="' + this._esc('Cele (' + G.n + '): ' + (miss ? 'brakuje surowców' + (G.byFlight ? ' (część w drodze)' : '') : G.byFlight ? 'surowce w drodze' : allB ? 'w budowie' : 'surowce są' + (G.bld ? ', w budowie: ' + G.bld : '')) + '\n' + names.join('\n') + '\n\nKlik: przejdź do tego celu na liście Cele') + '">🎯' + G.n + '</span>' }; });
+            const miss = G.miss.m + G.miss.c + G.miss.d > 0, allB = G.bld && G.bld === G.n, part = miss && !!(G.inb && G.inb.n), col = part ? '#5aa9ff' : miss ? '#ff9f5a' : G.byFlight ? '#63e0a1' : allB ? '#f2c14e' : '#63e0a1';
+            out[G.p] = { goal: '<span class="ogc-gpb" data-p="' + this._esc(G.p.replace(/m$/, '')) + '" style="color:' + col + '" title="' + this._esc('Cele (' + G.n + '): ' + (miss ? (part ? 'część surowców wysłana, ale nie całość — brakuje jeszcze' : 'brakuje surowców') + (G.byFlight && !part ? ' (część w drodze)' : '') : G.byFlight ? 'surowce w drodze' : allB ? 'w budowie' : 'surowce są' + (G.bld ? ', w budowie: ' + G.bld : '')) + '\n' + names.join('\n') + '\n\nKlik: przejdź do tego celu na liście Cele') + '">🎯' + G.n + '</span>' }; });
         // [v54.983] ✈ przy planetach usunięty (decyzja użytkownika) — „w drodze” widać w podsumowaniu Celów
         return out;
     },
@@ -14575,7 +14686,7 @@ App.GoalPlus = {
     selectP: function(p, scroll) {
         try { p = String(p || '').replace(/m$/, ''); App.Storage.set('ogc_gp_sel', p);
             document.querySelectorAll('.ogc-gp-card').forEach(c => c.classList.toggle('ogc-gp-hl', !!p && c.dataset.p === p));
-            this.decoratePlanetList();
+            this.decoratePlanetList(); try { if (App.PlanetPanel && App.PlanetPanel.apply) App.PlanetPanel.apply(); } catch (_) { /* panel jeszcze nie gotowy */ }
             if (scroll === 'planet') { const sp = [...document.querySelectorAll('#planetList .smallplanet')].find(s => s.classList.contains('ogc-gp-sel')); if (sp && sp.scrollIntoView) sp.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
             if (scroll === 'cardsoft') { const c = [...document.querySelectorAll('.ogc-gp-card')].find(x => x.dataset.p === p && x.offsetParent !== null); if (c) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
             if (scroll === 'card') { const find = () => [...document.querySelectorAll('.ogc-gp-card')].find(c => c.dataset.p === p && c.offsetParent !== null);
@@ -14583,6 +14694,14 @@ App.GoalPlus = {
                     [350, 900, 1700].forEach(ms => setTimeout(() => { const c2 = find(); if (c2) { document.querySelectorAll('.ogc-gp-card').forEach(x => x.classList.toggle('ogc-gp-hl', x.dataset.p === p)); c2.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }, ms)); }
                 else c.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
         } catch (e) { App.Logger.error('GoalPlus.selectP', e); } },
+    // [55.153] Czy lista planet jest/będzie z OGLight — znaczki celów stoją od razu w docelowym miejscu (wcześniej: najpierw przy planecie, po wstawieniu listy przez OGL skok za prawą krawędź).
+    //   Pamiętamy, że OGL tu był; jeśli przez 8 s się nie pojawi (usunięty) — zapominamy.
+    _oglList: function() {
+        const h = App.Utils.hasOGL(); let seen = false; try { seen = localStorage.getItem('ogc_ogl_seen') === '1'; } catch (_) { /* brak pamięci */ }
+        const late = (window.performance && performance.now() > 8000);
+        if (h !== seen && (h || late)) { try { localStorage.setItem('ogc_ogl_seen', h ? '1' : '0'); } catch (_) { /* brak pamięci */ } seen = h; }
+        return h || seen;
+    },
     decoratePlanetList: function() {
         try {
             const B = this.planetBadges();
@@ -14590,7 +14709,7 @@ App.GoalPlus = {
                 st.textContent = '.ogc-gpb{font:800 15px/1 Arial,sans-serif;cursor:pointer;padding:3px 7px;border-radius:9px;background:rgba(13,21,32,.92);border:1px solid currentColor;text-shadow:0 0 2px #000;transition:transform .12s}.ogc-gpb:hover{transform:scale(1.12)}#planetList .smallplanet{position:relative}#planetList .ogc-gpb-box{position:absolute;left:1px;bottom:1px;z-index:5;display:flex;gap:2px;pointer-events:auto}#planetList.ogc-gpb-ogl .ogc-gpb-box{left:100%;bottom:3px;margin-left:4px;white-space:nowrap}#planetList .smallplanet.ogc-gp-sel{outline:2px solid #ffd24a;outline-offset:-2px;border-radius:8px;box-shadow:0 0 10px rgba(255,210,74,.55)}.ogc-gp-card.ogc-gp-hl{border:2px solid #ffd24a !important;box-shadow:0 0 12px rgba(255,210,74,.45)}.ogc-gp-row:hover{background:#10203a !important}';
                 document.head.appendChild(st); }
             const pl = document.getElementById('planetList');   // [v54.906] OGLight przerobił listę → znaczki obok księżyca, za prawą krawędzią (jak wskaźniki OGL)
-            if (pl) pl.classList.toggle('ogc-gpb-ogl', App.Utils.hasOGL());
+            if (pl) pl.classList.toggle('ogc-gpb-ogl', this._oglList());
             document.querySelectorAll('#planetList .smallplanet').forEach(sp => {
                 const ko = sp.querySelector('.planet-koords'), co = ko ? (String(ko.textContent).match(/\d+:\d+:\d+/) || [''])[0] : ''; let box = sp.querySelector('.ogc-gpb-box');
                 const b = co && B['[' + co + ']'], h = b ? (b.goal || '') : '';
@@ -14645,9 +14764,26 @@ App.GoalPlus = {
     // [55.032] Zbieranie ze wszystkich planet (jak „collect” w OGLight): kolejno każda planeta → cel; statki dobrane pod zawartość planety, ładunek „maks”, misja transport / stacjonuj.
     //   Wysyłasz sam (Dalej / Wyślij); po udanej wysyłce skrypt przechodzi do następnej planety. Pasek na górze: Pomiń ▶ / ✕ Przerwij.
     CHAIN_KEY: 'ogc_gp_chain',
-    startCollect: function(to, mission, ship, only) {   // [55.139] only = lista planet źródłowych (zaznaczone na mapie); brak = wszystkie
-        const ids = App.Storage.get('ogc_planet_ids', {}) || {}, t = String(to).replace(/m$/, ''), q = Object.keys(ids).filter(k => !/m$/.test(k) && k !== t && (!only || only.indexOf(k) >= 0)).map(k => ({ k: k })); if (!q.length) return;
-        App.Storage.set(this.CHAIN_KEY, { ts: Date.now(), to: to, mission: mission === 4 ? 4 : 3, ship: ship || this.ship()[0], q: q, i: 0, pend: false }); this.chainStep();
+    DONE_KEY: 'ogc_col_done',
+    startCollect: function(to, mission, ship, only, fresh) {   // [55.139] only = lista planet źródłowych (zaznaczone na mapie); brak = wszystkie
+        const ids = App.Storage.get('ogc_planet_ids', {}) || {}, t = String(to).replace(/m$/, ''); let q = Object.keys(ids).filter(k => !/m$/.test(k) && (/m$/.test(to) || k !== t) && (!only || only.indexOf(k) >= 0)).map(k => ({ k: k })); if (!q.length) return;
+        // [55.207] pamięć zbierania: planety, z których już wysłano na ten cel (do 3 h temu), są pomijane — po przerwaniu (brak slotów, odświeżenie) „Zbierz” nie zaczyna od pierwszej planety. „↺ Od nowa” na pasku zaczyna wszystko.
+        let resumed = 0; const D = App.Storage.get(this.DONE_KEY, null);
+        if (!fresh && D && D.to === to && Date.now() - (D.ts || 0) < 3 * 3600000 && Array.isArray(D.done) && D.done.length) { const rest = q.filter(x => D.done.indexOf(x.k) < 0); if (rest.length && rest.length < q.length) { resumed = q.length - rest.length; q = rest; } else if (!rest.length) App.Storage.set(this.DONE_KEY, null); }
+        else App.Storage.set(this.DONE_KEY, null);
+        if (resumed) this._note('🧲 Kontynuuję zbieranie: pominięto ' + resumed + ' planet(y), z których już wysłano. Przycisk „↺ Od nowa” na pasku zaczyna od pierwszej.');
+        App.Storage.set(this.CHAIN_KEY, { ts: Date.now(), to: to, mission: mission === 4 ? 4 : 3, ship: ship || this.ship()[0], q: q, i: 0, pend: false, resumed: resumed, only: only || null }); this.chainStep();
+    },
+    // [55.207] ręczne przejście na inną planetę (skrót „następna planeta”, klik w panelu) w trakcie zbierania: kolejka nie ginie — na bieżącej planecie statki i ładunek są dobierane od razu, a postęp ustawia się na niej
+    chainFollow: function() {
+        const C = App.Storage.get(this.CHAIN_KEY, null); if (!C || C.exp || C.pend || !/component=fleetdispatch/i.test(location.href) || App.Storage.get(this.FILL_KEY, null)) return;
+        const meta = n => (document.querySelector('meta[name="' + n + '"]') || {}).content || '', m = /(\d+):(\d+):(\d+)/.exec(meta('ogame-planet-coordinates')); if (!m || meta('ogame-planet-type') === 'moon') return;
+        const key = '[' + m[1] + ':' + m[2] + ':' + m[3] + ']';
+        if (key === C.to) return;   // [55.211] planeta będąca celem — nie ma po co z niej zbierać
+        { const q = new URLSearchParams(location.search), g = q.get('galaxy'); if (g && ('[' + g + ':' + q.get('system') + ':' + q.get('position') + ']' + (q.get('type') === '3' ? 'm' : '')) !== C.to) return; }   // [55.214] strona floty z innym celem (np. atak z galaktyki) to ręczna wysyłka — nie nadpisuj jej celem zbierania
+        // [55.214] postęp kolejki (C.i) zostaje na swoim kroku — planeta wybrana ręcznie jest tylko wypełniana, a po wysyłce zapisywana jako zebrana (chainAdvance); pominięte wcześniej planety nie giną
+        if (!/[?&]galaxy=/.test(location.search)) { this.startFill({ from: key, to: C.to, mission: C.mission === 4 ? 4 : 3, all: true, ship: C.ship || this.ship()[0] }); return; }   // [55.213] po ręcznej zmianie planety strona floty ma za cel własną planetę i brak misji (ładowanie samych statków nie ustawia celu) — wczytaj ją z celem i misją w adresie, jak zwykły krok kolejki
+        App.Storage.set(this.FILL_KEY, { exp: false, escort: 'auto', ts: Date.now(), to: C.to, m: 1e15, c: 1e15, d: 1e15, n: undefined, ship: C.ship || this.ship()[0], all: true, allShips: false, mission: C.mission === 4 ? 4 : 3 });
     },
     // [55.043] 🚀 Ekspedycje z wybranych planet (algorytm jak „L/S/F” w OGLight): z każdej planety 1 ekspedycja na pozycję 16 własnego układu, skład liczony z top1 / klasy / ładowności
     EXP_PL_KEY: 'ogc_exp_planets', EXP_SHIP_KEY: 'ogc_exp_ship', EXP_ESC_KEY: 'ogc_exp_escort',
@@ -14685,7 +14821,8 @@ App.GoalPlus = {
         per = Math.max(1, Math.min(3, per | 0 || 1));   // [55.092] po 1 / 2 / 3 ekspedycje z planety (kolejne z tej samej planety biorą statki, które na niej zostały)
         const ids = App.Storage.get('ogc_planet_ids', {}) || {}, q0 = (keys || []).filter(k => ids[k] && !/m$/.test(k)), q = []; q0.forEach(k => { for (let r = 0; r < per; r++) q.push({ k: k }); }); if (!q.length) return;
         await this.expTopFetch(); await this.expLfFetch();
-        App.Storage.set(this.CHAIN_KEY, { ts: Date.now(), exp: true, per: per, mission: 15, to: '', ship: ship || 203, escort: escort == null ? 'auto' : escort, q: q, i: 0, pend: false }); this.chainStep();
+        let cap = 0; try { const SL = App.Dash && App.Dash.slots && App.Dash.slots(); if (SL && SL.e) cap = Math.max(0, (+SL.e[1] || 0) - (+SL.e[0] || 0)); } catch (_) { cap = 0; }   // [55.207] wolne sloty ekspedycji: tyle da się wysłać (licznik na pasku to „wysłane / min(planety, wolne sloty)”, nie „planeta w kolejce / wszystkie planety”)
+        App.Storage.set(this.CHAIN_KEY, { ts: Date.now(), exp: true, per: per, mission: 15, to: '', ship: ship || 203, escort: escort == null ? 'auto' : escort, q: q, i: 0, pend: false, cap: cap, n: 0 }); this.chainStep();
     },
     fillExpedition: function(f, fd) {
         const ship = +f.ship || 203, sel = id => ((fd.shipsToSend || []).find(s => String(s.id) === String(id)) || {}).number || 0, onP = id => ((fd.shipsOnPlanet || []).find(s => String(s.id) === String(id)) || {}).number || 0;
@@ -14705,27 +14842,36 @@ App.GoalPlus = {
     },
     // [55.044] czy z tej planety już leci ekspedycja (lot w tamtą stronę, stacjonowanie albo powrót) — wtedy w kolejce pomijamy planetę
     expBusy: function(k) {
-        const sent = App.Storage.get('ogc_exp_sent', {}) || {}; if (sent[k] && Date.now() - sent[k] < 75 * 60000) return true;
+        const sent = App.Storage.get('ogc_exp_sent', {}) || {}; if (sent[k] && Date.now() - sent[k] < 10 * 60000) return true;   // [55.188] ślad wysyłki trzyma planetę tylko chwilę (zanim lot pojawi się na liście) — wcześniej 75 min: ekspedycja wraca po ~70 min, a planeta nadal była pomijana, więc skrypt skakał na dalsze planety, choć pierwsza z listy miała już wolne statki
         return (App.Storage.get('ogame_live_flights_v35', []) || []).some(f => f && f.isOwn && String(f.missionType) === '15' && !f.oMoon && String(f.origin || '').indexOf(k) >= 0);   // [55.106] planeta z lecącą / wracającą ekspedycją jest pomijana — idziemy na pierwszą z wolnymi statkami i bez ekspedycji w drodze (to zachowanie jest celowe)
     },
     chainStep: function() {
         const C = App.Storage.get(this.CHAIN_KEY, null); if (!C) return; C.pend = false;
         if (C.exp && !(C.per > 1)) { let sk = 0; while (C.i < C.q.length && !C.q[C.i].late && this.expBusy(C.q[C.i].k)) { C.q.push({ k: C.q[C.i].k, late: true }); C.i++; sk++; }   // [55.117] planety z lecącą ekspedycją idą na koniec kolejki — gdy po pierwszym przejściu zostają wolne sloty, wysyłamy z nich kolejne (do limitu slotów)
         if (sk) { C.skipped = (C.skipped || 0) + sk; App.Storage.set(this.CHAIN_KEY, C); this._note('🚀 ' + sk + ' planet(y) z ekspedycją w drodze — wrócę do nich, jeśli zostaną wolne sloty.'); } }
-        if (C.i >= C.q.length) { App.Storage.set(this.CHAIN_KEY, null); location.href = location.origin + location.pathname.replace(/index\.php.*/, '') + 'index.php?page=ingame&component=overview'; return; }
+        if (!C.exp) while (C.i < C.q.length && C.q[C.i].ok) C.i++;   // [55.211] planety wysłane ręcznie w trakcie zbierania są pomijane
+        if (C.i >= C.q.length) { App.Storage.set(this.CHAIN_KEY, null); App.Storage.set(this.FILL_KEY, null); if (!C.exp) App.Storage.set(this.DONE_KEY, null); location.href = location.origin + location.pathname.replace(/index\.php.*/, '') + 'index.php?page=ingame&component=overview'; return; }
         if (C.exp) { const m = /\[(\d+):(\d+):\d+\]/.exec(C.q[C.i].k); if (!m) { this.chainAdvance(); return; } C.ts = Date.now(); App.Storage.set(this.CHAIN_KEY, C); this.startFill({ from: C.q[C.i].k, to: '[' + m[1] + ':' + m[2] + ':16]', mission: 15, exp: true, ship: C.ship, escort: C.escort }); return; }
         C.ts = Date.now(); App.Storage.set(this.CHAIN_KEY, C); this.startFill({ from: C.q[C.i].k, to: C.to, mission: C.mission, all: true, ship: C.ship });
     },
     chainAdvance: function(sent) {   // po udanej wysyłce (albo „Pomiń”): zapamiętaj postęp, a następny krok wykona się tu albo po załadowaniu następnej strony
-        const C = App.Storage.get(this.CHAIN_KEY, null); if (!C || C.pend) return; if (sent && C.exp && C.q[C.i]) { const m = App.Storage.get('ogc_exp_sent', {}) || {}; m[C.q[C.i].k] = Date.now(); App.Storage.set('ogc_exp_sent', m); } C.i++; C.pend = true; C.ts = Date.now(); App.Storage.set(this.CHAIN_KEY, C); setTimeout(() => this.chainStep(), 120);   // [55.037] od razu na następną planetę (bez czekania na przeładowanie strony przez grę)
+        const C = App.Storage.get(this.CHAIN_KEY, null); if (!C || C.pend) return;
+        if (!C.exp && C.q[C.i] && /component=fleetdispatch/i.test(location.href)) {   // [55.211] wysyłka z planety innej niż bieżący krok kolejki (ręczna zmiana planety): zapamiętaj ją jako zebraną i wróć do bieżącego kroku, nie przesuwając kolejki
+            const mt = n => (document.querySelector('meta[name="' + n + '"]') || {}).content || '', mm = /(\d+):(\d+):(\d+)/.exec(mt('ogame-planet-coordinates')), mo = mt('ogame-planet-type') === 'moon', cur = mm ? '[' + mm[1] + ':' + mm[2] + ':' + mm[3] + ']' : '';
+            if (sent && cur && (mo || cur !== C.q[C.i].k)) { if (!mo) { const e = C.q.find(x => x.k === cur); if (e) e.ok = 1; const D = App.Storage.get(this.DONE_KEY, null), d = D && D.to === C.to ? D : { to: C.to, done: [], ts: 0 }; if (d.done.indexOf(cur) < 0) d.done.push(cur); d.ts = Date.now(); App.Storage.set(this.DONE_KEY, d); }   // [55.214] wysyłka z księżyca nie zalicza planety; „Pomiń” (sent puste) zawsze przesuwa kolejkę
+                C.pend = true; C.ts = Date.now(); App.Storage.set(this.CHAIN_KEY, C); setTimeout(() => this.chainStep(), 120); return; } }
+        if (sent && C.exp && C.q[C.i]) { const m = App.Storage.get('ogc_exp_sent', {}) || {}; m[C.q[C.i].k] = Date.now(); App.Storage.set('ogc_exp_sent', m); }
+        if (sent && C.exp) { C.n = (C.n || 0) + 1; if (C.cap > 0 && C.n >= C.cap) { App.Storage.set(this.CHAIN_KEY, null); App.Storage.set(this.FILL_KEY, null); this._note('🚀 Wysłano ' + C.n + ' ekspedycji — wszystkie wolne sloty zajęte, kolejka zakończona.'); setTimeout(() => { location.href = location.origin + location.pathname.replace(/index\.php.*/, '') + 'index.php?page=ingame&component=overview'; }, 1500); return; } }   // [55.207] koniec przy komplecie slotów
+        if (sent && !C.exp && C.q[C.i]) { C.q[C.i].ok = 1; const D = App.Storage.get(this.DONE_KEY, null), d = D && D.to === C.to ? D : { to: C.to, done: [], ts: 0 }; if (d.done.indexOf(C.q[C.i].k) < 0) d.done.push(C.q[C.i].k); d.ts = Date.now(); App.Storage.set(this.DONE_KEY, d); }   // [55.207] zapamiętaj, skąd już wysłano
+        C.i++; C.pend = true; C.ts = Date.now(); App.Storage.set(this.CHAIN_KEY, C); setTimeout(() => this.chainStep(), 120);   // [55.037] od razu na następną planetę (bez czekania na przeładowanie strony przez grę)
     },
     chainStop: function() { App.Storage.set(this.CHAIN_KEY, null); App.Storage.set(this.FILL_KEY, null); const b = document.getElementById('ogc-gp-chain'); if (b) b.remove(); },
     chainBanner: function() {
         const C = App.Storage.get(this.CHAIN_KEY, null); if (!C || Date.now() - (C.ts || 0) > 3600000) return; let b = document.getElementById('ogc-gp-chain');
         if (!b) { b = document.createElement('div'); b.id = 'ogc-gp-chain'; b.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:99999;background:#0a1830;border:1px solid #3fd8ea;border-radius:10px;padding:6px 12px;color:#dce9f6;font:12px Arial,sans-serif;box-shadow:0 0 16px rgba(63,216,234,.4);display:flex;gap:10px;align-items:center'; document.body.appendChild(b);
-            b.addEventListener('click', ev => { const a = ev.target.closest && ev.target.closest('[data-ch]'); if (!a) return; if (a.dataset.ch === 'stop') this.chainStop(); else if (a.dataset.ch === 'skip') this.chainAdvance(); }); }
+            b.addEventListener('click', ev => { const a = ev.target.closest && ev.target.closest('[data-ch]'); if (!a) return; if (a.dataset.ch === 'stop') this.chainStop(); else if (a.dataset.ch === 'skip') this.chainAdvance(); else if (a.dataset.ch === 'fresh') { const C1 = App.Storage.get(this.CHAIN_KEY, null); if (C1 && !C1.exp) this.startCollect(C1.to, C1.mission, C1.ship, C1.only || null, true); } }); }
         const nm = k => ((App.Storage.get('ogc_planet_resources', {}) || {})[k] || {}).name || k;
-        b.innerHTML = '<b style="color:#7fd8ff">' + (C.exp ? '🚀 Ekspedycje' : C.mission === 4 ? '🏠 Stacjonowanie' : '🚚 Zbieranie') + ' ' + Math.min(C.i + 1, C.q.length) + '/' + C.q.length + '</b><span>' + this._esc(C.q[Math.min(C.i, C.q.length - 1)].k) + (C.exp ? ' → pozycja 16' : ' → ' + this._esc(nm(String(C.to).replace(/m$/, ''))) + (/m$/.test(C.to) ? ' 🌙' : '')) + '</span><span data-ch="skip" style="cursor:pointer;border:1px solid #2f6fb5;border-radius:6px;padding:1px 8px">Pomiń ▶</span><span data-ch="stop" style="cursor:pointer;border:1px solid #ff5a5a;color:#ff9a9a;border-radius:6px;padding:1px 8px">✕ Przerwij</span>';
+        b.innerHTML = '<b style="color:#7fd8ff">' + (C.exp ? '🚀 Ekspedycje' : C.mission === 4 ? '🏠 Stacjonowanie' : '🚚 Zbieranie') + ' ' + (C.exp ? Math.min((C.n || 0) + 1, C.cap > 0 ? Math.min(C.q.length, C.cap) : C.q.length) + '/' + (C.cap > 0 ? Math.min(C.q.length, C.cap) : C.q.length) : Math.min(C.i + 1, C.q.length) + '/' + C.q.length) + '</b><span>' + this._esc(C.q[Math.min(C.i, C.q.length - 1)].k) + (C.exp ? ' → pozycja 16' : ' → ' + this._esc(nm(String(C.to).replace(/m$/, ''))) + (/m$/.test(C.to) ? ' 🌙' : '')) + '</span><span data-ch="skip" style="cursor:pointer;border:1px solid #2f6fb5;border-radius:6px;padding:1px 8px">Pomiń ▶</span>' + (!C.exp && C.resumed ? '<span data-ch="fresh" title="Zacznij od pierwszej planety (zapomnij, skąd już wysłano)" style="cursor:pointer;border:1px solid #f2c14e;color:#f2e6b8;border-radius:6px;padding:1px 8px">↺ Od nowa</span>' : '') + '<span data-ch="stop" style="cursor:pointer;border:1px solid #ff5a5a;color:#ff9a9a;border-radius:6px;padding:1px 8px">✕ Przerwij</span>';
     },
     _note: function(t) { try { const d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;top:48px;left:50%;transform:translateX(-50%);z-index:99999;background:#0a1830;border:1px solid #f2c14e;border-radius:10px;padding:8px 14px;color:#f2e6b8;font:13px Arial,sans-serif;box-shadow:0 0 16px rgba(242,193,78,.4)'; document.body.appendChild(d); setTimeout(() => d.remove(), 9000); } catch (_) { /* komunikat */ } },
     _setVal: function(el, v) { if (!el) return false; const d = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value'); if (d && d.set) d.set.call(el, String(v)); else el.value = String(v);
@@ -14740,10 +14886,19 @@ App.GoalPlus = {
         const cap = +st.cap > 0 ? +st.cap : 0, avail = Math.max(0, +st.avail || 0), tot = m + c + d;
         let n = cap ? Math.ceil(tot / cap) : Math.max(0, +f.n || 0); if (tot > 0 && n < 1) n = 1;
         const capped = n > avail; if (capped) n = avail;
-        if (cap && tot > n * cap) { let room = n * cap; const t = Math.min(m, room); room -= t; const u = Math.min(c, room); room -= u; const v = Math.min(d, room); m = t; c = u; d = v; }   // za mało statków → ładunek do ich pojemności
+        if (cap && tot > n * cap) { let room = n * cap; const q = { m: m, c: c, d: d }, o = {}; String(st.prio || 'mcd').split('').forEach(k => { o[k] = Math.min(q[k], room); room -= o[k]; }); m = o.m || 0; c = o.c || 0; d = o.d || 0; }   // za mało statków → ładunek do ich pojemności
         return { n: n, m: m, c: c, d: d, short: capped };
     },
-    // [55.042] 🛟 Ratuj flotę: wszystkie latające statki z planety + surowce do pojemności; „Dalej” i „Wyślij” klikasz sam
+    // [55.200] kolejność pakowania ładunku (Zbierz › ustawienia): gdy statków brakuje, najpierw ładuje się surowiec z początku listy. Domyślnie jak w grze: deuter → kryształ → metal.
+    //   Gra sama pilnuje pojemności i paliwa (selectMaxDeuterium / Crystal / Metal biorą wolne miejsce), więc wołamy je w wybranej kolejności zamiast selectMaxAll.
+    _maxAll: function(fd) {
+        let pr = 'dcm', nf = false; try { const c = App.Dash && App.Dash.colCfg(); if (c && c.prio) pr = c.prio; nf = !!(c && c.nofood); } catch (_) { /* domyślna kolejność */ }
+        if ((pr === 'dcm' && !nf) || typeof fd.selectMaxMetal !== 'function' || typeof fd.selectMaxCrystal !== 'function' || typeof fd.selectMaxDeuterium !== 'function') { fd.selectMaxAll(); return; }
+        fd.cargoMetal = 0; fd.cargoCrystal = 0; fd.cargoDeuterium = 0; const fn = { m: 'selectMaxMetal', c: 'selectMaxCrystal', d: 'selectMaxDeuterium' };
+        pr.split('').forEach(k => { try { fd[fn[k]](); } catch (_) { /* kolejny surowiec */ } });
+        try { if (nf) fd.cargoFood = 0; else if (document.getElementById('food_box') && typeof fd.selectMaxFood === 'function') { fd.cargoFood = 0; fd.selectMaxFood(); } } catch (_) { /* bez żywności */ }
+        if (nf && typeof fd.refresh === 'function') { try { fd.refresh(); } catch (_) { /* odświeży się samo */ } }
+    },    // [55.042] 🛟 Ratuj flotę: wszystkie latające statki z planety + surowce do pojemności; „Dalej” i „Wyślij” klikasz sam
     fillAllShips: function(f, fd) {
         const own = (fd.shipsOnPlanet || []).filter(s => s.number > 0 && String(s.id) !== '212' && String(s.id) !== '217');
         if (!own.length) { App.Storage.set(this.FILL_KEY, null); return; }
@@ -14751,7 +14906,7 @@ App.GoalPlus = {
         own.forEach(s => { if (sel(s.id) < s.number) { try { fd.selectShip(s.id, s.number); } catch (_) { /* OGLight */ } if (sel(s.id) < s.number) { const inp = document.querySelector('li[data-technology="' + s.id + '"] input'); if (inp) this._setVal(inp, s.number); } } });
         if (own.every(s => sel(s.id) >= s.number) || (f.tries = (f.tries || 0) + 1) >= 80) {
             App.Storage.set(this.FILL_KEY, null);
-            try { if (typeof fd.selectMaxAll === 'function') { fd.selectMaxAll(); if (typeof fd.refresh === 'function') fd.refresh(); }
+            try { if (typeof fd.selectMaxAll === 'function') { this._maxAll(fd); if (typeof fd.refresh === 'function') fd.refresh(); }
                 if (!([fd.cargoMetal, fd.cargoCrystal, fd.cargoDeuterium].every(x => Number.isFinite(+x)) && (+fd.cargoMetal + +fd.cargoCrystal + +fd.cargoDeuterium) > 0)) {
                     const SD = (fd.fleetHelper && fd.fleetHelper.shipsData) || {}; let room = (fd.shipsToSend || []).reduce((a, s) => a + ((SD[s.id] && (SD[s.id].cargoCapacity || SD[s.id].baseCargoCapacity)) || 0) * s.number, 0);
                     const t = (have) => { const v = Math.min(Math.max(0, +have || 0), room); room -= v; return v; };
@@ -14763,7 +14918,8 @@ App.GoalPlus = {
         if (f.allShips) return this.fillAllShips(f, fd);
         const sd = fd.fleetHelper && fd.fleetHelper.shipsData && fd.fleetHelper.shipsData[f.ship], cap = sd ? (sd.cargoCapacity || sd.baseCargoCapacity || 0) : 0;
         const own = (fd.shipsOnPlanet || []).find(s => String(s.id) === String(f.ship));
-        const p = this.planFill(f, { metal: fd.metalOnPlanet, crystal: fd.crystalOnPlanet, deuterium: fd.deuteriumOnPlanet, cap: cap, avail: own ? own.number : 0 });
+        let pq = ''; try { pq = (App.Dash.colCfg() || {}).prio || ''; } catch (_) { pq = ''; }
+        const p = this.planFill(f, { metal: fd.metalOnPlanet, crystal: fd.crystalOnPlanet, deuterium: fd.deuteriumOnPlanet, cap: cap, avail: own ? own.number : 0, prio: pq });
         if (!(p.n > 0)) { App.Storage.set(this.FILL_KEY, null); try { App.Logger.warn && App.Logger.warn('GoalPlus: na planecie-dawcy brak statku ' + f.ship); } catch (_) { /* log */ } if (App.Storage.get(this.CHAIN_KEY, null)) setTimeout(() => this.chainAdvance(), 1200); return; }   // w trybie zbierania: planeta bez surowców / statków → następna
         fd.selectShip(f.ship, p.n);
         // [55.033] OGLight bywa, że selectShip nie robi nic (brak jego pola) — wtedy wpisuję liczbę w pole statku na stronie (to działa zawsze)
@@ -14771,7 +14927,7 @@ App.GoalPlus = {
         // [55.032] OGLight podmienia selectShip i do czasu zbudowania swojego interfejsu nic nie robi (cicho wychodzi) — wcześniej zadanie kasowało się po pierwszej próbie i statki zostawały puste. Ponawiam, aż statki faktycznie są wybrane.
         if (Array.isArray(fd.shipsToSend) && !((fd.shipsToSend.find(s => String(s.id) === String(f.ship)) || {}).number > 0) && (f.tries = (f.tries || 0) + 1) < 80) { App.Storage.set(this.FILL_KEY, f); return; }
         App.Storage.set(this.FILL_KEY, null);
-        if (f.all && typeof fd.selectMaxAll === 'function') { try { fd.selectMaxAll(); if (typeof fd.refresh === 'function') fd.refresh(); } catch (_) { /* nic */ }   // [55.032] „wszystko”: ładunek maks. liczy gra (z paliwem), jak w OGLight
+        if (f.all && typeof fd.selectMaxAll === 'function') { try { this._maxAll(fd); if (typeof fd.refresh === 'function') fd.refresh(); } catch (_) { /* nic */ }   // [55.032] „wszystko”: ładunek maks. liczy gra (z paliwem), jak w OGLight
             // [55.038] bywa, że gra wylicza NaN (np. brak żywności na planecie) i ładunek zostaje pusty — wtedy ustawiam ładunek sam wg planu (do pojemności statków)
             if (!([fd.cargoMetal, fd.cargoCrystal, fd.cargoDeuterium].every(x => Number.isFinite(+x)) && (+fd.cargoMetal + +fd.cargoCrystal + +fd.cargoDeuterium) > 0)) { fd.cargoMetal = p.m; fd.cargoCrystal = p.c; fd.cargoDeuterium = p.d; if (!Number.isFinite(+fd.cargoFood)) fd.cargoFood = 0; if (typeof fd.refresh === 'function') fd.refresh(); } }
         else if (fd.shipsToSend && fd.shipsToSend.length > 0) { fd.cargoMetal = p.m; fd.cargoCrystal = p.c; fd.cargoDeuterium = p.d; if (typeof fd.refresh === 'function') fd.refresh(); }
@@ -14911,6 +15067,8 @@ App.GoalPlus = {
                 try { if (App.UI && App.UI.renderStats) App.UI.renderStats(); } catch (_) { /* odśw. */ } this.remRender(); }, true);
             { const slots = () => { try { const el = document.querySelector('#slots'), t = el ? el.textContent.replace(/\s+/g, ' ') : '', f = t.match(/Floty:\s*(\d+)\s*\/\s*(\d+)/), x = t.match(/Ekspedycje:\s*(\d+)\s*\/\s*(\d+)/); if (f && x) App.Storage.set('ogc_slots', { f: [+f[1], +f[2]], e: [+x[1], +x[2]], ts: Date.now() }); } catch (_) { /* brak paska slotów */ } }; setTimeout(slots, 1800); setInterval(() => { slots(); this.readGameCost(); }, 3000); setTimeout(() => this.expItemBoost(), 2000); }   // [55.042] sloty floty/ekspedycji dla mapy
             setTimeout(() => this.decoratePlanetList(), 1500); setInterval(() => { if (!document.hidden) this.decoratePlanetList(); }, 20000);   // [v54.905] znaczki przy planetach
+            this.decoratePlanetList(); setTimeout(() => this.decoratePlanetList(), 300);   // [55.153] od razu (klasa z pamięci) i po pierwszym przebudowaniu listy przez OGL
+            { const pl = document.getElementById('planetList'); if (pl) { let pend = false; new MutationObserver(() => { if (pend) return; pend = true; setTimeout(() => { pend = false; this.decoratePlanetList(); }, 120); }).observe(pl, { childList: true, subtree: true }); } }   // [55.153] OGL przebudowuje wiersze — znaczki wracają od razu, nie po 20 s
             document.addEventListener('click', ev => { if (this._sentCand && ev.target.closest && ev.target.closest('#sendFleet, .send_fleet, [data-action="send"]')) this._noteSent(); }, true);   // [v54.904] Twoje „Wyślij” po wypełnieniu
             // [55.098] 🎯 przy planecie → do celu. [55.103] Telefon: dotyk daje touchstart/touchend + mouse* + click, a gra (lub OGLight) przechodzi na planetę już
             //   przy mouseup/touchend — dlatego wszystkie te zdarzenia na znaczku są przechwytywane, a akcja odpala raz (touchend albo click).
@@ -14936,9 +15094,10 @@ App.GoalPlus = {
             // [55.032] zbieranie ze wszystkich planet: wznowienie po przejściu strony, pasek postępu i wykrycie udanej wysyłki (ajaxSuccess gry)
             try { const C0 = App.Storage.get(this.CHAIN_KEY, null);
                 if (C0 && Date.now() - (C0.ts || 0) > 3600000) App.Storage.set(this.CHAIN_KEY, null);
-                else if (C0) { if (C0.pend && Date.now() - (C0.ts || 0) < 120000) setTimeout(() => this.chainStep(), 30);
+                else if (C0) { if (C0.pend) setTimeout(() => this.chainStep(), 30);
                     if (/component=fleetdispatch/i.test(location.href)) { this.chainBanner(); const W = (typeof unsafeWindow !== 'undefined' ? unsafeWindow : window), jq = W.jQuery || W.$;
-                        if (jq) jq(document).on('ajaxSuccess', (ev, xhr, st) => { try { if (/action=sendFleet/i.test(String((st && st.url) || '')) && JSON.parse(xhr.responseText).success === true) this.chainAdvance(true); } catch (_) { /* inna odpowiedź */ } }); } } } catch (e) { App.Logger.error('GoalPlus.chain', e); }
+                        if (jq) jq(document).on('ajaxSuccess', (ev, xhr, st) => { try { if (/action=sendFleet/i.test(String((st && st.url) || '')) && JSON.parse(xhr.responseText).success === true) { const C1 = App.Storage.get(this.CHAIN_KEY, null), dd = String((st && st.data) || ''), g = k => (new RegExp('(?:^|&)' + k + '=(\\d+)').exec(dd) || [])[1]; if (C1 && !C1.exp && g('galaxy') && ('[' + g('galaxy') + ':' + g('system') + ':' + g('position') + ']' + (g('type') === '3' ? 'm' : '')) !== C1.to) return; this.chainAdvance(true); }   /* [55.214] wysyłka na inny cel niż zbierania nie przesuwa kolejki */ } catch (_) { /* inna odpowiedź */ } }); } } } catch (e) { App.Logger.error('GoalPlus.chain', e); }
+            try { this.chainFollow(); } catch (eF) { App.Logger.error('GoalPlus.chainFollow', eF); }
             if (/component=fleetdispatch/i.test(location.href) && App.Storage.get(this.FILL_KEY, null)) { this.fillTick(); const iv = setInterval(() => { this.fillTick(); if (!App.Storage.get(this.FILL_KEY, null)) clearInterval(iv); }, 120); /* [55.037] statki ustawiane od razu po starcie strony */ setTimeout(() => clearInterval(iv), 120000); }
         } catch (e) { App.Logger.error('GoalPlus.setup', e); }
     }
@@ -14998,7 +15157,7 @@ App.PlanetList = {
         const R = this._Rc || App.Storage.get('ogc_planet_resources', {}) || {}, r = R[key]; if (!r) return null;
         const sid = { m: '22', c: '23', d: '24' }[k], pk = { m: 'prodM', c: 'prodC', d: 'prodD' }[k], b = r.bld || {};
         const cap = (r.cap && +r.cap[k] > 0) ? +r.cap[k] : b[sid] != null ? this._capOf(b[sid]) : 0; if (!(cap > 0)) return null;
-        const prod = +r[pk] || 0, h = Math.max(0, (Date.now() - (r.ts || Date.now())) / 3600000);
+        const prod = (r.isMoon || /m$/.test(String(key))) ? 0 : (+r[pk] || 0), h = Math.max(0, (Date.now() - (r.ts || Date.now())) / 3600000);   // księżyc nie produkuje — stan stały
         // [v54.952] stan ponad pojemnością (np. dowóz flotą) zostaje jak jest — wcześniej dymek pokazywał samą pojemność
         const mine = own && r[k] != null && isFinite(+r[k]) && r.ts > 0;
         const v0 = +r[k] || 0, v = shown != null && !mine ? shown : v0 >= cap ? v0 : Math.min(cap, v0 + prod * h);
@@ -15008,7 +15167,7 @@ App.PlanetList = {
     _res: function(r) {
         if (!r) return null; const h = Math.max(0, (Date.now() - (r.ts || Date.now())) / 3600000), b = r.bld || {}, out = {};
         [['m', 'prodM', '22'], ['c', 'prodC', '23'], ['d', 'prodD', '24']].forEach(([k, pk, sid]) => {
-            const cap = (r.cap && +r.cap[k] > 0) ? +r.cap[k] : b[sid] != null ? this._capOf(b[sid]) : 0, v0 = +r[k] || 0, v = cap && v0 < cap ? Math.min(cap, v0 + (+r[pk] || 0) * h) : v0 + (cap ? 0 : (+r[pk] || 0) * h);
+            const pr = r.isMoon ? 0 : (+r[pk] || 0), cap = (r.cap && +r.cap[k] > 0) ? +r.cap[k] : b[sid] != null ? this._capOf(b[sid]) : 0, v0 = +r[k] || 0, v = cap && v0 < cap ? Math.min(cap, v0 + pr * h) : v0 + (cap ? 0 : pr * h);
             out[k] = v; out[k + 'f'] = cap ? v / cap : null; });
         return out;
     },
@@ -15443,6 +15602,241 @@ App.PointsSplit = {
     }
 };
 // ============================================================
+// [55.151] SKRÓTY KLAWISZOWE — jak w OGLight, ale bez przycisków: każdej akcji można przypisać klawisz (Opcje › „Skróty klawiszowe”).
+//   Zapis: ogc_hotkeys = { idAkcji: 'Shift+F' } (puste = brak klawisza). [55.152] Dla przypisanych klawiszy pojawiają się przyciski na dole ekranu (wyłącznik: ogc_hotkeys_bar). Klawisze nie działają, gdy piszesz w polu tekstowym.
+//   Kombinacja = Ctrl/Alt/Shift/Meta + kod fizycznego klawisza (litera/cyfra/strzałka/F1…), więc działa tak samo przy każdym układzie klawiatury.
+// ============================================================
+App.Keys = {
+    KEY: 'ogc_hotkeys',
+    // [id, nazwa, grupa, klawisz domyślny, funkcja]
+    ACTIONS: function() {
+        const go = (c) => () => { const id = (document.querySelector('meta[name="ogame-planet-id"]') || {}).content; location.href = App.Checklist._baseUrl() + c + (id ? '&cp=' + id : ''); };
+        const planet = (d) => () => this.stepPlanet(d), tab = (g) => () => { if (App.TbGroups && App.TbGroups.on()) { App.Storage.setRaw(App.TbGroups.TAB_KEY, g); App.TbGroups.apply(); } };
+        const dash = (k) => () => { if (App.Dash) App.Dash.go(k); };
+        return [
+            ['planet_next', 'Następna planeta', 'Planety', '', planet(1)], ['planet_prev', 'Poprzednia planeta', 'Planety', '', planet(-1)], ['moon_toggle', 'Planeta ↔ księżyc', 'Planety', '', () => this.toggleMoon()],
+            ['g_overview', 'Przegląd', 'Gra', '', go('overview')], ['g_supplies', 'Surowce', 'Gra', '', go('supplies')], ['g_facilities', 'Budynki', 'Gra', '', go('facilities')], ['g_research', 'Badania', 'Gra', '', go('research')],
+            ['g_shipyard', 'Stocznia', 'Gra', '', go('shipyard')], ['g_defenses', 'Obrona', 'Gra', '', go('defenses')], ['g_fleet', 'Flota (wysyłanie)', 'Gra', '', go('fleetdispatch')], ['g_galaxy', 'Galaktyka', 'Gra', '', go('galaxy')],
+            ['g_empire', 'Imperium', 'Gra', '', () => { location.href = App.Checklist._empireUrl(); }], ['g_lfb', 'Formy życia: budynki', 'Gra', '', go('lfbuildings')], ['g_lfr', 'Formy życia: badania', 'Gra', '', go('lfresearch')],
+            ['g_messages', 'Wiadomości', 'Gra', '', go('messages')], ['g_alliance', 'Sojusz', 'Gra', '', go('alliance')], ['g_trader', 'Handlarz', 'Gra', '', go('traderOverview')], ['g_highscore', 'Statystyki', 'Gra', '', go('highscore')],
+            ['o_enter', 'Enter (dalej / wyślij)', 'Flota', '', () => this.enter()], ['f_all', 'Zaznacz wszystkie statki / surowce', 'Flota', '', () => this.fleetAll()], ['f_reset', 'Wyzeruj zaznaczenie', 'Flota', '', () => this.fleetClick('#resetall')], ['f_invert', 'Odwróć zaznaczenie statków', 'Flota', '', () => this.fleetInvert()],
+            ['f_prev', 'Wybierz statki z ostatnio wysłanej floty', 'Flota', 'P', () => this.fleetPrev()], ['f_cargo', 'Tyle DT, by zabrać wszystkie surowce', 'Flota', 'Q', () => this.fleetCargo()],
+            ['x_dt', 'Ekspedycja DT z tej planety', 'Flota', '', () => this.expHere(203)], ['x_mt', 'Ekspedycja MT z tej planety', 'Flota', '', () => this.expHere(202)], ['x_pf', 'Ekspedycja Pionierem z tej planety', 'Flota', '', () => this.expHere(219)],
+            ['q_collect', 'Szybkie zbieranie z tej planety (do celu ze Zbierz)', 'Flota', '', () => this.collectHere()], ['q_save', 'Fleetsave (cała flota i surowce)', 'Flota', '', () => this.fleetsave()],
+            ['gal_gn', 'Następna galaktyka', 'Galaktyka', '', () => this.galClick('.galaxy_icons.next[onclick*="ArrowUp"]')], ['gal_gp', 'Poprzednia galaktyka', 'Galaktyka', '', () => this.galClick('.galaxy_icons.prev[onclick*="ArrowDown"]')],
+            ['gal_sn', 'Następny układ', 'Galaktyka', '', () => this.galClick('.galaxy_icons.next[onclick*="ArrowRight"]')], ['gal_sp', 'Poprzedni układ', 'Galaktyka', '', () => this.galClick('.galaxy_icons.prev[onclick*="ArrowLeft"]')],
+            ['gal_reload', 'Odśwież galaktykę', 'Galaktyka', '', () => this.galClick('#galaxyHeader .btn_blue[onclick^="submitForm"]')], ['gal_spy', 'Szpieguj układ', 'Galaktyka', '', () => this.galClick('#galaxyHeader a.spysystemlink')], ['gal_disc', 'Wyślij odkrycie', 'Galaktyka', '', () => this.galClick('#discoverSystemBtn')],
+            ['pp_cycle', 'Kolejny wygląd panelu planet', 'Planety', '', () => this.cyclePanel()],
+            ['mt_panel', 'MultiTool: pokaż / ukryj panel', 'MultiTool', 'Shift+F', () => { const p = App.State.ui && App.State.ui.panel; if (p) p.style.visibility = (p.style.visibility === 'hidden') ? 'visible' : 'hidden'; }],
+            ['mt_roll', 'MultiTool: zwiń / rozwiń panel', 'MultiTool', '', () => { const h = App.State.ui && App.State.ui.header; if (h) h.click(); }],
+            ['mt_mini', 'MultiTool: Full ↔ Mini', 'MultiTool', '', () => { const b = document.querySelector('#customOgamePanelFull #ogc-header-right button:first-child'); if (b) b.click(); }],
+            ['mt_tags', 'MultiTool: tagi planet (historia)', 'MultiTool', '', () => { if (App.GalTags) App.GalTags.openList(); }],
+            ['mt_map', 'MultiTool: mapa planet', 'MultiTool', '', () => { const b = document.getElementById('ogc-map-btn-tb'); if (b) b.click(); else if (App.PlanetMap) App.PlanetMap.show(); }],
+            ['mt_t_teraz', 'MultiTool: zakładka Teraz', 'MultiTool', '', tab('teraz')], ['mt_t_rozwoj', 'MultiTool: zakładka Rozwój', 'MultiTool', '', tab('rozwoj')], ['mt_t_flota', 'MultiTool: zakładka Flota', 'MultiTool', '', tab('flota')], ['mt_t_narz', 'MultiTool: zakładka Narzędzia', 'MultiTool', '', tab('narz')],
+            ['mt_floty', 'MultiTool: lista flot', 'MultiTool', '', dash('floty')], ['mt_exp', 'MultiTool: wyślij ekspedycje', 'MultiTool', '', dash('a_exp')], ['mt_col', 'MultiTool: zbierz surowce', 'MultiTool', '', dash('a_col')],
+            ['mt_ekspe', 'MultiTool: okno ekspedycji', 'MultiTool', '', dash('ekspe')], ['mt_ekspe_w', 'MultiTool: wyniki ekspedycji (Przegląd)', 'MultiTool', '', () => this.expeTab('overview')], ['mt_ekspe_a', 'MultiTool: analiza ekspedycji', 'MultiTool', '', () => this.expeTab('analysis')], ['mt_zwrot', 'MultiTool: zwrot inwestycji', 'MultiTool', '', dash('zwrot')], ['mt_cele', 'MultiTool: cele', 'MultiTool', '', dash('cele')], ['mt_imperium', 'MultiTool: Imperium (stan)', 'MultiTool', '', dash('imperium')]
+        ];
+    },
+    BTN_KEY: 'ogc_hotkeys_btn',   // [55.196] które akcje pokazywać jako przyciski na ekranie: { id: true/false }; bez wpisu = tak, gdy akcja ma klawisz
+    // [55.211] przyciski tylko tam, gdzie się przydają: akcje floty — na stronie wysyłania floty, akcje galaktyki — w galaktyce, reszta wszędzie
+    ctxOk: function(id, onFleet, onGal) { return /^(o_|f_|x_|q_)/.test(id) ? onFleet : /^gal_/.test(id) ? onGal : true; },
+    PREV_KEY: 'ogc_fleet_prev',
+    btnOn: function(id, key) { const o = App.Storage.get(this.BTN_KEY, null); return o && Object.prototype.hasOwnProperty.call(o, id) ? !!o[id] : !!key; },
+    setBtn: function(id, v) { const o = Object.assign({}, App.Storage.get(this.BTN_KEY, null) || {}); o[id] = !!v; App.Storage.set(this.BTN_KEY, o); this.bar(); },
+    BAR_KEY: 'ogc_hotkeys_bar',   // [55.152] czy pokazywać przyciski ekranowe (domyślnie tak)
+    _list: null,
+    list: function() { return this._list || (this._list = this.ACTIONS.call(this)); },
+    map: function() { const v = App.Storage.get(this.KEY, null), o = {}; this.list().forEach(a => { o[a[0]] = (v && Object.prototype.hasOwnProperty.call(v, a[0])) ? String(v[a[0]] || '') : a[3]; }); return o; },
+    set: function(id, combo) {   // przypisanie; ten sam klawisz zabierany innej akcji (żeby jedna kombinacja nie odpalała dwóch rzeczy)
+        const m = this.map(); if (combo) Object.keys(m).forEach(k => { if (k !== id && m[k] === combo) m[k] = ''; }); m[id] = combo || ''; App.Storage.set(this.KEY, m); this._cache = null; this.bar();
+    },
+    reset: function() { App.Storage.set(this.KEY, {}); this._cache = null; this.bar(); },
+    clearAll: function() { const o = {}; this.list().forEach(a => { o[a[0]] = ''; }); App.Storage.set(this.KEY, o); this._cache = null; this.bar(); },
+    // ── [55.152] przyciski na ekranie (jak w OGLight): tylko dla akcji z przypisanym klawiszem, tylko gdy użytkownik coś przypisał; wyłącznik w oknie skrótów ──
+    barOn: function() { return App.Storage.get(this.BAR_KEY, true) !== false; },
+    setBar: function(v) { App.Storage.set(this.BAR_KEY, !!v); this.bar(); },
+    _short: function(a) { return String(a[1]).replace(/^MultiTool:\s*/, '').replace('Następna planeta', 'Planeta →').replace('Poprzednia planeta', '← Planeta').replace('Planeta ↔ księżyc', 'Planeta/Księżyc').replace('pokaż / ukryj panel', 'Panel').replace('zwiń / rozwiń panel', 'Zwiń').replace('Flota (wysyłanie)', 'Wyślij flotę').replace('zakładka ', '').replace('Formy życia: ', 'FŻ ').replace('wyślij ekspedycje', 'Wyślij ekspedycje').replace('zbierz surowce', 'Zbierz'); },
+    bar: function() {
+        try {
+            let el = document.getElementById('ogc-keys-bar'); const map = this.map();
+            const onFleet = /component=fleetdispatch/.test(location.search), onGal = /component=galaxy/.test(location.search), items = this.list().filter(a => this.btnOn(a[0], map[a[0]]) && this.ctxOk(a[0], onFleet, onGal));
+            if (!this.barOn() || !document.body) { if (el) el.remove(); return; }   // [55.177] przycisk Enter jest stały (jak w OGLight), nawet bez przypisanych klawiszy
+            if (!document.getElementById('ogc-keys-bar-css')) { const st = document.createElement('style'); st.id = 'ogc-keys-bar-css'; st.textContent = this.barCss; (document.head || document.documentElement).appendChild(st); }
+            if (!el) { el = document.createElement('div'); el.id = 'ogc-keys-bar'; document.body.appendChild(el); el.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('button[data-kb]'); if (!b) return; ev.preventDefault(); if (b.getAttribute('data-kb') === '__enter') { this.enter(); return; } const a = this.list().find(x => x[0] === b.getAttribute('data-kb')); if (a) { try { a[4](); } catch (er) { App.Logger.error('Keys.bar.' + a[0], er); } } }); }
+            const e = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+            el.innerHTML = items.map(a => '<button type="button" data-kb="' + a[0] + '" data-tip="' + e(a[1]) + (map[a[0]] ? ' (' + e(this.pretty(map[a[0]])) + ')' : '') + '"><b>' + (map[a[0]] ? e(this.pretty(map[a[0]])) : '▶') + '</b><span>' + e(this._short(a)) + '</span></button>').join('') + (onFleet ? '<button type="button" data-kb="__enter" class="ent" data-tip="Enter — dalej / wyślij"><b>↵</b><span>Enter</span></button>' : '');
+        } catch (er) { App.Logger.error('Keys.bar', er); }
+    },
+    enter: function() {   // [55.177] jak Enter w OGLight: „Dalej” / „Wyślij” na stronach floty — klika pierwszy aktywny przycisk, a gdy go nie ma, wysyła Enter do strony
+        try { const ok = n => n && n.offsetParent !== null && !n.classList.contains('off') && !n.disabled; const b = ['#sendFleet', '#continueToFleet3', '#continueToFleet2'].map(q => document.querySelector(q)).find(ok);
+            if (b) { b.click(); return; }
+            ['keydown', 'keyup'].forEach(t => document.dispatchEvent(new KeyboardEvent(t, { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true })));
+        } catch (er) { App.Logger.error('Keys.enter', er); }
+    },
+    barCss: '#ogc-keys-bar{position:fixed;left:0;right:0;bottom:6px;z-index:2147482000;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:0 8px;pointer-events:none;font-family:Arial,sans-serif}'
+        + '#ogc-keys-bar button{pointer-events:auto;cursor:pointer;min-width:64px;max-width:120px;padding:6px 10px;display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(14,24,40,.88);border:1px solid #2a4a72;border-radius:10px;color:#dce9f6;box-shadow:0 2px 8px rgba(0,0,0,.45)}'
+        + '#ogc-keys-bar button:hover{border-color:#3fd8ea;background:rgba(20,40,64,.95)}#ogc-keys-bar button:active{transform:translateY(1px)}'
+        + '#ogc-keys-bar b{font:700 14px monospace;color:#3fd8ea}#ogc-keys-bar span{font-size:10px;color:#9fb4c9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}'
+        // telefon: większe przyciski, wyżej (nad paskiem przeglądarki), przy wielu zawijane w rzędy rosnące w górę
+        + 'html.ogc-mobile #ogc-keys-bar{bottom:calc(64px + env(safe-area-inset-bottom,0px));flex-wrap:wrap-reverse;gap:8px;padding:0 6px}'
+        + 'html.ogc-mobile #ogc-keys-bar button{min-width:76px;min-height:58px;max-width:none;flex:1 1 76px;padding:10px 8px;border-radius:12px}'
+        + 'html.ogc-mobile #ogc-keys-bar b{font-size:19px}html.ogc-mobile #ogc-keys-bar span{font-size:12px}'
+        // [55.211] komputer: same klawisze bez opisów; opis w dymku dopiero po najechaniu
+        + 'html:not(.ogc-mobile) #ogc-keys-bar button{position:relative;min-width:34px;padding:6px 9px}#ogc-keys-bar span{display:none}'
+        + 'html:not(.ogc-mobile) #ogc-keys-bar button::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);background:#0b1522;border:1px solid #3fd8ea;color:#dce9f6;font:12px Arial,sans-serif;padding:5px 9px;border-radius:7px;white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .12s}'
+        + 'html:not(.ogc-mobile) #ogc-keys-bar button:hover::after{opacity:1;visibility:visible}',
+    // ── kombinacja z zdarzenia ──
+    combo: function(e) {
+        const c = e.code || ''; if (!c || /^(Control|Shift|Alt|Meta|OS)(Left|Right)?$/.test(c) || c === 'ContextMenu') return '';
+        const k = /^Key([A-Z])$/.test(c) ? c.slice(3) : /^Digit(\d)$/.test(c) ? c.slice(5) : /^Numpad(\d)$/.test(c) ? 'Num' + c.slice(6) : c;
+        return (e.ctrlKey ? 'Ctrl+' : '') + (e.altKey ? 'Alt+' : '') + (e.shiftKey ? 'Shift+' : '') + (e.metaKey ? 'Meta+' : '') + k;
+    },
+    pretty: function(c) { return c ? c.replace(/Arrow(Up|Down|Left|Right)/, (m, d) => ({ Up: '↑', Down: '↓', Left: '←', Right: '→' }[d])).replace('Comma', ',').replace('Period', '.').replace('Slash', '/').replace('Backquote', '`') : ''; },
+    // ── akcje pomocnicze ──
+    stepPlanet: function(d) {
+        const L = Array.prototype.slice.call(document.querySelectorAll('#planetList .smallplanet')); if (L.length < 2) return;
+        const cur = (document.querySelector('meta[name="ogame-planet-id"]') || {}).content, ix = L.findIndex(sp => (sp.id || '').replace('planet-', '') === cur || (cur && sp.querySelector('a.moonlink[href*="cp=' + cur + '"]'))),
+            type = (document.querySelector('meta[name="ogame-planet-type"]') || {}).content;
+        if (type === 'moon') {   // [55.164] na księżycu skok idzie po księżycach (planety bez księżyca są pomijane)
+            for (let i = 1; i < L.length; i++) { const sp = L[((ix < 0 ? 0 : ix) + d * i + L.length * i) % L.length], m = sp && sp.querySelector('a.moonlink'); if (m) { location.href = m.href; return; } }
+            return;
+        }
+        const nx = L[((ix < 0 ? 0 : ix) + d + L.length) % L.length], a = nx && nx.querySelector('a.planetlink'); if (a) location.href = a.href;
+    },
+    toggleMoon: function() {
+        const cur = (document.querySelector('meta[name="ogame-planet-id"]') || {}).content, type = (document.querySelector('meta[name="ogame-planet-type"]') || {}).content, sp = cur && (document.getElementById('planet-' + cur) || document.querySelector('#planetList .smallplanet a.moonlink[href*="cp=' + cur + '"]'));
+        const box = sp && (sp.classList && sp.classList.contains('smallplanet') ? sp : sp.closest('.smallplanet')); if (!box) return;
+        const a = type === 'moon' ? box.querySelector('a.planetlink') : box.querySelector('a.moonlink'); if (a) location.href = a.href;
+    },
+    // ── [55.178] akcje jak w OGLight (flota, galaktyka) ──
+    _vis: function(sel) { const n = document.querySelector(sel); return n && n.offsetParent !== null && !n.classList.contains('off') ? n : null; },
+    fleetClick: function(sel) { const n = this._vis(sel); if (n) n.click(); return !!n; },
+    galClick: function(sel) { const n = document.querySelector(sel); if (n) n.click(); },
+    fleetAll: function() {
+        if (this.fleetClick('#sendall')) return;
+        // [55.203] „Ignoruj jedzenie” (ustawienia Zbierz) obowiązuje też przy ręcznym skrócie: zamiast przycisku gry (bierze i jedzenie) pakujemy własną funkcją
+        try { const c = App.Dash && App.Dash.colCfg && App.Dash.colCfg(), fd = App.GoalPlus._fd(); if (c && c.nofood && fd && document.getElementById('allresources') && typeof fd.selectMaxAll === 'function') { App.GoalPlus._maxAll(fd); if (typeof fd.refresh === 'function') fd.refresh(); return; } } catch (e) { App.Logger.error('Keys.fleetAll', e); }
+        this.fleetClick('#allresources');
+    },
+    fleetInvert: function() {
+        document.querySelectorAll('#fleet1 li[data-technology]').forEach(li => { const a = li.querySelector('.amount'), i = li.querySelector('input'); if (!a || !i) return; const have = +a.getAttribute('data-value') || 0, cur = parseInt(String(i.value).replace(/\D/g, ''), 10) || 0, nv = Math.max(0, have - cur); i.value = nv ? String(nv) : ''; ['input', 'keyup', 'change'].forEach(t => i.dispatchEvent(new Event(t, { bubbles: true }))); });
+    },
+    _here: function() { const g = n => (document.querySelector('meta[name="' + n + '"]') || {}).content || '', c = g('ogame-planet-coordinates'), m = /(\d+):(\d+):(\d+)/.exec(c); return m ? { k: '[' + m[1] + ':' + m[2] + ':' + m[3] + ']', moon: g('ogame-planet-type') === 'moon' } : null; },
+    expHere: function(ship) { const h = this._here(); if (!h || !App.GoalPlus) return; if (h.moon) { try { App.GoalPlus._note('⌨ Ekspedycje z księżyca nie są obsługiwane — przejdź na planetę.'); } catch (_) { /* bez komunikatu */ } return; }   // [55.214] wcześniej ruszały po cichu z planety
+        Promise.resolve(App.GoalPlus.startExpeditions([h.k], ship, String(App.Storage.get(App.GoalPlus.EXP_ESC_KEY, 'auto')), 1)).catch(er => App.Logger.error('Keys.expHere', er)); },
+    collectHere: function() {
+        const h = this._here(), c = App.Dash && App.Dash.colCfg(); if (!h || !c || !c.target) { if (App.Dash && App.Dash.colDialog) App.Dash.colDialog(); return; }   // brak celu — otwórz ustawienia Zbierz
+        const from = h.k + (h.moon ? 'm' : ''); if (from === c.target) return; App.GoalPlus.startFill({ from: from, to: c.target, all: true, ship: c.ship, mission: c.mission });
+    },
+    fleetsave: function() {
+        const h = this._here(), c = App.Dash && App.Dash.colCfg(); if (!h || !c) return; const from = h.k + (h.moon ? 'm' : ''), pl = App.Dash._pl();
+        let to = c.target && c.target !== from ? c.target : ''; if (!to) { const i = pl.findIndex(p => p.k === h.k), nx = pl[(i + 1) % pl.length]; to = nx && nx.k !== h.k ? nx.k : ''; } if (!to) return;
+        App.GoalPlus.startFill({ from: from, to: to, all: true, allShips: true, ship: c.ship, mission: 4 });
+    },
+    // [55.196] P: statki jak w ostatnio wysłanej flocie (zapamiętane przy „Wyślij”); Q: tyle DT, by zabrać wszystkie surowce z planety
+    _selShip: function(fd, id, n) {
+        try { fd.selectShip(id, n); } catch (_) { /* OGLight */ }
+        const cur = ((fd.shipsToSend || []).find(s => String(s.id) === String(id)) || {}).number || 0;
+        if (cur !== n) { const inp = document.querySelector('li[data-technology="' + id + '"] input'); if (inp && App.GoalPlus && App.GoalPlus._setVal) App.GoalPlus._setVal(inp, n); }
+    },
+    fleetPrev: function() {
+        const fd = App.GoalPlus && App.GoalPlus._fd(); if (!fd) return; const prev = App.Storage.get(this.PREV_KEY, null); if (!Array.isArray(prev) || !prev.length) return;
+        const onP = id => ((fd.shipsOnPlanet || []).find(s => String(s.id) === String(id)) || {}).number || 0;
+        prev.forEach(s => { const n = Math.min(+s.number || 0, onP(s.id)); if (n > 0) this._selShip(fd, s.id, n); });
+    },
+    // [55.208] Q i P czekają (do 4 s), aż gra zbuduje obiekt floty (zaraz po wczytaniu strony skrót nie robił nic i nie mówił dlaczego), a przy braku statków / danych pokazują komunikat
+    _fdReady: function(fn, tries) {
+        const fd = App.GoalPlus && App.GoalPlus._fd(), ok = fd && Array.isArray(fd.shipsOnPlanet) && fd.fleetHelper && fd.fleetHelper.shipsData && fd.metalOnPlanet != null && typeof fd.selectShip === 'function';
+        if (ok) { fn(fd); return; } if ((tries || 0) < 16) setTimeout(() => this._fdReady(fn, (tries || 0) + 1), 250); else { try { App.GoalPlus._note('⌨ Skrót floty: gra jeszcze nie wczytała statków na tej planecie — spróbuj ponownie.'); } catch (_) { /* bez komunikatu */ } }
+    },
+    fleetCargo: function() {
+        if (!/component=fleetdispatch/i.test(location.href)) return;
+        this._fdReady(fd => {
+            const sd = fd.fleetHelper.shipsData[203], cap = sd ? (sd.cargoCapacity || sd.baseCargoCapacity || 0) : 0, note = t => { try { App.GoalPlus._note(t); } catch (_) { /* bez komunikatu */ } };
+            const tot = Math.max(0, +fd.metalOnPlanet || 0) + Math.max(0, +fd.crystalOnPlanet || 0) + Math.max(0, +fd.deuteriumOnPlanet || 0), have = ((fd.shipsOnPlanet || []).find(s => String(s.id) === '203') || {}).number || 0;
+            if (!cap) { note('⌨ Q: nie znam ładowności Dużego Transportera.'); return; } if (!(tot > 0)) { note('⌨ Q: na tej planecie nie ma surowców do zabrania.'); return; } if (!(have > 0)) { note('⌨ Q: na tej planecie nie ma Dużych Transporterów.'); return; }
+            const need = Math.ceil(tot / cap), n = Math.min(have, need); this._selShip(fd, 203, n); if (typeof fd.refresh === 'function') { try { fd.refresh(); } catch (_) { /* odświeży się samo */ } }
+            if (n < need) note('⌨ Q: masz tylko ' + n + ' DT, a do zabrania wszystkiego trzeba ' + need + ' — zaznaczono wszystkie.');
+        });
+    },
+    notePrev: function() { try { const fd = App.GoalPlus && App.GoalPlus._fd(), v = fd && (fd.shipsToSend || []).filter(s => s.number > 0).map(s => ({ id: s.id, number: s.number })); if (v && v.length) App.Storage.set(this.PREV_KEY, v); } catch (_) { /* bez zapisu */ } },
+    expeTab: function(t) {   // [55.196] okno ekspedycji od razu na wybranej zakładce (Przegląd = wyniki / Analiza)
+        const clickTab = () => { const b = document.querySelector('.ex-tab[data-tab="' + t + '"]'); if (b) b.click(); return !!b; };
+        if (document.getElementById('ogc-expe-close')) { clickTab(); return; } if (App.Dash) App.Dash.go('ekspe'); let n = 0; const iv = setInterval(() => { if (clickTab() || ++n > 20) clearInterval(iv); }, 150);
+    },
+    cyclePanel: function() { const P = App.PlanetPanel, o = ['gra', 'a', 'b', 'o', 'c', 'd', 'e'], i = o.indexOf(P.mode()); P.setMode(o[(i + 1) % o.length]); },
+    _inField: function(t) { return !!(t && t.matches && t.matches('input,textarea,select,[contenteditable],[contenteditable="true"]')); },
+    handle: function(e) {
+        if (e.key === 'Escape' && !this._rec && document.getElementById('ogc-keys-dlg')) { e.preventDefault(); e.stopPropagation(); this.close(); return; }   // Esc zamyka okno także bez fokusu w nim
+        if (e.key === 'Enter' && !this._rec && !e.defaultPrevented && !e.isComposing && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey && /component=fleetdispatch/.test(location.search) && !document.querySelector('#ogc-keys-dlg, [id^="ogc-"][id$="-dlg"], .ui-dialog:not([style*="display: none"])')) {   // [55.190] Enter na stronie floty = „Dalej” / „Wyślij” (także z pola liczby statków); fokus na przycisku / linku / liście zostaje dla nich samych
+            const t = e.target; if (e.isTrusted && !(t && t.matches && t.matches('select,textarea,a,button,[role="button"],input[type="checkbox"],input[type="radio"]') && !(t.closest && t.closest('#ogc-keys-bar')))) { /* [55.214] tylko prawdziwy Enter (zdarzenie z enter() nie wraca do obsługi) i nie z przycisków / linków / pól wyboru poza paskiem */ const m = this.map(); if (!m.o_enter) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) this.enter(); return; } }
+        }
+        if (this._rec || e.defaultPrevented || e.isComposing || this._inField(e.target)) return;
+        const c = this.combo(e); if (!c) return; const raw = App.Storage.getRaw(this.KEY, ''); if (!this._cache || this._raw !== raw) { this._raw = raw; this._cache = {}; const m = this.map(); Object.keys(m).forEach(k => { if (m[k]) this._cache[m[k]] = k; }); }
+        const id = this._cache[c]; if (!id) return; const a = this.list().find(x => x[0] === id); if (!a) return;
+        e.preventDefault(); e.stopPropagation(); if (e.repeat) return;
+        try { a[4](); } catch (er) { App.Logger.error('Keys.' + id, er); }
+    },
+    // ── okno przypisywania ──
+    open: function() {
+        let m = document.getElementById('ogc-keys-dlg'); if (m) { this.close(); return; }
+        if (!document.getElementById('ogc-keys-css')) { const st = document.createElement('style'); st.id = 'ogc-keys-css'; st.textContent = this.css; (document.head || document.documentElement).appendChild(st); }
+        m = document.createElement('div'); m.id = 'ogc-keys-dlg'; document.body.appendChild(m);
+        m.addEventListener('click', ev => this._click(ev)); m.addEventListener('keydown', ev => this._rkey(ev), true); m.addEventListener('input', ev => this._rin(ev)); this._draw();
+    },
+    close: function() { this._rec = null; const m = document.getElementById('ogc-keys-dlg'); if (m) m.remove(); },
+    css: '#ogc-keys-dlg{position:fixed;inset:0;z-index:2147483000;background:rgba(2,6,14,.62);display:flex;align-items:center;justify-content:center;font-family:Arial,sans-serif}'
+        + '#ogc-keys-dlg .kb{width:min(780px,calc(100vw - 16px));max-height:calc(100vh - 30px);display:flex;flex-direction:column;background:linear-gradient(#10161f,#0b1018);border:1px solid #2a3c4f;border-radius:10px;color:#dce9f6;overflow:hidden;box-shadow:0 8px 40px rgba(0,0,0,.7)}'
+        + '#ogc-keys-dlg .kh{padding:14px 18px 10px;text-align:center;font-size:16px;color:#7fa6cf;border-bottom:1px solid #1b2636;position:relative}#ogc-keys-dlg .kh span{display:block;margin-top:5px;font-weight:400;font-size:11px;color:#6f8399}#ogc-keys-dlg .kh .cx{position:absolute;right:10px;top:8px;cursor:pointer;color:#8fa3b8;font-size:18px;line-height:1;padding:2px 6px;background:none;border:0}'
+        + '#ogc-keys-dlg .kl{overflow-y:auto;padding:8px 14px 12px;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(30px,max-content);gap:5px 18px;align-content:start}#ogc-keys-dlg .kg{grid-column:1 / -1;margin:10px 0 0;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#63e0a1}'
+        + '#ogc-keys-dlg .kr{display:flex;align-items:stretch;min-height:30px;height:auto;font-size:12px;background:linear-gradient(90deg,#1a2330,#121a24);border-radius:2px;overflow:hidden}#ogc-keys-dlg .kr .n{flex:1;display:flex;align-items:center;padding:3px 10px;color:#cdd9e6;line-height:1.2}'
+        + '#ogc-keys-dlg button{cursor:pointer;font:12px Arial,sans-serif;color:#cbdcf0;background:#10203a;border:1px solid #1b3350;border-radius:6px;padding:4px 10px}#ogc-keys-dlg button:hover{border-color:#3f6ea3}'
+        + '#ogc-keys-dlg .kr .k{width:100px;flex:none;border:0;border-radius:0;background:#fff;color:#111;font:700 13px Arial,sans-serif;text-align:center;padding:0 4px}#ogc-keys-dlg .kr .k:hover{background:#dff3ff}#ogc-keys-dlg .kr .k.none{background:#8a9099;color:#2a2f36;font-weight:400}#ogc-keys-dlg .kr .k.rec{background:#fff3c4;color:#6a4b00}#ogc-keys-dlg input.k{box-sizing:border-box;width:100px;border:2px solid #f2c14e;border-radius:0;padding:0 4px;font:700 13px Arial,sans-serif;outline:none;background:#fff3c4;color:#111;text-align:center}'
+        + '#ogc-keys-dlg .kr .bt{flex:none;display:flex;align-items:center;gap:3px;padding:0 6px;font-size:10px;color:#8fa3b8;cursor:pointer}#ogc-keys-dlg .kr .x{flex:none;width:26px;padding:0;border:0;border-radius:0;background:#1c2634;color:#8fa3b8}#ogc-keys-dlg .kf{display:flex;gap:8px;align-items:center;padding:8px 14px;border-top:1px solid #1b2636;font-size:11px;color:#8fa3b8}#ogc-keys-dlg .kf .sp{flex:1}'
+        + '@media (max-width:640px){#ogc-keys-dlg .kl{grid-template-columns:1fr}}',
+    _draw: function() {
+        const m = document.getElementById('ogc-keys-dlg'); if (!m) return; const map = this.map(), g = {}; this.list().forEach(a => { (g[a[2]] = g[a[2]] || []).push(a); });
+        const e = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        m.innerHTML = '<div class="kb" role="dialog" aria-label="Skróty klawiszowe"><div class="kh">Skróty klawiszowe<span>klik w klawisz → naciśnij nowy (telefon: wpisz literę lub cyfrę) · Esc anuluje · Backspace czyści</span><button type="button" class="cx" data-kclose="1" aria-label="Zamknij">✕</button></div><div class="kl">'
+            + Object.keys(g).map(gr => '<div class="kg">' + e(gr) + '</div>' + g[gr].map(a => { const c = map[a[0]], rec = this._rec === a[0];
+                return '<div class="kr"><span class="n">' + e(a[1]) + '</span><label class="bt" title="Wyświetlaj jako przycisk na ekranie"><input type="checkbox" data-kbtn="' + a[0] + '"' + (this.btnOn(a[0], c) ? ' checked' : '') + '>przycisk</label>' + (rec ? '<input type="text" class="k rec" id="ogc-key-in" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="text" enterkeyhint="done" maxlength="3" placeholder="naciśnij / wpisz" aria-label="Nowy klawisz">' : '<button type="button" class="k' + (c ? '' : ' none') + '" data-ka="' + a[0] + '">' + (rec ? '' : c ? e(this.pretty(c)) : '— brak —') + '</button>') + '<button type="button" class="x" data-kx="' + a[0] + '" title="Usuń klawisz" aria-label="Usuń klawisz">✕</button></div>'; }).join('')).join('')
+            + '</div><div class="kf"><label class="sp" style="cursor:pointer"><input type="checkbox" data-kbar="1"' + (this.barOn() ? ' checked' : '') + '> Pokaż przyciski na ekranie (tylko dla przypisanych klawiszy)</label><button type="button" data-kreset="1">Domyślne</button><button type="button" data-kclear="1">Wyczyść wszystkie</button><button type="button" data-kclose="1">Zamknij</button></div></div>';
+        const r = m.querySelector('.k.rec'); if (r) r.focus();
+    },
+    _click: function(ev) {
+        const t = ev.target; if (t.id === 'ogc-keys-dlg') { this.close(); return; }
+        if (t.matches && t.matches('input[data-kbar]')) { this.setBar(t.checked); return; }
+        if (t.matches && t.matches('input[data-kbtn]')) { this.setBtn(t.getAttribute('data-kbtn'), t.checked); return; }
+        const b = t.closest && t.closest('button'); if (!b) return;
+        if (b.hasAttribute('data-ka')) { this._rec = b.getAttribute('data-ka'); this._draw(); }
+        else if (b.hasAttribute('data-kx')) { this.set(b.getAttribute('data-kx'), ''); this._rec = null; this._draw(); }
+        else if (b.hasAttribute('data-kreset')) { this.reset(); this._rec = null; this._draw(); }
+        else if (b.hasAttribute('data-kclear')) { this.clearAll(); this._rec = null; this._draw(); }
+        else if (b.hasAttribute('data-kclose')) this.close();
+    },
+    _rin: function(ev) {   // [55.174] telefon: klawiatura ekranowa nie daje zdarzeń klawiszy, tylko znak wpisany w pole
+        const t = ev.target; if (!this._rec || !t || t.id !== 'ogc-key-in') return; const ch = String(t.value || '').slice(-1); if (!ch) return;
+        const c = /[a-z]/i.test(ch) ? ch.toUpperCase() : /\d/.test(ch) ? ch : ({ ',': 'Comma', '.': 'Period', '/': 'Slash', '`': 'Backquote', ';': 'Semicolon', '-': 'Minus', '=': 'Equal', '[': 'BracketLeft', ']': 'BracketRight' })[ch] || '';
+        if (!c) { t.value = ''; return; } this.set(this._rec, c); this._rec = null; this._draw();
+    },
+    _rkey: function(ev) {
+        if (this._rec && (ev.key === 'Unidentified' || ev.keyCode === 229)) return;   // klawiatura ekranowa: znak przyjdzie w zdarzeniu input
+        if (!this._rec) { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); this.close(); } return; }
+        ev.preventDefault(); ev.stopPropagation();
+        if (ev.key === 'Escape') { this._rec = null; this._draw(); return; }
+        if (ev.key === 'Backspace' && !ev.ctrlKey && !ev.altKey && !ev.shiftKey && !ev.metaKey) { this.set(this._rec, ''); this._rec = null; this._draw(); return; }
+        const c = this.combo(ev); if (!c) return;   // sam modyfikator — czekamy na właściwy klawisz
+        this.set(this._rec, c); this._rec = null; this._draw();
+    },
+    setup: function() {
+        document.addEventListener('keydown', (e) => { try { this.handle(e); } catch (er) { App.Logger.error('Keys.handle', er); } }, true);
+        window.addEventListener('storage', (e) => { if (e.key === this.KEY || e.key === this.BAR_KEY || e.key === this.BTN_KEY) { this._cache = null; this.bar(); } });
+        document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('#sendFleet') && /component=fleetdispatch/.test(location.search)) this.notePrev(); }, true);   // [55.196] zapamiętaj skład floty przy „Wyślij”
+        // [55.209] NAPRAWA: rysowanie paska na starcie ginęło w komentarzu od wersji 55.196 (scalona linia) — przyciski na dole ekranu pojawiały się dopiero po zmianie ustawień
+        const draw = () => this.bar(); if (document.body) draw(); else document.addEventListener('DOMContentLoaded', draw); setTimeout(draw, 1500); setTimeout(draw, 5000);   // powtórka po dociągnięciu zsynchronizowanych ustawień
+    }
+};
+// ============================================================
 // [55.031] MAPA PLANET — graficzna mapa imperium (okno #ogc-map, przycisk „Mapa” w zakładce Teraz)
 //   • planety = kółka ułożone wg współrzędnych; filtr: wszystkie galaktyki albo jedna
 //   • loty = kreski źródło → cel z samolocikiem i postępem (informacja o locie tylko na kresce)
@@ -15466,6 +15860,16 @@ App.PlanetMap = {
             const n = (String(f.missionType) === '6' ? '👁 ' : '') + (f.isReturn ? '↩ ' : '') + this._mn(f); if (names.indexOf(n) < 0) names.push(n);
             if (String(f.missionType) === '20' && ko === k && f.res) ['m', 'c', 'd'].forEach(r => { loot[r] += +f.res[r] || 0; }); });
         const lt = this._lootTxt(loot); return k + ' ' + names.join(' · ') + (lt ? ' · ' + lt : '');
+    },
+    // [55.149] Kształt statku zależny od misji: atak = grot, transport/stacjonowanie = frachtowiec, szpiegowanie = oko, kolonizacja = flaga, recykling = romb, reszta (ekspedycja…) = myśliwiec
+    _ship: function(mt, hostile, col) {
+        mt = String(mt); const c = ' class="tm-pmap-plane" fill="' + col + '"';
+        if (hostile || mt === '1' || mt === '2' || mt === '9') return '<path' + c + ' d="M10 0L-7 -6L-3.5 0L-7 6Z"/><path d="M-4 0L-14 0" stroke="' + col + '" stroke-width="2" stroke-linecap="round" opacity=".5"/>';
+        if (mt === '3' || mt === '4' || mt === '5') return '<path' + c + ' d="M9 0L5.5 -4.5H-8V4.5H5.5Z"/><path d="M-3 -4.5V4.5" stroke="#03070f" stroke-width="1" opacity=".6"/>';
+        if (mt === '6') return '<ellipse class="tm-pmap-plane" rx="8" ry="4.6" fill="none" stroke="' + col + '" stroke-width="1.8"/><circle' + c + ' r="2.4"/>';
+        if (mt === '7') return '<path' + c + ' d="M-5 -8H-3.3V8H-5Z"/><path' + c + ' d="M-3.3 -7L8 -3.2L-3.3 0.6Z"/>';
+        if (mt === '8') return '<path' + c + ' d="M9 0L0 -6L-9 0L0 6Z"/>';
+        return '<path' + c + ' d="M8.8 0L3.2 -2.4L-0.8 -2.8L-4.8 -6.4L-6.4 -6.4L-4.8 -2L-7.2 -1.6L-8 -3.2L-9.6 -3.2L-8.8 0L-9.6 3.2L-8 3.2L-7.2 1.6L-4.8 2L-6.4 6.4L-4.8 6.4L-0.8 2.8L3.2 2.4Z"/>';
     },
     _mcol: function(f, hostile) { if (!hostile && /^(14|20)$/.test(String(f.missionType))) return '#e879f9'; const rgb = String(((App.EventList && App.EventList.MC) || {})[String(f.missionType)] || '63,216,234').split(',').map(x => +x); if (hostile) return '#ff5a5a'; const h = '#' + rgb.map(x => ('0' + Math.max(0, Math.min(255, x | 0)).toString(16)).slice(-2)).join(''); return h; },
     _key: function(a) { return '[' + a[0] + ':' + a[1] + ':' + a[2] + ']'; },
@@ -15595,8 +15999,15 @@ App.PlanetMap = {
         const sz = this.size(), tp = this.tpl(), tc = (k, t) => '<span class="am-chip' + (tp === k ? ' on' : '') + '" data-mp="tpl:' + k + '">' + t + '</span>', ch = (k, t) => '<span class="am-chip' + (sz === k ? ' on' : '') + '" data-mp="size:' + k + '">' + t + '</span>';
         const h = '<div class="tm-pmap-lh">🛠 Narzędzia mapy</div><div style="margin:4px 0 3px;color:#8298af">Szablon ułożenia</div><div style="display:flex;gap:4px;flex-wrap:wrap">' + tc('gal', 'Galaktyki') + tc('grid', 'Siatka') + tc('radar', 'Radar') + tc('strip', 'Pasy') + tc('cluster', 'Klastry') + '</div><div style="margin:9px 0 3px;color:#8298af">Rozmiar planet</div><div style="display:flex;gap:4px;flex-wrap:wrap">' + ch('auto', 'Auto') + ch('s', 'Małe') + ch('l', 'Duże') + '</div>'
             + '<div style="margin:9px 0 3px;color:#8298af">Magazyny pod planetami</div><div style="display:flex;gap:4px"><span class="am-chip' + (this.bars() ? ' on' : '') + '" data-mp="bars:1">Pokaż</span><span class="am-chip' + (this.bars() ? '' : ' on') + '" data-mp="bars:0">Ukryj</span></div>'
+            + '<div style="margin:9px 0 3px;color:#8298af">Podgląd galaktyki (dane z API gry)</div><div style="display:flex;gap:4px"><span class="am-chip' + (App.GalMap && App.GalMap.enabled() ? ' on' : '') + '" data-mp="galopt:1" title="Dodaje na pasku chip „Galaktyka”: układ z animowanymi orbitami, nawigacja po galaktykach i układach, szpiegowanie">Włącz</span><span class="am-chip' + (App.GalMap && App.GalMap.enabled() ? '' : ' on') + '" data-mp="galopt:0">Wyłącz (domyślnie)</span></div>'
             + '<div style="margin-top:9px;font-size:10px;color:#8298af;line-height:1.5">Auto: średni rozmiar, zmniejszany tylko gdy planety by się nakładały. Małe: zawsze małe. Duże: największe, jakie się mieszczą bez nakładania. Szablon: Galaktyki = kolumny wg galaktyki, Siatka = równe kafelki, Radar = aktualna planeta w środku i orbity wg odległości, Pasy = pas na galaktykę (oś układów), Klastry = wyspa na galaktykę. Szablon i rozmiar są pamiętane osobno dla widoku (Wszystkie / G4 / G5…), a ręczne przesunięcia planet — osobno dla każdego szablonu.</div>';
         if (d._h !== h) { d._h = h; d.innerHTML = h; } d.style.display = 'block'; },
+    // [55.149] Gdy nie ma obrazka planety z gry: własny rysunek kuli (kolor i pasy z hasha współrzędnych — ta sama planeta zawsze wygląda tak samo)
+    _fallbackPlanet: function(k, R) {
+        let h = 0; for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0;
+        const hue = h % 360, sat = 38 + (h >> 9) % 22, c0 = 'hsl(' + hue + ' ' + sat + '% 40%)', c1 = 'hsl(' + ((hue + 24) % 360) + ' ' + (sat + 8) + '% 30%)', c2 = 'hsl(' + ((hue + 340) % 360) + ' ' + sat + '% 52%)', tilt = ((h >> 4) % 50) - 25;
+        return '<circle r="' + R + '" fill="' + c0 + '"/><g clip-path="url(#tm-pmap-clip)" transform="rotate(' + tilt + ')"><ellipse cx="0" cy="' + (-R * .42).toFixed(1) + '" rx="' + (R * 1.3).toFixed(1) + '" ry="' + (R * .16).toFixed(1) + '" fill="' + c2 + '" opacity=".55"/><ellipse cx="0" cy="' + (R * .02).toFixed(1) + '" rx="' + (R * 1.3).toFixed(1) + '" ry="' + (R * .24).toFixed(1) + '" fill="' + c1 + '" opacity=".75"/><ellipse cx="0" cy="' + (R * .5).toFixed(1) + '" rx="' + (R * 1.3).toFixed(1) + '" ry="' + (R * .14).toFixed(1) + '" fill="' + c2 + '" opacity=".45"/></g>';
+    },
     imgs: function() {   // obrazki planet z listy planet gry (zapamiętane, żeby mapa miała je też na innych stronach)
         const M = App.Storage.get('ogc_planet_img', {}) || {}; let ch = false;
         try { document.querySelectorAll('#planetList .smallplanet').forEach(sp => { const id = (sp.id || '').replace('planet-', ''), pi = sp.querySelector('img.planetPic'), mi = sp.querySelector('img.icon-moon');
@@ -15637,13 +16048,13 @@ App.PlanetMap = {
         this._arrWatch(fl, pl);
         const gs = this.gals(pl), inG = a => gal === 'all' ? gs.indexOf(a[0]) >= 0 : a[0] === gal, xs = pl.filter(p => inG(p.a)).map(p => L.pos(p.a)); let gap = 1e9; xs.forEach((q, i) => { for (let j = 0; j < i; j++) { const d = Math.hypot(q.x - xs[j].x, q.y - xs[j].y); if (d > 0.5) gap = Math.min(gap, d); } }); const R = Math.max(9, Math.round(Math.max(13, Math.min(24, Math.round(gap / 2.6))) * L.sc)), names = gap >= 80, cur = (App.GoalPlus._cp() || {}).coords || '';
         const goals = App.GoalPlus._goals(), gcount = {}; goals.forEach(g => { const p = App.GoalPlus.planetOf(g); if (p) gcount[p.replace(/m$/, '')] = (gcount[p.replace(/m$/, '')] || 0) + 1; });
-        const V = this.view(L.W, L.H), flt = this.flt();
+        const V = this.view(L.W, L.H), flt = this.flt(), md = this.mode(); let bestP = 0; if (md === 'prod') pl.forEach(p => { if (inG(p.a)) bestP = Math.max(bestP, this._pv(this.store(p.k))); });
         let s = '<svg viewBox="' + (V.x - L.W / 2 / V.z).toFixed(1) + ' ' + (V.y - L.H / 2 / V.z).toFixed(1) + ' ' + (L.W / V.z).toFixed(1) + ' ' + (L.H / V.z).toFixed(1) + '" preserveAspectRatio="xMidYMid meet" id="ogc-map-svg"><defs><filter id="tm-pmap-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><linearGradient id="tm-pmap-xg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a5cd6"/><stop offset="1" stop-color="#d9c8ff"/></linearGradient><linearGradient id="tm-pmap-band" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a97bff" stop-opacity="0"/><stop offset="1" stop-color="#a97bff" stop-opacity=".2"/></linearGradient><radialGradient id="tm-pmap-bg" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#10213d"/><stop offset="1" stop-color="#03070f"/></radialGradient>'
-            + '<marker id="tm-pmap-ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs><radialGradient id="tm-pmap-core"><stop offset="0" stop-color="#fff6d8"/><stop offset=".35" stop-color="#ffd9a0" stop-opacity=".55"/><stop offset="1" stop-color="#7fb2ff" stop-opacity="0"/></radialGradient><radialGradient id="tm-pmap-halo"><stop offset="0" stop-color="#3fd8ea" stop-opacity=".35"/><stop offset="1" stop-color="#3fd8ea" stop-opacity="0"/></radialGradient><radialGradient id="tm-pmap-neb"><stop offset="0" stop-color="#7a5cd6" stop-opacity=".30"/><stop offset=".55" stop-color="#2f6fb5" stop-opacity=".14"/><stop offset="1" stop-color="#2f6fb5" stop-opacity="0"/></radialGradient><rect width="' + L.W + '" height="' + L.H + '" fill="url(#tm-pmap-bg)"/><ellipse cx="' + Math.round(L.W * .5) + '" cy="' + Math.round(L.H * .38) + '" rx="260" ry="110" fill="url(#tm-pmap-neb)" class="tm-pmap-bga" style="animation:tm-pmap-neb 13s ease-in-out infinite;animation-delay:-' + (Date.now() / 1000 % 13).toFixed(2) + 's" transform="rotate(-18 ' + Math.round(L.W * .5) + ' ' + Math.round(L.H * .38) + ')"/><ellipse cx="' + Math.round(L.W * .78) + '" cy="' + Math.round(L.H * .78) + '" rx="200" ry="90" fill="url(#tm-pmap-neb)" class="tm-pmap-bga" style="animation:tm-pmap-neb 17s ease-in-out infinite;animation-delay:-' + (Date.now() / 1000 % 17).toFixed(2) + 's"/>';   // [55.035] mgławice „oddychają”
+            + '<marker id="tm-pmap-ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs><radialGradient id="tm-pmap-core"><stop offset="0" stop-color="#fff6d8"/><stop offset=".35" stop-color="#ffd9a0" stop-opacity=".55"/><stop offset="1" stop-color="#7fb2ff" stop-opacity="0"/></radialGradient><radialGradient id="tm-pmap-sph" cx=".36" cy=".32" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/><stop offset=".74" stop-color="#000" stop-opacity=".16"/><stop offset="1" stop-color="#000" stop-opacity=".62"/></radialGradient><radialGradient id="tm-pmap-halo"><stop offset="0" stop-color="#3fd8ea" stop-opacity=".35"/><stop offset="1" stop-color="#3fd8ea" stop-opacity="0"/></radialGradient><radialGradient id="tm-pmap-neb"><stop offset="0" stop-color="#7a5cd6" stop-opacity=".30"/><stop offset=".55" stop-color="#2f6fb5" stop-opacity=".14"/><stop offset="1" stop-color="#2f6fb5" stop-opacity="0"/></radialGradient><rect width="' + L.W + '" height="' + L.H + '" fill="url(#tm-pmap-bg)"/><ellipse cx="' + Math.round(L.W * .5) + '" cy="' + Math.round(L.H * .38) + '" rx="260" ry="110" fill="url(#tm-pmap-neb)" class="tm-pmap-bga" style="animation:tm-pmap-neb 13s ease-in-out infinite;animation-delay:-' + (Date.now() / 1000 % 13).toFixed(2) + 's" transform="rotate(-18 ' + Math.round(L.W * .5) + ' ' + Math.round(L.H * .38) + ')"/><ellipse cx="' + Math.round(L.W * .78) + '" cy="' + Math.round(L.H * .78) + '" rx="200" ry="90" fill="url(#tm-pmap-neb)" class="tm-pmap-bga" style="animation:tm-pmap-neb 17s ease-in-out infinite;animation-delay:-' + (Date.now() / 1000 % 17).toFixed(2) + 's"/>';   // [55.035] mgławice „oddychają”
         const gx = Math.round(L.W * .5), gy = Math.round(L.H * .36); s += '<g transform="translate(' + gx + ' ' + gy + ') rotate(-24)">'; for (let i = 0; i < 7; i++) s += '<ellipse rx="' + (190 - i * 24) + '" ry="' + (62 - i * 8) + '" fill="' + (i % 2 ? '#c9a8ff' : '#7fb2ff') + '" opacity="' + (0.05 + i * 0.025).toFixed(3) + '" transform="rotate(' + (i * 6) + ')"/>'; s += '<circle r="34" fill="url(#tm-pmap-core)"/></g>';
-        for (let i = 0; i < 16; i++) { const x = (Math.sin(i * 91.7) * 4375.5 % 1 + 1) % 1 * L.W, y = (Math.sin(i * 17.3) * 9123.1 % 1 + 1) % 1 * L.H; s += '<circle cx="' + x.toFixed(0) + '" cy="' + y.toFixed(0) + '" r="7" fill="#8fc8ff" opacity=".13"/><circle cx="' + x.toFixed(0) + '" cy="' + y.toFixed(0) + '" r="1.7" fill="#fff"/>'; }
+        const px = (V.x - L.W / 2), py = (V.y - L.H / 2); s += '<g class="tm-pmap-par" data-f=".6" transform="translate(' + (px * .4).toFixed(1) + ' ' + (py * .4).toFixed(1) + ')">'; for (let i = 0; i < 16; i++) { const x = (Math.sin(i * 91.7) * 4375.5 % 1 + 1) % 1 * L.W, y = (Math.sin(i * 17.3) * 9123.1 % 1 + 1) % 1 * L.H; s += '<circle cx="' + x.toFixed(0) + '" cy="' + y.toFixed(0) + '" r="7" fill="#8fc8ff" opacity=".13"/><circle cx="' + x.toFixed(0) + '" cy="' + y.toFixed(0) + '" r="1.7" fill="#fff"/>'; } s += '</g>';
         s += this._bgAnim(L);   // [55.035] migające gwiazdki, kometa, asteroidy, spadające gwiazdy (pod planetami i lotami)
-        for (let i = 0; i < 140; i++) { const x = (Math.sin(i * 12.9898) * 43758.5453 % 1 + 1) % 1, y = (Math.sin(i * 78.233) * 12345.678 % 1 + 1) % 1; s += '<circle cx="' + (x * L.W).toFixed(0) + '" cy="' + (y * L.H).toFixed(0) + '" r="' + (0.4 + (i % 3) * 0.4) + '" fill="#9fc4e8" opacity="' + (0.25 + (i % 4) * 0.15) + '"/>'; }
+        s += '<g class="tm-pmap-par" data-f=".85" transform="translate(' + (px * .15).toFixed(1) + ' ' + (py * .15).toFixed(1) + ')">'; for (let i = 0; i < 140; i++) { const x = (Math.sin(i * 12.9898) * 43758.5453 % 1 + 1) % 1 * 1.16 - .08, y = (Math.sin(i * 78.233) * 12345.678 % 1 + 1) % 1 * 1.16 - .08; s += '<circle cx="' + (x * L.W).toFixed(0) + '" cy="' + (y * L.H).toFixed(0) + '" r="' + (0.4 + (i % 3) * 0.4) + '" fill="#9fc4e8" opacity="' + (0.25 + (i % 4) * 0.15) + '"/>'; }
         if (L.tpl === 'cluster') gs.forEach(g => { const pp = pl.filter(p => p.a[0] === g && inG(p.a)).map(p => L.pos(p.a)); if (!pp.length) return; const cx = pp.reduce((u, q) => u + q.x, 0) / pp.length, cy = pp.reduce((u, q) => u + q.y, 0) / pp.length, rx = Math.max.apply(null, pp.map(q => Math.abs(q.x - cx))) + R * 2.5, ry = Math.max.apply(null, pp.map(q => Math.abs(q.y - cy))) + R * 2.3;
             const allp = pl.filter(p => inG(p.a)).map(p => L.pos(p.a)), cand = [[cx, cy - ry - 6, 'middle'], [cx, cy + ry + 16, 'middle'], [cx - rx - 6, cy + 5, 'end'], [cx + rx + 6, cy + 5, 'start']].filter(c => c[0] > 24 && c[0] < L.W - 30 && c[1] > 16 && c[1] < L.band - 6), sc0 = c => Math.min.apply(null, allp.map(q => Math.hypot(c[0] - q.x, (c[1] - 5 - q.y) * 1.2))), lb = cand.sort((u, v) => sc0(v) - sc0(u))[0] || [cx, cy - ry - 6, 'middle'];   // [55.097] podpis G w miejscu najdalszym od planet
             s += '<ellipse cx="' + cx.toFixed(0) + '" cy="' + cy.toFixed(0) + '" rx="' + rx.toFixed(0) + '" ry="' + ry.toFixed(0) + '" fill="none" stroke="#2f5684" stroke-opacity=".4" stroke-dasharray="3 6"/><text x="' + lb[0].toFixed(0) + '" y="' + lb[1].toFixed(0) + '" text-anchor="' + lb[2] + '" fill="#5fb4ff" font-size="16">G' + g + '</text>'; });   // [55.095] podpis i obrys z faktycznych pozycji (nie nachodzi na planety)
@@ -15668,17 +16079,17 @@ App.PlanetMap = {
             const c = best.c, p0 = best.p0, p2 = best.p2; best.S.forEach(q => occ.push(q));
             const pt = t => ({ x: (1 - t) * (1 - t) * p0.x + 2 * (1 - t) * t * c.x + t * t * p2.x, y: (1 - t) * (1 - t) * p0.y + 2 * (1 - t) * t * c.y + t * t * p2.y }), tg = t => ({ x: 2 * (1 - t) * (c.x - p0.x) + 2 * t * (p2.x - c.x), y: 2 * (1 - t) * (c.y - p0.y) + 2 * t * (p2.y - c.y) });
             return { d: 'M' + p0.x.toFixed(1) + ' ' + p0.y.toFixed(1) + ' Q' + c.x.toFixed(1) + ' ' + c.y.toFixed(1) + ' ' + p2.x.toFixed(1) + ' ' + p2.y.toFixed(1), pt: pt, tg: tg, p0: p0, c: c, p2: p2 }; };
-        const arcPart = (A, t) => { const n = 24, o = []; for (let i = 0; i <= n; i++) { const q = A.pt(t * i / n); o.push(q.x.toFixed(1) + ' ' + q.y.toFixed(1)); } return 'M' + o.join(' L'); }; pl.forEach(p => { if (!show(p)) hid[p.k] = 1; });
-        fl.forEach(F => { if (F.x && !F.hostile) return; if (hid[this._key(F.o)] || hid[this._key(F.d)]) { hidden++; return; } if (!inG(F.o) && !inG(F.d)) { hidden++; return; } if (!(inG(F.o) && inG(F.d))) { hidden++; return; }
+        const arcSeg = (A, t0, t1) => { const n = 10, o = []; for (let i = 0; i <= n; i++) { const q = A.pt(t0 + (t1 - t0) * i / n); o.push(q.x.toFixed(1) + ' ' + q.y.toFixed(1)); } return 'M' + o.join(' L'); }, arcPart = (A, t) => { const n = 24, o = []; for (let i = 0; i <= n; i++) { const q = A.pt(t * i / n); o.push(q.x.toFixed(1) + ' ' + q.y.toFixed(1)); } return 'M' + o.join(' L'); }; pl.forEach(p => { if (!show(p)) hid[p.k] = 1; });
+        const s0 = s.length; fl.forEach(F => { if (F.x && !F.hostile) return; if (hid[this._key(F.o)] || hid[this._key(F.d)]) { hidden++; return; } if (!inG(F.o) && !inG(F.d)) { hidden++; return; } if (!(inG(F.o) && inG(F.d))) { hidden++; return; }
             const mpos = (c, isM) => { const q = L.pos(c), pp = isM ? pl.find(x => x.k === this._key(c) && x.moon) : null; return pp ? { x: q.x + Math.round(R * .9), y: q.y - Math.round(R * .85) } : q; };   // lot z / na księżyc kończy się przy znaczku księżyca
             const rv = !!F.f.isReturn, a = rv ? mpos(F.d, F.dM) : mpos(F.o, F.oM), b = rv ? mpos(F.o, F.oM) : mpos(F.d, F.dM), f = F.f,   /* [55.034] powrót: wiersz gry ma start i cel „po staremu”, lot idzie z celu do startu */ ret = !!f.isReturn, col = this._mcol(f, F.hostile);
             [F.o, F.d].forEach(c => { const k = this._key(c); if (!pl.some(p => p.k === k)) { ghost[k] = c; { const an = /^(14|20)$/.test(String(f.missionType)); ghostA[k] = ghostA[k] === undefined ? an : ghostA[k] && an; } (ghostM[k] = ghostM[k] || []).push((String(f.missionType) === '6' ? '👁 ' : '') + (f.isReturn ? '↩ ' : '') + this._mn(f)); } });   // [55.032] cel poza moimi planetami: podpis z nazwą misji (np. 👁 Szpieguj) przy znaczniku
-            const A = arc(a, b), pp = A.pt(F.p), tg = A.tg(F.p), ang = Math.atan2(tg.y, tg.x) * 180 / Math.PI;
+            const A = arc(a, b), pp = A.pt(F.p), tg = A.tg(F.p), ang = Math.atan2(tg.y, tg.x) * 180 / Math.PI, tail = [[.22, .15, 2], [.16, .3, 2.6], [.1, .5, 3.4], [.05, .75, 4.2]].map(z => { const t0 = Math.max(0, F.p - z[0]), t1 = Math.max(0, F.p - z[0] + .08 + z[0] * .2); return t1 > t0 ? '<path class="tm-pmap-tail" d="' + arcSeg(A, t0, Math.min(F.p, t1 + .06)) + '" fill="none" stroke="' + col + '" stroke-opacity="' + z[1] + '" stroke-width="' + z[2] + '" stroke-linecap="round"/>' : ''; }).join('');
             const dim = (hu != null && String(f.uid) !== hu) || (hp && this._key(F.o) !== hp && this._key(F.d) !== hp), on = hu != null && String(f.uid) === hu, age = this._seenAge(f.uid), nw = age < 1800 ? ' tm-pmap-new' : '', nwSt = nw ? ';animation-delay:-' + (age / 1000).toFixed(2) + 's' : '', fd = '-' + ((Date.now() % 1000) / 1000).toFixed(2) + 's';
             s += '<g class="tm-pmap-fg' + nw + '" data-fl="' + e(String(f.uid)) + '" style="cursor:pointer' + nwSt + '"' + (dim ? ' opacity=".18"' : '') + '><path d="' + A.d + '" fill="none" stroke="transparent" stroke-width="14" pointer-events="stroke"/>'
                 + (on ? '<path d="' + A.d + '" fill="none" stroke="#fff" stroke-width="10" stroke-opacity=".18"/>' : '') + '<path d="' + A.d + '" fill="none" stroke="' + col + '" stroke-width="7" stroke-opacity=".14"/><path d="' + A.d + '" fill="none" stroke="' + col + '" stroke-width="1.6" stroke-opacity=".55"' + (ret ? ' stroke-dasharray="5 4"' : '') + ' marker-end="url(#tm-pmap-ar)"/>'
-                + '<path d="' + arcPart(A, F.p) + '" fill="none" stroke="' + col + '" stroke-width="3" stroke-opacity=".95"/><path class="tm-pmap-flow" d="' + arcPart(A, F.p) + '" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="2 12" style="animation-delay:' + fd + '"/>'
-                + '<g transform="translate(' + pp.x.toFixed(1) + ' ' + pp.y.toFixed(1) + ') rotate(' + ang.toFixed(1) + ')"><path d="M-10 0L-18 0" stroke="' + col + '" stroke-width="2.4" stroke-linecap="round" opacity=".55"/><path class="tm-pmap-plane" d="M8.8 0L3.2 -2.4L-0.8 -2.8L-4.8 -6.4L-6.4 -6.4L-4.8 -2L-7.2 -1.6L-8 -3.2L-9.6 -3.2L-8.8 0L-9.6 3.2L-8 3.2L-7.2 1.6L-4.8 2L-6.4 6.4L-4.8 6.4L-0.8 2.8L3.2 2.4Z" fill="' + col + '"/></g></g>';   // [55.040] statek zamiast samolociku
+                + '<path d="' + arcPart(A, F.p) + '" fill="none" stroke="' + col + '" stroke-width="2.2" stroke-opacity=".5"/>' + tail + '<path class="tm-pmap-flow" d="' + arcPart(A, F.p) + '" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="2 12" style="animation-delay:' + fd + '"/>'
+                + '<g transform="translate(' + pp.x.toFixed(1) + ' ' + pp.y.toFixed(1) + ') rotate(' + ang.toFixed(1) + ')">' + this._ship(f.missionType, F.hostile, col) + '</g></g>';   // [55.040] statek zamiast samolociku
             labels.push({ uid: String(f.uid), A: A, col: col, dim: dim, ab: ret ? '↩' : '→',   /* [55.041] sama ikonka kierunku: → leci, ↩ wraca (misję niesie kolor) */ txt: (ret ? '↩ ' : '') + this._mn(f) + (F.est ? '' : ' ' + Math.round(F.p * 100) + '%') + ' · ' + this._t(F.left) }); });
         // ekspedycje: pionowe trasy planeta → pas „Ekspedycje” szukają wolnego przejścia (odgięcie w bok, gdy na drodze stoi planeta lub inna trasa); przy samolociku tylko mały licznik czasu, reszta po kliknięciu (karta planety)
         const BY = L.band, xtaken = [], PV = vis(), pd = o => 'M' + o.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' L'); let ex0 = '', ex1 = '';
@@ -15696,6 +16107,7 @@ App.PlanetMap = {
                     + '<text class="tm-pmap-xt" x="' + (pr.end[0] + 9).toFixed(1) + '" y="' + (pr.end[1] + 3).toFixed(1) + '" fill="' + (ret ? '#b9c8e6' : '#d9c8ff') + '">' + e((sp ? (String(F.f.missionType) === '6' ? '👁 ' : this._mn(F.f, '') + ' ') : '') + this._t(F.left)) + '</text></g>'; });   // [55.033] misja inna niż ekspedycja na poz. 16 (np. Szpieguj) — w pasie „Ekspedycje”, kolor misji + ikona
             ex1 += g + '</g>'; });
         if (ex0) s += '<rect x="56" y="' + (BY - 40) + '" width="' + (L.W - 64) + '" height="54" rx="10" fill="url(#tm-pmap-band)"/><line x1="56" y1="' + BY + '" x2="' + (L.W - 8) + '" y2="' + BY + '" stroke="#a97bff" stroke-opacity=".75" stroke-width="1.5" filter="url(#tm-pmap-glow)"/><text x="62" y="' + (BY + 22) + '" fill="#b48cff" font-size="12">◆ Ekspedycje · poz. 16</text>' + ex0 + ex1;
+        if (md !== 'fly') s = s.slice(0, s0) + '<g opacity=".12" pointer-events="none">' + s.slice(s0) + '</g>';   // [55.141] tryb inny niż Loty: trasy i ekspedycje mocno przygaszone
         // podgląd zwózki: po kliknięciu planety z brakami — złota kreska od dawcy z opisem (surowce, statki, czas lotu)
         try { const S = this.sel ? App.GoalPlus.summary().find(g => g.p === this.sel && g.tr) : null, fk = S ? S.tr.from.replace(/m$/, '') : '', fa = this._xyz(fk), ta = S ? this._xyz(S.p) : null;
             if (S && fa && ta && inG(fa) && inG(ta) && fk !== S.p) { const a = L.pos(fa), b = L.pos(ta), fs = App.GoalPlus.flightSec(S.tr.from, S.p), am = ['m', 'c', 'd'].filter(r => S.tr.amt[r] > 0).map(r => ({ m: 'M', c: 'K', d: 'D' })[r] + ' ' + this._k(S.tr.amt[r])).join(' · ');
@@ -15704,8 +16116,8 @@ App.PlanetMap = {
         const retTo = {}; fl.forEach(F => { if (F.f.isReturn && !F.hostile && !F.dM) { const k = this._key(F.d); if (retTo[k] == null || F.left < retTo[k]) retTo[k] = F.left; } });   // [55.095] powrót floty: najbliższe ETA przy planecie docelowej
         // planety
         const PU = {}, NT = App.Storage.get('ogc_map_notes', {}) || {}; { const nP = Date.now(); Object.keys(this._pulse || {}).forEach(k => { if (nP - this._pulse[k].t < 9000) PU[k] = this._pulse[k]; }); }
-        pl.filter(p => inG(p.a) && !hid[p.k]).forEach(p => { const st = this.store(p.k), q = L.pos(p.a), qs = Q.by[p.k] || [], gc = gcount[p.k] || 0, sel = this.sel === p.k, on = cur === p.k, LY = this.layer(p, st, qs);
-            const KC = { '🏗': '#f2c14e', '🔬': '#6fa8ff', '🚀': '#4fd18f' }, q0 = qs.length ? qs.slice().sort((a, b) => a.left - b.left)[0] : null, rt = retTo[p.k], ri = Math.round(R * .66), IC = { '🏗': '<path d="M11.414 10l-7.383 7.418a2.091 2.091 0 0 0 0 2.967a2.11 2.11 0 0 0 2.976 0l7.407 -7.385"/><path d="M18.121 15.293l2.586 -2.586a1 1 0 0 0 0 -1.414l-7.586 -7.586a1 1 0 0 0 -1.414 0l-2.586 2.586a1 1 0 0 0 0 1.414l7.586 7.586a1 1 0 0 0 1.414 0z"/>', '🔬': '<path d="M9 3l6 0"/><path d="M10 9l4 0"/><path d="M10 3v6l-4 11a.7 .7 0 0 0 .5 1h11a.7 .7 0 0 0 .5 -1l-4 -11v-6"/>', '🚀': '<path d="M4 13a8 8 0 0 1 7 7a6 6 0 0 0 3 -5a9 9 0 0 0 6 -8a3 3 0 0 0 -3 -3a9 9 0 0 0 -8 6a6 6 0 0 0 -5 3"/><path d="M7 14a6 6 0 0 0 -3 6a6 6 0 0 0 6 -3"/><path d="M15 9m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/>' }, rtx = rt != null ? '↩ ' + this._t(rt) : '', rw = rtx.length * 6 + 14;
+        pl.filter(p => inG(p.a) && !hid[p.k]).forEach(p => { const st = this.store(p.k), q = L.pos(p.a), qs = Q.by[p.k] || [], gc = gcount[p.k] || 0, sel = this.sel === p.k, on = cur === p.k, LY = this._modeLy(md, p, st, qs, bestP) || this.layer(p, st, qs), po = this._modeOp(md, st, qs, bestP);
+            const stc = (hostTo[p.k] ? '#ff5a5a' : LY ? LY.col : st.some(x => x && x.f >= .999) ? '#ff8a3a' : qs.length ? '#f2c14e' : '#3fd8ea'), KC = { '🏗': '#f2c14e', '🔬': '#6fa8ff', '🚀': '#4fd18f' }, q0 = qs.length ? qs.slice().sort((a, b) => a.left - b.left)[0] : null, rt = retTo[p.k], ri = Math.round(R * .66), IC = { '🏗': '<path d="M11.414 10l-7.383 7.418a2.091 2.091 0 0 0 0 2.967a2.11 2.11 0 0 0 2.976 0l7.407 -7.385"/><path d="M18.121 15.293l2.586 -2.586a1 1 0 0 0 0 -1.414l-7.586 -7.586a1 1 0 0 0 -1.414 0l-2.586 2.586a1 1 0 0 0 0 1.414l7.586 7.586a1 1 0 0 0 1.414 0z"/>', '🔬': '<path d="M9 3l6 0"/><path d="M10 9l4 0"/><path d="M10 3v6l-4 11a.7 .7 0 0 0 .5 1h11a.7 .7 0 0 0 .5 -1l-4 -11v-6"/>', '🚀': '<path d="M4 13a8 8 0 0 1 7 7a6 6 0 0 0 3 -5a9 9 0 0 0 6 -8a3 3 0 0 0 -3 -3a9 9 0 0 0 -8 6a6 6 0 0 0 -5 3"/><path d="M7 14a6 6 0 0 0 -3 6a6 6 0 0 0 6 -3"/><path d="M15 9m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/>' }, rtx = rt != null ? '↩ ' + this._t(rt) : '', rw = rtx.length * 6 + 14;
             const prog = (q0 ? '<circle r="' + R + '" fill="none" stroke="#07101f" stroke-opacity=".55" stroke-width="5"/><circle r="' + R + '" fill="none" stroke="' + KC[q0.t] + '" stroke-width="4.5" stroke-linecap="round" pathLength="100" stroke-dasharray="' + (q0.f * 100).toFixed(1) + ' 100" transform="rotate(-90)"/><circle r="' + ri + '" fill="#07101f" fill-opacity=".9" stroke="' + KC[q0.t] + '" stroke-width="1.2"/><g pointer-events="none" fill="none" stroke="' + KC[q0.t] + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" transform="scale(' + (ri * 1.25 / 24).toFixed(3) + ') translate(-12 -12)">' + IC[q0.t] + '</g>' + (qs.length > 1 ? '<circle cx="' + Math.round(R * .78) + '" cy="' + Math.round(R * .78) + '" r="7" fill="' + KC[q0.t] + '"/><text x="' + Math.round(R * .78) + '" y="' + (Math.round(R * .78) + 3.5) + '" text-anchor="middle" font-size="10" font-weight="700" fill="#07101f" pointer-events="none">' + qs.length + '</text>' : '') : '')
                 + (rt != null ? '<circle r="' + (R + 4) + '" fill="none" stroke="#7ff2ff" stroke-width="2.5" stroke-dasharray="7 4" opacity=".95"/><g pointer-events="none" transform="translate(0 ' + -(R + 15) + ')"><rect x="' + -(rw / 2) + '" y="-8" width="' + rw + '" height="16" rx="8" fill="#06202b" stroke="#7ff2ff"/><text y="4" text-anchor="middle" font-size="10" font-weight="700" fill="#aef6ff">' + e(rtx) + '</text></g>' : '');
             s += '<g class="tm-pmap-n" data-k="' + e(p.k) + '"' + (focus && !rel[p.k] ? ' opacity=".3"' : '') + ' transform="translate(' + q.x.toFixed(1) + ' ' + q.y.toFixed(1) + ')">'
@@ -15713,8 +16125,8 @@ App.PlanetMap = {
                 + (sel ? '<circle r="' + (R + 6) + '" fill="none" stroke="#fff" stroke-width="1.5"/>' : '')
                 + (this.msel && this.msel[p.k] ? '<circle r="' + (R + 10) + '" fill="none" stroke="#5b9dff" stroke-width="3"/><g transform="translate(' + Math.round(R * .8) + ' ' + -Math.round(R * 1.05) + ')" pointer-events="none"><circle r="8" fill="#5b9dff"/><path d="M-4 0.5L-1 3.5L4.5 -3" fill="none" stroke="#07101f" stroke-width="2" stroke-linecap="round"/></g>' : '')
                 + (PU[p.k] ? [0, 1, 2].map(i => '<circle class="tm-pmap-arr" r="' + (R + 3) + '" fill="none" stroke="#63e0a1" stroke-width="2.5" style="animation-delay:-' + ((((Date.now() - PU[p.k].t) + i * 600) % 1800) / 1000).toFixed(2) + 's"/>').join('') : '')
-                + '<circle r="' + Math.round(R * 2.1) + '" fill="url(#tm-pmap-halo)"/><circle r="' + R + '" fill="#1a3a66"/>' + (IM[p.id] ? '<image href="' + e(IM[p.id]) + '" x="' + -R + '" y="' + -R + '" width="' + 2 * R + '" height="' + 2 * R + '" clip-path="url(#tm-pmap-clip)"/>' : '<circle r="' + Math.round(R * .65) + '" cx="-3" cy="-3" fill="#2f6fb5" opacity=".7"/>')
-                + '<circle r="' + R + '" fill="none" stroke="' + (hostTo[p.k] ? '#ff5a5a' : LY ? LY.col : st.some(x => x && x.f >= .999) ? '#ff8a3a' : qs.length ? '#f2c14e' : '#3fd8ea') + '" stroke-width="' + (hostTo[p.k] ? 3 : LY ? 4 : 2) + '"/>'
+                + '<g opacity="' + po + '"><circle r="' + Math.round(R * 1.95) + '" fill="' + stc + '" opacity=".05"/><circle r="' + Math.round(R * 1.55) + '" fill="' + stc + '" opacity=".08"/><circle r="' + Math.round(R * 1.25) + '" fill="' + stc + '" opacity=".14"/><circle r="' + R + '" fill="#1a3a66"/>' + (IM[p.id] ? '<image href="' + e(IM[p.id]) + '" x="' + -R + '" y="' + -R + '" width="' + 2 * R + '" height="' + 2 * R + '" clip-path="url(#tm-pmap-clip)"/>' : this._fallbackPlanet(p.k, R)) + '<circle r="' + R + '" fill="url(#tm-pmap-sph)" pointer-events="none"/>' + this._modeTint(md, LY, R) + '</g>'
+                + '<circle r="' + R + '" fill="none" stroke="' + stc + '" stroke-width="' + (hostTo[p.k] ? 3 : LY ? 4 : 2) + '"/>'
                 + (hostTo[p.k] ? '<circle class="tm-pmap-pulse" r="' + (R + 3) + '" fill="none" stroke="#ff5a5a" style="animation-delay:-' + ((Date.now() % 1400) / 1000).toFixed(2) + 's"/>' : st.some(x => x && x.f >= .999) ? '<circle class="tm-pmap-blink" r="' + (R + 3) + '" fill="none" stroke="#ff8a3a" stroke-width="3" style="animation-delay:-' + ((Date.now() % 2400) / 1000).toFixed(2) + 's"/>' : '')
                
                 + prog + (!this.bars() ? '' : st.map((x, i) => { if (!x) return ''; const w = (2 * R - 4) / 3, bx = -R + i * (w + 2), cl = x.f >= .999 ? '#ff5a5a' : x.f >= (App.PlanetList.WARN || .9) ? '#f2c14e' : ['#a9b4c2', '#6fa8ff', '#4fd18f'][i];
@@ -15804,6 +16216,16 @@ App.PlanetMap = {
     },
     // warstwy mapy: koloruje obwódkę planety i dopisuje wartość pod kółkiem (magazyny / kolejki budowy / wolne pola)
     lay: function() { return App.Storage.get('ogc_map_lay', null) || ''; },
+    // [55.141] tryby widoku mapy: fly = Loty (jak dawniej), prod = przezroczystość ∝ produkcji, store = kolor wg zapełnienia magazynu, queue = postęp kolejki budowy
+    mode: function() { const v = App.Storage.getRaw('ogc_map_mode', 'fly'); return /^(fly|prod|store|queue)$/.test(v) ? v : 'fly'; },
+    _pv: function(st) { const W = [1, 1.5, 3]; return (st || []).reduce((a, x, i) => a + (x && x.prod > 0 ? x.prod * W[i] : 0), 0); },   // wartość produkcji/h (M:K:D = 1:1,5:3)
+    _modeLy: function(md, p, st, qs, best) {
+        if (md === 'prod') { const v = this._pv(st); return v > 0 ? { col: '#63e0a1', txt: '+' + this._k(v) + '/h' } : { col: '#6c86a4', txt: 'brak danych' }; }
+        if (md === 'store') { if (!st.some(Boolean)) return { col: '#6c86a4', txt: 'brak danych' }; const mx = Math.max.apply(null, st.map(x => x ? x.f : 0)); return { col: mx > .85 ? '#ff5a5a' : mx >= .65 ? '#f2c14e' : '#63e0a1', txt: Math.round(mx * 100) + '%' }; }
+        if (md === 'queue') { const q0 = (qs || []).slice().sort((a, b) => a.left - b.left)[0]; return q0 ? { col: { '🏗': '#f2c14e', '🔬': '#6fa8ff', '🚀': '#4fd18f' }[q0.t] || '#f2c14e', txt: Math.round(q0.f * 100) + '% · ' + this._t(q0.left) } : { col: '#6c86a4', txt: 'brak kolejki' }; }
+        return null; },
+    _modeOp: function(md, st, qs, best) { if (md === 'prod') return (best > 0 ? .25 + .75 * Math.min(1, this._pv(st) / best) : .25).toFixed(2); if (md === 'queue') return qs && qs.length ? '1' : '.4'; return '1'; },
+    _modeTint: function(md, LY, R) { return md === 'store' && LY ? '<circle r="' + R + '" fill="' + LY.col + '" fill-opacity=".5"/>' : ''; },
     layer: function(p, st, qs) {
         const m = this.lay(); if (!m) return null;
         if (m === 'store') { if (!st.some(Boolean)) return { col: '#6c86a4', txt: 'brak danych' };
@@ -15831,6 +16253,7 @@ App.PlanetMap = {
             + li('<b>Shift+klik</b> w planetę albo <b>Shift+przeciągnięcie</b> po tle — zaznaczanie wielu planet; na dole pasek <b>🧲 Zbierz / transport do…</b> (tylko z zaznaczonych) i <b>Wyczyść</b>; <b>Esc</b> odznacza.')
             + li('<b>Zielone pulsujące kółka</b> przy planecie i komunikat w rogu — właśnie wróciła flota (albo dotarł lot na Twoją planetę).')
             + li('<b>Widok</b> — kółko myszy = zoom, przeciąganie tła = przesuwanie (zapamiętywane). Filtry: galaktyki, 🌙 tylko z księżycem, 🚀 z ekspedycją, ✈ z lotem.')
+            + li('<b>Tryby widoku</b> (chipy Loty / Produkcja / Magazyny / Kolejki) — <b>Produkcja</b>: im mniej produkuje planeta (wartość M:K:D = 1:1,5:3 na godzinę), tym bardziej przezroczysta, podpis „+…/h”; <b>Magazyny</b>: kolor planety wg zapełnienia najpełniejszego magazynu (zielony &lt; 65%, bursztynowy 65–85%, czerwony &gt; 85%); <b>Kolejki</b>: postęp budowy na obwódce, planety bez kolejki przygaszone; w trybach innych niż Loty trasy są mocno przygaszone. Wybór jest zapamiętany.')
             + li('<b>Warstwy</b> pod planetami: 📦 czas do pełnych magazynów · 🔨 kolejki budowy (czerwone = brak) · 🧱 wolne pola zabudowy.')
             + '</ul><h4>Legenda</h4><ul class="tm-pmap-hl">'
             + li(sw(3, 'Transport') + ' &nbsp; ' + sw(4, 'Stacjonuj') + ' &nbsp; ' + sw(5, 'Zatrzymaj'))
@@ -15851,7 +16274,7 @@ App.PlanetMap = {
         const row = (ty, lab) => '<div class="tm-pmap-dr"><span>' + lab + '</span><button type="button" class="tm-pmap-dl" data-mp="dm:go:' + ty + ':3">🚚 Transportuj</button><button type="button" class="tm-pmap-dl" data-mp="dm:go:' + ty + ':4">🏠 Stacjonuj</button></div>';
         dm.innerHTML = '<div class="tm-pmap-tt" style="color:#7fd8ff">' + (a ? '✈ ' + e(nm(a)) + ' → ' + e(nm(b)) : '🧲 Zbierz do: ' + e(nm(b))) + '</div>' + row(1, '🪐 ' + e(b.k)) + (b.moon ? row(3, '🌙 Księżyc') : '')
             + '<div class="tm-pmap-dr"><span>📦 Braki celów</span><button type="button" class="tm-pmap-dl" data-mp="dm:miss">Wyślij braki</button></div>'
-            + '<div class="tm-pmap-dr"><span>🚀 Statek</span><select id="tm-pmap-dm-ship" style="background:#0a1830;color:#dce9f6;border:1px solid #2f6fb5;border-radius:6px;padding:1px 4px">' + [['203', 'Duży transporter (DT)'], ['202', 'Mały transporter (MT)'], ['219', 'Pionier'], ['209', 'Recykler / zbieracz']].map(s => '<option value="' + s[0] + '"' + (String(App.Storage.get('ogc_map_ship', '') || App.GoalPlus.ship()[0]) === s[0] ? ' selected' : '') + '>' + s[1] + '</option>').join('') + '</select></div>'
+            + '<div class="tm-pmap-dr"><span>🚀 Statek</span><select id="tm-pmap-dm-ship" style="background:#0a1830;color:#dce9f6;border:1px solid #2f6fb5;border-radius:6px;padding:1px 4px">' + [['203', 'Duży transporter (DT)'], ['202', 'Mały transporter (MT)'], ['219', 'Pionier'], ['209', 'Recykler']].map(s => '<option value="' + s[0] + '"' + (String(App.Storage.get('ogc_map_ship', '') || App.GoalPlus.ship()[0]) === s[0] ? ' selected' : '') + '>' + s[1] + '</option>').join('') + '</select></div>'
             + '<label class="tm-pmap-dc"><input type="checkbox" id="tm-pmap-dm-all"' + (a ? '' : ' checked disabled') + '>' + (this._dm.only ? ' Zbierz z zaznaczonych planet (' + this._dm.only.filter(x => x !== k1).length + ')' : ' Zbierz ze wszystkich planet (' + (pl.length - 1) + ')') + '</label>'
             + '<div class="tm-pmap-dh">Statki dobrane pod zawartość planety, ładunek maks. (jak OGLight „collect”). Otworzy formularz floty — „Dalej” i „Wyślij” klikasz sam' + (a ? '' : '; po wysyłce przejdzie do kolejnej planety') + '.</div>';
         const r = wr.getBoundingClientRect(); dm.style.display = 'block'; dm.style.left = Math.max(4, Math.min(r.width - dm.offsetWidth - 4, ev.clientX - r.left + 8)) + 'px'; dm.style.top = Math.max(4, Math.min(r.height - dm.offsetHeight - 4, ev.clientY - r.top + 8)) + 'px';
@@ -15931,19 +16354,22 @@ App.PlanetMap = {
     },
     render: function() {
         if (!this.el) return; const body = this.el.querySelector('#tm-pmap-body'); if (!body) return;
+        if (App.GalMap) { if (App.GalMap.active()) { App.GalMap.render(body); return; } App.GalMap.leave(body); }   // [55.195] widok galaktyki (opcja w Narzędziach mapy)
         if (this._down && Date.now() - this._down < 3000) { this._pend = true; return; }   // [55.038] przy wciśniętym przycisku myszy nie podmieniam SVG — inaczej klik (mousedown→mouseup) trafiał w już usunięty element i ginął
         { const w0 = body.querySelector('#tm-pmap-wrap'), cw0 = w0.clientWidth, ch0 = w0.clientHeight; if (cw0 > 100 && ch0 > 100) this._H = Math.max(480, Math.min(1200, Math.round(1000 * ch0 / cw0))); }   // mapa wypełnia całe okno
         const r = this.svg(), pl = this.planets(), gal = this.gal(), gs = this.gals(pl);
         const chips = '<span class="am-chip' + (gal === 'all' ? ' on' : '') + '" data-mp="g:all">Wszystkie</span>' + gs.map(g => '<span class="am-chip' + (gal === g ? ' on' : '') + '" data-mp="g:' + g + '">G' + g + '</span>').join('');
         const fl2 = this.flt(), fc = (k, t, ti) => '<span class="am-chip' + (fl2[k] ? ' on' : '') + '" data-mp="f:' + k + '" title="' + ti + '">' + t + '</span>';
         const lay = this.lay(), lc = (k, t, ti) => '<span class="am-chip' + (lay === k ? ' on' : '') + '" data-mp="lay:' + k + '" title="' + ti + '">' + t + '</span>';
-        const chips2 = '<span style="width:8px"></span>' + fc('moon', '🌙', 'Tylko planety z księżycem') + fc('exp', '🚀', 'Tylko planety z ekspedycją') + fc('fleet', '✈', 'Tylko planety z lotem floty') + '<span style="width:8px"></span><span class="am-chip' + (this.pick ? ' on' : '') + '" data-mp="pick" title="Zbierz surowce ze wszystkich planet: kliknij, potem wybierz planetę docelową">' + (this.pick === 'save' ? '🛟 Wybierz planetę zapasową…' : this.pick ? '🧲 Wybierz cel…' : '🧲 Zbierz') + '</span><span class="am-chip" data-mp="exp" title="Wyślij ekspedycje z wybranych planet (skład liczony automatycznie)">🚀 Ekspedycje</span><span style="width:8px"></span>' + lc('store', '📦', 'Warstwa: magazyny (czas do pełnego)') + lc('queue', '🔨', 'Warstwa: kolejki budowy (brak = czerwono)') + lc('field', '🧱', 'Warstwa: wolne pola zabudowy (uzupełnia się po wejściu na przegląd planety)') + (Object.keys(((App.Storage.get('ogc_map_custom', {}) || {})[String(gal)]) || {}).length ? '<span class="am-chip" data-mp="lay:auto" title="Wróć do automatycznego ułożenia planet (kasuje ręczne pozycje tego widoku)">↺ układ</span>' : '') + '<span class="am-chip" data-mp="zoom:reset" title="Zoom: kółko myszy, przesuwanie: przeciągnięcie. Kliknij, żeby wrócić">' + (r.V.z > 1 ? '🔍 ×' + r.V.z.toFixed(1) + ' ⟲' : '🔍') + '</span><span class="am-chip' + (this._tools ? ' on' : '') + '" data-mp="tools" title="Narzędzia mapy: rozmiar planet, magazyny">🛠</span>';
+        const chips2 = '<span style="width:8px"></span>' + fc('moon', '🌙', 'Tylko planety z księżycem') + fc('exp', '🚀', 'Tylko planety z ekspedycją') + fc('fleet', '✈', 'Tylko planety z lotem floty') + '<span style="width:8px"></span><span class="am-chip' + (this.pick ? ' on' : '') + '" data-mp="pick" title="Zbierz surowce ze wszystkich planet: kliknij, potem wybierz planetę docelową">' + (this.pick === 'save' ? '🛟 Wybierz planetę zapasową…' : this.pick ? '🧲 Wybierz cel…' : '🧲 Zbierz') + '</span><span class="am-chip" data-mp="exp" title="Wyślij ekspedycje z wybranych planet (skład liczony automatycznie)">🚀 Ekspedycje</span>' + (App.GalMap && App.GalMap.enabled() ? '<span class="am-chip' + (App.GalMap.active() ? ' on' : '') + '" data-mp="gal:on" title="Podgląd galaktyki: układ z orbitami, nawigacja po galaktykach i układach, szpiegowanie (dane z API gry)">🌌 Galaktyka</span>' : '') + '<span style="width:8px"></span>' + lc('store', '📦', 'Warstwa: magazyny (czas do pełnego)') + lc('queue', '🔨', 'Warstwa: kolejki budowy (brak = czerwono)') + lc('field', '🧱', 'Warstwa: wolne pola zabudowy (uzupełnia się po wejściu na przegląd planety)') + (Object.keys(((App.Storage.get('ogc_map_custom', {}) || {})[String(gal)]) || {}).length ? '<span class="am-chip" data-mp="lay:auto" title="Wróć do automatycznego ułożenia planet (kasuje ręczne pozycje tego widoku)">↺ układ</span>' : '') + '<span class="am-chip" data-mp="zoom:reset" title="Zoom: kółko myszy, przesuwanie: przeciągnięcie. Kliknij, żeby wrócić">' + (r.V.z > 1 ? '🔍 ×' + r.V.z.toFixed(1) + ' ⟲' : '🔍') + '</span><span class="am-chip' + (this._tools ? ' on' : '') + '" data-mp="tools" title="Narzędzia mapy: rozmiar planet, magazyny">🛠</span>';
         const SL = App.Dash && App.Dash.slots ? App.Dash.slots() : App.Storage.get('ogc_slots', null);   // [55.042] [55.075] na żywo, gdy odczyt starszy niż 90 s — sloty floty/ekspedycji odczytane z paska #slots gry
         const acct = r.Q.acct.length ? '<span class="tm-pmap-acct">🔬 ' + r.Q.acct.map(x => this._esc(x.txt) + ' ' + this._t(x.left)).join(' · ') + '</span>' : '';
-        body.querySelector('#tm-pmap-bar').innerHTML = chips + chips2 + acct + '<span class="tm-pmap-leg">✈ ' + (SL && SL.f ? SL.f[0] + '/' + SL.f[1] : r.n) + ' lotów · ' + (SL && SL.e ? SL.e[0] + '/' + SL.e[1] : r.nx) + ' ekspedycji' + (r.nh ? ' · ' + r.nh + ' wrogich' : '') + (r.hidden ? ' (' + r.hidden + ' poza widokiem)' : '') + '</span>';
+        const mdc = (k, t, ti) => '<span class="am-chip' + (this.mode() === k ? ' on' : '') + '" data-mp="mode:' + k + '" title="' + ti + '">' + t + '</span>', mchips = '<span style="width:8px"></span>' + mdc('fly', 'Loty', 'Widok: loty i ekspedycje') + mdc('prod', 'Produkcja', 'Widok: przezroczystość planety ∝ produkcji na godzinę (najlepsza = pełna)') + mdc('store', 'Magazyny', 'Widok: kolor wg zapełnienia magazynu (zielony < 65%, bursztynowy 65–85%, czerwony > 85%)') + mdc('queue', 'Kolejki', 'Widok: postęp budowy (loty przygaszone)');
+        body.querySelector('#tm-pmap-bar').innerHTML = chips + mchips + chips2 + acct + '<span class="tm-pmap-leg">✈ ' + (SL && SL.f ? SL.f[0] + '/' + SL.f[1] : r.n) + ' lotów · ' + (SL && SL.e ? SL.e[0] + '/' + SL.e[1] : r.nx) + ' ekspedycji' + (r.nh ? ' · ' + r.nh + ' wrogich' : '') + (r.hidden ? ' (' + r.hidden + ' poza widokiem)' : '') + '</span>';
         body.querySelector('#tm-pmap-map').innerHTML = r.svg; this._syncAnim(body.querySelector('#tm-pmap-map')); this.msRender(body); this.toastRender(body); this._lastN = r.n; this.el.classList.remove('tm-lite');   // [55.132] tryb oszczędny wycofany — po przyspieszeniu rysowania (55.130) animacje tła mają działać zawsze
          this.toolsRender(body); this.renderSide(body); if (this._tipUid != null) this.tipShow();
-        const cd = body.querySelector('#tm-pmap-card'), wrap = body.querySelector('#tm-pmap-wrap'), h = this.card(), pt = r.pts[this.sel]; if (cd._h !== h) { cd._h = h; cd.innerHTML = h; }
+        const cd = body.querySelector('#tm-pmap-card'), wrap = body.querySelector('#tm-pmap-wrap'), h = this.card(), pt = r.pts[this.sel]; const typing = document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('tm-pmap-note') && cd.contains(document.activeElement);   // [55.143] karta przerysowuje się co sekundę (czasy) — w trakcie pisania etykiety nie wolno jej podmieniać, bo pole traci fokus i znaki
+        if (!typing && cd._h !== h) { cd._h = h; cd.innerHTML = h; }
         if (!h || !pt) { cd.style.display = 'none'; return; } cd.style.display = 'block';
         const ww = wrap.clientWidth, wh = wrap.clientHeight, cw = cd.offsetWidth, ch = cd.offsetHeight, V = r.V, px = (pt.x - (V.x - r.W / 2 / V.z)) / (r.W / V.z) * ww, py = (pt.y - (V.y - r.H / 2 / V.z)) / (r.H / V.z) * wh;
         cd.style.left = Math.max(4, Math.min(ww - cw - 4, px > ww * .55 ? px - cw - 34 : px + 34)) + 'px'; cd.style.top = Math.max(4, Math.min(wh - ch - 4, py - 40)) + 'px';
@@ -15976,18 +16402,22 @@ App.PlanetMap = {
             if (pk) { this.pick = false; const k = pk.getAttribute('data-k'); this.render(); this.dropMenu(null, k, ev); return; }   // „🧲 Zbierz”: klik w planetę docelową
             const n = T && T.closest('.tm-pmap-n, .tm-pmap-exb'); if (n) { this.sel = n.getAttribute('data-k'); this.tab = 'planet'; this.render(); return; }
             const b = T && T.closest('[data-mp]'); if (!b) return; const v = b.getAttribute('data-mp');
-            if (v === 'tab:planet' || v === 'tab:moon') { this.tab = v.slice(4); this.render(); }
+            if (App.GalMap && App.GalMap.active() && !/^gal(opt)?:/.test(v)) { try { App.GalMap.click('gal:off'); } catch (eg) { App.Logger.error('GalMap.off', eg); } }   // [55.197] każdy inny przycisk paska wychodzi z widoku galaktyki (wcześniej nie dało się go wyłączyć)
+            if (v === 'gal:on' && App.GalMap && App.GalMap.active()) { App.GalMap.click('gal:off'); this.render(); }   // drugi klik w „Galaktyka” = wyłącz
+            else if (/^gal(opt)?:/.test(v)) { try { App.GalMap.click(v, b); } catch (eg) { App.Logger.error('GalMap.click', eg); } this.render(); }   // [55.195] widok galaktyki
+            else if (v === 'tab:planet' || v === 'tab:moon') { this.tab = v.slice(4); this.render(); }
             else if (v === 'alert') { const F = this.flights().filter(x => x.hostile).sort((a, b) => a.left - b.left)[0]; if (F) { this.hl = String(F.f.uid); const k = this._key(F.d); if (this.planets().some(p => p.k === k)) { this.sel = k; this.tab = 'planet'; } } this.render(); }
             else if (v === 'pick') { this._dmOnly = null; this.pick = this.pick ? false : true; this.render(); }
             else if (v === 'ms:pick') { this._dmOnly = Object.keys(this.msel || {}); this.pick = true; this.render(); }
             else if (v === 'ms:clear') { this.msel = {}; this._dmOnly = null; this.pick = false; this.render(); }
-            else if (v === 'exp') App.Dash.expDialog();
+            else if (v === 'exp') App.Dash.expRun();   // [55.201] jak kafelek „Wyślij ekspedycje”: rusza od razu wg ustawień (okno ustawień tylko za pierwszym razem)
             else if (v === 'save') { this._saveFrom = b.getAttribute('data-k'); this.pick = 'save'; this.render(); }
             else if (v === 'unhl') { this.hl = null; this.render(); }
             else if (v.indexOf('recall:') === 0) this.recall(v.slice(7));
             else if (v === 'dm:miss' && this._dm) { const dm = el.querySelector('#tm-pmap-dm'); if (dm) dm.style.display = 'none'; try { App.GoalPlus.sendMissing(this._dm.b, null); } catch (_) { /* brak celów */ } }
             else if (v.indexOf('dm:go:') === 0 && this._dm) { const q = v.split(':'), ty = q[2], mis = +q[3], G = App.GoalPlus, to = this._dm.b + (ty === '3' ? 'm' : ''), all = el.querySelector('#tm-pmap-dm-all'), dm = el.querySelector('#tm-pmap-dm'), shs = el.querySelector('#tm-pmap-dm-ship'), sh = shs ? +shs.value : G.ship()[0]; if (shs) App.Storage.set('ogc_map_ship', sh); if (dm) dm.style.display = 'none'; this.close();   // wybór opcji → mapa się zamyka (przechodzimy do formularza floty)
                 try { if (!this._dm.a || (all && all.checked)) G.startCollect(to, mis, sh, this._dm.only); else G.startFill({ from: this._dm.a, to: to, mission: mis, all: true, ship: sh }); } catch (err) { App.Logger.error('PlanetMap.dm', err); } }
+            else if (v.indexOf('mode:') === 0) { App.Storage.setRaw('ogc_map_mode', v.slice(5)); this.render(); }
             else if (v === 'lay:auto') { const all = App.Storage.get('ogc_map_custom', {}) || {}; delete all[this._cuKey(this.gal())]; App.Storage.set('ogc_map_custom', all); this.render(); }
             else if (v.indexOf('lay:') === 0) { App.Storage.set('ogc_map_lay', this.lay() === v.slice(4) ? '' : v.slice(4)); this.render(); if (this.lay() === 'field') this.ensureFields(); }
             else if (v === 'tools') { this._tools = !this._tools; this.render(); }
@@ -16226,7 +16656,8 @@ App.EventList = {
     },
     mtHtml: function() {
         const now = Math.floor(Date.now() / 1000) + (App.State.serverUnixOffset || 0), E = this._esc, col = App.Storage.get(this.COL_KEY, {}) || {};   // [55.023] czas serwera (arrival = sekundy serwera)
-        const G0 = this._gameFlights(), F = G0 || (App.Storage.get('ogame_live_flights_v35', []) || []).filter(f => f && f.arrival >= now - 2 && !f._dupLeg);
+        const G0 = this._gameFlights(), F0 = G0 || (App.Storage.get('ogame_live_flights_v35', []) || []).filter(f => f && f.arrival >= now - 2 && !f._dupLeg);
+        const F = F0.filter(f => f && f.arrival > now);   // [55.186] misja „wykonano” znika z listy od razu (lista gry odświeża się z opóźnieniem)
         if (!F.length) return '';
         const G = {}; F.forEach(f => { const mt = String(f.missionType || '0'), hos = f.hostile || f.themeKey === 'hostile', k = mt + '_' + (hos ? 'h' : 'o') + '_' + (f.isReturn ? 'ret' : 'to');
             if (!G[k]) { const suf = mt === '4' ? (f.isReturn ? ' – POWRÓT' : '') : (f.isReturn ? ' – POWRÓT' : (hos ? '' : ' – DO CELU')); G[k] = { k: k, mt: mt, ret: !!f.isReturn, hos: hos, name: String(f.missionName || 'Misja').toUpperCase() + suf, fl: [] }; }
@@ -16357,14 +16788,17 @@ App.Sync = {
     SRV: 'https://mt-czat.wujekkwas.workers.dev',
     ACCT_KEY: 'ogc_sync_acct', META_KEY: 'ogc_sync_meta', ITER: 600000, EVERY: 900000, TICK: 60000, VALUE_MAX: 300000,
     EXACT: ['ogc_goals', 'ogc_trade_ratio', 'ogc_trade_base', 'ogc_exp_per', 'ogc_exp_planets', 'ogc_exp_ship', 'ogc_exp_escort', 'ogc_amort_cfg', 'ogc_plan_cfg', 'ogc_time_factor', 'ogc_tb_groups', 'ogc_tb_sub', 'ogc_dash', 'ogc_dash_hidden', 'ogc_pl_store',
-        'ogc_evt_mt', 'ogc_evt_bell', 'ogc_evt_view', 'ogc_evt_mt_col', 'ogc_export_cfg', 'ogc_show_fleet_info', 'ogc_auto_queue', 'ogc_dt_cap_manual', 'ogc_auto_opacity', 'ogc_map_ship', 'ogc_map_notes', 'ogc_gp_ship', 'ogc_tr_dur', 'ogc_tr_remind'],
+        'ogc_evt_mt', 'ogc_evt_bell', 'ogc_evt_view', 'ogc_evt_mt_col', 'ogc_export_cfg', 'ogc_show_fleet_info', 'ogc_auto_queue', 'ogc_dt_cap_manual', 'ogc_auto_opacity', 'ogc_map_ship', 'ogc_map_notes', 'ogc_map_mode', 'ogc_hotkeys', 'ogc_hotkeys_bar', 'ogc_hotkeys_btn', 'ogc_pp_mode', 'ogc_pp_rail', 'ogc_gp_ship', 'ogc_tr_dur', 'ogc_tr_remind', 'ogame_recall_timers', 'ogc_gal_tags', 'ogc_gal_pins', 'ogc_gal_pcol', 'ogc_gal_notes', 'ogc_col_cfg', 'ogc_limiters', 'ogc_lim_res', 'ogc_lim_ships', 'ogc_gate_cd', 'ogc_map_galview', 'ogc_mini_on',
+        'ogc_ext_style', 'ogc_theme', 'ogc_expe_autoincome', 'ogc_expe_income_win', 'ogc_expe_ship_pct', 'ogc_goal_autoremove', 'ogc_plan_mode', 'ogc_fs_reserve', 'ogc_hs_near', 'ogc_amort_speed'],   // [55.184] kolejne ustawienia z okna Opcje (nie synchronizujemy rzeczy zależnych od urządzenia: Full/Mini, bąbelek, położenia okien)   // [55.179] tagi, przypięci, Zbierz, limity; [55.146] ogame_recall_timers = przypomnienia „ZAWRÓĆ O” (uid lotu = numer floty z gry, czas = sekundy serwera, więc ważne na każdym urządzeniu)
     RE: /^ogc_hide_/,
     CATS_KEY: 'ogc_sync_cats',   // tylko lokalnie: które grupy danych są synchronizowane na tym urządzeniu
-    CATS: [['panel', 'Ustawienia i wygląd panelu'], ['goals', 'Cele i plan'], ['exp', 'Ustawienia ekspedycji'], ['trade', 'Kurs handlu i Zwrot'], ['expe', 'Ekspedycje z dzisiaj']],
+    CATS: [['panel', 'Ustawienia i wygląd panelu'], ['goals', 'Cele i plan'], ['exp', 'Ustawienia ekspedycji'], ['trade', 'Kurs handlu i Zwrot'], ['recall', 'Przypomnienia o zawróceniu floty'], ['tags', 'Tagi planet i przypięci gracze'], ['expe', 'Ekspedycje z dzisiaj']],
     catOf: function(k) {
         if (/^ogc_(goals|plan_cfg|amort_cfg|time_factor)$/.test(k)) return 'goals';
-        if (/^ogc_(exp_per|exp_planets|exp_ship|exp_escort|auto_queue|dt_cap_manual)$/.test(k)) return 'exp';
+        if (/^ogc_(exp_per|exp_planets|exp_ship|exp_escort|auto_queue|dt_cap_manual|expe_autoincome|expe_income_win|expe_ship_pct)$/.test(k)) return 'exp';
         if (/^ogc_(trade_ratio|trade_base|tr_dur|tr_remind)$/.test(k)) return 'trade';
+        if (k === 'ogame_recall_timers') return 'recall';
+        if (/^ogc_gal_(tags|pins|pcol|notes)$/.test(k)) return 'tags';
         return 'panel';
     },
     catOn: function(c) { const o = App.Storage.get(this.CATS_KEY, null); return !(o && o[c] === false); },
@@ -16491,21 +16925,24 @@ App.Sync = {
         finally { this._busy = false; this._refresh(); if (this._again) { this._again = false; setTimeout(() => this.cycle(true), 100); } }
     },
     _saveMeta: function(m) { try { const a = this.acct(); if (a) m.aid = a.aid; App.Storage.set(this.META_KEY, m); } catch (_) { /* brak miejsca */ } },
-    _ok: function(applied) { this.msg = ''; this._setState('on'); if (applied > 0) this._notice('🔄 Zsynchronizowano ' + applied + ' zmian z innego urządzenia (ustawienia, ekspedycje z dzisiaj). Odśwież stronę, żeby wszystkie zadziałały.'); },
+    // [55.146] przypomnienia o zawróceniu floty żyją też w pamięci (App.State.recallTargets) — po przyjęciu zmian z innego urządzenia czytam je znów z Storage i odświeżam listy; inaczej ten stan (i jego zapis po kliknięciu ✕ / ustawieniu nowego) nadpisałby to, co przyszło
+    _reload: function() { try { const r = App.Storage.get('ogame_recall_timers', {}); App.State.recallTargets = r && typeof r === 'object' ? r : {}; if (App.Core && App.Core.engine) App.Core.engine(true); } catch (_) { /* odświeżenie opcjonalne */ }
+        try { const A = App.Features.Amort; if (A && A.sweepGoals && A.sweepGoals()) App.UI.renderStats(); } catch (_) { /* [55.151] cele osiągnięte na tym urządzeniu */ } },
+    _ok: function(applied) { this.msg = ''; this._setState('on'); if (applied > 0) { this._reload(); this._notice('🔄 Zsynchronizowano ' + applied + ' zmian z innego urządzenia (ustawienia, przypomnienia o zawróceniu floty, ekspedycje z dzisiaj). Odśwież stronę, żeby wszystkie zadziałały.'); } },
     _notice: function(t) { try { if (App.GoalPlus && App.GoalPlus._note) App.GoalPlus._note(t); } catch (_) { /* komunikat */ } },
     _setState: function(s) { this.state = s; this._refresh(); },
     // ── przycisk „sync ON / OFF” w nagłówku panelu, tuż za zegarem serwera ──
     chip: function() {
         let c = document.getElementById('ogc-sync-chip'), ck = document.getElementById('ogc-server-time'); if (!ck || !ck.parentNode) return null;
-        if (!c) { c = document.createElement('button'); c.type = 'button'; c.id = 'ogc-sync-chip'; c.style.cssText = 'appearance:none;-webkit-appearance:none;outline:none;line-height:normal;cursor:pointer;font:600 10px Arial,sans-serif;padding:1px 6px;border-radius:6px;border:1px solid;margin-left:8px;white-space:nowrap;flex-shrink:0;vertical-align:middle;pointer-events:auto;';
+        if (!c) { c = document.createElement('button'); c.type = 'button'; c.id = 'ogc-sync-chip'; c.style.cssText = 'appearance:none;-webkit-appearance:none;outline:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;box-sizing:border-box;padding:0;margin:0;font-size:0;line-height:0;overflow:hidden;border-radius:6px;border:1px solid;white-space:nowrap;flex-shrink:0;pointer-events:auto;';   // [belka A] kropka (::before w 0147-wyglad.js); tekst zostaje w DOM, ale niewidoczny
             c.addEventListener('click', e => { e.stopPropagation(); this.dialog(); }); ck.parentNode.insertBefore(c, ck.nextSibling); }
         return c;
     },
     _refresh: function() {
         const c = this.chip(); if (!c) return; const a = this.acct(), on = !!a && App.Storage.getBool('ogc_sync_on', true), s = !a || !on ? 'off' : this.state === 'err' ? 'err' : 'on';
         const col = s === 'on' ? '#63e0a1' : s === 'err' ? '#ffb454' : '#8298af';
-        c.textContent = s === 'on' ? 'sync ON' : s === 'err' ? 'sync ⚠' : 'sync OFF'; c.style.color = col; c.style.borderColor = col + '66'; c.style.background = col + '1a'; c.dataset.s = s;
-        c.title = s === 'off' ? 'Synchronizacja między urządzeniami wyłączona — kliknij, żeby się zalogować albo założyć konto' : s === 'err' ? 'Synchronizacja: ' + this.msg : 'Synchronizacja włączona' + (this._last ? ' · ostatnia ' + new Date(this._last).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) : '');
+        c.textContent = s === 'on' ? 'sync ON' : s === 'err' ? 'sync ⚠' : 'sync OFF'; c.style.color = col; c.style.borderColor = col + '66'; c.style.background = col + '1a'; c.dataset.s = s; c.style.setProperty('--sy', col);
+        c.title = s === 'off' ? 'Synchronizacja wyłączona — klik: logowanie' : s === 'err' ? 'Synchronizacja: błąd' + (this.msg ? ' (' + this.msg + ')' : '') + ' — klik: logowanie' : 'Synchronizacja włączona' + (this._last ? ' · ostatnia ' + new Date(this._last).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) : '') + ' — klik: logowanie'; c.setAttribute('aria-label', c.title);
         const d = document.getElementById('ogc-sync-info'); if (d) d.innerHTML = this._info(); const q = document.getElementById('ogc-sync-cats'); if (q) q.innerHTML = this._catsHtml();
     },
     _e: function(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])); },
@@ -17354,6 +17791,1087 @@ let groupList = [];
 };
 
 // ============================================================
+// [55.148] Publikacja stanu do wtyczki (odznaka na ikonie + panel boczny przeglądarki).
+//   Działa TYLKO gdy skrypt uruchomiła wtyczka (window.__MT_EXT__) — w Tampermonkey nic nie robi i niczego nie zapisuje.
+//   Migawka = te same dane co kafelki pulpitu (zero zapytań do gry); idzie prywatnym kanałem wtyczki (klucz __mt_snapshot).
+// ============================================================
+App.Ext = {
+    KEYS: ['floty', 'cele', 'zwrot', 'ekspe', 'anom', 'imperium', 'punkty', 'wydarz', 'budowa'],
+    _sig: '', _last: 0,
+    snapshot: function() {
+        const D = App.Dash.data(), now = App.Dash._now(), s = { t: Date.now(), tiles: {}, ver: SCRIPT_VERSION, st: App.Storage.getRaw('ogc_ext_style', 'default') };
+        this.KEYS.forEach(k => { const d = D[k]; if (d) s.tiles[k] = { v: String(d.v == null ? '' : d.v).slice(0, 40), s: String(d.s || '').slice(0, 160), w: d.warn || '', in: d.arr ? Math.max(0, Math.round(d.arr - now)) : null }; });
+        s.hostile = D.hostile ? { n: D.hostile.n, in: Math.max(0, Math.round(D.hostile.arr - now)), s: String(D.hostile.s || '').slice(0, 80) } : null;
+        const SL = App.Dash.slots(); if (SL && SL.e) s.slots = { e: SL.e, f: SL.f || null };
+        try { s.planet = String((document.querySelector('meta[name="ogame-planet-name"]') || {}).content || ''); } catch (_) { s.planet = ''; }
+        return s;
+    },
+    publish: function() {
+        if (!window.__MT_EXT__ || typeof GM_setValue !== 'function') return;
+        const s = this.snapshot(), c = JSON.parse(JSON.stringify(s)); c.t = 0; c.hostile && (c.hostile.in = 0); Object.keys(c.tiles).forEach(k => { c.tiles[k].in = null; });
+        const sig = JSON.stringify(c), n = Date.now();
+        if (sig === this._sig && n - this._last < 15000) return;   // bez zmian — tylko puls co 15 s
+        this._sig = sig; this._last = n; GM_setValue('__mt_snapshot', s);
+    },
+    setup: function() {
+        if (!window.__MT_EXT__) return;
+        const run = () => { try { this.publish(); } catch (e) { App.Logger.error('Ext.publish', e); } };
+        document.addEventListener('change', ev => { const s = ev.target; if (s && s.id === 'ogc-set-extst') { App.Storage.setRaw('ogc_ext_style', s.value === 'ogi' ? 'ogi' : 'default'); run(); } }, true);   // [55.175] styl popupu i panelu bocznego
+        run(); setInterval(run, 3000); document.addEventListener('visibilitychange', run);
+    }
+};
+// ============================================================
+// [55.154] WŁASNY PANEL PLANET (zamiast listy z gry / OGLight) — do wyboru w Opcjach: „Panel planet”.
+//   gra (domyślnie) = lista z gry albo OGLight, bez zmian. Wygląd MultiTool:
+//     a = zwarty (wiersz: planeta, nazwa, surowce z paskami magazynu | księżyc) · b = rozszerzony (dwie linie: stany, ostrzeżenia, odliczanie)
+//     o = jak OGLight (dwie ciemne karty w rzędzie: planeta z surowcami | księżyc z liczbami, pasek ikon u góry, strzałki lotów poza panelem — wygląd odtworzony własnym kodem)
+//     c = Orbita (pierścienie magazynów wokół planety) · d = Szklane karty (rozmyte tło z obrazu planety) · e = Siatka (kafelki 3 w rzędzie, wszystkie planety bez przewijania)
+//   [55.160] Wiersz = dwie strefy: lewa → planeta, prawa (księżyc, za pionową kreską) → księżyc.
+//   [55.160] Loty w osobnej KOLUMNIE po prawej, poza panelem (Opcje: „Kolumna lotów”): znaczki z miniaturą ciała (planeta / księżyc), którego lot dotyczy;
+//     → wychodzące (zielone), ← powrót (niebieskie), ! wrogie (czerwone), ◎ dolot własnej floty (żółte); w Siatce kolumna to lista najbliższych lotów. Bez kolumny znaczki stoją w panelu.
+//   Panel rysuje się od razu z pamięci skryptu (ostatnia lista planet z gry), więc po przeładowaniu nic nie doskakuje.
+//   Zapis: ogc_pp_mode = gra | a | b | c | d | e · ogc_pp_rail (kolumna lotów) · ogc_pp_cache (lista planet) · ogc_pp_top / ogc_pp_dx (położenie) · ogc_pp_collapsed.
+// ============================================================
+App.PlanetPanel = {
+    MODE_KEY: 'ogc_pp_mode', RAIL_KEY: 'ogc_pp_rail', DX_KEY: 'ogc_pp_dx', CACHE_KEY: 'ogc_pp_cache', TOP_KEY: 'ogc_pp_top', COL_KEY: 'ogc_pp_collapsed',
+    MODES: ['a', 'b', 'c', 'd', 'e', 'o'],
+    mode: function() { const v = App.Storage.getRaw(this.MODE_KEY, 'gra'); return this.MODES.indexOf(v) >= 0 ? v : 'gra'; },
+    setMode: function(v) { App.Storage.setRaw(this.MODE_KEY, this.MODES.indexOf(v) >= 0 ? v : 'gra'); this.apply(); },
+    railPref: function() { return App.Storage.getRaw(this.RAIL_KEY, 'true') !== 'false'; },
+    setRail: function(v) { App.Storage.setRaw(this.RAIL_KEY, v ? 'true' : 'false'); this.apply(); },
+    railOn: function() { return this.railPref() && document.documentElement.clientWidth >= 900; },   // na wąskim ekranie znaczki zostają w panelu
+    _esc: function(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); },
+    _f: function(v) { v = Math.max(0, +v || 0); return v >= 1e9 ? (v / 1e9).toFixed(1).replace('.', ',') + 'G' : v >= 1e6 ? (v / 1e6).toFixed(1).replace('.', ',') + 'M' : v >= 1e3 ? Math.round(v / 1e3) + 'k' : String(Math.round(v)); },
+    _t: function(s) { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60, p = n => (n < 10 ? '0' : '') + n; return h ? h + ':' + p(m) + ':' + p(x) : m + ':' + p(x); },
+    // lista planet: z gry (także przerobiona przez OGL), a gdy jej brak — z pamięci
+    list: function() {
+        let L = []; try { L = App.PlanetList.planets(); } catch (_) { L = []; }
+        if (L.length) { try { const s = JSON.stringify(L); if (s !== this._lastCache) { this._lastCache = s; App.Storage.setRaw(this.CACHE_KEY, s); } } catch (_) { /* pełna pamięć */ } return L; }
+        try { const c = JSON.parse(App.Storage.getRaw(this.CACHE_KEY, '[]')); if (Array.isArray(c)) return c; } catch (_) { /* uszkodzony zapis */ } return [];
+    },
+    // loty przypięte do ciał: „[g:s:p]” = planeta, „[g:s:p]m” = księżyc → { o:[], b:[], h:[], t:[] } (wychodzące, powrót, wrogie, dolot własnej floty)
+    flightsBy: function() {
+        const by = {}; let fl = []; try { fl = App.PlanetMap.flights(); } catch (_) { fl = []; } this._all = fl;
+        const put = (k, kind, F) => { (by[k] = by[k] || { o: [], b: [], h: [], t: [] })[kind].push(F); };
+        const own = {}; Object.keys(App.Storage.get('ogc_planet_ids', {}) || {}).forEach(k => { own[k.replace(/m$/, '')] = 1; });
+        fl.forEach(F => { const ko = App.PlanetMap._key(F.o), kd = App.PlanetMap._key(F.d), po = ko + (F.oM ? 'm' : ''), pd = kd + (F.dM ? 'm' : '');
+            if (F.hostile) { if (own[kd]) put(pd, 'h', F); return; }
+            if (F.f.isReturn) { if (own[kd]) put(pd, 'b', F); return; }
+            if (own[ko]) put(po, 'o', F);
+            if (own[kd] && pd !== po) put(pd, 't', F); });
+        Object.keys(by).forEach(k => ['o', 'b', 'h', 't'].forEach(w => by[k][w].sort((a, b) => a.left - b.left)));
+        return by;
+    },
+    _ftxt: function(F) { const f = F.f, pm = App.PlanetMap; return (f.isReturn ? '↩ ' : '') + pm._mn(f) + ' ' + (F.oM ? 'M ' : '') + pm._key(F.o) + ' → ' + (F.dM ? 'M ' : '') + pm._key(F.d) + ' · ' + this._t(F.left); },
+    // znaczek lotów: data-fk = ciało (np. „[1:100:5]m”), data-fw = rodzaj; dymek z listą lotów powstaje przy najechaniu (żeby odświeżanie liczników nie gasiło dymka)
+    _chip: function(w, sym, arr, key, body) {
+        if (!arr || !arr.length) return '';
+        const dot = body && body.img ? '<img class="cd" src="' + this._esc(body.img) + '" alt="">' : '<i class="cd"></i>';
+        return '<span class="fx ' + w + '" data-fk="' + this._esc(key) + '" data-fw="' + w + '">' + dot + sym + ' ' + arr.length + '</span>';
+    },
+    _chips: function(f, key, body) { return this._chip('h', '!', f.h, key, body) + this._chip('o', '→', f.o, key, body) + this._chip('b', '←', f.b, key, body) + this._chip('t', '◎', f.t, key, body); },
+    // [55.161] strzałki lotów w stylu OGLight (tryb „o”): ➤ wychodzące (zielone), ➤ dolot (niebieskie), ◁ powrót (białe), ⚠ wrogie (czerwone); „☾” = lot księżyca
+    _arrow: function(w, arr, key, moon) { if (!arr || !arr.length) return ''; return '<span class="fx ag ' + w + '" data-fk="' + this._esc(key) + '" data-fw="' + w + '">' + { o: '➤', t: '➤', b: '◁', h: '⚠' }[w] + arr.length + (moon ? '<i class="mn" title="Lot księżyca"></i>' : '') + '</span>'; },   // [55.207] księżyc jako mała kulka (☾ w 9 px wyglądał jak przycięte „C”)
+    _arrows: function(f, key, moon) { return this._arrow('h', f.h, key, moon) + this._arrow('o', f.o, key, moon) + this._arrow('t', f.t, key, moon) + this._arrow('b', f.b, key, moon); },
+    _fo: function(v) { v = Math.max(0, +v || 0); const u = v >= 1e9 ? ['G', 1e9] : v >= 1e6 ? ['M', 1e6] : v >= 1e3 ? ['k', 1e3] : ['', 1]; const n = u[1] === 1 ? String(Math.round(v)) : (v / u[1]).toFixed(1).replace('.', ','); return n + (u[0] ? '<small>' + u[0] + '</small>' : ''); },
+    _tip: function(fk, fw) {
+        const f = this._fb && this._fb[fk], arr = f && f[fw]; if (!arr || !arr.length) return '';
+        return arr.slice(0, 8).map(F => this._ftxt(F)).join('\n') + (arr.length > 8 ? '\n… +' + (arr.length - 8) : '') + '\n(kliknij — surowce w locie)';
+    },
+    // [55.196] klik w znaczek lotów = okno z listą lotów i sumą surowców w locie (jak w OGLight)
+    _fpop: function(chip) {
+        const old = document.getElementById('ogc-fpop'); if (old) old.remove();
+        const fk = chip.getAttribute('data-fk'), fw = chip.getAttribute('data-fw'), f = this._fb && this._fb[fk], arr = (f && f[fw]) || []; if (!arr.length) return;
+        const pm = App.PlanetMap, S = { m: 0, c: 0, d: 0 }, ttl = { o: 'Loty wychodzące', t: 'Loty w drodze na planetę', b: 'Loty wracające', h: 'Wrogie loty' }[fw] || 'Loty';
+        const rows = arr.map(F => { const r = F.f.res || {}; S.m += r.m || 0; S.c += r.c || 0; S.d += r.d || 0;
+            return '<div class="fr"><div class="fh"><b>' + this._esc((F.f.isReturn ? '↩ ' : '') + pm._mn(F.f)) + '</b><span>' + this._t(F.left) + '</span></div><div class="fp">' + this._esc((F.oM ? 'M ' : '') + pm._key(F.o) + ' → ' + (F.dM ? 'M ' : '') + pm._key(F.d)) + (F.f.shipsTotal ? ' · ' + F.f.shipsTotal + ' szt.' : '') + '</div>'
+                + '<div class="fq"><i class="m">M ' + this._f(r.m) + '</i><i class="c">K ' + this._f(r.c) + '</i><i class="d">D ' + this._f(r.d) + '</i></div></div>'; }).join('');
+        if (!document.getElementById('ogc-fpop-css')) { const st = document.createElement('style'); st.id = 'ogc-fpop-css'; st.textContent = '#ogc-fpop{position:fixed;z-index:2147482500;width:300px;max-height:70vh;overflow:auto;background:#0f1824;border:1px solid #2a4a72;border-radius:10px;color:#dce9f6;font:12px Arial,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.65)}#ogc-fpop .ft{display:flex;justify-content:space-between;padding:8px 10px;background:#14233a;border-radius:10px 10px 0 0;font-weight:700}#ogc-fpop .ft a{cursor:pointer;color:#8fa3b8}#ogc-fpop .fr{padding:6px 10px;border-top:1px solid #1b2636}#ogc-fpop .fh{display:flex;justify-content:space-between;gap:8px}#ogc-fpop .fp{color:#8fa3b8;font-size:11px;margin:2px 0}#ogc-fpop .fq i{font-style:normal;margin-right:10px}#ogc-fpop .m{color:#8fb8e8}#ogc-fpop .c{color:#7ee0f0}#ogc-fpop .d{color:#7fe0a0}#ogc-fpop .fs{padding:8px 10px;border-top:2px solid #2a4a72;background:#122035;font-weight:700;border-radius:0 0 10px 10px}#ogc-fpop .fs i{font-style:normal;margin-right:10px}'; (document.head || document.documentElement).appendChild(st); }
+        const el = document.createElement('div'); el.id = 'ogc-fpop'; const body = fk.replace(/m$/, '') + (/m$/.test(fk) ? ' (księżyc)' : '');
+        el.innerHTML = '<div class="ft"><span>' + ttl + ' · ' + this._esc(body) + '</span><a data-x="1">✕</a></div>' + rows + '<div class="fs">Razem w locie: <i class="m">M ' + this._f(S.m) + '</i><i class="c">K ' + this._f(S.c) + '</i><i class="d">D ' + this._f(S.d) + '</i></div>';
+        document.body.appendChild(el); const rc = chip.getBoundingClientRect(), w = 300, h = el.offsetHeight;
+        el.style.left = Math.max(6, Math.min(innerWidth - w - 6, rc.right + 8)) + 'px'; el.style.top = Math.max(6, Math.min(innerHeight - h - 6, rc.top - 10)) + 'px';
+        el.addEventListener('click', ev => { if (ev.target.closest('[data-x]')) el.remove(); });
+        if (!this._fpopBound) { this._fpopBound = 1; document.addEventListener('mousedown', ev => { const p = document.getElementById('ogc-fpop'); if (p && !p.contains(ev.target) && !(ev.target.closest && ev.target.closest('.fx[data-fk]'))) p.remove(); }, true); document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { const p = document.getElementById('ogc-fpop'); if (p) p.remove(); } }, true); }
+    },
+    // [55.199] podsumowanie konta pod planetami (jak ramka w OGLight): suma metalu / kryształu / deuteru na wszystkich planetach i księżycach, obok produkcja na dobę, na dole MSU konta
+    _recap: function() {
+        try {
+            if (App.Storage.getRaw('ogc_pp_recap', '1') === '0') return '';
+            const R = App.Storage.get('ogc_planet_resources', {}) || {}, S = { m: 0, c: 0, d: 0 }, P = { m: 0, c: 0, d: 0 }; let n = 0;
+            Object.keys(R).forEach(k => { const r = R[k], v = App.PlanetList && App.PlanetList._res ? App.PlanetList._res(r) : null; if (!r || !v) return; n++; ['m', 'c', 'd'].forEach(x => { S[x] += +v[x] || 0; }); if (!(r.isMoon || /m$/.test(k))) { P.m += (+r.prodM || 0) * 24; P.c += (+r.prodC || 0) * 24; P.d += (+r.prodD || 0) * 24; } });
+            if (!n) return '';
+            const fm = v => { v = Math.max(0, +v || 0); const u = v >= 1e12 ? ['T', 1e12] : v >= 1e9 ? ['G', 1e9] : v >= 1e6 ? ['M', 1e6] : v >= 1e3 ? ['k', 1e3] : ['', 1]; return (u[1] === 1 ? String(Math.round(v)) : (v / u[1]).toFixed(2).replace('.', ',')) + (u[0] ? '<small>' + u[0] + '</small>' : ''); };
+            const IC = (App.MiniStats && App.MiniStats.IC) || {}, ms = (o) => App.Utils.msu(o.m, o.c, o.d), row = (k, ic, cls, s, p, tip) => '<div class="rr ' + cls + '" title="' + tip + '"><i>' + (ic || '') + '</i><b>' + fm(s) + '</b><span>+' + fm(p) + '</span></div>';
+            return '<div class="rcp">' + row('m', IC.m, 'm', S.m, P.m, 'Metal na wszystkich planetach i księżycach · produkcja na dobę') + row('c', IC.c, 'c', S.c, P.c, 'Kryształ na wszystkich planetach i księżycach · produkcja na dobę') + row('d', IC.d, 'd', S.d, P.d, 'Deuter na wszystkich planetach i księżycach · produkcja na dobę')
+                + row('u', '<em>MSU</em>', 'u', ms(S), ms(P), 'MSU konta (kurs ' + App.Utils.msuRate().txt + ') · produkcja na dobę') + '</div>';
+        } catch (_) { return ''; }
+    },    _bars: function(key) {
+        const PL = App.PlanetList, out = {}; ['m', 'c', 'd'].forEach(k => { let s = null; try { s = PL._store(key, k, null, true); } catch (_) { s = null; } out[k] = s; }); return out;
+    },
+    _warn: function(S) {   // najbliższe zapełnienie magazynu (< 12 g) albo stan pełny
+        const nm = { m: 'metal', c: 'kryształ', d: 'deuter' }; let best = null;
+        ['m', 'c', 'd'].forEach(k => { const s = S[k]; if (!s || !(s.cap > 0)) return; let left = s.f >= 0.999 ? 0 : s.prod > 0 ? (s.cap - s.v) / s.prod : Infinity; if (left < 12 && (!best || left < best.left)) best = { k: k, left: left }; });
+        if (!best) return ''; return best.left <= 0 ? nm[best.k] + ': magazyn pełny' : nm[best.k] + ' pełny za ' + (best.left >= 1 ? Math.floor(best.left) + 'g ' + Math.round((best.left % 1) * 60) + 'min' : Math.max(1, Math.round(best.left * 60)) + 'min');
+    },
+    // pierścień magazynów: trzy łuki (metal / kryształ / deuter), żółty od 90 %, czerwony przy pełnym; w środku obraz planety
+    _ring: function(p, S, size, hostile) {
+        const R = [20, 15, 10], cs = { m: '#a9b4c2', c: '#6fa8ff', d: '#4fd18f' }; let s = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 52 52">';
+        ['m', 'c', 'd'].forEach((k, i) => { const r = R[i], L = 2 * Math.PI * r, f = S[k] ? Math.min(1, S[k].f) : 0, cc = f >= 0.999 ? '#ff5a5a' : f >= 0.9 ? '#f2c14e' : cs[k];
+            s += '<circle cx="26" cy="26" r="' + r + '" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="3"/><circle cx="26" cy="26" r="' + r + '" fill="none" stroke="' + cc + '" stroke-width="3" stroke-linecap="round" stroke-dasharray="' + (L * f * 0.98).toFixed(1) + ' ' + L.toFixed(1) + '" transform="rotate(-90 26 26)"/>'; });
+        return '<span class="rg" style="width:' + size + 'px;height:' + size + 'px">' + s + '</svg>' + (p.img ? '<img class="pi" src="' + this._esc(p.img) + '" alt="">' : '<i class="pi"></i>') + (hostile ? '<span class="dot" title="Wroga flota leci na tę planetę"></span>' : '') + '</span>';
+    },
+    _row: function(p, FB, mode, B, rail) {
+        const key = p.coords, S = this._bars(key), E = { o: [], b: [], h: [], t: [] }, fb = FB[key] || E, fm = FB[key + 'm'] || E, hostile = fb.h.length > 0, hostileM = fm.h.length > 0;
+        const cid = (document.querySelector('meta[name="ogame-planet-id"]') || {}).content || '', mcp = p.moon && (String(p.moon.href || '').match(/[?&]cp=(\d+)/) || [])[1];
+        const curM = !!(p.moon && (p.moon.cur || (cid && mcp === cid))), curP = !curM && !!(p.cur || (cid && String(p.id) === cid)), isCur = curP || curM;   // bieżąca: klasa z gry albo identyfikator z meta
+        const col = { m: '#a9b4c2', c: '#6fa8ff', d: '#4fd18f' };
+        const num = k => { const s = S[k]; if (!s) return '<div>—</div>'; const f = Math.min(1, s.f), cl = s.f >= 0.999 ? '#ff5a5a' : s.f >= 0.9 ? '#f2c14e' : col[k];
+            return '<div>' + this._f(s.v) + '<i><u style="width:' + Math.round(f * 100) + '%;background:' + cl + '"></u></i></div>'; };
+        const chP = this._chips(fb, key, { img: p.img }), chM = this._chips(fm, key + 'm', { img: p.moon && p.moon.img });
+        const moon = p.moon ? '<span class="mo' + (curM ? ' on' : '') + (p.moon.build ? ' bld' : '') + '">' + (p.moon.img ? '<img src="' + this._esc(p.moon.img) + '" alt="">' : '') + (hostileM ? '<span class="dot" title="Wroga flota leci na księżyc"></span>' : '') + '</span>' : '<span class="mo none"></span>';
+        // wiersz = dwie strefy: lewa (planeta, nazwa, surowce) → planeta, prawa (księżyc) → księżyc
+        let selG = ''; try { selG = App.GoalPlus && App.GoalPlus._selP ? App.GoalPlus._selP() : ''; } catch (_) { selG = ''; }
+        const hasGoal = !!(B && B[key] && B[key].goal) && selG === key, zl = inner => '<a class="zl' + (curP ? ' on' : '') + (hasGoal ? ' gl' : '') + '" href="' + this._esc(p.href) + '" title="' + this._esc(p.name + ' ' + key + ' — przejdź na planetę') + '">' + inner + '</a>';
+        const zr = inner => p.moon ? '<a class="zr' + (curM ? ' on' : '') + '" href="' + this._esc(p.moon.href) + '" title="' + this._esc('Księżyc ' + p.name + ' ' + key + ' — przejdź na księżyc') + '">' + inner + '</a>' : '<div class="zr nomoon">' + inner + '</div>';
+        const gb = !rail && B && B[key] && B[key].goal ? '<span class="gb">' + B[key].goal + '</span>' : '';   // [55.162] z kolumną lotów cele (🎯) stoją po prawej, jak lista to-do w OGLight
+        const fi = (c) => rail ? '' : '<div class="fi">' + c + '</div>';   // bez kolumny lotów: znaczki w panelu
+        const att = (fb.h[0] || fm.h[0]) ? '<div class="wn hs">wroga flota: za ' + this._t(Math.min(fb.h[0] ? fb.h[0].left : Infinity, fm.h[0] ? fm.h[0].left : Infinity)) + (fm.h[0] && !fb.h[0] ? ' (na księżyc)' : '') + '</div>' : '';
+        const dn = '<div class="nm"><b>' + this._esc(p.name) + '</b><span>' + this._esc(key.replace(/[\[\]]/g, '')) + '</span>' + gb + fi(chP) + '</div>';
+        const cur = (isCur ? ' cur' : '') + (hasGoal ? ' gl' : ''), dc = ' data-co="' + this._esc(key) + '"';
+        const pl = '<span class="pl' + (curP ? ' on' : '') + (p.build ? ' bld' : '') + '">' + (p.img ? '<img src="' + this._esc(p.img) + '" alt="">' : '') + (hostile ? '<span class="dot" title="Wroga flota leci na tę planetę"></span>' : '') + '</span>';
+        if (mode === 'o') {
+            const FR = App.Storage.get('ogc_planet_resources', {}) || {}, free = k => { const f = (FR[k] || {}).fields; return f && f[1] > 0 ? Math.max(0, f[1] - f[0]) : null; }, fp = free(key), fmo = free(key + 'm'), VS = this._visits(curP ? key : null, curM ? key + 'm' : null), act = (k, fr) => { const ts = VS[k], mn = ts ? Math.floor((Date.now() - ts) / 60000) : null; return mn != null && mn <= 60 ? '<em class="fr ' + (mn <= 15 ? 'g' : 'r') + '" title="Ostatnia wizyta: ' + mn + ' min temu' + (fr != null ? ' · wolnych pól: ' + fr : '') + '">' + mn + '</em>' : ''; }, SM = p.moon ? this._bars(key + 'm') : {};
+            const oc = { m: '#dfe6ee', c: '#4fd1e8', d: '#3fd49a' }, gl = { m: '⬢', c: '◆', d: '●' }, nmk = { m: 'Metal', c: 'Kryształ', d: 'Deuter' }, big = k => { const s = S[k]; if (!s) return '<div style="color:' + oc[k] + '"><b class="si" title="' + nmk[k] + ': brak danych o magazynie">' + gl[k] + '</b>0</div>'; const f = Math.min(1, s.f), cl = s.f >= 0.999 ? '#ff5a5a' : s.f >= 0.9 ? '#f2c14e' : col[k], tp = App.PlanetList._tip(nmk[k], s); return '<div style="color:' + oc[k] + '"><b class="si" style="color:' + cl + '" title="' + this._esc(tp) + '">' + gl[k] + '</b>' + this._fo(s.v) + '<i><u style="width:' + Math.round(f * 100) + '%;background:' + cl + '"></u></i></div>'; };   // [55.162] ikonki magazynów: żółta od 90 %, czerwona przy pełnym (dymek: stan, pojemność, za ile pełny)
+            const sm = k => { const s = SM[k]; if (!s || !(s.v > 0)) return '<div style="color:' + oc[k] + '">0</div>'; const f = Math.min(1, s.f), cl = s.f >= 0.999 ? '#ff5a5a' : s.f >= 0.9 ? '#f2c14e' : col[k]; return '<div style="color:' + oc[k] + '">' + this._fo(s.v) + '<i><u style="width:' + Math.round(f * 100) + '%;background:' + cl + '"></u></i></div>'; };   // księżyc: pasek dopiero, gdy jest tam ten surowiec
+            const opl = '<span class="opl' + (curP ? ' on' : '') + (p.build ? ' bld' : '') + '">' + (p.img ? '<img src="' + this._esc(p.img) + '" alt="">' : '') + act(key, fp) + (hostile ? '<span class="dot" title="Wroga flota leci na tę planetę"></span>' : '') + '</span>';
+            const omo = p.moon ? '<span class="omo' + (curM ? ' on' : '') + (p.moon.build ? ' bld' : '') + '">' + (p.moon.img ? '<img src="' + this._esc(p.moon.img) + '" alt="">' : '') + act(key + 'm', fmo) + (App.Gate ? App.Gate.badge(key + 'm') : '') + (hostileM ? '<span class="dot" title="Wroga flota leci na księżyc"></span>' : '') + '</span><div class="ores sm">' + sm('m') + sm('c') + sm('d') + '</div>' : '';
+            return '<div class="r o' + cur + '"' + dc + '>' + zl(opl + '<div class="onm"><b>' + this._esc(p.name) + '</b><span>' + this._esc(key.replace(/[\[\]]/g, '')) + '</span>' + gb + (rail ? '' : '<div class="fi">' + this._arrows(fb, key, false) + this._arrows(fm, key + 'm', true) + '</div>') + '</div><div class="ores">' + big('m') + big('c') + big('d') + '</div>') + zr(omo) + '</div>';
+        }
+        if (mode === 'a') return '<div class="r' + cur + '"' + dc + '>' + zl(pl + dn + '<div class="res">' + num('m') + num('c') + num('d') + '</div>') + zr(moon + (rail ? '' : '<div class="fb">' + chM + '</div>')) + '</div>';
+        if (mode === 'c') return '<div class="r c' + cur + '"' + dc + '>' + zl(this._ring(p, S, 44, hostile) + dn) + zr(moon + (rail ? '' : '<div class="fb">' + chM + '</div>')) + '</div>';
+        if (mode === 'd') return '<div class="r d' + cur + (hostile || hostileM ? ' hs' : '') + '"' + dc + '>' + (p.img ? '<span class="bgi" style="background-image:url(' + this._esc(p.img) + ')"></span>' : '') + zl(pl + '<div class="nm"><b>' + this._esc(p.name) + ' <span>' + this._esc(key.replace(/[\[\]]/g, '')) + '</span></b><div class="mc">' + ['m', 'c', 'd'].map(k => '<span style="color:' + col[k] + '">' + (S[k] ? this._f(S[k].v) : '—') + '</span>').join(' ') + '</div>' + (att || (this._warn(S) ? '<div class="wn">' + this._esc(this._warn(S)) + '</div>' : '')) + gb + fi(chP) + '</div>') + zr(moon + (rail ? '' : '<div class="fb">' + chM + '</div>')) + '</div>';
+        // b: dwie linie
+        const nlOf = f => { const n = [].concat(f.h, f.o, f.b, f.t).sort((a, b) => a.left - b.left)[0]; return n ? '<span class="nr' + (n.hostile ? ' hs' : '') + '">najbliższy ' + this._t(n.left) + '</span>' : ''; }, w = this._warn(S);
+        const ln = k => S[k] ? this._f(S[k].v) : '—', wn = att || (w ? '<div class="wn">' + this._esc(w) + '</div>' : '');
+        return '<div class="r b' + cur + '"' + dc + '>' + zl(pl + '<div class="nm"><b>' + this._esc(p.name) + ' <span>' + this._esc(key.replace(/[\[\]]/g, '')) + '</span></b><div class="mc">M ' + ln('m') + ' · K ' + ln('c') + ' · D ' + ln('d') + '</div>' + wn + gb + '</div>' + (rail ? '' : '<div class="rt"><div class="fb h">' + chP + '</div>' + nlOf(fb) + '</div>')) + zr(moon + (rail ? '' : '<div class="rt"><div class="fb h">' + chM + '</div>' + nlOf(fm) + '</div>')) + '</div>';
+    },
+    _tile: function(p, FB, B, rail) {
+        const key = p.coords, S = this._bars(key), E = { o: [], b: [], h: [], t: [] }, fb = FB[key] || E, fm = FB[key + 'm'] || E, hostile = fb.h.length > 0, hostileM = fm.h.length > 0;
+        const cid = (document.querySelector('meta[name="ogame-planet-id"]') || {}).content || '', mcp = p.moon && (String(p.moon.href || '').match(/[?&]cp=(\d+)/) || [])[1];
+        const curM = !!(p.moon && (p.moon.cur || (cid && mcp === cid))), curP = !curM && !!(p.cur || (cid && String(p.id) === cid));
+        const moon = p.moon ? '<a class="tm' + (curM ? ' on' : '') + '" href="' + this._esc(p.moon.href) + '" title="' + this._esc('Księżyc ' + p.name + ' — przejdź na księżyc') + '">' + (p.moon.img ? '<img src="' + this._esc(p.moon.img) + '" alt="">' : '') + (hostileM ? '<span class="dot"></span>' : '') + '</a>' : '';
+        const nin = fb.o.length + fb.b.length + fb.t.length + fm.o.length + fm.b.length + fm.t.length;
+        let sg = ''; try { sg = App.GoalPlus && App.GoalPlus._selP ? App.GoalPlus._selP() : ''; } catch (_) { sg = ''; }
+        const tgl = !!(B && B[key] && B[key].goal), tg = tgl ? '<span class="gb tgb">' + B[key].goal + '</span>' : '';   // 🎯 także w Siatce; złota ramka tylko dla wybranego celu
+        return '<div class="tile' + (curP || curM ? ' cur' : '') + (tgl && sg === key ? ' gl' : '') + (hostile || hostileM ? ' hs' : '') + '" data-co="' + this._esc(key) + '"><a class="tz" href="' + this._esc(p.href) + '" title="' + this._esc(p.name + ' ' + key + ' — przejdź na planetę') + '">' + this._ring(p, S, 48, hostile) + '<span class="tn">' + this._esc(p.name) + '</span><span class="tc">' + this._esc(key.replace(/[\[\]]/g, '')) + '</span></a>' + moon + tg + (!rail && nin ? '<span class="fx o tcnt">' + nin + '</span>' : '') + '</div>';
+    },
+    // kolumna lotów: wiersze wyrównane do wierszy panelu (układy listowe) albo lista najbliższych lotów (Siatka)
+    _railHtml: function(L, FB, mode, B) {
+        const gbOf = key => B && B[key] && B[key].goal ? '<span class="gb">' + B[key].goal + '</span>' : '';
+        if (mode === 'e') {
+            const fl = (this._all || []).slice().sort((a, b) => (b.hostile ? 1 : 0) - (a.hostile ? 1 : 0) || a.left - b.left).slice(0, 14), pm = App.PlanetMap;
+            return '<div class="rh">Najbliższe loty</div>' + (fl.length ? fl.map(F => { const w = F.hostile ? 'h' : F.f.isReturn ? 'b' : (F.x ? 'o' : 'o'), sym = { h: '!', b: '←', o: '→' }[w];
+                return '<div class="fl' + (F.hostile ? ' hs' : '') + '"><span class="fx ' + w + '"><i class="cd"></i>' + sym + '</span><b title="' + this._esc(this._ftxt(F)) + '">' + this._esc(pm._mn(F.f) + ' → ' + (F.dM ? 'M ' : '') + pm._key(F.d)) + '</b><span class="tm2">' + this._t(F.left) + '</span></div>'; }).join('') : '<div class="fl nof">brak lotów</div>');
+        }
+        if (mode === 'o') return '<div class="rh"></div>' + L.map(p => { const key = p.coords, E = { o: [], b: [], h: [], t: [] }, fb = FB[key] || E, fm = FB[key + 'm'] || E, c = this._arrows(fb, key, false) + this._arrows(fm, key + 'm', true), g = gbOf(key); return '<div class="rrow oa' + (c || g ? ' has' : '') + '" data-co="' + this._esc(key) + '"><span class="ac">' + c + '</span>' + g + '</div>'; }).join('');
+        const nlOf = f => { const n = [].concat(f.h, f.o, f.b, f.t).sort((a, b) => a.left - b.left)[0]; return n ? '<span class="nr' + (n.hostile ? ' hs' : '') + '">' + this._t(n.left) + '</span>' : ''; };
+        return '<div class="rh">Loty</div>' + L.map(p => { const key = p.coords, E = { o: [], b: [], h: [], t: [] }, fb = FB[key] || E, fm = FB[key + 'm'] || E;
+            const c = this._chips(fb, key, { img: p.img }) + this._chips(fm, key + 'm', { img: p.moon && p.moon.img }) + gbOf(key); if (!c) return '<div class="rrow" data-co="' + this._esc(key) + '"></div>';
+            const nl = mode === 'b' ? nlOf({ h: fb.h.concat(fm.h), o: fb.o.concat(fm.o), b: fb.b.concat(fm.b), t: fb.t.concat(fm.t) }) : '';
+            return '<div class="rrow has" data-co="' + this._esc(key) + '">' + c + nl + '</div>'; }).join('');
+    },
+    _align: function(el) {   // wiersze kolumny lotów = położenie i wysokość odpowiadających im wierszy panelu
+        const pn = el.querySelector('.pn'), rl = el.querySelector('.rail'); if (!pn || !rl || el.classList.contains('m-e')) return;
+        const rows = {}; pn.querySelectorAll('.r[data-co]').forEach(r => { rows[r.getAttribute('data-co')] = r; });
+        let h = 0; rl.querySelectorAll('.rrow').forEach(rr => { const r = rows[rr.getAttribute('data-co')]; if (!r) { rr.style.display = 'none'; return; } rr.style.display = ''; rr.style.top = (r.offsetTop + 1) + 'px'; rr.style.height = r.offsetHeight + 'px'; h = Math.max(h, r.offsetTop + r.offsetHeight); });
+        rl.style.minHeight = (h + 2) + 'px';
+    },
+    css: 'html.ogc-pp-early #planetList,body.ogc-pp-on #planetList{visibility:hidden!important;pointer-events:none!important}'
+        + 'html.ogc-pp-early #countColonies,body.ogc-pp-on #countColonies{display:none!important}'   // [55.184] „17/17 Planety” z gry zbędne (licznik jest na belce panelu) — panel stoi na samej górze, jak z OGLight
+        + '#ogc-pp{position:absolute;left:auto;right:6px;z-index:1000;display:flex;align-items:flex-start;gap:6px;color:#dce9f6;font:12px Arial,sans-serif}'
+        + '#ogc-pp .pn{position:relative;box-sizing:border-box;width:304px;flex:none;background:rgba(9,17,29,.94);border:1px solid #1d3552;border-radius:10px;padding:4px}'
+        + '#ogc-pp.rl.m-a .pn{width:252px}#ogc-pp.m-b .pn{width:352px}#ogc-pp.rl.m-b .pn{width:300px}#ogc-pp.m-c .pn{width:236px}#ogc-pp.m-d .pn{width:262px}#ogc-pp.m-e .pn{width:236px}#ogc-pp.m-c:not(.rl) .pn{width:290px}#ogc-pp.m-d:not(.rl) .pn{width:310px}#ogc-pp.m-e:not(.rl) .pn{width:236px}'
+        + '#ogc-pp .hd{display:flex;align-items:center;gap:6px;padding:2px 6px 4px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#7f93aa;cursor:pointer}#ogc-pp .hd b{font-weight:700;color:#63e0a1}#ogc-pp .hd span{margin-left:auto}'
+        + '#ogc-pp.col .r,#ogc-pp.col .gr,#ogc-pp.col .rail{display:none}'
+        // wiersze (a, b, c, d)
+        + '#ogc-pp .r{display:flex;align-items:stretch;gap:0;padding:0;border-radius:7px;position:relative;margin:1px 0}#ogc-pp .zl,#ogc-pp .zr{display:flex;align-items:center;gap:7px;padding:4px 5px;color:inherit;text-decoration:none;cursor:pointer;position:relative}#ogc-pp .zl{flex:1;min-width:0;border-radius:7px 0 0 7px}#ogc-pp .zr{gap:4px;padding-left:7px;border-left:1px solid #1d3552;border-radius:0 7px 7px 0;min-width:44px}#ogc-pp .zr.nomoon{cursor:default}#ogc-pp .r.b .zl,#ogc-pp .r.b .zr{align-items:flex-start}#ogc-pp .zl:hover,#ogc-pp a.zr:hover{background:#10203a}#ogc-pp a.zr:hover .mo{box-shadow:0 0 0 2px #6fa8ff}#ogc-pp .r.cur{background:#14304f;box-shadow:inset 0 0 0 1px #3fd8ea}'
+        + '#ogc-pp .pl{position:relative;display:block;width:34px;height:34px;border-radius:50%;flex:none;background:#1b3350}#ogc-pp .pl img{width:100%;height:100%;border-radius:50%;display:block}#ogc-pp .pl.on{box-shadow:0 0 0 2px #3fd8ea}#ogc-pp .pl.bld::after,#ogc-pp .mo.bld::after{content:"";position:absolute;right:-1px;bottom:-1px;width:8px;height:8px;border-radius:50%;background:#f2c14e;border:1px solid #0b1524}'
+        + '#ogc-pp .mo{position:relative;display:block;width:20px;height:20px;border-radius:50%;flex:none;background:#2a3444}#ogc-pp .mo img{width:100%;height:100%;border-radius:50%;display:block}#ogc-pp .mo.on{box-shadow:0 0 0 2px #3fd8ea}#ogc-pp .mo.none{background:transparent}'
+        + '#ogc-pp .dot{position:absolute;right:-2px;top:-2px;width:10px;height:10px;border-radius:50%;background:#ff5a5a;border:1px solid #0b1524}'
+        + '#ogc-pp .nm{flex:1;min-width:0;line-height:1.2}#ogc-pp .r.a .nm,#ogc-pp .m-a .r .nm{flex:0 0 86px}#ogc-pp .m-a .r .res{margin-left:2px}#ogc-pp .nm b{display:block;font-weight:500;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ogc-pp .nm b span,#ogc-pp .nm>span{font-size:10px;color:#7f93aa;font-weight:400}#ogc-pp .nm>span{display:block}'
+        + '#ogc-pp .res{display:grid;gap:1px;font:10px/1.15 monospace;text-align:right;min-width:44px}#ogc-pp .res i{display:block;height:2px;border-radius:1px;background:#1b3350}#ogc-pp .res u{display:block;height:100%;border-radius:1px}'
+        + '#ogc-pp .fb{display:flex;flex-direction:column;gap:2px;min-width:30px}#ogc-pp .fb.h{flex-direction:row;flex-wrap:wrap;justify-content:flex-end}#ogc-pp .fi{display:flex;flex-wrap:wrap;gap:3px;margin-top:2px}'
+        + '#ogc-pp .fx{display:inline-flex;align-items:center;gap:3px;font:700 10px/1 Arial,sans-serif;padding:1px 5px 1px 3px;border-radius:9px;border:1px solid currentColor;background:rgba(10,18,32,.92);white-space:nowrap;cursor:help;text-decoration:none!important}#ogc-pp .fx .cd{width:10px;height:10px;border-radius:50%;display:inline-block;background:#8a8f98;object-fit:cover;flex:none}'
+        + '#ogc-pp .fx.o{color:#63e0a1}#ogc-pp .fx.b{color:#6fa8ff}#ogc-pp .fx.t{color:#ffd24a}#ogc-pp .fx.h{color:#ff6b6b}'
+        + '#ogc-pp .mc{font:10px monospace;color:#a9b4c2;margin-top:2px}#ogc-pp .wn{font-size:10px;color:#f2c14e;margin-top:1px}#ogc-pp .wn.hs{color:#ff6b6b}'
+        + '#ogc-pp .rt{display:flex;flex-direction:column;align-items:flex-end;gap:3px}#ogc-pp .nr{font:10px monospace;color:#6fa8ff}#ogc-pp .nr.hs{color:#ff6b6b}'
+        + '#ogc-pp .gb{display:inline-flex;gap:2px;margin-top:2px}#ogc-pp .gb .ogc-gpb{font-size:11px;padding:1px 5px}'
+        // o: jak OGLight
+        + '#ogc-pp .m-o .pn,#ogc-pp.m-o .pn{background:rgba(8,12,20,.82);border-color:#232d3d;width:248px}#ogc-pp.m-o:not(.rl) .pn{width:312px}'
+        + '#ogc-pp .otb{display:flex;align-items:center;gap:2px;padding:4px 6px;color:#8fa3b8}#ogc-pp .otb a{display:inline-flex;align-items:center;justify-content:center;width:30px;height:28px;border-radius:7px;color:#8fa3b8;border:1px solid transparent;cursor:pointer;position:relative}#ogc-pp .otb a:hover{background:#16212f;color:#e6f1fb}#ogc-pp .otb a svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}#ogc-pp .otb .sp1{width:1px;height:18px;background:#232d3d;margin:0 3px}#ogc-pp .otb .otc{margin-left:auto;margin-right:4px;font-size:11px;color:#9fb4c9;white-space:nowrap}#ogc-pp .otb a.rfb.run{color:#3fd8ea;border-color:#3fd8ea;background:#0d2a33}#ogc-pp .otb a.rfb.run svg{animation:ogcpp-sp 1s linear infinite}#ogc-pp .otb a.rfb.run:after{content:\"\";position:absolute;inset:-3px;border-radius:9px;border:1px solid #3fd8ea;animation:ogcpp-pl 1.2s ease-out infinite;pointer-events:none}#ogc-pp .otb a.rfb.ok{color:#3fd48a;border-color:#3fd48a}#ogc-pp .opg{height:2px;margin:0 8px 4px;background:#16212f;border-radius:1px;overflow:hidden}#ogc-pp .opg u{display:block;width:35%;height:100%;background:#3fd8ea;animation:ogcpp-sl 1.1s ease-in-out infinite}@keyframes ogcpp-sp{to{transform:rotate(360deg)}}@keyframes ogcpp-pl{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(1.35)}}@keyframes ogcpp-sl{0%{margin-left:-35%}100%{margin-left:100%}}'
+        // telefon: większe pola dotyku w belce ikon, zawijanie w rzędy
+        + 'html.ogc-mobile #ogc-pp .otb{flex-wrap:wrap;gap:4px;padding:6px;max-width:100%;box-sizing:border-box}html.ogc-mobile #ogc-pp .otb a{width:44px;height:44px;border-radius:10px;font-size:13px}html.ogc-mobile #ogc-pp .otb a svg{width:24px;height:24px}html.ogc-mobile #ogc-pp .otb .sp1{height:28px;margin:0 4px}html.ogc-mobile #ogc-pp .otb .otc{font-size:13px;min-height:44px;display:inline-flex;align-items:center;white-space:normal;margin-right:6px}'
+        + '#ogc-pp .r.o{margin:2px 0;gap:4px;height:50px}#ogc-pp .r.o .zl{background:linear-gradient(90deg,#1c2535,#131b29);border:1px solid #232d3d;border-radius:6px;padding:2px 6px 2px 2px;gap:5px}#ogc-pp .r.o .zr{background:linear-gradient(90deg,#161e2c,#101722);border:1px solid #232d3d;border-radius:6px;padding:2px 6px 2px 2px;gap:4px;width:auto;min-width:0;flex:none;box-sizing:border-box}#ogc-pp .r.o.cur{background:none;box-shadow:none}#ogc-pp .r.gl:not(.o){box-shadow:inset 0 0 0 1px #f2b84a;background:rgba(242,184,74,.10)}#ogc-pp .tile.gl{border-color:#f2b84a;box-shadow:0 0 0 1px rgba(242,184,74,.6)}#ogc-pp .tile .tgb{position:absolute;left:3px;top:3px;margin:0}#ogc-pp .r.o .zl.gl{border-color:#f2b84a;box-shadow:inset 0 0 0 1px rgba(242,184,74,.55)}#ogc-pp .r.o .zl.on,#ogc-pp .r.o .zr.on{border-color:#3fd8ea;box-shadow:inset 0 0 0 1px rgba(63,216,234,.5)}#ogc-pp .r.o .zl.on.gl{border-color:#f2b84a;box-shadow:inset 0 0 0 1px #f2b84a}'
+        + '#ogc-pp .opl{position:relative;display:block;width:40px;height:40px;flex:none}#ogc-pp .opl img{width:100%;height:100%;border-radius:50%;display:block}#ogc-pp .opl.on{filter:drop-shadow(0 0 3px #3fd8ea)}#ogc-pp .omo{position:relative;display:block;width:26px;height:26px;flex:none}#ogc-pp .omo img{width:100%;height:100%;border-radius:50%;display:block}'
+        + '#ogc-pp .fr{position:absolute;left:-1px;bottom:-2px;font:700 10px/1 Arial,sans-serif;font-style:normal;padding:1px 4px 1px 2px;border-radius:0 8px 0 4px;background:rgba(6,10,16,.92);text-shadow:0 0 2px #000}#ogc-pp .fr.g{color:#3fd49a}#ogc-pp .fr.r{color:#ff6b6b}'
+        + '#ogc-pp .onm{flex:1;min-width:0;line-height:1.1}#ogc-pp .onm b{display:block;font:700 11px Arial,sans-serif;color:#a9c4ff;text-shadow:0 0 3px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ogc-pp .onm>span{display:block;font:700 12px Arial,sans-serif;color:#fff;text-shadow:0 0 3px #000}'
+        + '#ogc-pp .r.o .ores{font:700 10px/11px Arial,sans-serif;min-width:54px;display:flex;flex-direction:column;justify-content:center;gap:1px}#ogc-pp .r.o .ores>div{position:relative;padding-left:10px}#ogc-pp .r.o .ores .si{position:absolute;left:0;top:1px;font-size:8px;font-weight:400;cursor:help}#ogc-pp .r.o .ores.sm>div{padding-left:0}#ogc-pp .r.o .ores small{font-size:8px;margin-left:1px;opacity:.9}#ogc-pp .r.o .ores.sm{min-width:20px;font-size:10px}#ogc-pp .r.o .ores i{display:block;height:3px;margin-top:1px;border-radius:2px;background:rgba(255,255,255,.09);overflow:hidden}#ogc-pp .r.o .ores u{display:block;height:100%;border-radius:2px}'
+        + '#ogc-pp .fx.ag{border:0;background:none;padding:0;font:700 13px/1 Arial,sans-serif;gap:2px}#ogc-pp .fx.ag small{font-size:9px;margin-left:1px;opacity:.85}#ogc-pp .fx.ag .mn{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:3px;background:radial-gradient(circle at 35% 35%,#e3e9f1,#8e9bb0);box-shadow:inset -2px -1px 0 rgba(10,16,28,.55);flex:none}#ogc-pp .fx.ag.o{color:#2ecc71}#ogc-pp .fx.ag.t{color:#6fa8ff}#ogc-pp .fx.ag.b{color:#dfe6ee}#ogc-pp .fx.ag.h{color:#ff5a5a}#ogc-pp .rrow.oa{flex-direction:row;flex-wrap:nowrap;align-items:center;gap:6px;border-left:0;padding-left:4px}#ogc-pp .rrow.oa .ac{display:flex;flex-direction:column;align-items:flex-start}#ogc-pp .rail .gb{margin-top:0}'
+        // c: Orbita
+        + '#ogc-pp .rg{position:relative;display:block;flex:none}#ogc-pp .rg svg{position:absolute;left:0;top:0}#ogc-pp .rg .pi{position:absolute;left:50%;top:50%;width:46%;height:46%;margin:-23% 0 0 -23%;border-radius:50%;background:#1b3350}'
+        + '#ogc-pp .r.c .zl,#ogc-pp .r.c .zr{padding-top:3px;padding-bottom:3px}'
+        // d: Szklane karty
+        + '#ogc-pp .r.d{overflow:hidden;border:1px solid #1d3552;margin:3px 0}#ogc-pp .r.d .bgi{position:absolute;inset:-14px;background-size:cover;background-position:center;filter:blur(14px) saturate(1.3);opacity:.5;pointer-events:none}#ogc-pp .r.d .zl,#ogc-pp .r.d .zr{background:transparent}#ogc-pp .r.d .zr{background:rgba(8,14,26,.5)}#ogc-pp .r.d .mc span{margin-right:5px}#ogc-pp .r.d .mc{font-size:12px}'
+        + '#ogc-pp .r.d.hs{border-color:#ff5a5a;animation:ogcpp-pu 1.4s ease-in-out infinite}@keyframes ogcpp-pu{0%,100%{box-shadow:0 0 0 0 rgba(255,90,90,0)}50%{box-shadow:0 0 12px 1px rgba(255,90,90,.55)}}'
+        // e: Siatka
+        + '#ogc-pp .gr{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}#ogc-pp .tile{position:relative;text-align:center;border-radius:9px;background:#0f1b2e;border:1px solid #1b3350}#ogc-pp .tile.cur{border-color:#3fd8ea;background:#14304f}#ogc-pp .tile.hs{border-color:#ff5a5a;animation:ogcpp-pu 1.4s ease-in-out infinite}'
+        + '#ogc-pp .tz{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 2px 4px;color:inherit;text-decoration:none}#ogc-pp .tz:hover{background:#10203a;border-radius:9px}#ogc-pp .tn{font-size:10px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ogc-pp .tc{font-size:9px;color:#7f93aa}'
+        + '#ogc-pp .tm{position:absolute;right:3px;top:3px;width:15px;height:15px;border-radius:50%;background:#2a3444;display:block}#ogc-pp .tm img{width:100%;height:100%;border-radius:50%;display:block}#ogc-pp .tm.on{box-shadow:0 0 0 2px #3fd8ea}#ogc-pp .tm:hover{box-shadow:0 0 0 2px #6fa8ff}#ogc-pp .tcnt{position:absolute;left:3px;top:3px;padding:1px 4px}'
+        // kolumna lotów
+        + '#ogc-pp .rail{position:relative;width:158px;flex:none}#ogc-pp.m-e .rail{width:210px;background:rgba(9,17,29,.94);border:1px solid #1d3552;border-radius:10px;padding:4px}#ogc-pp .rh{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#7f93aa;height:20px;line-height:20px;padding-left:6px}'
+        + '#ogc-pp .rrow{position:absolute;left:0;right:0;display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding-left:7px;border-left:2px dotted transparent;box-sizing:border-box;overflow:hidden}#ogc-pp .rrow.has{border-left-color:#1d3552}'
+        + '#ogc-pp .fl{display:flex;align-items:center;gap:5px;padding:4px 6px;border-radius:7px;background:#0a1220;border:1px solid #1d3552;margin-bottom:3px;font-size:10px}#ogc-pp .fl.hs{border-color:#ff5a5a}#ogc-pp .fl b{font-weight:500;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:help}#ogc-pp .fl .tm2{font:10px monospace;color:#9fb4c9}#ogc-pp .fl.nof{color:#7f93aa}'
+        + '#ogc-pp .rcp{margin:6px 0 2px;padding:6px 6px;border-radius:5px;background:linear-gradient(#293746,#212a36 8px,#171c25);border:1px solid #1d2b3b}#ogc-pp .rcp .rr{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:6px;height:24px;font-variant-numeric:tabular-nums}#ogc-pp .rcp .rr i{display:flex;width:22px;height:18px;color:var(--c)}#ogc-pp .rcp .rr i svg{width:18px;height:18px}#ogc-pp .rcp .rr b{text-align:right;font:700 12px Arial,sans-serif;color:var(--c)}#ogc-pp .rcp .rr span{min-width:58px;text-align:right;font:11px Arial,sans-serif;color:#7fa0c8}#ogc-pp .rcp small{font-size:9px;margin-left:1px;opacity:.8}#ogc-pp .rcp .m{--c:#a9b4c2}#ogc-pp .rcp .c{--c:#6fa8ff}#ogc-pp .rcp .d{--c:#4fd18f}#ogc-pp .rcp .u{--c:#e6f1fb}#ogc-pp .rcp .u i{font:700 11px Arial,sans-serif;align-items:center}#ogc-pp .rcp .u em{font-style:normal}#ogc-pp.col .rcp{display:none}'
+        + '@media (max-width:900px){#ogc-pp .pn{width:260px!important}}',
+    _top: function() { const v = parseInt(App.Storage.getRaw(this.TOP_KEY, ''), 10); return isFinite(v) && v > 0 ? v : 150; },
+    // panel stoi tam, gdzie lista planet z gry (przy treści gry), a nie przy krawędzi okna; bez zapisu — tuż za prawą krawędzią treści gry
+    _place: function() {
+        const el = document.getElementById('ogc-pp'); if (!el) return; let dx = parseInt(App.Storage.getRaw(this.DX_KEY, ''), 10), cw = document.documentElement.clientWidth || window.innerWidth, left = isFinite(dx) ? cw / 2 + dx : NaN, live = false;
+        // [55.169] bieżące położenie ukrytej (visibility) listy z gry — ona układa się razem ze stroną, więc panel idzie za treścią gry przy zmianie rozmiaru okna i przewijaniu w poziomie
+        try { const pl = document.getElementById('planetList'), rc = pl && pl.getBoundingClientRect(); if (rc && rc.width > 20 && rc.height > 40 && rc.left > 100 && rc.left < cw) { left = rc.left; live = true; } } catch (_) { /* brak listy */ }
+        if (!isFinite(left)) { let r = 0; ['#contentWrapper', '#middle', '#inhalt', '#content'].forEach(s => { const e = document.querySelector(s); if (e) r = Math.max(r, e.getBoundingClientRect().right); }); if (r > 200) left = r + 14; }
+        if (!isFinite(left)) { el.style.left = 'auto'; el.style.right = '6px'; return; }
+        const w = el.offsetWidth || 300; left = Math.max(0, live ? left : Math.min(left, cw - w - 6)) + (window.pageXOffset || 0); el.style.left = Math.round(left) + 'px'; el.style.right = 'auto';
+    },
+    _measure: function() {   // położenie od góry i od środka okna: tam, gdzie stała lista planet z gry (zapamiętane na kolejne wejścia)
+        try { const pl = document.getElementById('planetList'); if (pl) { const r = pl.getBoundingClientRect(); const ty = r.top + (window.pageYOffset || 0); if (r.height > 40 && ty > 0 && ty < 600) App.Storage.setRaw(this.TOP_KEY, String(Math.round(ty))); if (r.width > 20 && r.left > 200 && r.left < window.innerWidth) App.Storage.setRaw(this.DX_KEY, String(Math.round(r.left - (document.documentElement.clientWidth || window.innerWidth) / 2))); } } catch (_) { /* brak listy */ }
+    },
+    render: function() {
+        const mode = this.mode(); let el = document.getElementById('ogc-pp');
+        if (this._hold && Date.now() < this._hold && el && el.dataset.h && el.dataset.w === '1') { try { if (this.railOn()) this._align(el); } catch (_) { /* bez wyrównania */ } return; }   // [55.167] tuż po starcie zostaje gotowy obraz z pamięci (bez przebudowy na oczach)
+        if (mode === 'gra') { if (el) el.remove(); document.body.classList.remove('ogc-pp-on'); document.documentElement.classList.remove('ogc-pp-early'); return; }
+        { const st = document.getElementById('ogc-pp-css'); if (!st) { const n = document.createElement('style'); n.id = 'ogc-pp-css'; n.textContent = this.css; (document.head || document.documentElement).appendChild(n); } else if (st.textContent !== this.css) st.textContent = this.css;
+            if (!this._cssSv) { this._cssSv = 1; try { if (App.Storage.getRaw('ogc_pp_css', '') !== this.css) App.Storage.setRaw('ogc_pp_css', this.css); } catch (_) { /* brak miejsca */ } } }   // CSS w pamięci: etap „pre” rysuje panel zanim ruszy reszta skryptu
+        this._measure(); document.body.classList.add('ogc-pp-on'); document.documentElement.classList.add('ogc-pp-early');
+        if (!el) { el = document.createElement('div'); el.id = 'ogc-pp'; document.body.appendChild(el); }
+        if (el.dataset.w !== '1') { el.dataset.w = '1';
+            el.addEventListener('click', ev => { const fx = ev.target.closest && ev.target.closest('.fx[data-fk]'); if (fx) { ev.preventDefault(); ev.stopPropagation(); this._fpop(fx); return; } const oa = ev.target.closest && ev.target.closest('[data-oa]'); if (oa) { ev.preventDefault(); this._oact(oa.getAttribute('data-oa')); return; } if (ev.target.closest && ev.target.closest('.gb')) { ev.preventDefault(); return; } if (ev.target.closest && ev.target.closest('.hd')) { const c = !el.classList.contains('col'); el.classList.toggle('col', c); App.Storage.setRaw(this.COL_KEY, c ? 'true' : 'false'); } });
+            el.addEventListener('mouseover', ev => { const f = ev.target.closest && ev.target.closest('.fx[data-fk]'); if (f) f.title = this._tip(f.getAttribute('data-fk'), f.getAttribute('data-fw')); }); }
+        const rail = this.railOn(), L = this.list(); let B = null; try { B = App.GoalPlus && App.GoalPlus.planetBadges ? App.GoalPlus.planetBadges() : null; } catch (_) { B = null; }
+        const FB = this.flightsBy(); this._fb = FB;
+        const nf = Object.keys(FB).reduce((a, k) => a + FB[k].o.length + FB[k].b.length + FB[k].t.length, 0), nh = Object.keys(FB).reduce((a, k) => a + FB[k].h.length, 0);
+        const hd = '<div class="hd"><b>Planety</b> ' + L.length + (nh ? ' · <b style="color:#ff6b6b">wrogie ' + nh + '</b>' : '') + '<span>' + (nf ? 'loty ' + nf : '') + ' ▾</span></div>';
+        const I = n => this._ico(n), rfc = this._rfCls(), nhs = nh ? ' · <b style="color:#ff6b6b" title="Wrogie floty">⚠' + nh + '</b>' : '';
+        // [55.205] kolejność przycisków: wyślij ekspedycje · zbierz (jak kafelki pulpitu) · analiza konta · tagi · odśwież
+        const tb = '<div class="otb"><a data-oa="exprun" title="Wyślij ekspedycje (jak kafelek na pulpicie; ustawienia pod ⚙ na kafelku)">' + I('exp') + '</a><a data-oa="colrun" title="Zbierz surowce na planetę docelową (jak kafelek na pulpicie)">' + I('col') + '</a><a data-oa="acc" title="Analiza konta">' + I('acc') + '</a><a data-oa="tags" title="Tagi planet (historia, przypięci gracze)">' + I('tag') + '</a>'
+            + '<a data-oa="ref" class="rfb' + rfc + '" title="' + (rfc.indexOf('run') >= 0 ? 'Odświeżanie Imperium…' : 'Odśwież Imperium (stany, kolejki)') + '">' + I(rfc.indexOf('ok') >= 0 ? 'ok' : 'ref') + '</a><span class="otc" title="Planety: masz / możliwe (Astrofizyka)">' + (() => { try { const el = document.querySelector('#countColonies'), m = el ? String(el.textContent || '').replace(/\s/g, '').match(/(\d+)\/(\d+)/) : null, sv = App.Storage.get('ogc_amort_cols', null) || {}; return m ? m[1] + '/' + m[2] : (sv.max ? L.length + '/' + sv.max : String(L.length)); } catch (_) { return String(L.length); } })() + '</span></div>' + (rfc.indexOf('run') >= 0 ? '<div class="opg"><u></u></div>' : '');
+        const body = mode === 'e' ? '<div class="gr">' + L.map(p => this._tile(p, FB, B, rail)).join('') + '</div>' : L.map(p => this._row(p, FB, mode, B, rail)).join('');
+        let html = '<div class="pn">' + (mode === 'o' ? tb : hd) + body + this._recap() + '</div>' + (rail ? '<div class="rail">' + this._railHtml(L, FB, mode, B) + '</div>' : '');
+        const cls = 'm-' + mode + (rail ? ' rl' : '') + (mode !== 'o' && App.Storage.getRaw(this.COL_KEY, 'false') === 'true' ? ' col' : '');   // [55.182] w trybie „o” brak przycisku zwijania → nigdy nie zwinięty
+        if (this._boot) { const b = this._boot; this._boot = null; if (b.c === cls && b.h) html = b.h; else this._hold = 0; }   // pierwszy rysunek = zapamiętany panel (instant)
+        if (el.className !== cls) el.className = cls; el.style.top = this._top() + 'px';
+        if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; }
+        this._place(); if (rail) this._align(el);
+        { const sg = cls + '\u0001' + (el.getAttribute('style') || '') + '\u0001' + this._ck() + '\u0001' + html;   // [55.215] tanie porównanie co sekundę; JSON.stringify i zapis tylko po zmianie
+            if (sg !== this._sg && (!this._hold || Date.now() >= this._hold)) { this._sg = sg; const sv = JSON.stringify({ c: cls, h: html, s: el.getAttribute('style') || '', k: this._ck(), i: this._ids(L) }); if (sv !== this._sv) { this._sv = sv; try { App.Storage.setRaw('ogc_pp_html', sv); } catch (_) { /* brak miejsca */ } } } }   // pamięć dla etapu „pre” (HTML + styl położenia)
+    },
+    _oact: function(a) {   // pasek ikon trybu „jak OGLight”
+        try { if (a === 'map') { const b = document.getElementById('ogc-map-btn-tb'); if (b) b.click(); else if (App.PlanetMap) App.PlanetMap.show(); }
+            else if (a === 'tags') { if (App.GalTags) App.GalTags.openList(); }
+            else if (a === 'acc') { if (App.UI.openAccountPopup) App.UI.openAccountPopup(); }
+            else if (a === 'expcfg') { const dl = document.getElementById('ogc-dash-dlg'); if (dl && dl.querySelector('#ogc-ex-ship')) dl.remove(); else if (App.Dash) App.Dash.expDialog(); }   // [55.175] drugi klik zamyka okno (przełącznik) — wcześniej otwierał to samo okno od nowa i wyglądało, że nic się nie dzieje
+            else if (a === 'exprun') { if (App.Dash) App.Dash.expRun(); }
+            else if (a === 'colrun') { if (App.Dash) App.Dash.colRun(); }
+            else if (a === 'exps') { if (App.Dash) App.Dash._btn('ogc-expe-btn-tb'); }
+            else if (a === 'emp') location.href = App.Checklist._empireUrl();
+            else if (a === 'ref') { if (this._rf === 'run') return; const P = App.Features.Passive; this._rf = 'run'; this.apply();   // [55.174] animowany przycisk: kręci się, dopóki trwa odświeżanie, potem zielony błysk
+                const done = () => { this._rf = 'ok'; try { App.UI.renderStats(); } catch (_) { /* odśw. */ } this.apply(); setTimeout(() => { this._rf = ''; this.apply(); }, 1800); };
+                Promise.resolve(P.fetchEmpireResources(true)).then(done, done); }
+            else if (a === 'keys') { if (App.Keys) App.Keys.open(); }
+            else if (a === 'lim') { if (App.Limiters) App.Limiters.open(); }
+            else if (a === 'col') { const el = document.getElementById('ogc-pp'), c = !el.classList.contains('col'); el.classList.toggle('col', c); App.Storage.setRaw(this.COL_KEY, c ? 'true' : 'false'); }
+        } catch (e) { App.Logger.error('PlanetPanel.oact', e); }
+    },
+    // Lista z gry znika już przy starcie skryptu (klasa na <html> + style), a panel rysuje się od razu z pamięci — bez mrugania
+    early: function() {
+        try { if (this.mode() === 'gra') return;
+            if (!document.getElementById('ogc-pp-css')) { const st = document.createElement('style'); st.id = 'ogc-pp-css'; st.textContent = this.css; (document.head || document.documentElement).appendChild(st); }
+            document.documentElement.classList.add('ogc-pp-early');
+            try { const o = JSON.parse(App.Storage.getRaw('ogc_pp_html', '') || 'null'); if (o && o.h && o.c && o.k === this._ck()) { this._boot = o; this._hold = Date.now() + 1000; } } catch (_) { this._boot = null; }
+            const go = () => this.apply(); if (document.body) go(); else document.addEventListener('DOMContentLoaded', go, { once: true });
+        } catch (_) { /* start bez panelu */ }
+    },
+    _ids: function(L) { const o = {}; (L || []).forEach(p => { if (p.id) o[p.id] = [p.coords, 'p']; const mc = p.moon && (String(p.moon.href || '').match(/[?&]cp=(\d+)/) || [])[1]; if (mc) o[mc] = [p.coords, 'm']; }); return o; },   // id ciała → [współrzędne, p/m] dla etapu „pre”
+    _ico: function(n) { const P = this._P || (this._P = {"map":"<path d=\"M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z\"/><path d=\"M9 4v14M15 6v14\"/>","acc":"<circle cx=\"7\" cy=\"7\" r=\"3\"/><path d=\"M4 20v-6M9 20v-6M14 20V10M19 20V6\"/>","exp":"<path d=\"M12 3c3 2 5 5 5 9l-2 3H9l-2-3c0-4 2-7 5-9z\"/><circle cx=\"12\" cy=\"10\" r=\"1.6\"/><path d=\"M9 15l-3 4 4-1M15 15l3 4-4-1\"/>","sta":"<circle cx=\"12\" cy=\"12\" r=\"8\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 4v5\"/>","ref":"<path d=\"M20 11a8 8 0 1 0-2.3 6.3\"/><path d=\"M20 4v7h-7\"/>","ok":"<path d=\"M5 12l5 5 9-10\"/>","key":"<rect x=\"3\" y=\"6\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M7 10h.01M11 10h.01M15 10h.01M7 14h10\"/>","chv":"<path d=\"M6 9l6 6 6-6\"/>","col":"<path d=\"M5 4v7a7 7 0 0 0 14 0V4h-4v7a3 3 0 0 1-6 0V4z\"/><path d=\"M5 8h4M15 8h4\"/>","tag":"<path d=\"M3 12V4h8l9 9-8 8z\"/><circle cx=\"7.5\" cy=\"8.5\" r=\"1.3\"/>","lim":"<path d=\"M4 7h10M18 7h2M4 17h2M10 17h10\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"8\" cy=\"17\" r=\"2\"/>"}); return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (P[n] || '') + '</svg>'; },
+    _rfCls: function() { let busy = false; try { busy = !!(App.Features.Passive && App.Features.Passive._empireFetching); } catch (_) { busy = false; } return this._rf === 'ok' ? ' ok' : (this._rf === 'run' || busy) ? ' run' : ''; },   // stan przycisku odświeżania (także przy odświeżeniu automatycznym po zalogowaniu)
+    _ck: function() { const g = n => (document.querySelector('meta[name="' + n + '"]') || {}).content || ''; return g('ogame-planet-id') + ':' + g('ogame-planet-type'); },   // klucz bieżącego ciała (planeta / księżyc)
+    // [55.164] licznik „ostatnia wizyta” jak w OGL: minuty od ostatniego pobytu na planecie / księżycu (zielony 0–15, czerwony 16–60, powyżej 60 min brak)
+    _visits: function(kp, km) {
+        let V = {}; try { V = App.Storage.get('ogc_pp_visit', {}) || {}; } catch (_) { V = {}; }
+        const now = Date.now(); let ch = false;
+        [kp, km].forEach(k => { if (k && (!V[k] || now - V[k] > 20000)) { V[k] = now; ch = true; } });
+        if (ch) { Object.keys(V).forEach(k => { if (now - V[k] > 3 * 3600000) delete V[k]; }); try { App.Storage.set('ogc_pp_visit', V); } catch (_) { /* brak miejsca */ } }
+        return V;
+    },
+    apply: function() { try { this.render(); } catch (e) { App.Logger.error('PlanetPanel.render', e); } },
+    setup: function() {
+        try {
+            this.apply();
+            setInterval(() => { if (document.hidden || this.mode() === 'gra') return; this.apply(); }, 1000);   // odliczanie (B, lista lotów) co sekundę; gdy nic się nie zmieniło, DOM nie jest ruszany
+            document.addEventListener('change', ev => { const s = ev.target; if (!s) return; if (s.id === 'ogc-set-pp') this.setMode(s.value); else if (s.id === 'ogc-set-ppr') this.setRail(!!s.checked); }, true);
+            window.addEventListener('resize', () => { if (this.mode() !== 'gra') this.apply(); });
+            const pl = document.getElementById('planetList'); if (pl) { let pend = false; new MutationObserver(() => { if (this.mode() === 'gra' || pend) return; pend = true; setTimeout(() => { pend = false; this.apply(); }, 400); }).observe(pl, { childList: true, subtree: true }); }   // gra / OGL dorysowały listę → odśwież dane
+        } catch (e) { App.Logger.error('PlanetPanel.setup', e); }
+    }
+};
+App.PlanetPanel.early();
+// ============================================================
+// [55.178] LIMITERY (jak „Limiters settings” w OGLight): ile zostawić na planecie / księżycu przy wysyłaniu floty.
+//   Zapis: ogc_limiters = { planet: { m, c, d, f, s: { idStatku: ilość } }, moon: { … } }; przełączniki na stronie floty: ogc_lim_res / ogc_lim_ships.
+//   Po włączeniu przełącznika „Zaznacz wszystko” (statki / surowce) zostawia limit: ilość = dostępne − limit (surowce dodatkowo ograniczone ładownością przez grę).
+// ============================================================
+App.Limiters = {
+    KEY: 'ogc_limiters', RES_KEY: 'ogc_lim_res', SH_KEY: 'ogc_lim_ships',
+    SHIPS: [[202, 'MT'], [203, 'DT'], [204, 'Lekki myśliwiec'], [205, 'Ciężki myśliwiec'], [206, 'Krążownik'], [207, 'Okręt wojenny'], [208, 'Statek kolonizacyjny'], [209, 'Recykler'], [210, 'Sonda szpiegowska'], [211, 'Bombowiec'], [213, 'Niszczyciel'], [214, 'Gwiazda Śmierci'], [215, 'Pancernik'], [218, 'Rozpruwacz'], [219, 'Pionier']],
+    RES: [['m', 'Metal'], ['c', 'Kryształ'], ['d', 'Deuter'], ['f', 'Jedzenie']],
+    get: function() { const v = App.Storage.get(this.KEY, null) || {}; return { planet: v.planet || { s: {} }, moon: v.moon || { s: {} } }; },
+    _type: function() { return (document.querySelector('meta[name="ogame-planet-type"]') || {}).content === 'moon' ? 'moon' : 'planet'; },
+    _n: function(v) { return Math.max(0, parseInt(String(v == null ? '' : v).replace(/\D/g, ''), 10) || 0); },
+    on: function(k) { return App.Storage.get(k, false) === true; },
+    // ── zastosowanie na stronie floty ──
+    _fire: function(i) { ['input', 'keyup', 'change'].forEach(t => i.dispatchEvent(new Event(t, { bubbles: true }))); },
+    clampShips: function() {
+        const L = (this.get()[this._type()] || {}).s || {};
+        document.querySelectorAll('#fleet1 li[data-technology]').forEach(li => { const lim = this._n(L[li.getAttribute('data-technology')]); if (!lim) return; const a = li.querySelector('.amount'), i = li.querySelector('input'); if (!a || !i) return;
+            const have = +a.getAttribute('data-value') || 0, cur = this._n(i.value), mx = Math.max(0, have - lim); if (cur > mx) { i.value = mx ? String(mx) : ''; this._fire(i); } });
+    },
+    clampRes: function() {
+        const L = this.get()[this._type()] || {}, map = { m: ['metal', 'metal'], c: ['crystal', 'crystal'], d: ['deuterium', 'deuterium'], f: ['food', 'food'] };
+        Object.keys(map).forEach(k => { const lim = this._n(L[k]); if (!lim) return; const i = document.getElementById(map[k][0]), h = document.getElementById('resources_' + map[k][1]); if (!i || !h) return;
+            const have = Math.floor(+h.getAttribute('data-raw') || 0), cur = this._n(i.value), mx = Math.max(0, have - lim); if (cur > mx) { i.value = mx ? String(mx) : ''; this._fire(i); } });
+    },
+    // ── okno ustawień ──
+    css: '#ogc-lim-dlg{position:fixed;inset:0;z-index:2147483000;background:rgba(2,6,14,.62);display:flex;align-items:center;justify-content:center;font-family:Arial,sans-serif}'
+        + '#ogc-lim-dlg .lb{width:min(560px,calc(100vw - 16px));max-height:calc(100vh - 30px);display:flex;flex-direction:column;background:linear-gradient(#10161f,#0b1018);border:1px solid #2a3c4f;border-radius:10px;color:#dce9f6;overflow:hidden;box-shadow:0 8px 40px rgba(0,0,0,.7)}'
+        + '#ogc-lim-dlg .lh{padding:14px 18px 10px;text-align:center;font-size:16px;color:#7fa6cf;border-bottom:1px solid #1b2636;position:relative}#ogc-lim-dlg .lh span{display:block;margin-top:5px;font-size:11px;color:#6f8399}#ogc-lim-dlg .lh button{position:absolute;right:10px;top:8px;background:none;border:0;color:#8fa3b8;font-size:18px;cursor:pointer}'
+        + '#ogc-lim-dlg .ll{overflow-y:auto;padding:10px 14px}#ogc-lim-dlg table{width:100%;border-collapse:separate;border-spacing:0 3px}#ogc-lim-dlg th{font-weight:700;font-size:13px;color:#cdd9e6;background:linear-gradient(#1b2938,#121c27);padding:7px 4px;text-align:center}'
+        + '#ogc-lim-dlg td.n{width:46%;padding:0 10px;font-size:12px;color:#cdd9e6;background:linear-gradient(90deg,#1a2330,#121a24)}#ogc-lim-dlg td input{box-sizing:border-box;width:100%;background:#0c1118;border:1px solid #1f2d3b;color:#e6f1fb;padding:6px 8px;font:13px Arial,sans-serif;text-align:right;outline:none}#ogc-lim-dlg td input:focus{border-color:#3fd8ea}#ogc-lim-dlg tr.sep td{height:10px;background:none}'
+        + '#ogc-lim-dlg .lf{display:flex;gap:8px;padding:8px 14px;border-top:1px solid #1b2636;justify-content:flex-end}#ogc-lim-dlg .lf button{cursor:pointer;font:12px Arial,sans-serif;color:#cbdcf0;background:#10203a;border:1px solid #1b3350;border-radius:6px;padding:5px 14px}#ogc-lim-dlg .lf button.on{background:#1a4a7a;border-color:#3fd8ea}',
+    open: function() {
+        let m = document.getElementById('ogc-lim-dlg'); if (m) { m.remove(); return; }
+        if (!document.getElementById('ogc-lim-css')) { const st = document.createElement('style'); st.id = 'ogc-lim-css'; st.textContent = this.css; (document.head || document.documentElement).appendChild(st); }
+        const v = this.get(), cell = (t, k, val) => '<td><input type="text" inputmode="numeric" data-lt="' + t + '" data-lk="' + k + '" value="' + (val ? String(val).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : '0') + '"></td>';
+        const rows = this.RES.map(r => '<tr><td class="n">' + r[1] + '</td>' + cell('planet', r[0], v.planet[r[0]]) + cell('moon', r[0], v.moon[r[0]]) + '</tr>').join('')
+            + '<tr class="sep"><td colspan="3"></td></tr>' + this.SHIPS.map(s => '<tr><td class="n">' + s[1] + '</td>' + cell('planet', 's' + s[0], (v.planet.s || {})[s[0]]) + cell('moon', 's' + s[0], (v.moon.s || {})[s[0]]) + '</tr>').join('');
+        m = document.createElement('div'); m.id = 'ogc-lim-dlg';
+        m.innerHTML = '<div class="lb" role="dialog" aria-label="Limity"><div class="lh">Limity (ile zostawić)<span>Po włączeniu „Limit zasobów” / „Limit statków” na stronie floty „zaznacz wszystko” zostawia tyle na planecie / księżycu</span><button type="button" data-lx="1" aria-label="Zamknij">✕</button></div><div class="ll"><table><tr><th></th><th>🪐 planeta</th><th>🌙 księżyc</th></tr>' + rows + '</table></div><div class="lf"><button type="button" data-lz="1">Wyzeruj</button><button type="button" class="on" data-ls="1">Zapisz</button></div></div>';
+        document.body.appendChild(m);
+        m.addEventListener('click', ev => { const t = ev.target; if (t === m || (t.closest && t.closest('[data-lx]'))) { m.remove(); return; }
+            if (t.closest && t.closest('[data-lz]')) { m.querySelectorAll('input').forEach(i => { i.value = '0'; }); return; }
+            if (t.closest && t.closest('[data-ls]')) { this._save(m); m.remove(); } });
+        m.addEventListener('input', ev => { const i = ev.target; if (i && i.tagName === 'INPUT') { const n = this._n(i.value); i.value = String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); } });
+        m.addEventListener('keydown', ev => { if (ev.key === 'Escape') { ev.stopPropagation(); m.remove(); } }, true);
+    },
+    _save: function(m) {
+        const o = { planet: { s: {} }, moon: { s: {} } };
+        m.querySelectorAll('input[data-lt]').forEach(i => { const t = i.getAttribute('data-lt'), k = i.getAttribute('data-lk'), n = this._n(i.value); if (!n) return; if (k.charAt(0) === 's') o[t].s[k.slice(1)] = n; else o[t][k] = n; });
+        App.Storage.set(this.KEY, o);
+    },
+    // ── przełączniki na stronie floty ──
+    box: function() {
+        if (!/component=fleetdispatch/.test(location.search)) return;
+        const host = document.getElementById('inhalt') || document.getElementById('middle'); if (!host) return;
+        let b = document.getElementById('ogc-lim-box'); if (b) return;
+        if (!document.getElementById('ogc-lim-box-css')) { const st = document.createElement('style'); st.id = 'ogc-lim-box-css'; st.textContent = '#ogc-lim-box{margin:8px 0;padding:6px 10px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:rgba(10,20,34,.85);border:1px solid #1f2d3b;border-radius:4px;color:#b5c9dc;font:12px Arial,sans-serif}#ogc-lim-box label{display:flex;align-items:center;gap:6px;cursor:pointer}#ogc-lim-box button{cursor:pointer;color:#cbdcf0;background:#10203a;border:1px solid #1b3350;border-radius:6px;padding:3px 10px;font:12px Arial,sans-serif}'; document.head.appendChild(st); }
+        b = document.createElement('div'); b.id = 'ogc-lim-box';
+        b.innerHTML = '<b style="color:#6f9fc8">Limity</b><label><input type="checkbox" data-lr="1"' + (this.on(this.RES_KEY) ? ' checked' : '') + '> Limit zasobów</label><label><input type="checkbox" data-lh="1"' + (this.on(this.SH_KEY) ? ' checked' : '') + '> Limit statków</label><button type="button" data-lo="1">⚙ Ustawienia limitów</button>';
+        host.appendChild(b);
+        b.addEventListener('change', ev => { const t = ev.target; if (t.hasAttribute('data-lr')) App.Storage.set(this.RES_KEY, !!t.checked); else if (t.hasAttribute('data-lh')) App.Storage.set(this.SH_KEY, !!t.checked); });
+        b.addEventListener('click', ev => { if (ev.target.closest('[data-lo]')) this.open(); });
+    },
+    setup: function() {
+        try {
+            document.addEventListener('click', ev => { const t = ev.target; if (!t || !t.closest) return;
+                if (t.closest('#sendall') && this.on(this.SH_KEY)) setTimeout(() => this.clampShips(), 0);
+                else if (t.closest('#allresources, [id^="selectMax"]') && this.on(this.RES_KEY)) setTimeout(() => this.clampRes(), 0); }, true);
+            this.box(); setTimeout(() => this.box(), 1500);
+        } catch (e) { App.Logger.error('Limiters.setup', e); }
+    }
+};
+// ============================================================
+// [55.179] TAGI PLANET W GALAKTYCE (jak w OGLight): lewy klik w kółko przy nazwie planety / w rogu księżyca → paleta 12 kolorów; kolor barwi kafelek.
+//   Zapis u nas (ogc_gal_tags = { '[g:s:p]': { c: idKoloru, t: czas, n: gracz }, '[g:s:p]m': … }) + synchronizacja. Przypięci gracze: ogc_gal_pins = { nick: { t } }.
+//   Belka nad planetami: przycisk „Tagi” (zamiast mapy) otwiera historię: filtr koloru i zakresu galaktyk / układów, lista, przypięci gracze.
+// ============================================================
+App.GalTags = {
+    KEY: 'ogc_gal_tags', PIN_KEY: 'ogc_gal_pins', PIN_SVG: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3z"/><path d="M12 15v6"/></svg>',
+    COLORS: [['red', '#e8474c'], ['orange', '#f07a3a'], ['amber', '#f2b84a'], ['lime', '#8fd14a'], ['green', '#2fbf6a'], ['cyan', '#3fb8e8'], ['blue', '#4a6ff0'], ['violet', '#9a5ae8'], ['rose', '#e8508a'], ['pink', '#f59ad2'], ['brown', '#a0704c'], ['steel', '#6d93b3']],
+    // [55.188] ikony przypiętego gracza jak w OGLight (pinezka / serce / błyskawica / ostrzeżenie / czaszka / książka / gwiazda / paliwo / euro): zapis ogc_gal_pins[nick] = { t, f }
+    FLAGS: [['pin', '#f2c14e', 'Pinezka', '<path d="M9 4h6l-1 6 3 3v2H7v-2l3-3z"/><path d="M12 15v6"/>'], ['heart', '#e8508a', 'Serce (przyjaciel)', '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'], ['bolt', '#f2b84a', 'Błyskawica', '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>'], ['warn', '#f07a3a', 'Uwaga', '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.01"/>'], ['skull', '#cfd8e3', 'Czaszka (wróg)', '<path d="M12 3a7 7 0 0 0-7 7c0 2.4 1.2 4 3 5v3h8v-3c1.8-1 3-2.6 3-5a7 7 0 0 0-7-7z"/><path d="M9.5 11h.01M14.5 11h.01M11 16v2M13 16v2"/>'], ['book', '#3fb8e8', 'Książka (notatka)', '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>'], ['star', '#f2c14e', 'Gwiazdka', '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'], ['fuel', '#8fd14a', 'Paliwo (rozkładany)', '<path d="M5 20V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v15M4 20h12M7 8h6M15 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V9l-2-2"/>'], ['euro', '#2fbf6a', 'Euro (farma)', '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5a4.5 4.5 0 1 0 0 7M7 11h6M7 13.5h6"/>']],
+    flag: function(id) { return this.FLAGS.find(x => x[0] === id) || this.FLAGS[0]; },
+    flagSvg: function(id) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + this.flag(id)[3] + '</svg>'; },
+    // wygląd przycisku: pinezka szara (nieprzypięty) albo wybrana ikona w jej kolorze
+    _pinLook: function(pn, rec) {
+        const f = rec ? this.flag(rec.f || 'pin') : null, id = f ? f[0] : '';
+        if (pn.getAttribute('data-f') !== id) { pn.setAttribute('data-f', id); pn.innerHTML = f ? this.flagSvg(id) : this.PIN_SVG; pn.title = f ? f[2] + ' — kliknij, by zmienić lub odpiąć' : 'Przypnij gracza (wybierz ikonę)'; }
+        pn.classList.toggle('on', !!f); pn.classList.toggle('fl', !!f && id !== 'pin'); if (f) pn.style.setProperty('--fc', f[1]); else pn.style.removeProperty('--fc');
+        return f ? f[1] : '';
+    },
+    all: function() { return App.Storage.get(this.KEY, null) || {}; },
+    pins: function() { return App.Storage.get(this.PIN_KEY, null) || {}; },
+    hex: function(id) { const c = this.COLORS.find(x => x[0] === id); return c ? c[1] : ''; },
+    _e: function(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); },
+    setTag: function(key, id, name) {
+        const o = this.all(); if (!id || (o[key] && o[key].c === id)) delete o[key]; else o[key] = { c: id, t: Date.now(), n: name || (o[key] && o[key].n) || '' };
+        App.Storage.set(this.KEY, o); this.decorate();
+    },
+    togglePin: function(name) { const o = this.pins(); if (o[name]) delete o[name]; else o[name] = { t: Date.now() }; App.Storage.set(this.PIN_KEY, o); this.decorate(); },
+    setPin: function(name, f) { const o = this.pins(); if (!f) delete o[name]; else o[name] = { t: (o[name] && o[name].t) || Date.now(), f: f }; App.Storage.set(this.PIN_KEY, o); this.decorate(); },
+    flagPal: function(btn) {
+        this.closePalette(); const name = btn.getAttribute('data-n'), cur = (this.pins()[name] || {}).f || (this.pins()[name] ? 'pin' : ''), r = btn.getBoundingClientRect();
+        const p = document.createElement('div'); p.id = 'ogc-tagpal'; p.className = 'fp';
+        p.innerHTML = this.FLAGS.map(c => '<button type="button" data-f="' + c[0] + '" class="fi' + (cur === c[0] ? ' cur' : '') + '" style="--c:' + c[1] + '" title="' + c[2] + '">' + this.flagSvg(c[0]) + '</button>').join('') + (cur ? '<button type="button" class="clr" data-f="" title="Odepnij gracza">×</button>' : '');
+        document.body.appendChild(p); const w = p.offsetWidth; p.style.left = Math.max(6, Math.min(window.innerWidth - w - 6, r.left - 20)) + 'px'; p.style.top = (r.bottom + 6) + 'px';
+        p.addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; this.setPin(name, b.getAttribute('data-f')); this.closePalette(); });
+        setTimeout(() => { this._off = ev => { if (!ev.target.closest || !ev.target.closest('#ogc-tagpal')) this.closePalette(); }; document.addEventListener('mousedown', this._off, true); document.addEventListener('keydown', this._ek = ev => { if (ev.key === 'Escape') this.closePalette(); }, true); }, 0);
+    },
+    _sys: function() { const g = document.getElementById('galaxy_input'), s = document.getElementById('system_input'); return g && s ? { g: parseInt(g.value, 10) || 0, s: parseInt(s.value, 10) || 0 } : null; },
+    _pname: function(cell) { const sp = cell && cell.querySelector('.playerName'); if (!sp) return ''; const c = sp.cloneNode(true); c.querySelectorAll('.htmlTooltip, .status_abbr_vacation').forEach(n => n.remove()); return (c.textContent || '').replace(/\s+/g, ' ').trim(); },
+    css: '#galaxyContent .ogl_tagPicker{display:none!important}'
+        + '.ogc-tag{all:unset;box-sizing:border-box;cursor:pointer;width:16px;height:16px;border-radius:50%;border:2px solid #4a5a6c;background:repeating-linear-gradient(135deg,#2a3340 0 3px,#3a4656 3px 6px);flex:none;margin-left:auto;margin-right:6px;transition:transform .12s}'
+        + '.ogc-tag:hover{transform:scale(1.25);border-color:#9fc4e8}.ogc-tag.on{border-color:var(--c);background:repeating-linear-gradient(135deg,var(--c) 0 3px,color-mix(in srgb,var(--c) 70%,#000) 3px 6px);box-shadow:0 0 6px var(--c)}'
+        + '.ogc-tag.m{position:absolute;right:2px;bottom:2px;width:11px;height:11px;margin:0;opacity:.0}.cellMoon:hover .ogc-tag.m,.ogc-tag.m.on{opacity:1}.cellMoon{position:relative}'
+        + '.ogc-tint{box-shadow:inset 0 0 0 1px var(--c),inset 0 0 16px -4px var(--c)!important;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 38%,transparent),color-mix(in srgb,var(--c) 6%,transparent))!important}'
+        + '.cellPlanetName{display:flex;align-items:center}'
+        + '.ogc-ptint{box-shadow:inset 0 -2px 0 var(--pc)!important}.ogc-ptint .playerName{text-shadow:0 0 6px var(--pc)}'
+        + '.ogc-pin{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:4px;color:#6f8399;flex:none}.ogc-pin svg{width:14px;height:14px;display:block}.ogc-pin:hover{color:#cfe0f0}.ogc-pin.on{color:#f2c14e}.ogc-pin.on:not(.fl) svg{fill:currentColor}.ogc-pin.fl{color:var(--fc)}.ogc-pinned{box-shadow:inset 3px 0 0 var(--pbar,#f2c14e)}'
+        + '#ogc-tagpal.fp button.fi{width:26px;height:26px;border-radius:6px;background:#1a2330;border:1px solid #243246;color:var(--c);display:inline-flex;align-items:center;justify-content:center}#ogc-tagpal.fp button.fi svg{width:16px;height:16px}#ogc-tagpal.fp button.fi:hover,#ogc-tagpal.fp button.fi.cur{border-color:#fff}#ogc-tagpal.fp button.clr{width:26px;height:26px;border-radius:6px;line-height:22px;font-size:15px}#ogc-tagpal.fp{flex-wrap:wrap;max-width:min(300px,calc(100vw - 12px))}'
+        + '#ogc-tagpal{position:fixed;z-index:2147483000;display:flex;gap:6px;padding:8px 10px;background:#10161f;border:1px solid #2a3c4f;border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.6)}'
+        + '#ogc-tagpal button{all:unset;cursor:pointer;width:18px;height:18px;border-radius:50%;border:2px solid transparent;background:repeating-linear-gradient(135deg,var(--c) 0 3px,color-mix(in srgb,var(--c) 70%,#000) 3px 6px)}#ogc-tagpal button:hover,#ogc-tagpal button.cur{border-color:#fff}#ogc-tagpal button.clr{background:#3a4656;color:#cfe0f0;font:12px/14px Arial,sans-serif;text-align:center;border-color:#4a5a6c}'
+        + '#ogc-tags-dlg{position:fixed;inset:0;z-index:2147483000;background:rgba(2,6,14,.62);display:flex;align-items:center;justify-content:center;font-family:Arial,sans-serif}'
+        + '#ogc-tags-dlg .tb{width:min(620px,calc(100vw - 16px));max-height:calc(100vh - 30px);display:flex;flex-direction:column;background:linear-gradient(#10161f,#0b1018);border:1px solid #2a3c4f;border-radius:10px;color:#dce9f6;overflow:hidden;box-shadow:0 8px 40px rgba(0,0,0,.7)}'
+        + '#ogc-tags-dlg .th{padding:12px 16px 8px;text-align:center;font-size:16px;color:#7fa6cf;position:relative}#ogc-tags-dlg .th button.x{position:absolute;right:10px;top:8px;background:none;border:0;color:#8fa3b8;font-size:18px;cursor:pointer}'
+        + '#ogc-tags-dlg .tt{display:flex;gap:6px;justify-content:center;padding:0 12px 8px}#ogc-tags-dlg .tt button,#ogc-tags-dlg .otf button.go{cursor:pointer;font:12px Arial,sans-serif;color:#9fb4c9;background:#10203a;border:1px solid #1b3350;border-radius:6px;padding:4px 12px}#ogc-tags-dlg .tt button.on{color:#3fd8ea;border-color:#3fd8ea}'
+        + '#ogc-tags-dlg .otf{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;justify-content:center;border:0;outline:0;box-shadow:none;background:none;padding:6px 16px 12px;border-bottom:1px solid #1b2636;font-size:11px;color:#8fa3b8}#ogc-tags-dlg .otf input{box-sizing:border-box;width:54px;background:#0c1118;border:1px solid #1f2d3b;color:#e6f1fb;padding:4px 6px;font:12px Arial,sans-serif;text-align:center}'
+        + '#ogc-tags-dlg .osw{display:flex;gap:6px;flex:0 0 100%;justify-content:center;border:0;padding:0}#ogc-tags-dlg .osw i{display:block;width:16px;height:16px;border-radius:50%;cursor:pointer;border:2px solid transparent;background:repeating-linear-gradient(135deg,var(--c) 0 3px,color-mix(in srgb,var(--c) 70%,#000) 3px 6px)}#ogc-tags-dlg .osw i.on{border-color:#fff}#ogc-tags-dlg .osw i.all{background:#3a4656;color:#cfe0f0;font:normal 9px/12px Arial,sans-serif;text-align:center;border-color:#4a5a6c}#ogc-tags-dlg .osw i.all.on{border-color:#fff}'
+        + '#ogc-tags-dlg .tl{overflow-y:auto;padding:8px 16px 14px}#ogc-tags-dlg .tr{display:flex;align-items:center;gap:10px;padding:5px 8px;margin-bottom:3px;background:linear-gradient(90deg,#1a2330,#121a24);border-radius:2px;font-size:12px}'
+        + '#ogc-tags-dlg .tr a{color:#9fd0ff;text-decoration:none;font-family:monospace;min-width:84px}#ogc-tags-dlg .tr a:hover{text-decoration:underline}#ogc-tags-dlg .tr .n{flex:1;color:#cdd9e6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ogc-tags-dlg .tr .d{color:#6f8399;font-size:11px}'
+        + '#ogc-tags-dlg .tr a.ib{display:inline-flex;align-items:center;justify-content:center;width:28px;height:24px;min-width:0;border-radius:4px;background:#1a2330;border:1px solid #243246;color:#8fb4d8;flex:none}#ogc-tags-dlg .tr a.ib:hover{color:#3fd8ea;border-color:#3fd8ea;text-decoration:none}#ogc-tags-dlg .tr .dot{width:14px;height:14px;border-radius:50%;background:var(--c)}#ogc-tags-dlg .tr button{all:unset;cursor:pointer;color:#8fa3b8;padding:0 4px}#ogc-tags-dlg .tr .pf{display:inline-flex;vertical-align:middle;margin-right:6px}#ogc-tags-dlg .tr .pf svg{width:15px;height:15px}#ogc-tags-dlg .none{padding:18px;text-align:center;color:#6f8399;font-size:12px}',
+    _css: function() { if (!document.getElementById('ogc-gt-css')) { const st = document.createElement('style'); st.id = 'ogc-gt-css'; st.textContent = this.css; (document.head || document.documentElement).appendChild(st); } },
+    // ── galaktyka: kółka, kolory, pinezki ──
+    decorate: function() {
+        try { this.decorateHs(); } catch (eh) { App.Logger.error('GalTags.decorateHs', eh); }
+        const root = document.getElementById('galaxyContent'), sy = this._sys(); if (!root || !sy || !sy.g) return;
+        this._css(); const T = this.all(), P = this.pins();
+        root.querySelectorAll('.ctContentRow').forEach(r => {
+            const c = r.children, pos = parseInt((c[0] && c[0].textContent) || '', 10); if (!pos || !c[2] || !c[1] || !c[1].querySelector('.microplanet')) return;
+            const base = '[' + sy.g + ':' + sy.s + ':' + pos + ']', name = this._pname(c[6]);
+            const one = (cell, key, moon) => { if (!cell) return; let b = cell.querySelector(':scope > .ogc-tag'); if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'ogc-tag' + (moon ? ' m' : ''); b.title = 'Tag koloru (lewy klik)'; cell.appendChild(b); }
+                const tg = T[key]; b.setAttribute('data-k', key); if (tg && this.hex(tg.c)) { b.classList.add('on'); b.style.setProperty('--c', this.hex(tg.c)); cell.classList.add('ogc-tint'); cell.style.setProperty('--c', this.hex(tg.c)); } else { b.classList.remove('on'); b.style.removeProperty('--c'); cell.classList.remove('ogc-tint'); cell.style.removeProperty('--c'); } };
+            one(c[2], base, false); if (c[3] && c[3].querySelector('.micromoon')) one(c[3], base + 'm', true);
+            if (c[6]) { const pcn = (App.GalCard && App.GalCard.pcol()[name]) || null, hx = pcn && this.hex(pcn.c); c[6].classList.toggle('ogc-ptint', !!hx); if (hx) c[6].style.setProperty('--pc', hx); else c[6].style.removeProperty('--pc'); }
+            if (name && c[6]) { let pn = c[6].querySelector(':scope > .ogc-pin'); if (!pn) { pn = document.createElement('button'); pn.type = 'button'; pn.className = 'ogc-pin'; c[6].appendChild(pn); }
+                pn.setAttribute('data-n', name); const on = !!P[name], pb = this._pinLook(pn, P[name]); c[6].classList.toggle('ogc-pinned', on); if (pb) c[6].style.setProperty('--pbar', pb); else c[6].style.removeProperty('--pbar'); }
+        });
+    },
+    // [55.183] Statystyki (ranking graczy): 📌 przy nicku, kolor gracza i pasek przypiętego — jak w galaktyce
+    decorateHs: function() {
+        const tb = document.getElementById('ranks'); if (!tb) return; this._css(); const P = this.pins(), PC = (App.GalCard && App.GalCard.pcol()) || {};
+        tb.querySelectorAll('tbody tr').forEach(tr => {
+            const td = tr.querySelector('td.name'), sp = td && td.querySelector('.playername'), h = td && td.querySelector('.highscoreNameHolder'); if (!sp || !h) return;
+            const name = (sp.textContent || '').replace(/\s+/g, ' ').trim(); if (!name) return;
+            let pn = h.querySelector(':scope > .ogc-pin'); if (!pn) { pn = document.createElement('button'); pn.type = 'button'; pn.className = 'ogc-pin'; h.appendChild(pn); }
+            pn.setAttribute('data-n', name); const on = !!P[name], pb = this._pinLook(pn, P[name]); td.classList.toggle('ogc-pinned', on); if (pb) td.style.setProperty('--pbar', pb); else td.style.removeProperty('--pbar');
+            const hx = PC[name] && this.hex(PC[name].c); td.classList.toggle('ogc-ptint', !!hx); if (hx) td.style.setProperty('--pc', hx); else td.style.removeProperty('--pc');
+        });
+    },
+    // [55.186] 👁 w historii tagów: sonda szpiegowska jak w OGLight — używa funkcji gry z galaktyki (sendShips), liczba sond z ustawień gry.
+    //   Nie jesteś w tym układzie → ustawia układ w galaktyce (albo przechodzi do galaktyki i dokańcza po załadowaniu).
+    _spyKey: 'ogc_spy_pending',
+    spy: function(g, s, p, type) {
+        const W = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window, gal = document.getElementById('galaxyContent');
+        if (!gal) { try { sessionStorage.setItem(this._spyKey, JSON.stringify({ g: g, s: s, p: p, t: type, ts: Date.now() })); } catch (_) { /* brak sessionStorage */ } location.href = location.origin + location.pathname.replace(/index\.php.*/, '') + 'index.php?page=ingame&component=galaxy&galaxy=' + g + '&system=' + s; return; }
+        const find = () => { const row = [...gal.querySelectorAll('.ctContentRow')].find(r => parseInt((r.children[0] || {}).textContent, 10) === p), a = row && row.querySelector('.espionage'), m = a && /sendShips\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/.exec(a.getAttribute('onclick') || ''); return m && +m[2] === g && +m[3] === s && +m[4] === p ? { a: a, n: +m[6] } : null; };
+        const fire = f => { try { if (type === 3 && W.sendShips) W.sendShips(6, g, s, p, 3, f.n); else f.a.click(); } catch (e) { App.Logger.error('GalTags.spy', e); } };
+        let f = find(); if (f) { fire(f); return; }
+        const gi = document.getElementById('galaxy_input'), si = document.getElementById('system_input'), go = document.querySelector('#galaxyHeader .btn_blue[onclick^="submitForm"]');
+        if (!gi || !si || !go) return; gi.value = g; si.value = s; go.click();
+        let n = 0; const iv = setInterval(() => { f = find(); if (f) { clearInterval(iv); fire(f); } else if (++n > 30) clearInterval(iv); }, 300);
+    },
+    spyPending: function() {
+        try { const raw = sessionStorage.getItem(this._spyKey); if (!raw) return; sessionStorage.removeItem(this._spyKey); const o = JSON.parse(raw); if (!o || Date.now() - o.ts > 60000) return;
+            let n = 0; const iv = setInterval(() => { if (document.querySelector('#galaxyContent .espionage') || ++n > 40) { clearInterval(iv); if (n <= 40) this.spy(o.g, o.s, o.p, o.t); } }, 300); } catch (_) { /* brak oczekującej akcji */ }
+    },
+    palette: function(btn) { const row = btn.closest('.ctContentRow'); this.paletteAt(btn, btn.getAttribute('data-k'), row ? this._pname(row.children[6]) : '', null); },
+    paletteAt: function(btn, key, name, cb) {   // [55.180] także z karty gracza (cb = odśwież kartę)
+        this.closePalette(); const cur = (this.all()[key] || {}).c, r = btn.getBoundingClientRect();
+        const p = document.createElement('div'); p.id = 'ogc-tagpal'; p.innerHTML = this.COLORS.map(c => '<button type="button" data-c="' + c[0] + '" class="' + (cur === c[0] ? 'cur' : '') + '" style="--c:' + c[1] + '" title="' + c[0] + '"></button>').join('') + '<button type="button" class="clr" data-c="" title="Usuń tag">×</button>';
+        document.body.appendChild(p); const w = p.offsetWidth; p.style.left = Math.max(6, Math.min(window.innerWidth - w - 6, r.left - 20)) + 'px'; p.style.top = (r.bottom + 6) + 'px';
+        p.addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; this.setTag(key, b.getAttribute('data-c'), name); this.closePalette(); if (cb) cb(); });
+        setTimeout(() => { this._off = ev => { if (!ev.target.closest || !ev.target.closest('#ogc-tagpal')) this.closePalette(); }; document.addEventListener('mousedown', this._off, true); document.addEventListener('keydown', this._ek = ev => { if (ev.key === 'Escape') this.closePalette(); }, true); }, 0);
+    },
+    closePalette: function() { const p = document.getElementById('ogc-tagpal'); if (p) p.remove(); if (this._off) { document.removeEventListener('mousedown', this._off, true); this._off = null; } if (this._ek) { document.removeEventListener('keydown', this._ek, true); this._ek = null; } },
+    // ── historia (belka nad planetami) ──
+    _f: null,
+    openList: function() {
+        let m = document.getElementById('ogc-tags-dlg'); if (m) { m.remove(); return; }
+        this._css(); this._f = this._f || { tab: 'tags', c: '', g1: '', g2: '', s1: '', s2: '' };
+        m = document.createElement('div'); m.id = 'ogc-tags-dlg'; document.body.appendChild(m);
+        m.addEventListener('click', ev => this._lclick(ev)); m.addEventListener('input', ev => { const i = ev.target; if (i && i.getAttribute && i.getAttribute('data-f')) { this._f[i.getAttribute('data-f')] = i.value.replace(/\D/g, ''); this._rows(); } });
+        m.addEventListener('keydown', ev => { if (ev.key === 'Escape') { ev.stopPropagation(); m.remove(); } }, true); this._draw();
+    },
+    _draw: function() {
+        const m = document.getElementById('ogc-tags-dlg'); if (!m) return; const F = this._f, inp = (k, ph) => '<input type="text" inputmode="numeric" data-f="' + k + '" placeholder="' + ph + '" value="' + this._e(F[k]) + '">';
+        m.innerHTML = '<div class="tb" role="dialog" aria-label="Tagi planet"><div class="th">Tagi planet<button type="button" class="x" data-x="1" aria-label="Zamknij">✕</button></div>'
+            + '<div class="tt"><button type="button" data-tab="tags" class="' + (F.tab === 'tags' ? 'on' : '') + '">Otagowane planety</button><button type="button" data-tab="pins" class="' + (F.tab === 'pins' ? 'on' : '') + '">Przypięci gracze</button></div>'
+            + (F.tab === 'tags' ? '<div class="otf"><div class="osw"><i class="all' + (F.c ? '' : ' on') + '" data-col="" title="Wszystkie kolory">∗</i>' + this.COLORS.map(c => '<i data-col="' + c[0] + '" class="' + (F.c === c[0] ? 'on' : '') + '" style="--c:' + c[1] + '" title="' + c[0] + '"></i>').join('') + '</div><span>galaktyka</span>' + inp('g1', 'od') + inp('g2', 'do') + '<span>układ</span>' + inp('s1', 'od') + inp('s2', 'do') + '</div>' : '')
+            + '<div class="tl" id="ogc-tags-list"></div></div>';
+        this._rows();
+    },
+    _ago: function(t) { const s = Math.max(0, (Date.now() - t) / 1000); return s < 3600 ? Math.max(1, Math.floor(s / 60)) + ' min temu' : s < 86400 ? Math.floor(s / 3600) + ' h temu' : Math.floor(s / 86400) + ' d temu'; },
+    _rows: function() {
+        const box = document.getElementById('ogc-tags-list'); if (!box) return; const F = this._f, e = s => this._e(s);
+        if (F.tab === 'pins') { const P = this.pins(), ks = Object.keys(P).sort((a, b) => P[b].t - P[a].t); box.innerHTML = ks.length ? ks.map(k => '<div class="tr"><span class="n"><i class="pf" style="color:' + this.flag(P[k].f || 'pin')[1] + '">' + this.flagSvg(P[k].f || 'pin') + '</i>' + e(k) + '</span><span class="d">' + this._ago(P[k].t) + '</span><button type="button" data-unpin="' + e(k) + '" title="Odepnij">✕</button></div>').join('') : '<div class="none">Brak przypiętych graczy — kliknij pinezkę przy graczu w galaktyce.</div>'; return; }
+        const T = this.all(), n = v => v === '' ? null : parseInt(v, 10), g1 = n(F.g1), g2 = n(F.g2), s1 = n(F.s1), s2 = n(F.s2);
+        const L = Object.keys(T).map(k => { const m = /^\[(\d+):(\d+):(\d+)\](m?)$/.exec(k); return m ? { k: k, g: +m[1], s: +m[2], p: +m[3], moon: !!m[4], d: T[k] } : null; }).filter(x => x && (!F.c || x.d.c === F.c) && (g1 == null || x.g >= g1) && (g2 == null || x.g <= g2) && (s1 == null || x.s >= s1) && (s2 == null || x.s <= s2)).sort((a, b) => b.d.t - a.d.t);
+        const base = location.origin + location.pathname.replace(/index\.php.*/, '');
+        box.innerHTML = L.length ? L.map(x => '<div class="tr"><a href="' + base + 'index.php?page=ingame&component=galaxy&galaxy=' + x.g + '&system=' + x.s + '" title="Przejdź do układu">' + x.g + ':' + x.s + ':' + x.p + '</a><span class="n">' + e(x.d.n || '') + '</span>' + (() => { const gi = n => (App.GalCard ? App.GalCard._svg(n) : ''); return '<a class="ib" href="' + base + 'index.php?page=ingame&component=fleetdispatch&galaxy=' + x.g + '&system=' + x.s + '&position=' + x.p + '&type=' + (x.moon ? 3 : 1) + '&mission=6" data-spy="' + x.g + ':' + x.s + ':' + x.p + ':' + (x.moon ? 3 : 1) + '" title="Szpieguj: wysyła sondy (liczba z ustawień gry) na tę ' + (x.moon ? 'księżyc' : 'planetę') + '">' + gi('eye') + '</a><a class="ib" href="' + base + 'index.php?page=ingame&component=galaxy&galaxy=' + x.g + '&system=' + x.s + '&position=' + x.p + '" title="Pokaż w galaktyce">' + gi('globe') + '</a>'; })() + (x.moon ? '<span title="Księżyc">🌙</span>' : '') + '<span class="d">' + this._ago(x.d.t) + '</span><i class="dot" style="--c:' + this.hex(x.d.c) + '"></i><button type="button" data-untag="' + e(x.k) + '" title="Usuń tag">✕</button></div>').join('') : '<div class="none">Brak otagowanych planet w tym zakresie.</div>';
+    },
+    _lclick: function(ev) {
+        const t = ev.target, m = document.getElementById('ogc-tags-dlg'); if (t === m || (t.closest && t.closest('[data-x]'))) { m.remove(); return; }
+        const q = s => t.closest && t.closest(s); let b;
+        if ((b = q('[data-tab]'))) { this._f.tab = b.getAttribute('data-tab'); this._draw(); }
+        else if ((b = q('[data-col]'))) { this._f.c = b.getAttribute('data-col'); this._draw(); }
+        else if ((b = q('[data-untag]'))) { const o = this.all(); delete o[b.getAttribute('data-untag')]; App.Storage.set(this.KEY, o); this.decorate(); this._rows(); }
+        else if ((b = q('[data-unpin]'))) { const o = this.pins(); delete o[b.getAttribute('data-unpin')]; App.Storage.set(this.PIN_KEY, o); this.decorate(); this._rows(); }
+    },
+    setup: function() {
+        try {
+            document.addEventListener('click', ev => { const t = ev.target; if (!t || !t.closest) return; const sp = t.closest('a[data-spy]'); if (sp && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey) { ev.preventDefault(); ev.stopPropagation(); const q = sp.getAttribute('data-spy').split(':').map(Number); this.spy(q[0], q[1], q[2], q[3]); return; } const b = t.closest('.ogc-tag'); if (b) { ev.preventDefault(); ev.stopPropagation(); this.palette(b); return; } const pn = t.closest('.ogc-pin'); if (pn) { ev.preventDefault(); ev.stopPropagation(); this.flagPal(pn); } }, true);
+            if (document.getElementById('galaxyContent')) this.spyPending();
+            const root = document.getElementById('galaxyContent') || (document.getElementById('ranks') && (document.getElementById('contentWrapper') || document.getElementById('content') || document.body)); if (!root) return;
+            this.decorate(); let pend = false; new MutationObserver(() => { if (pend) return; pend = true; setTimeout(() => { pend = false; try { this.decorate(); } catch (e) { App.Logger.error('GalTags.decorate', e); } }, 80); }).observe(root, { childList: true, subtree: true });
+            window.addEventListener('storage', ev => { if (ev.key === this.KEY || ev.key === this.PIN_KEY) this.decorate(); });
+        } catch (e) { App.Logger.error('GalTags.setup', e); }
+    }
+};
+// ============================================================
+// [55.180] KARTA GRACZA W GALAKTYCE (jak w OGLight): najedź na nick → nazwa i miejsce, kolor gracza, punkty z rankingu, lista planet z kolorami tagów i odnośnikami.
+//   Dane: publiczne API gry (players.xml, universe.xml, highscore.xml) — pobierane raz na godzinę i trzymane w IndexedDB (universe.xml ma kilka MB).
+//   Zapis u nas: ogc_gal_pcol = { nick: { c, t } } (kolor gracza), ogc_gal_notes = { nick: tekst } — oba w synchronizacji.
+// ============================================================
+App.GalCard = {
+    DB: 'ogc_api', TTL: 3600000, PC_KEY: 'ogc_gal_pcol', NOTE_KEY: 'ogc_gal_notes', _p: null, _hide: 0, _show: 0, _cur: '',
+    HS: [['tot', 0, 'crown', 'Razem', '#f2b84a'], ['eco', 1, 'dia', 'Ekonomia', '#4fc3f7'], ['res', 2, 'flask', 'Badania', '#5fd08a'], ['lf', 8, 'dna', 'Formy życia', '#e072c8'], ['mil', 3, 'rocket', 'Wojsko', '#ff6b6b']],   // [55.184] 5. = kolor kategorii
+    ICO: {
+        crown: '<path d="M3 18h18M4 8l4 4 4-7 4 7 4-4-2 10H6z"/>', dia: '<path d="M6 4h12l4 6-10 11L2 10z"/><path d="M2 10h20"/>', flask: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/>',
+        dna: '<path d="M7 3c0 6 10 6 10 12s-10 6-10 6M17 3c0 6-10 6-10 12"/><path d="M8 8h8M8 16h8"/>', rocket: '<path d="M12 3c3 2 5 5 5 9l-2 3H9l-2-3c0-4 2-7 5-9z"/><circle cx="12" cy="10" r="1.6"/><path d="M9 15l-3 4 4-1M15 15l3 4-4-1"/>',
+        clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>', edit: '<path d="M4 20l4-1L19 8l-3-3L5 16z"/>', user: '<circle cx="10" cy="8" r="3.5"/><path d="M3 20c0-4 3-6 7-6s7 2 7 6M19 6v6M16 9h6"/>', chat: '<path d="M4 5h16v11H9l-5 4z"/>', stat: '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>', go: '<path d="M4 12h15M13 6l6 6-6 6"/>',
+        globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>', eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', ban: '<circle cx="12" cy="12" r="8"/><path d="M6.5 6.5l11 11"/>', moon: '<path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z"/>', home: '<path d="M4 11l8-7 8 7M6 10v10h12V10"/>'
+    },
+    _e: function(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); },
+    _svg: function(n) { return '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (this.ICO[n] || '') + '</svg>'; },
+    // ── dane z API (cache w IndexedDB) ──
+    _idb: function() { return new Promise((res, rej) => { const r = indexedDB.open(this.DB, 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
+    _get: async function(k) { try { const db = await this._idb(); return await new Promise(res => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch (_) { return null; } },
+    _set: async function(k, v) { try { const db = await this._idb(); await new Promise(res => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = () => res(); tx.onerror = () => res(); }); } catch (_) { /* brak IndexedDB */ } },
+    data: function() { return this._p || (this._p = this._load()); },
+    _load: async function() { const c = await this._get('d'); if (c && Date.now() - c.t < this.TTL && c.v === 2) return c; const f = await this._fetch(); if (f) { await this._set('d', f); return f; } this._p = null; return c; },
+    _fetch: async function() {
+        try {
+            const X = async u => new DOMParser().parseFromString(await (await fetch(location.origin + u, { credentials: 'omit' })).text(), 'text/xml'), d = { v: 2, t: Date.now(), names: {}, st: {}, planets: {}, hs: {}, hts: 0 };
+            const [pl, uni] = await Promise.all([X('/api/players.xml'), X('/api/universe.xml')]);
+            pl.querySelectorAll('player').forEach(p => { d.names[p.getAttribute('id')] = p.getAttribute('name'); const st = p.getAttribute('status'); if (st) d.st[p.getAttribute('id')] = st; });
+            uni.querySelectorAll('planet').forEach(p => { const o = p.getAttribute('player'), m = /^(\d+):(\d+):(\d+)$/.exec(p.getAttribute('coords') || ''); if (o && m) (d.planets[o] = d.planets[o] || []).push([+m[1], +m[2], +m[3], p.querySelector('moon') ? 1 : 0, +p.getAttribute('id') || 0]); });
+            for (const h of this.HS) { const x = await X('/api/highscore.xml?category=1&type=' + h[1]); d.hs[h[0]] = {}; x.querySelectorAll('player').forEach(p => { d.hs[h[0]][p.getAttribute('id')] = [+p.getAttribute('score') || 0, +p.getAttribute('position') || 0]; }); if (!d.hts) d.hts = +(x.documentElement.getAttribute('timestamp') || 0); }
+            return Object.keys(d.names).length ? d : null;
+        } catch (_) { return null; }
+    },
+    // ── karta ──
+    css: '#ogc-card{position:fixed;z-index:2147482500;width:380px;max-height:calc(100vh - 16px);background:linear-gradient(#10161f,#0b1018);border:1px solid #2a3c4f;border-radius:12px;padding:12px 14px;color:#cfe0f0;font:12px Arial,sans-serif;box-shadow:0 8px 40px rgba(0,0,0,.75);display:flex;flex-direction:column;gap:10px}'
+        + '#ogc-card h4{margin:0;align-self:center;padding:5px 18px;border-radius:16px;background:#141c27;border:1px solid #1f2d3b;font-size:15px;font-weight:400;color:#3fd8ea}#ogc-card h4 small{color:#7f93aa;font-size:12px}'
+        + '#ogc-card .pc{display:flex;justify-content:center;gap:7px}#ogc-card .pc i{display:block;width:16px;height:16px;border-radius:50%;cursor:pointer;border:2px solid transparent;background:repeating-linear-gradient(135deg,var(--c) 0 3px,color-mix(in srgb,var(--c) 70%,#000) 3px 6px)}#ogc-card .pc i:hover,#ogc-card .pc i.on{border-color:#fff}'
+        + '#ogc-card .cols{display:flex;gap:12px;min-height:0}#ogc-card .lf{width:150px;flex:none;display:flex;flex-direction:column;gap:5px}#ogc-card .ib{display:flex;gap:4px}#ogc-card .ib a,#ogc-card .ib b{flex:1;display:flex;align-items:center;justify-content:center;height:28px;border-radius:4px;background:#1a2330;color:#8fb4d8;cursor:pointer;border:1px solid #243246;text-decoration:none}#ogc-card .ib a:hover,#ogc-card .ib b:hover{color:#3fd8ea;border-color:#3fd8ea}'
+        + '#ogc-card .sr{display:flex;align-items:center;gap:6px;height:26px;box-sizing:border-box;padding:0 8px 0 6px;border-radius:3px;background:linear-gradient(90deg,color-mix(in srgb,var(--k,#8fb4d8) 16%,#141c27),#141c27);border-left:3px solid var(--k,#243246);color:var(--k,#8fb4d8)}#ogc-card .sr svg{flex:none}#ogc-card .sr b{flex:1;text-align:center;font-weight:400;color:var(--k,#8fb4d8);font-variant-numeric:tabular-nums}#ogc-card .sr.z{--k:#6f8399}'
+        + '#ogc-card textarea{box-sizing:border-box;width:100%;height:70px;resize:none;background:#0c1118;border:1px solid #243246;color:#e6f1fb;font:12px Arial,sans-serif;padding:5px;outline:none}'
+        + '#ogc-card .rt{flex:1;min-width:0;overflow-y:auto;max-height:300px;display:flex;flex-direction:column;gap:3px;padding-right:2px}#ogc-card .pr{display:flex;align-items:center;gap:5px;padding:2px 4px 2px 6px;background:linear-gradient(90deg,#1a2330,#121a24);border-radius:3px;border-left:3px solid transparent;border-left-color:var(--g,transparent)}'
+        + '#ogc-card .pr em{font-style:normal;color:#6f8399;width:16px;text-align:center}#ogc-card .pr a.c{flex:1;color:#cfe0f0;text-decoration:none;font:13px monospace;padding:3px 6px;background:#10161f;border:1px solid #243246;border-radius:3px}#ogc-card .pr a.c:hover{border-color:#3fd8ea;color:#3fd8ea}'
+        + '#ogc-card .pr a.g,#ogc-card .pr b.m{display:flex;width:26px;height:24px;align-items:center;justify-content:center;border-radius:3px;background:#1a2330;color:#6f8399;border:1px solid #243246;cursor:pointer;text-decoration:none}#ogc-card .pr b.m.has{color:#cfe0f0}#ogc-card .pr b.m.on{color:var(--c);border-color:var(--c)}#ogc-card .pr a.g:hover,#ogc-card .pr b.m:hover{color:#3fd8ea}'
+        + '#ogc-card .pr .dt{width:14px;height:14px;border-radius:50%;cursor:pointer;flex:none;border:2px solid #4a5a6c;background:repeating-linear-gradient(135deg,#2a3340 0 3px,#3a4656 3px 6px)}#ogc-card .pr .dt.on{border-color:var(--c);background:repeating-linear-gradient(135deg,var(--c) 0 3px,color-mix(in srgb,var(--c) 70%,#000) 3px 6px)}'
+        + '#ogc-card .ld{text-align:center;color:#6f8399;padding:20px}#ogc-card .src{color:#5f7a93;font-size:10px;text-align:right}',
+    _link: function(g, s) { return location.origin + location.pathname.replace(/index\.php.*/, '') + 'index.php?page=ingame&component=galaxy&galaxy=' + g + '&system=' + s; },
+    pcol: function() { return App.Storage.get(this.PC_KEY, null) || {}; },
+    notes: function() { return App.Storage.get(this.NOTE_KEY, null) || {}; },
+    // [55.183] nick w rankingu (Statystyki): id z „actionsForUser_<id>” w wierszu, nazwa z .playername
+    _hs: function(sp) { const tr = sp.closest('tr'), a = tr && tr.querySelector('a.tooltipRel[rel^="actionsForUser_"]'); return a ? { id: (a.getAttribute('rel') || '').replace('actionsForUser_', ''), row: tr, name: (sp.textContent || '').replace(/\s+/g, ' ').trim() } : null; },
+    open: function(sp) {
+        if (!sp) return; const hs = sp.closest('#ranks') ? this._hs(sp) : null; const id = hs ? hs.id : (sp.getAttribute('rel') || '').replace('player', ''); if (!id) return; clearTimeout(this._hide);
+        let c = document.getElementById('ogc-card'); if (c && this._cur === id) return; this._cur = id; this._row = hs ? hs.row : sp.closest('.ctContentRow');
+        if (!document.getElementById('ogc-card-css')) { const st = document.createElement('style'); st.id = 'ogc-card-css'; st.textContent = this.css; document.head.appendChild(st); }
+        if (!c) { c = document.createElement('div'); c.id = 'ogc-card'; document.body.appendChild(c); c.addEventListener('mouseenter', () => clearTimeout(this._hide)); c.addEventListener('mouseleave', () => this.close(250)); c.addEventListener('click', ev => this._click(ev)); c.addEventListener('change', ev => this._change(ev)); }
+        const name = (hs ? hs.name : App.GalTags._pname(sp.closest('.cellPlayerName'))) || ''; this._name = name; this._sp = sp;
+        c.innerHTML = '<div class="ld">Wczytuję dane z API gry…</div>'; this._place(c, sp);
+        this.data().then(d => { if (this._cur !== id) return; this._draw(c, id, d, name); this._place(c, sp); });
+    },
+    _place: function(c, sp) { const r = sp.getBoundingClientRect(), w = c.offsetWidth || 380, h = c.offsetHeight || 200; let x = r.right + 12; if (x + w > window.innerWidth - 8) x = Math.max(8, r.left - w - 12); c.style.left = x + 'px'; c.style.top = Math.max(8, Math.min(window.innerHeight - h - 8, r.top - 50)) + 'px'; },
+    close: function(delay) { clearTimeout(this._hide); this._hide = setTimeout(() => { if (document.getElementById('ogc-tagpal')) return; const c = document.getElementById('ogc-card'); if (c) c.remove(); this._cur = ''; }, delay || 0); },
+    _draw: function(c, id, d, name) {
+        if (!d) { c.innerHTML = '<div class="ld">Brak danych z API (spróbuj później).</div>'; return; }
+        const T = App.GalTags.all(), pc = (this.pcol()[name] || {}).c || '', note = this.notes()[name] || '', n = d.names[id] || name, pos = d.hs.tot && d.hs.tot[id] ? d.hs.tot[id][1] : 0;
+        const P = (d.planets[id] || []).slice().sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]), home = P.reduce((m, p) => (!m || p[4] < m[4]) ? p : m, null), GC = ['#4a6ff0', '#2fbf6a', '#f2b84a'];
+        const fmt = v => String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ' '), date = d.hts ? new Date(d.hts * 1000) : new Date(d.t), ds = ('0' + date.getDate()).slice(-2) + '.' + ('0' + (date.getMonth() + 1)).slice(-2) + '.' + date.getFullYear();
+        let gi = -1, last = '';
+        const rows = P.map((p, i) => { const sys = p[0] + ':' + p[1]; if (sys !== last) { gi++; last = sys; } const nx = P[i + 1], pv = P[i - 1], grp = (nx && nx[0] === p[0] && nx[1] === p[1]) || (pv && pv[0] === p[0] && pv[1] === p[1]);
+            const k = '[' + p[0] + ':' + p[1] + ':' + p[2] + ']', t = T[k], tm = T[k + 'm'], hx = t && App.GalTags.hex(t.c), hm = tm && App.GalTags.hex(tm.c);
+            return '<div class="pr"' + (grp ? ' style="--g:' + GC[gi % 3] + '"' : '') + '><em>' + (home && home === p ? this._svg('home') : (i + 1)) + '</em><a class="c" href="' + this._link(p[0], p[1]) + '" title="Przejdź do układu">' + p[0] + ':' + p[1] + ':' + p[2] + '</a><a class="g" href="' + this._link(p[0], p[1]) + '" title="Galaktyka">' + this._svg('globe') + '</a>'
+                + '<b class="m' + (p[3] ? ' has' : '') + (hm ? ' on' : '') + '" data-pk="' + k + 'm" data-has="' + p[3] + '" title="' + (p[3] ? 'Księżyc — kolor tagu' : 'Brak księżyca') + '"' + (hm ? ' style="--c:' + hm + '"' : '') + '>' + this._svg('moon') + '</b><i class="dt' + (hx ? ' on' : '') + '" data-pk="' + k + '" title="Kolor tagu planety"' + (hx ? ' style="--c:' + hx + '"' : '') + '></i></div>'; }).join('');
+        const left = this.HS.map(h => { const v = d.hs[h[0]] && d.hs[h[0]][id]; return '<div class="sr' + (v && v[0] ? '' : ' z') + '" style="--k:' + h[4] + '" title="' + h[3] + '">' + this._svg(h[2]) + '<b>' + (v ? fmt(v[0]) : '0') + '</b></div>'; }).join('');
+        c.innerHTML = '<h4>' + this._e(n) + (pos ? ' <small>#' + pos + '</small>' : '') + '</h4><div class="pc">' + App.GalTags.COLORS.map(x => '<i data-pc="' + x[0] + '" class="' + (pc === x[0] ? 'on' : '') + '" style="--c:' + x[1] + '" title="Kolor gracza: ' + x[0] + '"></i>').join('') + '</div>'
+            + '<div class="cols"><div class="lf"><div class="ib"><b data-a="note" title="Notatka">' + this._svg('edit') + '</b><b data-a="buddy" title="Dodaj do znajomych">' + this._svg('user') + '</b><b data-a="chat" title="Wiadomość">' + this._svg('chat') + '</b><b data-a="ign" title="Ignoruj gracza (gra zapyta o potwierdzenie)">' + this._svg('ban') + '</b><a href="' + location.origin + location.pathname.replace(/index\.php.*/, '') + 'index.php?page=ingame&component=highscore&searchRelId=' + id + '" title="Statystyki gracza">' + this._svg('stat') + '</a><a href="' + (P[0] ? this._link(P[0][0], P[0][1]) : '#') + '" title="Pierwsza planeta w galaktyce">' + this._svg('go') + '</a></div>'
+            + (note !== '' || this._noteOpen ? '<textarea data-note="1" placeholder="Notatka o graczu…">' + this._e(note) + '</textarea>' : '') + left + '<div class="sr z" title="Dane rankingu z dnia">' + this._svg('clock') + '<b>' + ds + '</b></div></div><div class="rt">' + (rows || '<div class="ld">Brak planet w API.</div>') + '</div></div><div class="src">dane: publiczne API gry</div>';
+    },
+    _click: function(ev) {
+        const t = ev.target, q = s => t.closest && t.closest(s), c = document.getElementById('ogc-card'); let b;
+        if ((b = q('[data-pc]'))) { const o = this.pcol(), v = b.getAttribute('data-pc'); if (o[this._name] && o[this._name].c === v) delete o[this._name]; else o[this._name] = { c: v, t: Date.now() }; App.Storage.set(this.PC_KEY, o); App.GalTags.decorate(); this._redraw(); }
+        else if ((b = q('[data-pk]'))) { const k = b.getAttribute('data-pk'); if (/m$/.test(k) && b.getAttribute('data-has') !== '1') return; App.GalTags.paletteAt(b, k, this._name, () => this._redraw()); }
+        else if ((b = q('[data-a]'))) { const a = b.getAttribute('data-a'), r = this._row;
+            if (a === 'note') { this._noteOpen = !this._noteOpen; this._redraw(); const ta = c && c.querySelector('textarea'); if (ta) ta.focus(); }
+            else if (a === 'buddy') { const l = r && r.querySelector('.buddyrequest, .icon_user'); if (l) (l.closest('a') || l).click(); }
+            else if (a === 'ign') { const l = r && r.querySelector('.ignoreUser, .icon_ignore, .ignore, [class*="ignore"]'); if (l) (l.closest('a') || l).click(); }
+            else if (a === 'chat') { const l = r && r.querySelector('.icon_chat'); if (l) (l.closest('a') || l).click(); } }
+    },
+    _change: function(ev) { const t = ev.target; if (t && t.getAttribute && t.getAttribute('data-note')) { const o = this.notes(); if (t.value.trim()) o[this._name] = t.value.trim(); else delete o[this._name]; App.Storage.set(this.NOTE_KEY, o); } },
+    _redraw: function() { const c = document.getElementById('ogc-card'); if (c && this._p) this.data().then(d => { if (document.getElementById('ogc-card')) { this._draw(c, this._cur, d, this._name); } }); },
+    setup: function() {
+        try {
+            if (!document.getElementById('galaxyContent') && !document.getElementById('ranks')) return;
+            const SEL = '#galaxyContent .playerName, #ranks .playername';
+            document.addEventListener('mouseover', ev => { const sp = ev.target && ev.target.closest && ev.target.closest(SEL); if (!sp) return; clearTimeout(this._hide); clearTimeout(this._show); this._show = setTimeout(() => this.open(sp), 220); }, true);
+            document.addEventListener('mouseout', ev => { const sp = ev.target && ev.target.closest && ev.target.closest(SEL); if (!sp) return; clearTimeout(this._show); this.close(300); }, true);
+        } catch (e) { App.Logger.error('GalCard.setup', e); }
+    }
+};
+// ============================================================
+// [55.185] TELEPORTER (brama skokowa): odliczanie do ponownego użycia przy księżycu w panelu planet.
+// Dane: ta sama odpowiedź, którą gra pobiera przy otwarciu teleportera (component=jumpgate, GET) — pole timestampCooldown
+//   (sekundy do końca odpoczynku; ≤ 0 = gotowy; wartość > 1e9 traktujemy jak czas bezwzględny).
+// Odczyt tylko na stronie KSIĘŻYCA z teleporterem: raz po wejściu i 3 s oraz 10 s po kliknięciu w oknie teleportera (po skoku).
+// Zapis: ogc_gate_cd = { '[g:s:p]m': czas końca w ms według zegara SERWERA } (synchronizowane między urządzeniami).
+// Uwaga: odpoczynek obowiązuje oba księżyce biorące udział w skoku, ale gra podaje go tylko dla księżyca, na którym jesteś.
+// ============================================================
+App.Gate = {
+    KEY: 'ogc_gate_cd', _t: 0, _busy: false,
+    all: function() { return App.Storage.get(this.KEY, null) || {}; },
+    _srv: function() { return Date.now() + (App.State.serverOffsetMs || 0); },
+    left: function(key) { const e = this.all()[key]; return e && e > this._srv() ? e - this._srv() : 0; },
+    _fmt: function(ms) { const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : String(m)) + ':' + String(x).padStart(2, '0'); },
+    badge: function(key) { const l = this.left(key); return l ? '<span class="ogc-gt" data-gk="' + String(key).replace(/"/g, '') + '" title="Teleporter: do ponownego użycia">⏳' + this._fmt(l) + '</span>' : ''; },
+    body: function() { const g = n => (document.querySelector('meta[name="' + n + '"]') || {}).content || '', c = g('ogame-planet-coordinates'); return /^\d+:\d+:\d+$/.test(c) && g('ogame-planet-type') === 'moon' ? '[' + c + ']m' : ''; },
+    poll: async function() {
+        const key = this.body(); if (!key || this._busy) return; this._busy = true;
+        try {
+            const r = await fetch(location.origin + location.pathname.replace(/index\.php.*/, '') + 'index.php?page=ajax&component=jumpgate&ajax=1&asJson=1', { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            const j = await r.json(); if (!j || !j.hasJumpGate) return;
+            const t = Number(j.timestampCooldown), now = this._srv(), o = this.all(), prev = o[key] || 0;
+            let end = 0; if (j.jumpgateAvailable === false && Number.isFinite(t)) end = t > 1e9 ? t * 1000 : now + Math.max(0, t) * 1000;
+            if (end > now + 1000) { if (Math.abs(end - prev) > 2000) { o[key] = Math.round(end); App.Storage.set(this.KEY, o); } } else if (prev) { delete o[key]; App.Storage.set(this.KEY, o); }
+            if (!document.querySelector('.ogc-gt[data-gk="' + key + '"]') && end > now) { try { App.PlanetPanel.render(); } catch (_) { /* brak panelu */ } }
+        } catch (e) { /* brak odpowiedzi — bez odliczania */ } finally { this._busy = false; }
+    },
+    tick: function() {
+        document.querySelectorAll('.ogc-gt[data-gk]').forEach(el => { const l = this.left(el.getAttribute('data-gk')); if (l) el.textContent = '⏳' + this._fmt(l); else el.remove(); });
+    },
+    setup: function() {
+        try {
+            if (!document.getElementById('ogc-gate-css')) { const st = document.createElement('style'); st.id = 'ogc-gate-css'; st.textContent = '.ogc-gt{position:absolute;left:-6px;right:-6px;bottom:-6px;text-align:center;font:700 9px/1 Arial,sans-serif;color:#f2b84a;background:rgba(6,10,16,.92);border-radius:4px;padding:1px 0;white-space:nowrap;pointer-events:none}'; (document.head || document.documentElement).appendChild(st); }
+            if (this._t) return; this._t = setInterval(() => this.tick(), 1000);
+            if (this.body()) {
+                setTimeout(() => this.poll(), 1500);
+                document.addEventListener('click', ev => { const t = ev.target; if (t && t.closest && t.closest('[id*="jumpgate" i],[class*="jumpgate" i],[id*="jumpGate"]')) { setTimeout(() => this.poll(), 3000); setTimeout(() => this.poll(), 10000); } }, true);
+            }
+        } catch (e) { App.Logger.error('Gate.setup', e); }
+    }
+};
+// ============================================================
+// [55.192] MINI-STATYSTYKI W LEWYM MENU (dzisiejsze ekspedycje) — w tym samym miejscu i rozmiarze co „miniStats” z OGLight
+//   (pod przyciskami menu, w #links, więc przewija się razem ze stroną); wygląd jak panel planet. Gdy jest OGLight, jego kafelek chowamy.
+//   Dane: wyniki ekspedycji z dzisiejszej doby (App.Features.Passive.expeStats). Wyłącznik: localStorage ogc_mini_on = '0'.
+// ============================================================
+App.MiniStats = {
+    KEY: 'ogc_mini_on',
+    on: function() { return App.Storage.getRaw(this.KEY, '1') !== '0'; },
+    IC: {
+        m: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 16l3-8 5-3 6 4 2 7-5 4H8z"/><path d="M7 8l5 4 6-4M12 12v9"/></svg>',
+        c: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l6 6-6 12L6 9z"/><path d="M6 9h12M12 3v18"/></svg>',
+        d: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8 9.5a5 5 0 0 1 5-2.2"/></svg>',
+        a: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8 12c2-3 6-3 8 0M8 14c2 2 6 2 8 0"/></svg>',
+        s: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l3 6 6 3-6 3-3 6-3-6-6-3 6-3z"/></svg>',   // artefakty
+        r: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 5v8l-8 5-8-5V8z"/><path d="M12 3v18M4 8l8 5 8-5"/></svg>'
+    },
+    _f: function(v) { v = Math.max(0, +v || 0); const u = v >= 1e9 ? ['G', 1e9] : v >= 1e6 ? ['M', 1e6] : v >= 1e3 ? ['k', 1e3] : ['', 1]; return (u[1] === 1 ? String(Math.round(v)) : (v / u[1]).toFixed(1)) + (u[0] ? '<small>' + u[0] + '</small>' : ''); },
+    data: function() {
+        const P = App.Features && App.Features.Passive; if (!P || !P.expeStats) return null;
+        const d0 = new Date(); d0.setHours(0, 0, 0, 0); const s = P.expeStats(null, Math.floor(d0.getTime() / 1000)), rate = P.expeShipRate ? P.expeShipRate() : 1, fl = (s.fleetMSU || 0) * rate;
+        return { n: s.n, m: s.m, c: s.c, d: s.d, dm: s.dm, art: s.art || 0, fl: fl, msu: (s.resMSU || 0) + fl };
+    },
+    html: function() {
+        const D = this.data(), z = { n: 0, m: 0, c: 0, d: 0, dm: 0, art: 0, fl: 0, msu: 0 }, x = D || z, I = this.IC;
+        const t = (k, cls, v, tip, txt) => '<div class="t ' + cls + '" title="' + tip + '"><i>' + (k ? I[k] : '') + '</i><b>' + (txt || this._f(v)) + '</b></div>';
+        return '<h3>' + new Date().toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' }) + '</h3><div class="g">'
+            + t('m', 'm', x.m, 'Metal z ekspedycji dziś') + t('c', 'c', x.c, 'Kryształ z ekspedycji dziś') + t('d', 'd', x.d, 'Deuter z ekspedycji dziś')
+            + t('a', 'a', x.dm, 'Antymateria z ekspedycji dziś') + t('r', 's', x.art, 'Artefakty z ekspedycji dziś (raporty formy życia)') + t('', 'u', x.msu, 'Razem dziś w MSU (surowce + znalezione statki), ' + x.n + ' ekspedycji', '<em>MSU</em>' + this._f(x.msu)) + '</div>';
+    },
+    css: '#ogc-mini{cursor:pointer;box-sizing:border-box;width:164px;margin:10px 0 0 4px;padding:2px;border-radius:8px;background:linear-gradient(#141c28,#0d131c);border:1px solid #223247;color:#dce9f6;font-family:Arial,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.35)}'
+        + '#ogc-mini:hover{border-color:#3fd8ea}#ogc-mini h3{margin:0;padding:6px 5px 5px;font:700 11px Arial,sans-serif;text-align:center;color:#7fa6cf;letter-spacing:.2px}'
+        + '#ogc-mini .g{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:2px}'
+        + '#ogc-mini .t{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:40px;border-radius:6px;background:#0a1220;border:1px solid #1d3552;min-width:0}'
+        + '#ogc-mini .t i{display:block;width:16px;height:16px;color:var(--c)}#ogc-mini .t i svg{width:16px;height:16px;display:block}'
+        + '#ogc-mini .t b{font:600 11px Arial,sans-serif;color:var(--c);line-height:12px;white-space:nowrap}#ogc-mini .t b small{font-size:9px;margin-left:1px;opacity:.8}'
+        + '#ogc-mini .m{--c:#a9b4c2}#ogc-mini .c{--c:#6fa8ff}#ogc-mini .d{--c:#4fd18f}#ogc-mini .a{--c:#b08cff}#ogc-mini .s{--c:#f2b84a}#ogc-mini .u{--c:#e6f1fb;justify-content:center}#ogc-mini .u b{display:block;text-align:center}#ogc-mini .u em{display:block;font:700 10px Arial,sans-serif;line-height:11px;font-style:normal;color:#dce9f6}'
+        + '.ogl_miniStats{display:none!important}',
+    render: function() {
+        try {
+            const host = document.getElementById('links'); let el = document.getElementById('ogc-mini');
+            if (!host || !this.on()) { if (el) el.remove(); const st0 = document.getElementById('ogc-mini-css'); if (st0) st0.remove(); return; }
+            if (!document.getElementById('ogc-mini-css')) { const st = document.createElement('style'); st.id = 'ogc-mini-css'; st.textContent = this.css; (document.head || document.documentElement).appendChild(st); }
+            if (!el) { el = document.createElement('div'); el.id = 'ogc-mini'; el.title = 'Klik: wyniki ekspedycji'; el.addEventListener('click', () => { try { if (App.Keys) App.Keys.expeTab('overview'); } catch (er) { App.Logger.error('MiniStats.click', er); } }); }   // [55.198] klik w kafelek = okno z wynikami ekspedycji
+            const og = host.querySelector('.ogl_miniStats'), h = this.html();
+            if (og) { if (og.previousElementSibling !== el) og.parentNode.insertBefore(el, og); } else if (el.parentNode !== host || host.lastElementChild !== el) host.appendChild(el);
+            if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
+            try {   // [55.201] kafelek przyklejony do menu: odstęp od ostatniego przycisku menu max 4 px (wcześniej ~39 px przez dekorację na dole menu)
+                let low = 0; el.style.marginTop = ''; host.querySelectorAll('li').forEach(n => { if (n.closest('#ogc-mini') || n.closest('.ogl_miniStats')) return; const r = n.getBoundingClientRect(); if (r.height > 0 && r.bottom > low) low = r.bottom; });   // najniższy przycisk menu (także OGame Tracker, spoza #menuTable)
+                if (low) { const gap = el.getBoundingClientRect().top - low, mt = parseFloat(getComputedStyle(el).marginTop) || 0; if (gap < 120) el.style.marginTop = Math.round(mt - (gap - 4)) + 'px'; }
+            } catch (_) { /* zostaje domyślny odstęp */ }
+            { const ref = host.querySelector('#toolLinksWrapper, #menuTable'), w = ref ? Math.round(ref.getBoundingClientRect().width) : 0; if (w >= 120) { el.style.width = w + 'px'; el.style.marginLeft = '0'; } else { el.style.width = ''; el.style.marginLeft = ''; } }   // [55.199] równo z przyciskami menu nad kafelkiem (wcześniej stałe 164 px z odsunięciem)
+        } catch (e) { App.Logger.error('MiniStats.render', e); }
+    },
+    setup: function() {
+        try {
+            this.render(); setInterval(() => this.render(), 30000);
+            const host = document.getElementById('links'); if (!host) return; let pend = false;
+            new MutationObserver(() => { if (pend) return; pend = true; setTimeout(() => { pend = false; this.render(); }, 150); }).observe(host, { childList: true });   // OGLight dorysowuje swój kafelek później
+        } catch (e) { App.Logger.error('MiniStats.setup', e); }
+    }
+};
+// ============================================================
+// [55.195] MAPA PLANET › WIDOK GALAKTYKI (opcja, domyślnie wyłączona). [55.199] Nowy wygląd (wariant C): pas z animowanymi planetami w kolejności od słońca + tabela jak w galaktyce gry
+//   (pozycja, grafika planety i księżyca, gracz ze statusem, ranking w 5 kategoriach, szpieguj / księżyc / tag / przypnij). Grafiki planet: losowo z Twojej listy planet, a gdy ich brak — rysunek zastępczy.
+//   Dane: publiczne API gry (App.GalCard.data: universe / players / highscore), więc bez zapytań do gry.
+//   Włączanie: Mapa planet › 🛠 Narzędzia › „Podgląd galaktyki”; wtedy na pasku pojawia się chip „🌌 Galaktyka”. Zapis: ogc_map_galview ('true'), ogc_map_galpos { g, s }.
+// ============================================================
+App.GalMap = {
+    OPT: 'ogc_map_galview', POS: 'ogc_map_galpos', act: false, sel: null, _d: null, _loading: false,
+    _e: function(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); },
+    enabled: function() { return App.Storage.getRaw(this.OPT, 'false') === 'true'; },
+    active: function() { return this.act && this.enabled(); },
+    setEnabled: function(v) { App.Storage.setRaw(this.OPT, v ? 'true' : 'false'); if (!v) this.act = false; },
+    pos: function() {
+        const o = App.Storage.get(this.POS, null); if (o && o.g > 0 && o.s > 0) return { g: +o.g, s: +o.s };
+        const m = /(\d+):(\d+):(\d+)/.exec(((document.querySelector('meta[name="ogame-planet-coordinates"]') || {}).content) || ''); return m ? { g: +m[1], s: +m[2] } : { g: 1, s: 1 };
+    },
+    home: function() { const m = /(\d+):(\d+):(\d+)/.exec(((document.querySelector('meta[name="ogame-planet-coordinates"]') || {}).content) || ''); return m ? { g: +m[1], s: +m[2] } : { g: 1, s: 1 }; },
+    go: function(g, s) {
+        const ix = this._d && this._ix(this._d), gm = ix ? Math.max(ix.gmax, 1) : 9;
+        g = Math.max(1, Math.min(gm, g | 0 || 1)); s = Math.max(1, Math.min(499, s | 0 || 1)); App.Storage.set(this.POS, { g: g, s: s }); this.sel = null; this.PM().render();
+    },
+    nav: function(dg, ds) { const p = this.pos(); this.go(p.g + dg, p.s + ds); },
+    PM: function() { return App.PlanetMap; },
+    // indeks układów: g*1000+s → [{ p, o (id gracza), m (księżyc) }]
+    _ix: function(d) {
+        if (d._ix) return d._ix; const ix = { sys: {}, gmax: 1 };
+        Object.keys(d.planets || {}).forEach(id => { d.planets[id].forEach(p => { const k = p[0] * 1000 + p[1]; (ix.sys[k] = ix.sys[k] || []).push({ p: p[2], o: id, m: p[3] }); if (p[0] > ix.gmax) ix.gmax = p[0]; }); });
+        Object.keys(ix.sys).forEach(k => ix.sys[k].sort((a, b) => a.p - b.p)); d._ix = ix; return ix;
+    },
+    _rnd: function(n) { const x = Math.sin(n * 9301 + 49297) * 233280; return x - Math.floor(x); },
+    _load: function() {
+        if (this._loading || this._d) return; this._loading = true;
+        App.GalCard.data().then(d => { this._d = d || false; this._loading = false; try { if (this.PM().open()) this.PM().render(); } catch (_) { /* okno zamknięte */ } }).catch(() => { this._d = false; this._loading = false; });
+    },
+    css: function() {
+        if (document.getElementById('ogc-gm-css')) return; const st = document.createElement('style'); st.id = 'ogc-gm-css';
+        st.textContent = '#ogc-map .ogc-galview>#tm-pmap-map,#ogc-map .ogc-galview>#tm-pmap-card,#ogc-map .ogc-galview>#tm-pmap-tools,#ogc-map .ogc-galview>#tm-pmap-tip,#ogc-map .ogc-galview>#tm-pmap-ms,#ogc-map .ogc-galview>#tm-pmap-act{display:none!important}'
+            + '#tm-pmap-gal{display:none;position:absolute;inset:0;overflow:auto;padding:10px;color:#cbdcf0;font:12px Arial,sans-serif}.ogc-galview>#tm-pmap-gal{display:block}'
+            // grafika planety: obrazek z gry albo kulka zastępcza
+            + '#tm-pmap-gal .gm-pl{--h:30;position:relative;display:block;width:var(--s,40px);height:var(--s,40px);flex:none;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 34% 30%,hsl(var(--h) 70% 72%),hsl(var(--h) 60% 42%) 55%,hsl(var(--h) 55% 16%));box-shadow:0 0 12px hsl(var(--h) 80% 50%/.22)}'
+            + '#tm-pmap-gal .gm-pl.im{background:none;border-radius:0;overflow:visible;box-shadow:none}#tm-pmap-gal .gm-pl img{width:100%;height:100%;display:block;object-fit:contain;filter:drop-shadow(0 0 6px rgba(80,160,255,.25))}'
+            + '#tm-pmap-gal .gm-pl:not(.im)::before{content:"";position:absolute;inset:-20% -60%;background:repeating-linear-gradient(100deg,transparent 0 9px,hsl(var(--h) 50% 24%/.45) 9px 14px,transparent 14px 25px,hsl(var(--h) 80% 70%/.18) 25px 28px);animation:gmspin 14s linear infinite;mix-blend-mode:soft-light}'
+            + '#tm-pmap-gal .gm-pl:not(.im)::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 70% 70%,rgba(0,0,12,.65),transparent 62%)}'
+            + '#tm-pmap-gal .gm-pl.own{outline:2px solid #3fd8ea;outline-offset:2px;border-radius:50%}'
+            + '#tm-pmap-gal .gm-mn{width:14px;height:14px;flex:none;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e9edf3,#8e96a3 60%,#3b414c);box-shadow:0 0 8px rgba(255,255,255,.15)}#tm-pmap-gal .gm-mn.im{background:none;border-radius:0;box-shadow:none}#tm-pmap-gal .gm-mn img{width:100%;height:100%;display:block}'
+            + '@keyframes gmspin{to{transform:translateX(-25px)}}@keyframes gmin{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}@keyframes gmbob{50%{transform:translate(-50%,-56%)}}'
+            + '@media (prefers-reduced-motion:reduce){#tm-pmap-gal .gm-pl::before,#tm-pmap-gal .gm-row,#tm-pmap-gal .gm-it{animation:none!important}}'
+            // pas ze słońcem
+            + '#tm-pmap-gal .gm-strip{position:relative;height:150px;margin-bottom:10px;border-radius:12px;background:radial-gradient(ellipse at 50% 120%,#17263b,#080e18 70%);overflow:hidden;border:1px solid #1b2a3d}'
+            + '#tm-pmap-gal .gm-sun{position:absolute;left:-60px;top:50%;width:140px;height:140px;margin-top:-70px;border-radius:50%;background:radial-gradient(circle,#ffe9a8 0,#f2b84a 35%,rgba(242,184,74,0) 70%);opacity:.85}'
+            + '#tm-pmap-gal .gm-orb{position:absolute;left:0;right:0;top:50%;height:1px;background:linear-gradient(90deg,transparent,#233752 12%,#233752 88%,transparent)}'
+            + '#tm-pmap-gal .gm-it{position:absolute;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;cursor:pointer;animation:gmbob 6s ease-in-out infinite}'
+            + '#tm-pmap-gal .gm-it i{font:normal 10px monospace;color:#7f93aa;position:absolute;top:calc(100% + 4px)}#tm-pmap-gal .gm-it.on .gm-pl{outline:2px solid #3fd8ea;outline-offset:3px;border-radius:50%}'
+            // tabela
+            + '#tm-pmap-gal .gm-tbl{display:flex;flex-direction:column;gap:3px}'
+            + '#tm-pmap-gal .gm-row{display:grid;grid-template-columns:24px 46px 18px minmax(110px,1.3fr) minmax(0,1.6fr) auto;align-items:center;gap:10px;padding:4px 10px 4px 8px;min-height:50px;border-radius:8px;background:linear-gradient(90deg,#121d2c,#0e1724);border:1px solid transparent;cursor:pointer;animation:gmin .35s both}'
+            + '#tm-pmap-gal .gm-row:hover{border-color:#2a4466}#tm-pmap-gal .gm-row.on{border-color:#3fd8ea;background:linear-gradient(90deg,#14283a,#0e1b2b)}'
+            + '#tm-pmap-gal .gm-row em{font:600 12px monospace;color:#7f93aa;text-align:right;font-style:normal}'
+            + '#tm-pmap-gal .gm-who{display:flex;flex-direction:column;min-width:0}#tm-pmap-gal .gm-who b{font-weight:500;color:#e6f1fb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tm-pmap-gal .gm-who small{color:#7f93aa;font-size:11px}'
+            + '#tm-pmap-gal .gm-st{display:inline-block;font-size:10px;padding:0 6px;margin-left:6px;border-radius:9px;background:rgba(160,170,185,.18);color:#a7b2c0;vertical-align:1px;font-weight:400}#tm-pmap-gal .gm-st.v{background:rgba(120,170,255,.18);color:#8fb4ff}'
+            + '#tm-pmap-gal .gm-dt{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:6px}'
+            + '#tm-pmap-gal .gm-rk{display:flex;gap:5px;flex-wrap:wrap}#tm-pmap-gal .gm-rk span{font-size:11px;padding:1px 7px;border-radius:5px;background:#0a1120;border-left:3px solid var(--k);color:var(--k);font-variant-numeric:tabular-nums}'
+            + '#tm-pmap-gal .gm-bt{display:flex;gap:4px}#tm-pmap-gal .gm-bt button{width:30px;height:28px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;background:#1a2330;border:1px solid #243246;color:#8fb4d8;cursor:pointer}#tm-pmap-gal .gm-bt button:hover{color:#3fd8ea;border-color:#3fd8ea}'
+            + '#tm-pmap-gal .gm-tx{color:#8fd14a;min-height:18px;margin-top:6px}#tm-pmap-gal .gm-ms{color:#7f93aa;padding:30px 10px;text-align:center}#tm-pmap-gal .gm-src{color:#5f7a93;font-size:10px;margin-top:8px}'
+            + '@media (max-width:640px){#tm-pmap-gal .gm-row{grid-template-columns:22px 40px 16px minmax(0,1fr) auto}#tm-pmap-gal .gm-rk{display:none}}'
+            + '#tm-pmap-bar .ogc-gm-in{width:46px;box-sizing:border-box;background:#0c1118;border:1px solid #1f2d3b;color:#e6f1fb;padding:2px 4px;font:12px Arial,sans-serif;text-align:center;border-radius:4px}';
+        document.head.appendChild(st);
+    },
+    _col: function(id, name) {
+        const pc = (App.GalCard.pcol()[name] || {}).c, hx = pc && App.GalTags.hex(pc); return hx || 'hsl(' + ((+id * 47) % 360) + ' 55% 56%)';
+    },
+    // grafiki planet z listy planet gracza (po położeniu 1–15 dobieramy najbliższą); brak próbek → rysunek zastępczy
+    _pool: function() {
+        if (this._pl && Date.now() - this._pl.t < 30000) return this._pl; const pl = { t: Date.now(), p: [], m: [] };
+        try { (App.PlanetPanel.list() || []).forEach(x => { const pos = +(/\d+:\d+:(\d+)/.exec(x.coords || '') || [])[1] || 0; if (x.img) pl.p.push({ pos: pos, img: x.img, co: x.coords }); if (x.moon && x.moon.img) pl.m.push({ pos: pos, img: x.moon.img }); }); } catch (_) { /* brak listy */ }
+        this._pl = pl; return pl;
+    },
+    _pick: function(arr, pos, seed) { if (!arr.length) return ''; return arr[Math.floor(this._rnd(seed) * arr.length) % arr.length].img; },   // [55.199] losowo z grafik Twoich planet (stały los dla danej planety, więc obraz nie skacze)
+    _hue: function(p) { return p <= 3 ? [24, 38, 12][p - 1] : p <= 6 ? [95, 120, 80][p - 4] : p <= 9 ? [150, 170, 200][p - 7] : p <= 12 ? [205, 190, 215][p - 10] : [265, 300, 250][p - 13]; },
+    _plHtml: function(it, P, size, own) {
+        const pool = this._pool(), mine = own && pool.p.find(x => x.co === '[' + P.g + ':' + P.s + ':' + it.p + ']'), img = (mine && mine.img) || this._pick(pool.p, it.p, +it.o * 7 + it.p + P.s);
+        return '<span class="gm-pl' + (img ? ' im' : '') + (own ? ' own' : '') + '" style="--h:' + this._hue(it.p) + ';--s:' + size + 'px">' + (img ? '<img src="' + this._e(img) + '" alt="">' : '') + '</span>';
+    },
+    _mnHtml: function(it, P) { if (!it.m) return '<span></span>'; const img = this._pick(this._pool().m, it.p, +it.o * 5 + it.p); return '<span class="gm-mn' + (img ? ' im' : '') + '" title="Księżyc">' + (img ? '<img src="' + this._e(img) + '" alt="">' : '') + '</span>'; },
+    // pasek filtrów mapy podczas widoku galaktyki
+    barHtml: function() {
+        const p = this.pos(), ch = (v, t, ti) => '<span class="am-chip" data-mp="' + v + '" title="' + ti + '">' + t + '</span>', inp = (k, v) => '<input type="text" inputmode="numeric" class="ogc-gm-in" data-gm-in="' + k + '" value="' + v + '">';
+        return ch('gal:off', '← Mapa planet', 'Wróć do mapy planet') + '<span style="width:10px"></span><span style="color:#8298af">Galaktyka</span>' + ch('gal:g-', '‹', 'Poprzednia galaktyka (Shift+←)') + inp('g', p.g) + ch('gal:g+', '›', 'Następna galaktyka (Shift+→)')
+            + '<span style="width:8px"></span><span style="color:#8298af">Układ</span>' + ch('gal:s-', '‹', 'Poprzedni układ (←, kółko myszy)') + inp('s', p.s) + ch('gal:s+', '›', 'Następny układ (→, kółko myszy)') + '<span style="width:8px"></span>' + ch('gal:home', '⌂ Moja', 'Układ aktualnej planety');
+    },
+    render: function(body) {
+        const wrap = body.querySelector('#tm-pmap-wrap'); if (!wrap) return; this.css(); wrap.classList.add('ogc-galview');
+        const bar = body.querySelector('#tm-pmap-bar'), bh = this.barHtml(); if (bar && ((bar._h !== bh || !bar.querySelector('[data-mp="gal:off"]')) && !(document.activeElement && bar.contains(document.activeElement) && document.activeElement.classList.contains('ogc-gm-in')))) { bar._h = bh; bar.innerHTML = bh; }
+        if (bar && !bar._gm) { bar._gm = 1; bar.addEventListener('change', ev => { const i = ev.target; if (!i || !i.getAttribute || !i.getAttribute('data-gm-in')) return; const p = this.pos(), v = parseInt(i.value, 10) || 0; if (i.getAttribute('data-gm-in') === 'g') this.go(v, p.s); else this.go(p.g, v); }); bar.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.classList && ev.target.classList.contains('ogc-gm-in')) ev.target.blur(); }); }
+        let gv = wrap.querySelector('#tm-pmap-gal');
+        if (!gv) { gv = document.createElement('div'); gv.id = 'tm-pmap-gal'; gv.innerHTML = '<div class="gm-strip" style="display:none"></div><div class="gm-tbl"></div><div class="gm-tx" aria-live="polite"></div><div class="gm-src"></div>'; wrap.appendChild(gv); this._bind(gv); }
+        this._load(); const d = this._d, tb = gv.querySelector('.gm-tbl'), st = gv.querySelector('.gm-strip');
+        if (d === null || d === undefined) { if (gv._h !== 'ld') { gv._h = 'ld'; st.style.display = 'none'; tb.innerHTML = '<div class="gm-ms">Wczytuję dane z API gry…</div>'; } return; }
+        if (!d) { if (gv._h !== 'er') { gv._h = 'er'; st.style.display = 'none'; tb.innerHTML = '<div class="gm-ms">Brak danych z API gry (spróbuj później).</div>'; } return; }
+        const ix = this._ix(d), P = this.pos(), items = ix.sys[P.g * 1000 + P.s] || [];
+        if (!this.sel || !items.some(i => i.p === this.sel)) this.sel = (items.find(i => this._own()[this._key(P, i.p)]) || items[0] || {}).p || null;
+        this._draw(gv, d, P, items);
+    },
+    leave: function(body) { const w = body && body.querySelector('#tm-pmap-wrap'); if (w && w.classList.contains('ogc-galview')) w.classList.remove('ogc-galview'); },
+    _key: function(P, p) { return '[' + P.g + ':' + P.s + ':' + p + ']'; },
+    _own: function() { const o = {}; try { this.PM().planets().forEach(p => { o[p.k] = p; }); } catch (_) { /* brak planet */ } return o; },
+    // pas + tabela; HTML porównywany, żeby odświeżanie mapy nie przerysowywało i nie restartowało animacji
+    _draw: function(gv, d, P, items) {
+        const T = App.GalTags.all(), Pn = App.GalTags.pins(), own = this._own(), fmt = v => String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ' '), ico = n => App.GalCard._svg(n), e = s => this._e(s), pool = this._pool();
+        const st = it => { const s = (d.st && d.st[it.o]) || ''; return /[vV]/.test(s) ? '<span class="gm-st v">urlop</span>' : /I/.test(s) ? '<span class="gm-st">długo nieaktywny</span>' : /i/.test(s) ? '<span class="gm-st">nieaktywny</span>' : /b/.test(s) ? '<span class="gm-st">zbanowany</span>' : ''; };
+        const strip = '';   // [55.201] pas z planetami usunięty na prośbę — zostaje sama tabela
+        const rows = items.map((it, n) => { const key = this._key(P, it.p), o = own[key], name = d.names[it.o] || '', tg = T[key], hx = tg && App.GalTags.hex(tg.c), pn = Pn[name], pf = pn ? App.GalTags.flag(pn.f || 'pin') : null;
+            const rk = o ? '' : App.GalCard.HS.map(h => { const v = d.hs[h[0]] && d.hs[h[0]][it.o]; return '<span style="--k:' + h[4] + '" title="' + e(h[3] + (v ? ' · ' + fmt(v[0]) + ' pkt' : '')) + '">' + (h[3] === 'Razem' ? '' : e(h[3].slice(0, 3)) + ' ') + '#' + (v && v[1] ? v[1] : '—') + '</span>'; }).join('');
+            const bt = o ? '<button type="button" data-gm="open" title="Przejdź do tej planety">' + ico('home') + '</button>' : '<button type="button" data-gm="spy" title="Szpieguj planetę: wysyła sondy (liczba z ustawień gry)">' + ico('eye') + '</button>' + (it.m ? '<button type="button" data-gm="spy3" title="Szpieguj księżyc">' + ico('moon') + '</button>' : '') + '<button type="button" data-gm="tag" title="Kolor tagu planety"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg></button><button type="button" data-gm="pin" data-n="' + e(name) + '" title="Przypnij gracza (wybierz ikonę)">' + App.GalTags.PIN_SVG.replace('<svg ', '<svg width="15" height="15" ') + '</button>';
+            return '<div class="gm-row' + (this.sel === it.p ? ' on' : '') + '" data-p="' + it.p + '" style="animation-delay:' + (n * 28) + 'ms"><em>' + it.p + '</em>' + this._plHtml(it, P, 40, !!o) + this._mnHtml(it, P) + '<div class="gm-who"><b>' + (o ? e(o.name || 'Twoja planeta') : e(name)) + st(it) + (hx ? '<i class="gm-dt" style="background:' + hx + '" title="Tag"></i>' : '') + (pf ? '<i class="gm-dt" style="background:' + pf[1] + '" title="' + e(pf[2]) + '"></i>' : '') + '</b><small>' + key + (it.m ? ' · księżyc' : '') + '</small></div><div class="gm-rk">' + rk + '</div><div class="gm-bt">' + bt + '<button type="button" data-gm="gal" title="Pokaż w galaktyce gry">' + ico('globe') + '</button></div></div>'; }).join('') || '<div class="gm-ms">Pusty układ — brak planet w API.</div>';
+        const html = strip + '\u0001' + rows + '\u0001' + pool.p.length; if (gv._side !== html) { gv._side = html; gv.querySelector('.gm-strip').innerHTML = strip; gv.querySelector('.gm-tbl').innerHTML = rows; }
+        const dt = d.hts ? new Date(d.hts * 1000) : new Date(d.t), ds = ('0' + dt.getDate()).slice(-2) + '.' + ('0' + (dt.getMonth() + 1)).slice(-2) + '.' + dt.getFullYear(), sr = 'Dane: publiczne API gry · układ ' + P.g + ':' + P.s + ' · ' + items.length + ' planet · ranking z ' + ds + ' · nowe planety mogą być widoczne dopiero następnego dnia' + (pool.p.length ? '' : ' · grafiki planet: zastępcze (brak próbek z listy planet)');
+        if (gv._sr !== sr) { gv._sr = sr; gv.querySelector('.gm-src').textContent = sr; }
+    },
+    _toast: function(gv, t) { const x = gv.querySelector('.gm-tx'); if (!x) return; x.textContent = t; clearTimeout(this._tt); this._tt = setTimeout(() => { x.textContent = ''; }, 3500); },
+    _bind: function(gv) {
+        gv.addEventListener('click', ev => {
+            const t = ev.target, b = t.closest && t.closest('[data-gm]');
+            if (!b) { const n = t.closest && t.closest('.gm-it, .gm-row'); if (n) { this.sel = +n.getAttribute('data-p'); gv._side = ''; this.PM().render(); } return; }
+            const a = b.getAttribute('data-gm'), P = this.pos(), row = b.closest('.gm-row'), p = row ? +row.getAttribute('data-p') : this.sel; if (!p) return; const key = this._key(P, p);
+            if (row && this.sel !== p) { this.sel = p; gv._side = ''; }
+            if (a === 'spy' || a === 'spy3') { App.GalTags.spy(P.g, P.s, p, a === 'spy3' ? 3 : 1); this._toast(gv, 'Szpieguję ' + key + (a === 'spy3' ? ' (księżyc)' : '') + '…'); }
+            else if (a === 'tag') { const nm = ((this._d && this._d.names) || {})[(((this._d && this._ix(this._d).sys[P.g * 1000 + P.s]) || []).find(i => i.p === p) || {}).o] || ''; App.GalTags.paletteAt(b, key, nm, () => { gv._side = ''; this.PM().render(); }); }
+            else if (a === 'pin') { App.GalTags.flagPal(b); }
+            else if (a === 'gal') { location.href = App.GalCard._link(P.g, P.s); }
+            else if (a === 'open') { const o = this._own()[key], ids = App.Storage.get('ogc_planet_ids', {}) || {}, cp = o && (o.id || ids[key]); if (cp) location.href = location.origin + location.pathname.replace(/index\.php.*/, '') + 'index.php?page=ingame&component=overview&cp=' + cp; } });
+        let wt = 0; gv.addEventListener('wheel', ev => { if (!ev.target.closest || !ev.target.closest('.gm-strip')) return; ev.preventDefault(); const now = Date.now(); if (now - wt < 120) return; wt = now; this.nav(0, ev.deltaY > 0 ? 1 : -1); }, { passive: false });
+    },
+    // kliknięcia chipów z paska mapy (data-mp="gal:…" / "galopt:…")
+    click: function(v) {
+        if (v === 'gal:on') { if (!this.enabled()) return; this.act = true; this._load(); }
+        else if (v === 'gal:off') { this.act = false; }
+        else if (v === 'gal:g-') this.nav(-1, 0); else if (v === 'gal:g+') this.nav(1, 0); else if (v === 'gal:s-') this.nav(0, -1); else if (v === 'gal:s+') this.nav(0, 1);
+        else if (v === 'gal:home') { const h = this.home(); this.go(h.g, h.s); }
+        else if (v === 'galopt:1' || v === 'galopt:0') this.setEnabled(v === 'galopt:1');
+    },
+    setup: function() {
+        try { document.addEventListener('keydown', ev => { if (!this.active() || !this.PM().open() || ev.ctrlKey || ev.altKey || ev.metaKey) return; const t = ev.target; if (t && t.matches && t.matches('input,textarea,select,[contenteditable]')) return;
+            if (ev.key === 'ArrowLeft') { ev.preventDefault(); ev.stopPropagation(); this.nav(ev.shiftKey ? -1 : 0, ev.shiftKey ? 0 : -1); } else if (ev.key === 'ArrowRight') { ev.preventDefault(); ev.stopPropagation(); this.nav(ev.shiftKey ? 1 : 0, ev.shiftKey ? 0 : 1); } }, true); } catch (e) { App.Logger.error('GalMap.setup', e); }
+    }
+};
+// ============================================================
+// [55.199] PANEL KOSZTÓW I BRAKÓW w oknie szczegółów budowy (jak w OGLight, ale własny i bez OGLight): koszt kolejnego poziomu (statków: × liczba w polu),
+//   ile masz na bieżącej planecie, ile brakuje (czerwone) albo zostanie (zielone), razem w MSU, czas do uzbierania z produkcji i ostrzeżenie o za małym magazynie.
+//   Działa wszędzie, gdzie gra pokazuje okno szczegółów (#technologydetails): surowce, budynki, badania, formy życia (także nowe budynki i Centrum Badań), stocznia, obrona.
+//   Koszty bierze z listy kosztów gry (data-value), więc obejmuje też nowe pozycje. Wyłączenie: localStorage ogc_costpanel = 0.
+// ============================================================
+App.CostPanel = {
+    KEY: 'ogc_costpanel', _t: 0,
+    on: function() { return App.Storage.getRaw(this.KEY, '1') !== '0'; },
+    RES: [['metal', 'M', 'Metal', '#a9b4c2', 'metal'], ['crystal', 'K', 'Kryształ', '#6fa8ff', 'crystal'], ['deuterium', 'D', 'Deuter', '#4fd18f', 'deuterium']],
+    _f: function(v) { v = Math.abs(+v || 0); const u = v >= 1e12 ? ['T', 1e12] : v >= 1e9 ? ['G', 1e9] : v >= 1e6 ? ['M', 1e6] : v >= 1e3 ? ['k', 1e3] : ['', 1]; return u[1] === 1 ? String(Math.round(v)) : (v / u[1]).toFixed(v / u[1] >= 100 ? 0 : 2).replace('.', ',') + u[0]; },
+    _x: function(v) { return String(Math.round(Math.abs(+v || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); },
+    _d: function(h) { if (!isFinite(h)) return '—'; const s = Math.max(0, Math.round(h * 3600)), d = Math.floor(s / 86400), g = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return d ? d + 'd ' + g + 'g' : g ? g + 'g ' + m + 'min' : m + 'min'; },
+    _have: function() {
+        const g = id => { const n = document.getElementById(id); return n ? (+n.getAttribute('data-raw') || +String((n.textContent || '').replace(/[^\d]/g, '')) || 0) : 0; };
+        return { metal: g('resources_metal'), crystal: g('resources_crystal'), deuterium: g('resources_deuterium') };
+    },
+    _planet: function() { const m = /(\d+):(\d+):(\d+)/.exec(((document.querySelector('meta[name="ogame-planet-coordinates"]') || {}).content) || ''), mo = (((document.querySelector('meta[name="ogame-planet-type"]') || {}).content) || '') === 'moon'; return m ? '[' + m[1] + ':' + m[2] + ':' + m[3] + ']' + (mo ? 'm' : '') : ''; },
+    _info: function() {   // produkcja na godzinę i pojemność magazynów bieżącej planety (z zapisu skryptu)
+        const R = App.Storage.get('ogc_planet_resources', {}) || {}, r = R[this._planet()] || {}, out = { prod: { metal: +r.prodM || 0, crystal: +r.prodC || 0, deuterium: +r.prodD || 0 }, cap: null };
+        if (r.cap && (+r.cap.m > 0 || +r.cap.c > 0 || +r.cap.d > 0)) out.cap = { metal: +r.cap.m || 0, crystal: +r.cap.c || 0, deuterium: +r.cap.d || 0 };
+        return out;
+    },
+    _amount: function() { const i = document.querySelector('#technologydetails #build_amount, #technologydetails input[name="amount"], #build_amount'); const v = i ? parseInt(String(i.value).replace(/\D/g, ''), 10) : 0; return v > 0 ? v : 1; },
+    css: '#technologydetails .ogl_costsWrapper{display:none!important}'
+        + '#ogc-cp{margin:8px 0 2px;padding:6px 8px 8px;border-radius:8px;background:linear-gradient(#0f1826,#0a111c);border:1px solid #1d3552;color:#dce9f6;font:11px Arial,sans-serif}'
+        + '#ogc-cp .h{display:grid;grid-template-columns:34px repeat(3,minmax(0,1fr));gap:4px;margin-bottom:4px;color:#7f93aa;text-align:center;font-size:10px}#ogc-cp .h b{font-weight:600}'
+        + '#ogc-cp .r{display:grid;grid-template-columns:34px repeat(3,minmax(0,1fr));gap:4px;align-items:center;margin-top:3px}'
+        + '#ogc-cp .ic{width:30px;height:24px;border-radius:5px;background:#0a1220;border:1px solid #1d3552;display:flex;align-items:center;justify-content:center;font:700 11px Arial,sans-serif;color:var(--c)}'
+        + '#ogc-cp .c{height:24px;border-radius:5px;background:#0a1220;border:1px solid #1d3552;display:flex;align-items:center;justify-content:center;font:600 12px Arial,sans-serif;font-variant-numeric:tabular-nums;position:relative;overflow:hidden}'
+        + '#ogc-cp .c small{font-size:9px;margin-left:1px;opacity:.8}#ogc-cp .c.need{color:#f2b84a}#ogc-cp .c.have{color:#a9c6e8}#ogc-cp .c.miss{color:#ff6b7a;border-color:#5a2a33}#ogc-cp .c.ok{color:#63e0a1}'
+        + '#ogc-cp .c i{position:absolute;left:0;bottom:0;height:2px;background:var(--c);opacity:.8}'
+        + '#ogc-cp .r.msu .ic{color:#e6f1fb;font-size:9px}#ogc-cp .f{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:7px;color:#9fb4c9}#ogc-cp .f b{color:#e6f1fb;font-weight:600}#ogc-cp .f .w{color:#ff9f5a}#ogc-cp .f .g{color:#63e0a1}',
+    cell: function(cls, v, bar, color, sign) { const f = (sign || '') + this._f(v), m = /^([^\dA-Za-z]?[\d,]+)([a-zA-Z]*)$/.exec(f); return '<div class="c ' + cls + '" title="' + this._x(v) + '"' + (color ? ' style="--c:' + color + '"' : '') + '>' + (m ? m[1] + (m[2] ? '<small>' + m[2] + '</small>' : '') : f) + (bar != null ? '<i style="width:' + Math.max(0, Math.min(100, bar)) + '%"></i>' : '') + '</div>'; },
+    render: function() {
+        try {
+            const box = document.querySelector('#technologydetails .costs'); let el = document.getElementById('ogc-cp');
+            if (!this.on() || !box) { if (el) el.remove(); return; }
+            const items = [], amt = this._amount(); box.querySelectorAll('ul li.resource').forEach(li => { const k = ['metal', 'crystal', 'deuterium'].find(x => li.classList.contains(x)); if (!k) return; const v = parseFloat(li.getAttribute('data-value')); if (isFinite(v)) items.push({ k: k, v: v * amt }); });
+            if (!items.length) { if (el) el.remove(); return; }
+            if (!document.getElementById('ogc-cp-css')) { const st = document.createElement('style'); st.id = 'ogc-cp-css'; st.textContent = this.css; (document.head || document.documentElement).appendChild(st); }
+            const have = this._have(), inf = this._info(), lvl = document.querySelector('#technologydetails .information .level'), to = lvl && (lvl.getAttribute('data-value') || lvl.getAttribute('value') || (lvl.textContent || '').replace(/\D/g, '')), from = to ? (+to - 1) : '';
+            const cost = { metal: 0, crystal: 0, deuterium: 0 }; items.forEach(i => { cost[i.k] += i.v; });
+            const miss = {}; let hours = 0, noProd = false, small = []; this.RES.forEach(r => { const k = r[0]; miss[k] = Math.max(0, cost[k] - have[k]); if (miss[k] > 0) { const p = inf.prod[k]; if (p > 0) hours = Math.max(hours, miss[k] / p); else noProd = true; } if (inf.cap && cost[k] > inf.cap[k] && inf.cap[k] > 0) small.push(r[2]); });
+            const sum = (o) => App.Utils.msu(o.metal, o.crystal, o.deuterium), msuMiss = sum(miss), msuCost = sum(cost);
+            let h = '<div class="h"><span></span><b>' + (from !== '' ? 'Koszt ' + from + ' → ' + to : 'Koszt' + (amt > 1 ? ' × ' + amt : '')) + '</b><b>Masz</b><b>Po zakupie</b></div>';
+            this.RES.forEach(r => { const k = r[0]; if (!(cost[k] > 0)) return; const left = have[k] - cost[k]; h += '<div class="r"><div class="ic" style="--c:' + r[3] + '" title="' + r[2] + '">' + r[1] + '</div>' + this.cell('need', cost[k]) + this.cell('have', have[k], Math.min(100, have[k] / cost[k] * 100), r[3]) + this.cell(left < 0 ? 'miss' : 'ok', left, null, null, left < 0 ? '−' : '+') + '</div>'; });
+            h += '<div class="r msu"><div class="ic" title="Razem w MSU">MSU</div>' + this.cell('need', msuCost) + this.cell('have', sum(have)) + this.cell(msuMiss > 0 ? 'miss' : 'ok', msuMiss > 0 ? msuMiss : sum(have) - msuCost, null, null, msuMiss > 0 ? '−' : '+') + '</div>';
+            h += '<div class="f">' + (msuMiss > 0 ? '<span>Brakuje <b>' + this._f(msuMiss) + ' MSU</b></span>' + (hours > 0 && !noProd ? '<span>Z produkcji tej planety: <b>' + this._d(hours) + '</b></span>' : noProd ? '<span class="w">Brak produkcji brakującego surowca na tej planecie</span>' : '') : '<span class="g">Wystarczy surowców ✔</span>') + (small.length ? '<span class="w">⚠ Magazyn za mały na: ' + small.join(', ') + '</span>' : '') + '</div>';
+            if (!el) { el = document.createElement('div'); el.id = 'ogc-cp'; }
+            if (el.parentNode !== box) box.appendChild(el); if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
+        } catch (e) { App.Logger.error('CostPanel.render', e); }
+    },
+    kick: function() { if (this._t) return; this._t = setTimeout(() => { this._t = 0; this.render(); }, 60); },
+    setup: function() {
+        try {
+            if (!this.on()) return; this.kick();
+            const mo = new MutationObserver(ms => { if (ms.every(m => m.target && m.target.closest && m.target.closest('#ogc-cp'))) return; this.kick(); });
+            const w = document.getElementById('technologydetails_wrapper') || document.getElementById('content') || document.body; mo.observe(w, { childList: true, subtree: true });
+            document.addEventListener('input', ev => { if (ev.target && ev.target.id === 'build_amount') this.kick(); }, true);
+            setInterval(() => { if (document.getElementById('ogc-cp') || document.querySelector('#technologydetails .costs')) this.render(); }, 5000);   // stan surowców rośnie w czasie
+        } catch (e) { App.Logger.error('CostPanel.setup', e); }
+    }
+};
+// ============================================================
+// [55.204] RAMKI WYNIKÓW EKSPEDYCJI w Wiadomości → Ekspedycje (wariant A z makiety, w stylu OGame Trackera).
+//   Pod nagłówkiem raportu pojawia się kafelek: sześciokąt + ikona surowca + liczba, w ramce w kolorze poziomu wyniku, a pod nim słupki jak w Trackerze.
+//   Poziom = procent Twojego rekordu (największy dotąd wynik tego samego rodzaju z historii ogc_expe_history i z bieżącej strony):
+//   ≥ 90 % złoty „blisko maks.”, ≥ 70 % zielony „wysoki”, ≥ 50 % niebieski „dobry”, niżej szary. Oryginalna treść wiadomości jest zwinięta; „Rozwiń” ją pokazuje.
+//   Wyłączenia: localStorage ogc_expe_mark = 0 (wszystko), ogc_expe_card = 0 (tylko kafelek: zostaje znaczek z procentem i pasek).
+// ============================================================
+App.ExpeMark = {
+    KEY: 'ogc_expe_mark', CARD: 'ogc_expe_card', _t: 0,
+    on: function() { return App.Storage.getRaw(this.KEY, '1') !== '0'; },
+    cardOn: function() { return App.Storage.getRaw(this.CARD, '1') !== '0'; },
+    TIERS: [[0.9, '#f2b84a', '🔥 blisko maks.', 3], [0.7, '#4fd18f', 'wysoki', 3], [0.5, '#5aa9ff', 'dobry', 2]],
+    // typy wyniku (data-raw-expeditionresult) → [polska nazwa, ikona]; nazwy jak w OGame Trackerze (combatPirates, navigation…) — dopasowane po przejrzeniu raportów
+    RESULT: { nothing: ['Nic nie znaleziono', 'x'], combatpirates: ['Piraci', 'swords'], combataliens: ['Obcy', 'swords'], navigation: ['Zmiana czasu lotu', 'clock'], items: ['Przedmioty', 'box'], trader: ['Handlarz', 'cart'], blackhole: ['Czarna dziura', 'hole'], lostfleet: ['Utrata floty', 'hole'], shipwrecks: ['Wraki statków', 'ship'], ressources: ['Surowce', 'x'], darkmatter: ['Antymateria', 'x'] },
+    SVG: { x: '<path d="M6 6l12 12M18 6L6 18"/>', swords: '<path d="M5 19L17 7M14 5l5 0 0 5M19 19L7 7M10 5H5v5"/><path d="M4 20l3-3M20 20l-3-3"/>', clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>', box: '<path d="M4 9h16v11H4zM3 5h18v4H3zM12 5v15"/>', cart: '<path d="M3 5h3l2 10h10l2-7H7"/><circle cx="10" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>', hole: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/>', ship: '<path d="M12 3l4 9-4 9-4-9z"/>' },
+    _ic: function(n) { return '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (this.SVG[n] || this.SVG.x) + '</svg>'; },
+    _hex: function(n, c) {   // sześciokąt z n wypełnionymi z 6 trójkątów (jak „hexagon-slice-N” w Trackerze: im większy wynik, tym pełniejszy)
+        const P = i => { const a = (i * 60 - 90) * Math.PI / 180; return (12 + 10 * Math.cos(a)).toFixed(2) + ',' + (12 + 10 * Math.sin(a)).toFixed(2); };
+        let s = ''; for (let i = 0; i < 6; i++) s += '<polygon points="12,12 ' + P(i) + ' ' + P(i + 1) + '" fill="' + (i < n ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/>';
+        return '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="color:' + (c || '#4c5b72') + '">' + s + '</svg>';
+    },
+    // id statku → nazwa ikony w elemencie <technology-icon> (sprawdzone na liście wiadomości; ikony ma sama gra, niezależnie od OGame Trackera)
+    SLUG: { 202: 'transportersmall', 203: 'transporterlarge', 204: 'fighterlight', 205: 'fighterheavy', 206: 'cruiser', 207: 'battleship', 208: 'colonyship', 209: 'recycler', 210: 'espionageprobe', 211: 'bomber', 212: 'solarsatellite', 213: 'destroyer', 214: 'deathstar', 215: 'interceptor', 218: 'reaper', 219: 'explorer' },
+    _kind: function(r) {   // rodzaj i wartość wyniku: surowce → MSU, antymateria → sztuki
+        const m = +r.metal || 0, c = +r.crystal || 0, d = +r.deuterium || 0, dm = +r.darkMatter || 0;
+        if (m + c + d > 0) return { k: 'res', v: App.Utils.msu(m, c, d) };
+        if (dm > 0) return { k: 'dm', v: dm };
+        return null;
+    },
+    _rec: function() {   // rekordy z historii (zapamiętane na 10 s: historia bywa duża, a odświeżanie wiadomości częste)
+        if (this._rc && Date.now() - this._rcT < 10000) return { res: this._rc.res, dm: this._rc.dm };
+        const rec = { res: 0, dm: 0 }, H = App.Storage.get('ogc_expe_history', {}) || {};
+        Object.keys(H).forEach(id => { const h = H[id]; if (!h) return; const x = this._kind({ metal: h.m, crystal: h.c, deuterium: h.d, darkMatter: h.dm }); if (x && x.v > rec[x.k]) rec[x.k] = x.v; });
+        this._rc = rec; this._rcT = Date.now(); return { res: rec.res, dm: rec.dm };
+    },
+    _x: function(v) { return String(Math.round(+v || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); },
+    _j: function(rd, a) { try { return JSON.parse(rd.getAttribute(a) || '{}') || {}; } catch (_) { return {}; } },
+    css: '.ogc-em{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:9px;font:700 10px Arial,sans-serif;color:#0a1220;background:var(--c);vertical-align:middle;white-space:nowrap}'
+        + '.msg.ogc-em-t{box-shadow:inset 3px 0 0 var(--c)}'
+        + '.msg.ogc-ec-on:not(.ogc-ec-open) .msgContent{display:none!important}'
+        + 'html.ogc-ec-pre .msg:has(.rawMessageData[data-raw-messagetype="41"]):not(.ogc-ec-open) .msgContent{display:none!important}'   // oryginał chowany od razu (bez mignięcia przed narysowaniem kafelka)
+        + '.ogc-ec{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0 2px}'
+        + '.ogc-ec .fr{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}'
+        + '.ogc-ec .chip{display:flex;align-items:center;gap:10px;padding:6px 12px 6px 8px;border-radius:5px;background:#0a1220;border:1px solid var(--c,#324057);box-shadow:0 0 14px -4px var(--c,transparent)}'
+        + '.ogc-ec .hex{width:24px;text-align:center;color:var(--c,#4c5b72);font:22px/1 Arial,sans-serif}'
+        + '.ogc-ec .ico{min-width:38px;height:38px;padding:0 4px;border-radius:4px;display:grid;place-items:center;font:700 13px Arial,sans-serif;color:#0a1220;background:linear-gradient(135deg,#c9d3df,#7f8ea3)}'
+        + '.ogc-ec .ico.c{background:linear-gradient(135deg,#9fd0ff,#4a86d6)}.ogc-ec .ico.d{background:linear-gradient(135deg,#8cf0c0,#2fa874)}.ogc-ec .ico.s{background:linear-gradient(135deg,#d6c3ff,#8a63d8)}.ogc-ec .ico.l{background:linear-gradient(135deg,#ffb0b0,#d65a5a)}.ogc-ec .ico.x{background:#222d3d;color:#6c7c93}'
+        + '.ogc-ec .val{font:700 17px Arial,sans-serif;font-variant-numeric:tabular-nums;color:#ff6a1a;white-space:nowrap}.ogc-ec .val.c{color:#5aa9ff}.ogc-ec .val.d{color:#4fd18f}.ogc-ec .val.s{color:#c7a9ff}.ogc-ec .val.l{color:#ff7a7a}.ogc-ec .val.x{color:#6c7c93;font-size:14px}'
+        + '.ogc-ec .sig{display:flex;gap:2px;align-items:flex-end;height:16px}.ogc-ec .sig i{width:4px;background:#22304a;border-radius:1px}.ogc-ec .sig i:nth-child(1){height:6px}.ogc-ec .sig i:nth-child(2){height:11px}.ogc-ec .sig i:nth-child(3){height:16px}.ogc-ec .sig i.on{background:var(--c)}'
+        + '.ogc-ec .chip.bat{border-color:#7a4a40}.ogc-ec .ico.bat{color:#f0a58a}.ogc-ec .val.bat{color:#f0a58a}.ogc-ec .ico.x svg{display:block}.ogc-ec .hex svg{display:block}'
+        + '.ogc-ec .ri{display:inline-block;zoom:.75;flex:none}.ogc-ec .ri i{display:block}'
+        + '.ogc-ec .sh{display:flex;flex-direction:column;align-items:center;gap:2px}.ogc-ec .sp{display:block;width:40px;height:40px;overflow:hidden;border-radius:4px}.ogc-ec .sp em{display:grid;place-items:center;height:100%;color:#6c7c93;font-style:normal}.ogc-ec .sh b{font:700 11px Arial,sans-serif;color:#dce9f6;font-variant-numeric:tabular-nums}'
+        + '.ogc-ec .sum{font:700 12px Arial,sans-serif;color:#9fb4c9;align-self:center;padding-left:4px;white-space:nowrap}.ogc-ec .chip.sm{padding:4px 10px;gap:8px;background:#0d1522;border-color:#24344a;box-shadow:none}.ogc-ec .chip.sm .val{font-size:14px}.ogc-ec .chip.lost{border-color:#7a3340;box-shadow:none}.ogc-ec .chip.lost .sh b{color:#ff7a7a}'
+        + '.ogc-ec .tg{align-self:flex-end;cursor:pointer;color:#9fb4c9;font:11px Arial,sans-serif;user-select:none}.ogc-ec .tg:hover{color:#e6f1fb}',
+    _card: function(rd, t, ratio) {   // kafelek wyniku: surowce / antymateria (ikony z gry) / statki (ikonki z liczbą + wartość w surowcach) / straty / brak łupu
+        const r = this._j(rd, 'data-raw-resourcesgained'), tech = this._j(rd, 'data-raw-technologiesgained'), lost = this._j(rd, 'data-raw-shipslost'), cs = App.Config && App.Config.costs || {};
+        const ri = k => '<span class="ri"><i class="resourceIcon ' + k + '"></i></span>', hex = '<span class="hex" title="Poziom wyniku: ' + Math.round(ratio * 100) + '% rekordu">' + this._hex(ratio > 0 ? Math.max(1, Math.min(6, Math.ceil(ratio * 6))) : 0, t ? t[1] : '') + '</span>';
+        const num = (k, v, c) => ri(k) + '<span class="val ' + c + '">' + this._x(v) + '</span>';
+        const main = []; [['metal', ''], ['crystal', 'c'], ['deuterium', 'd'], ['darkmatter', 's']].forEach(z => { const v = +r[z[0] === 'darkmatter' ? 'darkMatter' : z[0]] || 0; if (v > 0) main.push(num(z[0], v, z[1])); });
+        const ships = (o, cls) => { const ids = Object.keys(o).map(k => [k, typeof o[k] === 'object' && o[k] ? (+o[k].amount || 0) : (+o[k] || 0)]).filter(z => z[1] > 0 && /^\d+$/.test(z[0])); if (!ids.length) return ''; let n = 0; const v = { metal: 0, crystal: 0, deuterium: 0 };
+            ids.forEach(z => { n += z[1]; const c = cs[z[0]]; if (c) { v.metal += (+c.bM || 0) * z[1]; v.crystal += (+c.bC || 0) * z[1]; v.deuterium += (+c.bD || 0) * z[1]; } });
+            const val = [['metal', ''], ['crystal', 'c'], ['deuterium', 'd']].filter(z => v[z[0]] > 0).map(z => num(z[0], v[z[0]], z[1])).join('');
+            return '<div class="fr"><div class="chip ' + cls + '"' + (cls ? '' : t ? ' style="--c:' + t[1] + '"' : '') + '>' + (cls ? '<span class="hex" style="color:#ff7a7a">☠</span>' : '') + ids.map(z => '<span class="sh" title="' + this._x(z[1]) + '"><span class="sp">' + (this.SLUG[z[0]] ? '<technology-icon sq40 regular ' + this.SLUG[z[0]] + '></technology-icon>' : '<em>?</em>') + '</span><b>' + this._x(z[1]) + '</b></span>').join('') + '<span class="sum" title="Razem statków">Σ ' + this._x(n) + '</span></div></div>' + (val ? '<div class="fr"><div class="chip sm" title="Wartość statków w surowcach">' + val + '</div></div>' : ''); };
+        const sh = ships(tech, ''), lo = ships(lost, 'lost'), res = String(rd.getAttribute('data-raw-expeditionresult') || '');
+        let body = '';
+        if (main.length) body += '<div class="fr"><div class="chip"' + (t ? ' style="--c:' + t[1] + '"' : '') + '>' + hex + main.join('') + '</div></div>';
+        body += sh + lo;
+        const any = !!body; if (!any) { const rk = res.toLowerCase(), rr = Object.prototype.hasOwnProperty.call(this.RESULT, rk) ? this.RESULT[rk] : [String(res || 'Brak łupu').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), 'x'], bat = rr[1] === 'swords'; body = '<div class="fr"><div class="chip' + (bat ? ' bat' : '') + '"><span class="ico x' + (bat ? ' bat' : '') + '">' + this._ic(rr[1]) + '</span><span class="val x' + (bat ? ' bat' : '') + '">' + rr[0] + '</span></div></div>'; }
+        const lit = t ? t[3] : ratio >= 0.25 ? 1 : 0;
+        return body + (any ? '<div class="sig" style="--c:' + (t ? t[1] : '#4c5b72') + '"><i class="' + (lit > 0 ? 'on' : '') + '"></i><i class="' + (lit > 1 ? 'on' : '') + '"></i><i class="' + (lit > 2 ? 'on' : '') + '"></i></div>' : '') + '<span class="tg" role="button" tabindex="0">Rozwiń ▾</span>';
+    },
+    run: function() {
+        try {
+            if (!this.on()) return; const holder = document.querySelector('.messagesHolder'); if (!holder) { if (!/component=messages/.test(location.search)) document.documentElement.classList.remove('ogc-ec-pre'); return; }   // [55.215] poza wiadomościami reguła ukrywająca oryginały nie wisi
+            const nodes = [...holder.querySelectorAll('.rawMessageData[data-raw-messagetype="41"]')]; if (!nodes.length) return;
+            this._pre();
+            const rec = this._rec(), items = [], card = this.cardOn();
+            nodes.forEach(rd => { const x = this._kind(this._j(rd, 'data-raw-resourcesgained')); items.push({ rd: rd, x: x }); if (x && x.v > rec[x.k]) rec[x.k] = x.v; });
+            const one = it => {
+                const msg = it.rd.closest('.msg'); if (!msg) return; if (msg.querySelector('.msgHeadItem.delActions') && /Udostępnione przez/i.test(msg.textContent)) { msg.classList.add('ogc-ec-open'); return; }   // cudze (udostępnione) raporty zostają w oryginale
+                const max = it.x ? rec[it.x.k] : 0, ratio = it.x && max > 0 ? it.x.v / max : 0, t = it.x ? this.TIERS.find(z => ratio >= z[0]) : null, old = msg.querySelector('.ogc-em');
+                // znaczek z procentem w nagłówku
+                if (!t) { if (old) old.remove(); msg.classList.remove('ogc-em-t'); }
+                else { const pct = Math.round(ratio * 100), txt = t[2] + ' · ' + pct + '%'; if (!old || old.textContent !== txt) { if (old) old.remove(); const host = msg.querySelector('.msgTitle') || msg.querySelector('.msgHead'); if (host) { const b = document.createElement('span'); b.className = 'ogc-em'; b.style.setProperty('--c', t[1]); b.textContent = txt; b.title = 'Wynik to ' + pct + '% Twojego rekordu (' + (it.x.k === 'dm' ? 'antymateria' : 'surowce w MSU') + ')'; host.appendChild(b); } } msg.classList.add('ogc-em-t'); msg.style.setProperty('--c', t[1]); }
+                // kafelek (wariant A)
+                let el = msg.querySelector('.ogc-ec');
+                if (!card) { if (el) el.remove(); msg.classList.remove('ogc-ec-on', 'ogc-ec-open'); return; }
+                const html = this._card(it.rd, t, ratio), cont = msg.querySelector('.msgContent'); if (!cont) return;
+                if (!el) { el = document.createElement('div'); el.className = 'ogc-ec'; el.addEventListener('click', ev => { const g = ev.target.closest('.tg'); if (!g) return; const m = el.closest('.msg'); if (m) { const o = m.classList.toggle('ogc-ec-open'); g.textContent = o ? 'Zwiń ▴' : 'Rozwiń ▾'; } }); el.addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.closest && ev.target.closest('.tg')) { ev.preventDefault(); ev.target.click(); } }); }
+                if (el.parentNode !== cont.parentNode || el.nextElementSibling !== cont) cont.parentNode.insertBefore(el, cont);
+                const open = msg.classList.contains('ogc-ec-open'), sig = html + (open ? '1' : '0'); if (el.dataset.h !== sig) { el.dataset.h = sig; el.innerHTML = html; if (open) { const g = el.querySelector('.tg'); if (g) g.textContent = 'Zwiń ▴'; } }
+                msg.classList.add('ogc-ec-on');
+            };
+            items.forEach(it => { try { one(it); } catch (e1) { this._bad = (this._bad || 0) + 1; App.Logger.error('ExpeMark.msg', e1); } });   // [55.215] błąd w jednym raporcie nie przerywa reszty
+            if (this._obs) this._obs.takeRecords();   // własne zmiany DOM nie wywołują kolejnego przebiegu
+            if (this._bad > 3) document.documentElement.classList.remove('ogc-ec-pre');
+        } catch (e) { this._bad = 99; document.documentElement.classList.remove('ogc-ec-pre'); App.Logger.error('ExpeMark.run', e); }   // błąd → oryginały znów widoczne
+    },
+    kick: function() { if (this._t) return; this._t = requestAnimationFrame(() => { this._t = 0; this.run(); }); },   // [55.206] następna klatka zamiast 250 ms zwłoki
+    _pre: function() { if (!document.getElementById('ogc-em-css')) { const st = document.createElement('style'); st.id = 'ogc-em-css'; st.textContent = this.css; (document.head || document.documentElement).appendChild(st); } document.documentElement.classList.toggle('ogc-ec-pre', this.on() && this.cardOn() && !(this._bad > 3)); },
+    setup: function() {
+        try {
+            if (!this.on()) return; this._pre(); this.kick();
+            this._obs = new MutationObserver(ms => { if (ms.every(m => m.target && m.target.closest && m.target.closest('.ogc-ec, .ogc-em'))) return; this.kick(); }); this._obs.observe(document.getElementById('content') || document.body, { childList: true, subtree: true });
+        } catch (e) { App.Logger.error('ExpeMark.setup', e); }
+    }
+};
+// ============================================================
 // INIT — punkt wejścia: tematy CSS, budowanie UI, uruchomienie pętli
 // ============================================================
 App.init = function() {
@@ -17590,4 +19108,6 @@ document.addEventListener('click', function(e) {
         }
     }
 });
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', __ogcMain, { once: true }); else __ogcMain();
 })();

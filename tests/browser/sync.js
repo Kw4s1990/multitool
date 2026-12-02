@@ -61,6 +61,17 @@ const device = async b => {
   await A.evaluate(() => window.__App.Sync.cycle(true)); await A.waitForTimeout(1500);
   const pa = await A.evaluate(() => ({ per: localStorage.getItem('ogc_exp_per'), q: localStorage.getItem('ogc_auto_queue') }));
   t(pa.per === '2' && pa.q === 'true', 'zmiana z B trafia do A po synchronizacji · ' + JSON.stringify(pa));
+  // [55.146] przypomnienie „ZAWRÓĆ O”: ustawione na B trafia na A (także do pamięci panelu), usunięcie na A wraca do B
+  const rclk = Math.floor(Date.now() / 1000) + 7200;
+  await B.evaluate((c) => { const S = window.__App; S.State.recallTargets['777_O'] = { clickUnix: c, targetUnix: c + 600 }; S.Storage.set('ogame_recall_timers', S.State.recallTargets); return S.Sync.cycle(true); }, rclk); await B.waitForTimeout(1500);
+  await A.evaluate(() => window.__App.Sync.cycle(true)); await A.waitForTimeout(1500);
+  const ra = await A.evaluate(() => ({ ls: JSON.parse(localStorage.getItem('ogame_recall_timers') || '{}'), mem: window.__App.State.recallTargets }));
+  t(ra.ls['777_O'] && ra.ls['777_O'].clickUnix === rclk && ra.ls['777_O'].targetUnix === rclk + 600 && ra.mem['777_O'] && ra.mem['777_O'].clickUnix === rclk, 'przypomnienie o zawróceniu floty z B trafia do A (Storage i pamięć panelu) · ' + JSON.stringify(ra));
+  await A.evaluate(() => { const S = window.__App; delete S.State.recallTargets['777_O']; S.Storage.set('ogame_recall_timers', S.State.recallTargets); return S.Sync.cycle(true); }); await A.waitForTimeout(1500);
+  await B.evaluate(() => window.__App.Sync.cycle(true)); await B.waitForTimeout(1500);
+  const rb = await B.evaluate(() => ({ ls: JSON.parse(localStorage.getItem('ogame_recall_timers') || '{}'), mem: window.__App.State.recallTargets }));
+  t(!rb.ls['777_O'] && !rb.mem['777_O'], 'usunięcie przypomnienia (✕) na A znika też na B · ' + JSON.stringify(rb));
+  t(await A.evaluate(() => window.__App.Sync.CATS.some(c => c[0] === 'recall') && window.__App.Sync.catOf('ogame_recall_timers') === 'recall'), 'przypomnienia o zawróceniu mają własną grupę do wyłączenia w oknie synchronizacji');
   // wyłączenie
   await ck(A, '#ogc-sync-chip'); await A.waitForSelector('#ogc-dash-dlg [data-a="toggle"]'); await ck(A, '#ogc-dash-dlg [data-a="toggle"]'); await A.waitForTimeout(300);
   t((await chip(A)) === 'sync OFF', 'Wyłącz: „sync OFF” (konto zostaje)');

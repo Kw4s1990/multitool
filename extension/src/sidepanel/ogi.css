@@ -1,0 +1,16 @@
+/* Styl „OGame Infinity” dla panelu bocznego (włączany w grze: Ustawienia → Wygląd skryptu). */
+html[data-st="ogi"] body { background: #05080c; color: #8aa4bd; font: 12px Verdana, Arial, sans-serif; gap: 8px; }
+html[data-st="ogi"] header { margin: -10px -10px 0; padding: 8px 10px; background: linear-gradient(#1b2938, #121c27); border-bottom: 1px solid #2a3c4f; }
+html[data-st="ogi"] h1 { font: 700 12px Verdana, Arial, sans-serif; letter-spacing: .04em; color: #6f9fc8; }
+html[data-st="ogi"] .ver { color: #5f7a93; }
+html[data-st="ogi"] .status { color: #5f7a93; }
+html[data-st="ogi"] .status.ok { color: #9c0; }
+html[data-st="ogi"] .status.stale { color: #ff8c00; }
+html[data-st="ogi"] .alert { background: #2a0e0e; border: 1px solid #6b1c1c; border-radius: 3px; color: #ff8b8b; }
+html[data-st="ogi"] .alert .n { font: 700 15px Verdana, Arial, sans-serif; }
+html[data-st="ogi"] main { gap: 8px; }
+html[data-st="ogi"] .tile { background: linear-gradient(#0e151d, #0a0f15); border: 1px solid #1f2d3b; border-radius: 3px; padding: 0; overflow: hidden; }
+html[data-st="ogi"] .tile .h { padding: 5px 9px; background: linear-gradient(#1b2938, #121c27); border-bottom: 1px solid #2a3c4f; font: 700 11px Verdana, Arial, sans-serif; letter-spacing: .04em; }
+html[data-st="ogi"] .tile .v { margin: 0; padding: 7px 9px 0; font: 700 15px Verdana, Arial, sans-serif; color: #cfe0f0; }
+html[data-st="ogi"] .tile .s { margin: 0; padding: 2px 9px 7px; color: #5f7a93; }
+html[data-st="ogi"] footer { color: #5f7a93; border-top: 1px solid #1f2d3b; padding-top: 6px; }

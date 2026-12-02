@@ -21,6 +21,14 @@ const page = () => '<!doctype html><html><head><meta name="ogame-planet-id" cont
   await p.evaluate(() => { window.__App.Features.Passive._srvNowMs = () => Date.now(); window.__App.PlanetMap.show(); }); await p.waitForTimeout(300);
   const r = await p.evaluate(() => ({ nodes: document.querySelectorAll('#ogc-map .tm-pmap-n').length, planes: document.querySelectorAll('#ogc-map .tm-pmap-plane').length, fl: [...document.querySelectorAll('#ogc-map .tm-pmap-fl')].map(x => x.textContent), chips: [...document.querySelectorAll('#ogc-map #tm-pmap-bar .am-chip')].map(x => x.textContent) }));
   t(r.nodes === 2, 'dwie planety jako kółka (' + r.nodes + ')');
+  // [55.149] grafika: kule, własny rysunek planety bez obrazka, paralaksa gwiazd, ogon lotu, kształt statku wg misji
+  const gx = await p.evaluate(() => { const col = (k) => { const n = document.querySelector('#ogc-map .tm-pmap-n[data-k="' + k + '"]'); return n ? [...n.querySelectorAll('circle')].map(c => c.getAttribute('fill')).find(f => /^hsl/.test(f || '')) : null; };
+    const par = [...document.querySelectorAll('#ogc-map .tm-pmap-par')].map(g => g.getAttribute('transform')); const M = window.__App.PlanetMap; const v = M.view(M.W || 1000, M.H || 600); M.setView({ z: v.z, x: v.x + 200, y: v.y }); M.render();
+    const par2 = [...document.querySelectorAll('#ogc-map .tm-pmap-par')].map(g => g.getAttribute('transform')); M.setView(null); M.render();
+    return { sph: document.querySelectorAll('#ogc-map circle[fill="url(#tm-pmap-sph)"]').length, bands: document.querySelectorAll('#ogc-map .tm-pmap-n ellipse').length, c1: col('[1:100:5]'), c2: col('[2:200:8]'), par, par2, tail: document.querySelectorAll('#ogc-map .tm-pmap-tail').length, cargo: [...document.querySelectorAll('#ogc-map .tm-pmap-plane')].some(x => /M9 0L5\.5 -4\.5/.test(x.getAttribute('d') || '')) }; });
+  t(gx.sph >= 2, 'planety: cieniowanie kuli (' + gx.sph + ')'); t(gx.bands >= 6 && gx.c1 && gx.c2 && gx.c1 !== gx.c2, 'bez obrazka: własny rysunek planety, różne kolory (' + gx.c1 + ' / ' + gx.c2 + ')');
+  t(gx.par.length === 2 && gx.par2.length === 2 && gx.par[0] !== gx.par2[0] && gx.par[1] !== gx.par2[1], 'gwiazdy w 2 warstwach, paralaksa przy przesunięciu mapy (' + gx.par.join(' | ') + ' → ' + gx.par2.join(' | ') + ')');
+  t(gx.tail >= 4, 'loty: gasnący ogon (' + gx.tail + ' odcinków)'); t(gx.cargo, 'transport ma kształt frachtowca');
   t(r.planes === 2 && r.fl.length === 0, 'loty własne: statek (SVG, bez ✈), podpisy tras dopiero po najechaniu na trasę (' + r.fl.join('|') + ')');
   t(await p.evaluate(() => !document.querySelector('#ogc-map .tm-pmap-plane').textContent.includes('✈') && document.querySelector('#ogc-map .tm-pmap-plane').tagName.toLowerCase() === 'path'), 'statek to ścieżka SVG, nie tekst ✈');
   await p.evaluate(() => { const g = document.querySelector('#ogc-map .tm-pmap-fg[data-fl="1"] path'), r = g.getBoundingClientRect(); g.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 })); }); await p.waitForTimeout(150);
@@ -137,6 +145,23 @@ const page = () => '<!doctype html><html><head><meta name="ogame-planet-id" cont
     t(R.tip && R.note.inp && R.note.saved === 'pod flotę' && R.note.chip, 'mapa: karta po najechaniu na planetę, etykieta z karty widoczna pod nazwą ' + JSON.stringify([R.tip, R.tipTxt, R.note]));
     t(R.ms.n === 2 && R.ms.bar && R.ms.rings >= 2 && R.dm && R.sc && R.sc.only && R.sc.only.length === 2 && R.sc.to === '[2:200:8]', 'mapa: Shift+klik zaznacza planety, pasek akcji, „Zbierz do…” zbiera tylko z zaznaczonych ' + JSON.stringify([R.ms, R.dm, R.sc]));
     t(R.arr.rings >= 3 && R.arr.toast, 'mapa: powrót floty → pulsujące kółka przy planecie i komunikat ' + JSON.stringify(R.arr)); }
+  // [55.141] tryby widoku
+  { const R = await p.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), PM = window.__App.PlanetMap, A = window.__App, out = {}; PM._hp = null;
+      const chip = m => document.querySelector('#ogc-map [data-mp="mode:' + m + '"]'); out.chips = ['fly', 'prod', 'store', 'queue'].every(m => !!chip(m)); out.defOn = chip('fly').classList.contains('on');
+      const fgOp = () => { const g = document.querySelector('#ogc-map .tm-pmap-fg'); return g && g.parentNode.getAttribute('opacity'); };
+      out.flyOp = fgOp(); chip('store').click(); await w(150); out.mode = A.Storage.getRaw('ogc_map_mode', ''); out.storeOn = chip('store').classList.contains('on'); out.dimmed = fgOp() === '.12';
+      out.rings = [...document.querySelectorAll('#ogc-map .tm-pmap-n')].map(n => { const c = [...n.querySelectorAll('circle[fill="none"]')].find(x => /^#(ff5a5a|f2c14e|63e0a1|6c86a4)$/.test(x.getAttribute('stroke'))); return c ? c.getAttribute('stroke') : null; });
+      chip('prod').click(); await w(150); out.prodOp = [...document.querySelectorAll('#ogc-map .tm-pmap-n > g[opacity]')].map(g => +g.getAttribute('opacity'));
+      chip('queue').click(); await w(150); out.queueOk = A.Storage.getRaw('ogc_map_mode', '') === 'queue' && document.querySelectorAll('#ogc-map .tm-pmap-n').length === 2;
+      chip('fly').click(); await w(150); out.back = fgOp() === out.flyOp && document.querySelectorAll('#ogc-map .tm-pmap-plane').length === 2;
+      PM.setView({ z: 1 }, true); A.Storage.setRaw('ogc_map_mode', 'fly'); PM.render(); return out; });
+    t(R.chips && R.defOn && R.flyOp === null, 'mapa: chipy trybów Loty / Produkcja / Magazyny / Kolejki, domyślnie Loty (loty bez przygaszenia) ' + JSON.stringify([R.chips, R.defOn, R.flyOp]));
+    t(R.mode === 'store' && R.storeOn && R.dimmed && R.rings.length === 2 && R.rings.every(Boolean), 'mapa: tryb Magazyny zapamiętany w Storage, loty przygaszone, planety mają kolor wg zapełnienia ' + JSON.stringify([R.mode, R.dimmed, R.rings]));
+    t(R.prodOp.length === 2 && R.prodOp.every(x => x >= .25 && x <= 1) && R.queueOk && R.back, 'mapa: tryby Produkcja (przezroczystość) i Kolejki działają, powrót do Loty przywraca loty ' + JSON.stringify([R.prodOp, R.queueOk, R.back])); }
+  { const ok = await p.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), PM = window.__App.PlanetMap; PM.show(); PM.sel = '[1:100:5]'; PM.render(); await w(150);
+      const inp = document.querySelector('#ogc-map #tm-pmap-card input.tm-pmap-note'); inp.focus(); inp.value = 'pisze'; document.getElementById('tm-pmap-card')._h = 'zmiana'; PM.render(); await w(100); PM.render(); await w(100);
+      const now = document.querySelector('#ogc-map #tm-pmap-card input.tm-pmap-note'), r = now === inp && document.activeElement === inp && inp.value === 'pisze'; inp.blur(); PM.sel = null; PM.render(); return r; });
+    t(ok, 'mapa: pisanie etykiety nie jest przerywane przerysowaniem karty (fokus i tekst zostają)'); }
   console.log(errs.length ? 'BŁĘDY: ' + errs.join(' | ') : 'brak błędów JS'); if (errs.length) bad++;
   await b.close(); process.exit(bad ? 1 : 0);
 })();

@@ -91,7 +91,7 @@ App.WinFrame = {
         // [v54.992] Telefon / tablet (ekran dotykowy): większe pola do stuknięcia, nagłówki okien przesuwane palcem bez przewijania strony
         + ':is(#ogc-amort,#ogc-anom,#ogc-rem,#ogc-map) .am-head,.ogc-detach-h{touch-action:none}'
         // telefon / tablet (App.Env: dotyk albo wąskie okno) — html.ogc-mobile
-        + 'html.ogc-mobile #customOgamePanelFull #ogc-tbg button{min-height:42px!important;font-size:13px!important}'
+        + 'html.ogc-mobile #customOgamePanelFull #ogc-tbg button{min-height:44px!important;font-size:13px!important}'
         + 'html.ogc-mobile #customOgamePanelFull .ogc-toolbar > button{min-height:46px!important}'
         + 'html.ogc-mobile .ogc-wf-btn.ogc-wf-btn{min-width:38px!important;height:38px!important;font-size:16px!important}'
         + 'html.ogc-mobile #ogc-dash .tile{min-height:80px}html.ogc-mobile #ogc-dash .tile .v{font-size:17px}html.ogc-mobile #ogc-dash .tile .s{font-size:10.5px}html.ogc-mobile #ogc-dash .foot button{padding:7px 11px;font-size:11px}'

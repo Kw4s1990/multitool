@@ -15,6 +15,7 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   await ctx.route('**/*', r => { const u = new URL(r.request().url()); if (r.request().resourceType() !== 'document' && /ogame\.gameforge\.com$/.test(u.hostname) && !/\.(js|css|png|jpg|gif|svg|woff2?)$/.test(u.pathname)) net.push(`${r.request().method()} ${u.pathname}${u.search.replace(/token=[^&]*/g, 'token=…').slice(0, 90)}`); if (r.request().resourceType() !== 'document') return r.fulfill({ status: 404, body: '' }); return r.fulfill({ contentType: 'text/html', body: page(u.searchParams.get('component') || 'overview', u.searchParams.get('cp') || '111') }); });
   await ctx.addInitScript(([script, version]) => {
     window.GM_info = { script: { version, name: 'test' }, scriptHandler: 'Tampermonkey' }; window.GM_xmlhttpRequest = (o) => { setTimeout(() => o.onerror && o.onerror({ status: 0 }), 10); return { abort() {} }; };
+    try { localStorage.setItem('ogc_login_refresh_off', 'true'); } catch (e) {}   // [55.151] ten test sprawdza start PASYWNY; auto-odświeżenie Imperium po wejściu ma własny test
     window.__ogcErr = []; const ce = console.error.bind(console); console.error = (...a) => { if (String(a[0]).includes('[OGMonitor]')) window.__ogcErr.push(a.map(x => String((x && x.message) || x)).join(' ').slice(0, 200)); ce(...a); };
     document.addEventListener('DOMContentLoaded', () => { try { new Function(script)(); } catch (e) { window.__ogcErr.push('START: ' + e.message); } });
   }, [script, version]);

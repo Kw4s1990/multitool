@@ -1,0 +1,55 @@
+{
+  "manifest_version": 3,
+  "name": "MultiTool (OGame)",
+  "description": "MultiTool — Monitor zdarzeń, kalkulatory i narzędzia do OGame jako wtyczka przeglądarki.",
+  "version": "0.0.0",
+  "minimum_chrome_version": "111",
+  "permissions": [
+    "storage",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://*.ogame.gameforge.com/*",
+    "https://forum.pl.ogame.gameforge.com/*",
+    "https://update.greasyfork.org/*",
+    "https://mt-czat.wujekkwas.workers.dev/*",
+    "https://api.github.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.ogame.gameforge.com/game/*"
+      ],
+      "js": [
+        "content/loader.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://*.ogame.gameforge.com/game/*"
+      ],
+      "js": [
+        "content/mt-main.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    }
+  ],
+  "action": {
+    "default_title": "MultiTool",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  }
+}

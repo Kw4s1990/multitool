@@ -1,3 +1,6 @@
 node_modules/
 dist/
 *.png
+dist-gh/
+dist-js/
+extension/dist-ext/

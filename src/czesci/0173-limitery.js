@@ -1,0 +1,73 @@
+// ============================================================
+// [55.178] LIMITERY (jak „Limiters settings” w OGLight): ile zostawić na planecie / księżycu przy wysyłaniu floty.
+//   Zapis: ogc_limiters = { planet: { m, c, d, f, s: { idStatku: ilość } }, moon: { … } }; przełączniki na stronie floty: ogc_lim_res / ogc_lim_ships.
+//   Po włączeniu przełącznika „Zaznacz wszystko” (statki / surowce) zostawia limit: ilość = dostępne − limit (surowce dodatkowo ograniczone ładownością przez grę).
+// ============================================================
+App.Limiters = {
+    KEY: 'ogc_limiters', RES_KEY: 'ogc_lim_res', SH_KEY: 'ogc_lim_ships',
+    SHIPS: [[202, 'MT'], [203, 'DT'], [204, 'Lekki myśliwiec'], [205, 'Ciężki myśliwiec'], [206, 'Krążownik'], [207, 'Okręt wojenny'], [208, 'Statek kolonizacyjny'], [209, 'Recykler'], [210, 'Sonda szpiegowska'], [211, 'Bombowiec'], [213, 'Niszczyciel'], [214, 'Gwiazda Śmierci'], [215, 'Pancernik'], [218, 'Rozpruwacz'], [219, 'Pionier']],
+    RES: [['m', 'Metal'], ['c', 'Kryształ'], ['d', 'Deuter'], ['f', 'Jedzenie']],
+    get: function() { const v = App.Storage.get(this.KEY, null) || {}; return { planet: v.planet || { s: {} }, moon: v.moon || { s: {} } }; },
+    _type: function() { return (document.querySelector('meta[name="ogame-planet-type"]') || {}).content === 'moon' ? 'moon' : 'planet'; },
+    _n: function(v) { return Math.max(0, parseInt(String(v == null ? '' : v).replace(/\D/g, ''), 10) || 0); },
+    on: function(k) { return App.Storage.get(k, false) === true; },
+    // ── zastosowanie na stronie floty ──
+    _fire: function(i) { ['input', 'keyup', 'change'].forEach(t => i.dispatchEvent(new Event(t, { bubbles: true }))); },
+    clampShips: function() {
+        const L = (this.get()[this._type()] || {}).s || {};
+        document.querySelectorAll('#fleet1 li[data-technology]').forEach(li => { const lim = this._n(L[li.getAttribute('data-technology')]); if (!lim) return; const a = li.querySelector('.amount'), i = li.querySelector('input'); if (!a || !i) return;
+            const have = +a.getAttribute('data-value') || 0, cur = this._n(i.value), mx = Math.max(0, have - lim); if (cur > mx) { i.value = mx ? String(mx) : ''; this._fire(i); } });
+    },
+    clampRes: function() {
+        const L = this.get()[this._type()] || {}, map = { m: ['metal', 'metal'], c: ['crystal', 'crystal'], d: ['deuterium', 'deuterium'], f: ['food', 'food'] };
+        Object.keys(map).forEach(k => { const lim = this._n(L[k]); if (!lim) return; const i = document.getElementById(map[k][0]), h = document.getElementById('resources_' + map[k][1]); if (!i || !h) return;
+            const have = Math.floor(+h.getAttribute('data-raw') || 0), cur = this._n(i.value), mx = Math.max(0, have - lim); if (cur > mx) { i.value = mx ? String(mx) : ''; this._fire(i); } });
+    },
+    // ── okno ustawień ──
+    css: '#ogc-lim-dlg{position:fixed;inset:0;z-index:2147483000;background:rgba(2,6,14,.62);display:flex;align-items:center;justify-content:center;font-family:Arial,sans-serif}'
+        + '#ogc-lim-dlg .lb{width:min(560px,calc(100vw - 16px));max-height:calc(100vh - 30px);display:flex;flex-direction:column;background:linear-gradient(#10161f,#0b1018);border:1px solid #2a3c4f;border-radius:10px;color:#dce9f6;overflow:hidden;box-shadow:0 8px 40px rgba(0,0,0,.7)}'
+        + '#ogc-lim-dlg .lh{padding:14px 18px 10px;text-align:center;font-size:16px;color:#7fa6cf;border-bottom:1px solid #1b2636;position:relative}#ogc-lim-dlg .lh span{display:block;margin-top:5px;font-size:11px;color:#6f8399}#ogc-lim-dlg .lh button{position:absolute;right:10px;top:8px;background:none;border:0;color:#8fa3b8;font-size:18px;cursor:pointer}'
+        + '#ogc-lim-dlg .ll{overflow-y:auto;padding:10px 14px}#ogc-lim-dlg table{width:100%;border-collapse:separate;border-spacing:0 3px}#ogc-lim-dlg th{font-weight:700;font-size:13px;color:#cdd9e6;background:linear-gradient(#1b2938,#121c27);padding:7px 4px;text-align:center}'
+        + '#ogc-lim-dlg td.n{width:46%;padding:0 10px;font-size:12px;color:#cdd9e6;background:linear-gradient(90deg,#1a2330,#121a24)}#ogc-lim-dlg td input{box-sizing:border-box;width:100%;background:#0c1118;border:1px solid #1f2d3b;color:#e6f1fb;padding:6px 8px;font:13px Arial,sans-serif;text-align:right;outline:none}#ogc-lim-dlg td input:focus{border-color:#3fd8ea}#ogc-lim-dlg tr.sep td{height:10px;background:none}'
+        + '#ogc-lim-dlg .lf{display:flex;gap:8px;padding:8px 14px;border-top:1px solid #1b2636;justify-content:flex-end}#ogc-lim-dlg .lf button{cursor:pointer;font:12px Arial,sans-serif;color:#cbdcf0;background:#10203a;border:1px solid #1b3350;border-radius:6px;padding:5px 14px}#ogc-lim-dlg .lf button.on{background:#1a4a7a;border-color:#3fd8ea}',
+    open: function() {
+        let m = document.getElementById('ogc-lim-dlg'); if (m) { m.remove(); return; }
+        if (!document.getElementById('ogc-lim-css')) { const st = document.createElement('style'); st.id = 'ogc-lim-css'; st.textContent = this.css; (document.head || document.documentElement).appendChild(st); }
+        const v = this.get(), cell = (t, k, val) => '<td><input type="text" inputmode="numeric" data-lt="' + t + '" data-lk="' + k + '" value="' + (val ? String(val).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : '0') + '"></td>';
+        const rows = this.RES.map(r => '<tr><td class="n">' + r[1] + '</td>' + cell('planet', r[0], v.planet[r[0]]) + cell('moon', r[0], v.moon[r[0]]) + '</tr>').join('')
+            + '<tr class="sep"><td colspan="3"></td></tr>' + this.SHIPS.map(s => '<tr><td class="n">' + s[1] + '</td>' + cell('planet', 's' + s[0], (v.planet.s || {})[s[0]]) + cell('moon', 's' + s[0], (v.moon.s || {})[s[0]]) + '</tr>').join('');
+        m = document.createElement('div'); m.id = 'ogc-lim-dlg';
+        m.innerHTML = '<div class="lb" role="dialog" aria-label="Limity"><div class="lh">Limity (ile zostawić)<span>Po włączeniu „Limit zasobów” / „Limit statków” na stronie floty „zaznacz wszystko” zostawia tyle na planecie / księżycu</span><button type="button" data-lx="1" aria-label="Zamknij">✕</button></div><div class="ll"><table><tr><th></th><th>🪐 planeta</th><th>🌙 księżyc</th></tr>' + rows + '</table></div><div class="lf"><button type="button" data-lz="1">Wyzeruj</button><button type="button" class="on" data-ls="1">Zapisz</button></div></div>';
+        document.body.appendChild(m);
+        m.addEventListener('click', ev => { const t = ev.target; if (t === m || (t.closest && t.closest('[data-lx]'))) { m.remove(); return; }
+            if (t.closest && t.closest('[data-lz]')) { m.querySelectorAll('input').forEach(i => { i.value = '0'; }); return; }
+            if (t.closest && t.closest('[data-ls]')) { this._save(m); m.remove(); } });
+        m.addEventListener('input', ev => { const i = ev.target; if (i && i.tagName === 'INPUT') { const n = this._n(i.value); i.value = String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); } });
+        m.addEventListener('keydown', ev => { if (ev.key === 'Escape') { ev.stopPropagation(); m.remove(); } }, true);
+    },
+    _save: function(m) {
+        const o = { planet: { s: {} }, moon: { s: {} } };
+        m.querySelectorAll('input[data-lt]').forEach(i => { const t = i.getAttribute('data-lt'), k = i.getAttribute('data-lk'), n = this._n(i.value); if (!n) return; if (k.charAt(0) === 's') o[t].s[k.slice(1)] = n; else o[t][k] = n; });
+        App.Storage.set(this.KEY, o);
+    },
+    // ── przełączniki na stronie floty ──
+    box: function() {
+        if (!/component=fleetdispatch/.test(location.search)) return;
+        const host = document.getElementById('inhalt') || document.getElementById('middle'); if (!host) return;
+        let b = document.getElementById('ogc-lim-box'); if (b) return;
+        if (!document.getElementById('ogc-lim-box-css')) { const st = document.createElement('style'); st.id = 'ogc-lim-box-css'; st.textContent = '#ogc-lim-box{margin:8px 0;padding:6px 10px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:rgba(10,20,34,.85);border:1px solid #1f2d3b;border-radius:4px;color:#b5c9dc;font:12px Arial,sans-serif}#ogc-lim-box label{display:flex;align-items:center;gap:6px;cursor:pointer}#ogc-lim-box button{cursor:pointer;color:#cbdcf0;background:#10203a;border:1px solid #1b3350;border-radius:6px;padding:3px 10px;font:12px Arial,sans-serif}'; document.head.appendChild(st); }
+        b = document.createElement('div'); b.id = 'ogc-lim-box';
+        b.innerHTML = '<b style="color:#6f9fc8">Limity</b><label><input type="checkbox" data-lr="1"' + (this.on(this.RES_KEY) ? ' checked' : '') + '> Limit zasobów</label><label><input type="checkbox" data-lh="1"' + (this.on(this.SH_KEY) ? ' checked' : '') + '> Limit statków</label><button type="button" data-lo="1">⚙ Ustawienia limitów</button>';
+        host.appendChild(b);
+        b.addEventListener('change', ev => { const t = ev.target; if (t.hasAttribute('data-lr')) App.Storage.set(this.RES_KEY, !!t.checked); else if (t.hasAttribute('data-lh')) App.Storage.set(this.SH_KEY, !!t.checked); });
+        b.addEventListener('click', ev => { if (ev.target.closest('[data-lo]')) this.open(); });
+    },
+    setup: function() {
+        try {
+            document.addEventListener('click', ev => { const t = ev.target; if (!t || !t.closest) return;
+                if (t.closest('#sendall') && this.on(this.SH_KEY)) setTimeout(() => this.clampShips(), 0);
+                else if (t.closest('#allresources, [id^="selectMax"]') && this.on(this.RES_KEY)) setTimeout(() => this.clampRes(), 0); }, true);
+            this.box(); setTimeout(() => this.box(), 1500);
+        } catch (e) { App.Logger.error('Limiters.setup', e); }
+    }
+};

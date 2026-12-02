@@ -127,7 +127,8 @@ App.EventList = {
     },
     mtHtml: function() {
         const now = Math.floor(Date.now() / 1000) + (App.State.serverUnixOffset || 0), E = this._esc, col = App.Storage.get(this.COL_KEY, {}) || {};   // [55.023] czas serwera (arrival = sekundy serwera)
-        const G0 = this._gameFlights(), F = G0 || (App.Storage.get('ogame_live_flights_v35', []) || []).filter(f => f && f.arrival >= now - 2 && !f._dupLeg);
+        const G0 = this._gameFlights(), F0 = G0 || (App.Storage.get('ogame_live_flights_v35', []) || []).filter(f => f && f.arrival >= now - 2 && !f._dupLeg);
+        const F = F0.filter(f => f && f.arrival > now);   // [55.186] misja „wykonano” znika z listy od razu (lista gry odświeża się z opóźnieniem)
         if (!F.length) return '';
         const G = {}; F.forEach(f => { const mt = String(f.missionType || '0'), hos = f.hostile || f.themeKey === 'hostile', k = mt + '_' + (hos ? 'h' : 'o') + '_' + (f.isReturn ? 'ret' : 'to');
             if (!G[k]) { const suf = mt === '4' ? (f.isReturn ? ' – POWRÓT' : '') : (f.isReturn ? ' – POWRÓT' : (hos ? '' : ' – DO CELU')); G[k] = { k: k, mt: mt, ret: !!f.isReturn, hos: hos, name: String(f.missionName || 'Misja').toUpperCase() + suf, fl: [] }; }

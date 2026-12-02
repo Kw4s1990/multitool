@@ -118,7 +118,7 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   await p.evaluate(() => document.querySelector('#ogc-dash [data-dk="a_col"]').click()); await p.waitForTimeout(200);
   t(await p.evaluate(() => !!document.getElementById('ogc-pick-bar')), 'kafelek „Zbierz”: pasek wyboru celu w panelu planet');
   await p.evaluate(() => document.querySelector('#planetList #planet-222 a.planetlink').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))); await p.waitForTimeout(200);
-  t(await p.evaluate(() => !document.getElementById('ogc-pick-bar') && /Beta/.test((document.getElementById('ogc-dash-dlg') || {}).textContent || '') && !!document.querySelector('#ogc-dash-dlg [data-a="m4"]')), 'klik planety w panelu gry → okno Zbierz do tej planety (Transportuj / Stacjonuj)');
+  t(await p.evaluate(() => !document.getElementById('ogc-pick-bar') && !!JSON.parse(localStorage.getItem('ogc_gp_chain') || 'null')), 'klik planety w panelu gry (celownik) → od razu start zbierania do tej planety (ustawienia statku i misji pod ⚙)');
   await p.evaluate(() => { localStorage.setItem('ogc_dash', 'false'); window.__App.Dash.render(); });
   t(await p.evaluate(() => !document.getElementById('ogc-dash') && !!document.getElementById('ogc-set-dash')), 'wyłącznik w Opcjach: pulpit znika');
   if (process.env.SHOT) { await p.evaluate(() => { localStorage.setItem('ogc_dash', 'true'); localStorage.setItem('ogc_dash_hidden', '[]'); window.__App.Dash.render(); }); await p.waitForTimeout(400); await p.locator('#customOgamePanelFull').screenshot({ path: process.env.SHOT }); }

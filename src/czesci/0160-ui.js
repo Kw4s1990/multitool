@@ -385,6 +385,7 @@
                 #customOgamePanelFull.ogc-rolled-up > *:not(:first-child) { display:none !important; }   /* [v54.991] zwinięty = sam nagłówek (nazwa, zegar, FULL, —) */
             `;
         document.head.appendChild(style);
+        if (!document.getElementById('ogc-header-style')) { const hs = document.createElement('style'); hs.id = 'ogc-header-style'; hs.textContent = "#customOgamePanelFull #ogc-header{height:36px!important;flex-wrap:nowrap!important;gap:6px!important;min-width:0}#customOgamePanelFull #ogc-header>*{flex-shrink:0}#customOgamePanelFull #ogc-header>div:first-child{flex-shrink:1;min-width:0}#customOgamePanelFull #ogc-header-right{gap:4px!important}#customOgamePanelFull .ogc-t-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#customOgamePanelFull .ogc-t-ver{font-size:10px!important;opacity:.6!important;flex-shrink:0;white-space:nowrap}#customOgamePanelFull #ogc-env-badge{flex-shrink:0;white-space:nowrap}#customOgamePanelFull #ogc-sync-chip::before{content:\"\";display:block;width:9px;height:9px;border-radius:50%;background:var(--sy,#8298af)}#customOgamePanelFull #ogc-sync-chip{background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:5px!important;padding:0!important;min-height:0!important}#customOgamePanelFull #ogc-header-right button:last-child{padding:0!important;width:24px;height:24px;box-sizing:border-box}@media (max-width:480px){#customOgamePanelFull #ogc-header{padding:0 8px!important;gap:4px!important}#customOgamePanelFull #ogc-server-time{font-size:10px!important;padding:1px 4px!important}#customOgamePanelFull #ogc-env-badge{margin-left:4px!important;padding:0 5px!important}}"; document.head.appendChild(hs); }   // [55.140] belka nagłówka w jednym rzędzie
     },
     updateEventBadge: function(quiet) {
         let badge = App.State.ui.eventBadge || document.getElementById('ogc-event-badge');
@@ -1087,6 +1088,7 @@
                         <div class="ogc-set-card-body" style="padding-bottom:10px;">
                             <div style="color:var(--t2);font-size:9px;line-height:1.4;margin-bottom:6px;">Układy: zapisz otwarte okna z miejscem i rozmiarem i przywracaj jednym kliknięciem. Zmiany: co nowego w tej wersji skryptu.</div>
                             <button class="ogc-set-btn" id="ogc-set-layouts" style="width:100%; background:transparent; border:1px solid rgba(130,152,175,0.35); color:#cbdcf0; font-size:11px; padding:7px 0; border-radius:5px;">🗔 Układy okien</button>
+                            <button class="ogc-set-btn" id="ogc-set-keys" style="width:100%; margin-top:6px; background:transparent; border:1px solid rgba(63,216,234,0.35); color:#3fd8ea; font-size:11px; padding:7px 0; border-radius:5px;">⌨ Skróty klawiszowe</button>
                             <button class="ogc-set-btn" id="ogc-set-changelog" style="width:100%; margin-top:6px; background:transparent; border:1px solid rgba(99,224,161,0.35); color:#63e0a1; font-size:11px; padding:7px 0; border-radius:5px;">📜 Zmiany w tej wersji</button>
                         </div>
                     </div>
@@ -1100,6 +1102,9 @@
                                 <option value="modern">Nowoczesny (zalecany)</option>
                                 <option value="classic">Klasyczny (natywny OGame, bez stylu)</option>
                             </select>
+                            <div style="margin-top:8px; display:flex; align-items:center; gap:8px; font-size:11px; color:#9fb4c9;"><span style="flex:1;">Panel planet (prawa strona)</span><select id="ogc-set-pp" style="background:#0b1524; color:#cbdcf0; border:1px solid rgba(63,216,234,0.35); border-radius:5px; font-size:11px; padding:4px 6px;"><option value="gra"${App.PlanetPanel.mode() === 'gra' ? ' selected' : ''}>Gra / OGLight</option><option value="a"${App.PlanetPanel.mode() === 'a' ? ' selected' : ''}>MultiTool — zwarty</option><option value="b"${App.PlanetPanel.mode() === 'b' ? ' selected' : ''}>MultiTool — rozszerzony</option><option value="o"${App.PlanetPanel.mode() === 'o' ? ' selected' : ''}>MultiTool — jak OGLight</option><option value="c"${App.PlanetPanel.mode() === 'c' ? ' selected' : ''}>MultiTool — Orbita</option><option value="d"${App.PlanetPanel.mode() === 'd' ? ' selected' : ''}>MultiTool — Szklane karty</option><option value="e"${App.PlanetPanel.mode() === 'e' ? ' selected' : ''}>MultiTool — Siatka</option></select></div>
+                            ${window.__MT_EXT__ ? `<div style="margin-top:8px; display:flex; align-items:center; gap:8px; font-size:11px; color:#9fb4c9;"><span style="flex:1;">Styl wtyczki (popup i panel boczny)</span><select id="ogc-set-extst" style="background:#0b1524; color:#cbdcf0; border:1px solid rgba(63,216,234,0.35); border-radius:5px; font-size:11px; padding:4px 6px;"><option value="default"${App.Storage.getRaw('ogc_ext_style', 'default') !== 'ogi' ? ' selected' : ''}>MultiTool (domyślny)</option><option value="ogi"${App.Storage.getRaw('ogc_ext_style', 'default') === 'ogi' ? ' selected' : ''}>OGame Infinity</option></select></div>` : ''}
+                            <label style="margin-top:4px; display:flex; align-items:center; gap:6px; font-size:11px; color:#9fb4c9; cursor:pointer;"><input type="checkbox" id="ogc-set-ppr"${App.PlanetPanel.railPref() ? ' checked' : ''}> Kolumna lotów po prawej (poza panelem planet)</label>
                         </div>
                     </div>
 
@@ -3026,11 +3031,11 @@ buildPanel: function() {
         panel.style.position = 'absolute';
         panel.style.left = App.Storage.getRaw('ogame_panel_full_x', '50px');
         panel.style.top = App.Storage.getRaw('ogame_panel_full_y', '100px');
-        panel.style.minWidth = App.State.isMiniView ? 'min(420px, calc(100vw - 12px))' : 'min(440px, calc(100vw - 12px))';   // [55.130] tyle miejsca potrzebuje belka (wersja, PC, zegar, sync, Mini, —), żeby nic nie znikało
+        panel.style.minWidth = App.State.isMiniView ? 'min(340px, calc(100vw - 12px))' : 'min(440px, calc(100vw - 12px))'; if (App.Mini) App.Mini.apply(panel);   // [55.130] tyle miejsca potrzebuje belka (wersja, PC, zegar, sync, Mini, —), żeby nic nie znikało
         panel.style.minHeight = '100px'; panel.style.maxHeight = '85vh';
 
         let savedW = App.Storage.getRaw('ogame_panel_width');
-        panel.style.width = savedW ? ('min(' + savedW + ', calc(100vw - 12px))') : (App.State.isMiniView ? 'min(440px, calc(100vw - 12px))' : 'min(580px, calc(100vw - 12px))');
+        panel.style.width = savedW ? ('min(' + savedW + ', calc(100vw - 12px))') : (App.State.isMiniView ? 'min(340px, calc(100vw - 12px))' : 'min(580px, calc(100vw - 12px))');
         // [v54.648] Wysokość zawsze auto (dynamiczna, rośnie z treścią do max-height); nie wymuszamy zapisanej wysokości.
         panel.style.height = 'auto';
         panel.style.backgroundColor = 'var(--bg1)';
@@ -3047,7 +3052,7 @@ buildPanel: function() {
         panel.style.flexDirection = 'column';
 
         const header = document.createElement('div');
-        header.style.cssText = 'background:var(--bg2); padding:0 12px; height:40px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--ogc-box-border); cursor:move; flex-shrink:0; user-select:none;';
+        header.id = 'ogc-header'; header.style.cssText = 'background:var(--bg2); padding:0 12px; height:40px; display:flex; flex-wrap:nowrap; gap:6px; justify-content:space-between; align-items:center; border-bottom:1px solid var(--ogc-box-border); cursor:move; flex-shrink:0; user-select:none;';
 
         const createBtn = (icon, color, bg, title) => {
             let b = document.createElement('button'); b.innerHTML = icon; b.title = title;
@@ -3302,19 +3307,19 @@ buildPanel: function() {
             sp.style.top  = Math.max(4, Math.round((window.innerHeight - spH) / 2)) + 'px';
         };
 
-        const viewBtn = document.createElement('button'); viewBtn.innerText = App.State.isMiniView ? App.I18N.t('btnFull') : App.I18N.t('btnMini'); viewBtn.style.cssText = `cursor:pointer; padding:4px 6px; font-size:10px; font-weight:bold; border:1px solid #5b9dff; background-color:rgba(91,157,255,0.15); color:#a97bff; border-radius:3px; outline:none;`;
+        const viewBtn = document.createElement('button'); viewBtn.innerText = App.State.isMiniView ? App.I18N.t('btnFull') : App.I18N.t('btnMini'); viewBtn.style.cssText = `cursor:pointer; padding:0 8px; height:24px; box-sizing:border-box; flex-shrink:0; white-space:nowrap; line-height:1; font-size:10px; font-weight:bold; border:1px solid #5b9dff; background-color:rgba(91,157,255,0.15); color:#a97bff; border-radius:3px; outline:none;`;
 
         header.style.justifyContent = 'center';
 
-        const titleBox = document.createElement('div'); titleBox.style.pointerEvents = 'none'; titleBox.style.display = 'flex'; titleBox.style.alignItems = 'center'; titleBox.style.flexWrap = 'wrap'; titleBox.style.minWidth = '0';
+        const titleBox = document.createElement('div'); titleBox.style.pointerEvents = 'none'; titleBox.style.display = 'flex'; titleBox.style.alignItems = 'center'; titleBox.style.flexWrap = 'nowrap'; titleBox.style.minWidth = '0'; titleBox.style.flex = '1 1 0'; titleBox.style.overflow = 'hidden';
         const title = document.createElement('span');
-        title.innerHTML = `MultiTool <span style="color:#a97bff; font-size:10px; font-weight:600; margin-left:5px; opacity:0.85;">v${SCRIPT_VERSION}</span>${App.Env ? App.Env.badge() : ''}<span id="ogc-rec-dot" title="Nagrywanie diagnostyczne WŁĄCZONE (Ustawienia → Pamięć skryptu)" style="display:none; color:#ff4d4d; font-size:9px; margin-left:6px; font-weight:700;">● REC</span>`;
-        title.style.cssText = 'color:#fff; font-weight:700; font-size:12px; letter-spacing:-0.01em;';
+        title.innerHTML = `<span class="ogc-t-name">MultiTool</span><span class="ogc-t-ver" style="color:#a97bff; font-size:10px; font-weight:600; margin-left:5px; opacity:0.6;">v${SCRIPT_VERSION}</span>${App.Env ? App.Env.badge() : ''}<span id="ogc-rec-dot" title="Nagrywanie diagnostyczne WŁĄCZONE (Ustawienia → Pamięć skryptu)" style="display:none; color:#ff4d4d; font-size:9px; margin-left:6px; font-weight:700;">● REC</span>`;
+        title.style.cssText = 'color:#fff; font-weight:700; font-size:12px; letter-spacing:-0.01em; white-space:nowrap; display:flex; align-items:center; min-width:0;';
         title.style.marginLeft = '0';
 
         const serverTimeSpan = document.createElement('span');
         serverTimeSpan.id = 'ogc-server-time';
-        serverTimeSpan.style.cssText = "color:#f2c14e; font-weight:500; font-size:11px; margin-left:10px; font-family:'JetBrains Mono','Fira Code','Consolas',monospace; background:rgba(242,193,78,0.1); border:1px solid rgba(242,193,78,0.2); border-radius:5px; padding:2px 7px;";
+        serverTimeSpan.style.cssText = "color:#f2c14e; font-weight:500; font-size:11px; margin-left:0; flex-shrink:0; white-space:nowrap; font-family:'JetBrains Mono','Fira Code','Consolas',monospace; background:rgba(242,193,78,0.1); border:1px solid rgba(242,193,78,0.2); border-radius:5px; padding:2px 7px;";
         serverTimeSpan.innerText = '--:--:--';
         serverTimeSpan.style.display = App.Storage.getBool('ogc_hide_clock', false) ? 'none' : 'inline';
 
@@ -3333,10 +3338,11 @@ buildPanel: function() {
         minimizeBtn.onmouseover = () => { minimizeBtn.style.color = '#fff'; minimizeBtn.style.borderColor = 'rgba(255,255,255,0.3)'; minimizeBtn.style.background = 'rgba(255,255,255,0.1)'; };
         minimizeBtn.onmouseout  = () => { minimizeBtn.style.color = '#5d7188'; minimizeBtn.style.borderColor = 'rgba(255,255,255,0.12)'; minimizeBtn.style.background = 'rgba(255,255,255,0.05)'; };
 
-        titleBox.appendChild(title); titleBox.appendChild(serverTimeSpan);
+        titleBox.appendChild(title);
 
         header.style.justifyContent = 'space-between';
         header.appendChild(titleBox);
+        header.appendChild(serverTimeSpan);   // [55.140] zegar (i chip sync za nim) po prawej, poza titleBox — belka w jednym rzędzie
 
         const headerRight = document.createElement('div');
         headerRight.id = 'ogc-header-right';
@@ -4094,17 +4100,14 @@ buildPanel: function() {
 
         viewBtn.addEventListener('click', () => {
             App.State.isMiniView = !App.State.isMiniView; App.Storage.setRaw('ogame_panel_mini_view', App.State.isMiniView);
-            panel.style.width = App.State.isMiniView ? '440px' : '580px'; panel.style.height = 'auto'; panel.style.minWidth = App.State.isMiniView ? 'min(420px, calc(100vw - 12px))' : 'min(440px, calc(100vw - 12px))';
+            panel.style.width = App.State.isMiniView ? '340px' : '580px'; panel.style.height = 'auto'; panel.style.minWidth = App.State.isMiniView ? 'min(340px, calc(100vw - 12px))' : 'min(440px, calc(100vw - 12px))'; if (App.Mini) App.Mini.apply(panel);
             App.Storage.setRaw('ogame_panel_width', panel.style.width); App.Storage.setRaw('ogame_panel_height', 'auto');
             viewBtn.innerText = App.State.isMiniView ? App.I18N.t('btnFull') : App.I18N.t('btnMini');
             // [55.130] bez nadpisywania tytułu — wcześniej to kasowało wersję i znaczek PC/Telefon po przełączeniu Full/Mini
             App.Core.engine(true);
         });
 
-        document.addEventListener('keydown', (e) => {
-            if (e.target.matches('input,textarea,select,[contenteditable]')) return;
-            if (e.shiftKey && e.key === 'F') { let p = App.State.ui.panel; if (p) p.style.visibility = (p.style.visibility === 'hidden') ? 'visible' : 'hidden'; }
-        });
+        // [55.151] Shift+F (pokaż/ukryj panel) to teraz domyślny skrót akcji mt_panel w App.Keys (0165-skroty.js) — zmienisz go w Opcjach › Skróty klawiszowe
 
         let _idleTimer = null;
         const floaters = [App.State.ui.panel, App.State.ui.bubble, App.State.ui.stratPopup, App.State.ui.incomePopup, App.State.ui.settingsPopup, App.State.ui.customCalendar, App.State.ui.dialogBox, App.State.ui.coloPopup, App.State.ui.moonCalcPopup];
@@ -4922,13 +4925,8 @@ buildPanel: function() {
         }
 
         let goalsHtmlCombined = '', goals = App.Storage.get('ogc_goals', []);
-        // [v54.869] Osiągnięte cele (poziom już jest albo budowa / badanie właśnie ruszyło) znikają same — z komunikatem. Wyłączane: Zwrot → Dane → Cele.
-        if (App.Features.Amort && App.Storage.get('ogc_goal_autoremove', true) !== false && Array.isArray(goals) && goals.length) {
-            const _bldG = g => { try { return !!(App.GoalPlus && App.GoalPlus.remaining && App.GoalPlus.remaining(g).building); } catch (_) { return false; } };   // [v54.911] ruszyła budowa ostatniego poziomu
-            const doneG = goals.filter(g => App.Features.Amort.goalDone(g) || _bldG(g)), nB = doneG.filter(g => !App.Features.Amort.goalDone(g)).length;
-            if (doneG.length) { goals = goals.filter(g => doneG.indexOf(g) < 0); App.Storage.set('ogc_goals', goals); App.Storage.set('ogc_goals_collapsed', App.Storage.get('ogc_goals_collapsed', {}) || {});
-                App.Features.Amort.toast('🎯 ' + (nB === doneG.length ? (doneG.length === 1 ? 'Budowa ruszyła — cel usunięty z listy: ' : 'Budowa ruszyła — cele usunięte z listy: ') : doneG.length === 1 ? 'Cel osiągnięty i usunięty z listy: ' : 'Cele osiągnięte i usunięte z listy: ') + doneG.map(g => String(g.name || 'cel').replace(/\s*\(Poz\.\s*\d+\s*→\s*\d+\)/, '')).join(', '), true); }
-        }
+        // [v54.869] Osiągnięte cele znikają same — [55.151] logika w Amort.sweepGoals() (woła też odświeżenie Imperium i synchronizacja)
+        if (App.Features.Amort && Array.isArray(goals) && goals.length && App.Features.Amort.sweepGoals()) goals = App.Storage.get('ogc_goals', []);
         let sumTargetM = 0, sumTargetC = 0, sumTargetD = 0;
         // Czytamy rezerwę FS raz — używana w forEach i bloku handlu
         const fsResGlobal = App.Storage.get('ogc_fs_reserve', {m:0, c:0, d:0});

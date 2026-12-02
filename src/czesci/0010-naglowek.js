@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.139
+// @version      55.215
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -21,13 +21,37 @@
 // @connect      update.greasyfork.org
 // @connect      mt-czat.wujekkwas.workers.dev
 // @license      MIT
-// @run-at       document-end
+// @run-at       document-start
 // @downloadURL https://update.greasyfork.org/scripts/581640/OGame%20-%20Live%20Monitor%20Zdarze%C5%84%20PRO%20%28100%25%20Passive%29%20Stable.user.js
 // @updateURL https://update.greasyfork.org/scripts/581640/OGame%20-%20Live%20Monitor%20Zdarze%C5%84%20PRO%20%28100%25%20Passive%29%20Stable.meta.js
 // ==/UserScript==
 
 (function() {
 'use strict';
+/*@pre*/(function () {   // [55.174] etap „pre” — od pierwszej klatki (document-start): lista z gry znika, a panel planet rysuje się z pamięci
+    const go = () => {
+        try {
+            const ls = window.localStorage, mode = ls.getItem('ogc_pp_mode') || 'gra'; if (mode === 'gra') return;
+            const de = document.documentElement, css = ls.getItem('ogc_pp_css'); let o = null; try { o = JSON.parse(ls.getItem('ogc_pp_html') || 'null'); } catch (_) { o = null; }
+            if (!css || !o || !o.h || !o.c || o.c.indexOf('m-' + mode) !== 0) return;
+            de.classList.add('ogc-pp-early');
+            if (!document.getElementById('ogc-pp-css')) { const st = document.createElement('style'); st.id = 'ogc-pp-css'; st.textContent = css; (document.head || de).appendChild(st); }
+            const fx = el => {   // klik w planetę / księżyc = adres z cp=ID → aktywna ramka przesuwa się na nowe ciało już w pierwszej klatce
+                try { const m = /[?&]cp=(\d+)/.exec(location.search), w = m && o.i && o.i[m[1]]; if (!w) return;
+                    el.querySelectorAll('.cur').forEach(x => x.classList.remove('cur')); el.querySelectorAll('.on').forEach(x => x.classList.remove('on'));
+                    el.querySelectorAll('.r[data-co="' + w[0] + '"], .tile[data-co="' + w[0] + '"]').forEach(x => { x.classList.add('cur'); x.querySelectorAll(w[1] === 'm' ? '.zr, .omo, .mo, .tm' : '.zl, .opl, .pl').forEach(y => y.classList.add('on')); });
+                } catch (_) { /* bez przesunięcia ramki */ } };
+            const al = el => { try { const pn = el.querySelector('.pn'), rl = el.querySelector('.rail'); if (!pn || !rl || el.classList.contains('m-e')) return; const rows = {}; pn.querySelectorAll('.r[data-co]').forEach(r => { rows[r.getAttribute('data-co')] = r; }); let h = 0;   // [55.189] kolumna lotów (strzałki) wyrównana do wierszy już w pierwszej klatce — wcześniej po przeładowaniu strzałki leżały stłoczone u góry, dopóki nie ruszył cały skrypt
+                rl.querySelectorAll('.rrow').forEach(rr => { const r = rows[rr.getAttribute('data-co')]; if (!r) { rr.style.display = 'none'; return; } rr.style.display = ''; rr.style.top = (r.offsetTop + 1) + 'px'; rr.style.height = r.offsetHeight + 'px'; h = Math.max(h, r.offsetTop + r.offsetHeight); }); rl.style.minHeight = (h + 2) + 'px'; } catch (_) { /* bez wyrównania */ } };
+            const mk = () => { if (document.getElementById('ogc-pp')) return true; if (!document.body) return false;
+                const el = document.createElement('div'); el.id = 'ogc-pp'; el.className = o.c; if (o.s) el.setAttribute('style', o.s); el.dataset.h = o.h; el.innerHTML = o.h; document.body.appendChild(el); fx(el); al(el); document.body.classList.add('ogc-pp-on'); return true; };
+            if (!mk()) { const mo = new MutationObserver(() => { if (mk()) mo.disconnect(); }); mo.observe(de, { childList: true, subtree: true }); }
+        } catch (_) { /* start bez wstępnego rysunku */ }
+    };
+    if (document.documentElement) go(); else { const mo0 = new MutationObserver(() => { if (document.documentElement) { mo0.disconnect(); go(); } }); mo0.observe(document, { childList: true }); }
+})();/*@endpre*/
+// [55.174] @run-at document-start: reszta skryptu rusza po zbudowaniu DOM (jak dawne document-end), a etap „pre” powyżej działa od razu
+function __ogcMain() {
 // [55.138] Tampermonkey uruchamia skrypt w piaskownicy, w której KAŻDE odwołanie do globalnej nazwy (Math, Object, JSON, Date…) idzie przez Proxy — w gorących pętlach
 //   (rysowanie mapy, układ planet) to ~20× wolniej (mapa: 600 ms zamiast 20 ms). Lokalne aliasy przesłaniają Proxy; to te same obiekty, więc nic się nie zmienia poza szybkością.
 const Math = window.Math, Object = window.Object, Array = window.Array, JSON = window.JSON, Date = window.Date, String = window.String, Number = window.Number, Set = window.Set, Map = window.Map,
@@ -37,7 +61,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.139';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.215';
 
 const App = {};
 

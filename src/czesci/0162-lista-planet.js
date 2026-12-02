@@ -53,7 +53,7 @@ App.PlanetList = {
         const R = this._Rc || App.Storage.get('ogc_planet_resources', {}) || {}, r = R[key]; if (!r) return null;
         const sid = { m: '22', c: '23', d: '24' }[k], pk = { m: 'prodM', c: 'prodC', d: 'prodD' }[k], b = r.bld || {};
         const cap = (r.cap && +r.cap[k] > 0) ? +r.cap[k] : b[sid] != null ? this._capOf(b[sid]) : 0; if (!(cap > 0)) return null;
-        const prod = +r[pk] || 0, h = Math.max(0, (Date.now() - (r.ts || Date.now())) / 3600000);
+        const prod = (r.isMoon || /m$/.test(String(key))) ? 0 : (+r[pk] || 0), h = Math.max(0, (Date.now() - (r.ts || Date.now())) / 3600000);   // księżyc nie produkuje — stan stały
         // [v54.952] stan ponad pojemnością (np. dowóz flotą) zostaje jak jest — wcześniej dymek pokazywał samą pojemność
         const mine = own && r[k] != null && isFinite(+r[k]) && r.ts > 0;
         const v0 = +r[k] || 0, v = shown != null && !mine ? shown : v0 >= cap ? v0 : Math.min(cap, v0 + prod * h);
@@ -63,7 +63,7 @@ App.PlanetList = {
     _res: function(r) {
         if (!r) return null; const h = Math.max(0, (Date.now() - (r.ts || Date.now())) / 3600000), b = r.bld || {}, out = {};
         [['m', 'prodM', '22'], ['c', 'prodC', '23'], ['d', 'prodD', '24']].forEach(([k, pk, sid]) => {
-            const cap = (r.cap && +r.cap[k] > 0) ? +r.cap[k] : b[sid] != null ? this._capOf(b[sid]) : 0, v0 = +r[k] || 0, v = cap && v0 < cap ? Math.min(cap, v0 + (+r[pk] || 0) * h) : v0 + (cap ? 0 : (+r[pk] || 0) * h);
+            const pr = r.isMoon ? 0 : (+r[pk] || 0), cap = (r.cap && +r.cap[k] > 0) ? +r.cap[k] : b[sid] != null ? this._capOf(b[sid]) : 0, v0 = +r[k] || 0, v = cap && v0 < cap ? Math.min(cap, v0 + pr * h) : v0 + (cap ? 0 : pr * h);
             out[k] = v; out[k + 'f'] = cap ? v / cap : null; });
         return out;
     },

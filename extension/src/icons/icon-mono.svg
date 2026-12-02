@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128">
+      <rect width="128" height="128" fill="#fff"/>
+      <g transform="rotate(-24 64 66)"><path d="M116 66 A52 16 0 0 1 12 66" fill="none" stroke="#000" stroke-width="20"/></g>
+    </mask>
+  </defs>
+  <circle cx="64" cy="66" r="30" fill="#000" mask="url(#m)"/>
+  <g fill="none" stroke="#000" stroke-width="9" stroke-linecap="round" transform="rotate(-24 64 66)">
+    <path d="M12 66 A52 16 0 0 1 116 66"/><path d="M116 66 A52 16 0 0 1 12 66"/>
+  </g>
+  <path d="M110 14 L84 24 L94 32 L98 46 Z" fill="#000"/>
+</svg>

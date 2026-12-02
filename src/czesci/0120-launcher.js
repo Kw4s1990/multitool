@@ -23,9 +23,10 @@ App.Features.Launcher = {
             if (_minBtn) _minBtn.style.display = '';
             let _vBtn = panel.querySelector('#ogc-header-right button:first-child');
             if (_vBtn) { _vBtn.style.display = ''; _vBtn.innerText = App.State.isMiniView ? App.I18N.t('btnFull') : App.I18N.t('btnMini'); }
-            panel.style.minWidth = App.State.isMiniView ? 'min(320px, calc(100vw - 12px))' : 'min(400px, calc(100vw - 12px))';
+            if (App.Mini) App.Mini.apply(panel);
+            panel.style.minWidth = App.State.isMiniView ? 'min(340px, calc(100vw - 12px))' : 'min(400px, calc(100vw - 12px))';
             if (!panel.style.width || panel.style.width === '100%' || panel.style.width.indexOf('%') !== -1) {
-                panel.style.width = App.State.isMiniView ? 'min(400px, calc(100vw - 12px))' : 'min(580px, calc(100vw - 12px))';
+                panel.style.width = App.State.isMiniView ? 'min(340px, calc(100vw - 12px))' : 'min(580px, calc(100vw - 12px))';
             }
         }
         if (minMode === 'bubble') {

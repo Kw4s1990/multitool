@@ -67,11 +67,29 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   await p.click('#ogc-tbg button[data-g="narz"]');
   await p.reload(); await p.waitForTimeout(4500); s = await vis();
   t(s.tabs.indexOf('Narzędzia*') >= 0, 'po przeładowaniu: zapamiętana zakładka');
+  // [55.144] zwinięcie i rozwinięcie panelu nie zmienia zapamiętanej zakładki (wcześniej: skok na Rozwój/Imperium, gdy Stan był otwarty)
+  await p.evaluate(() => { localStorage.setItem('ogc_tb_groups', 'true'); window.__App.TbGroups.apply(); }); await p.waitForTimeout(500);
+  await p.evaluate(() => { const s = document.getElementById('ogc-stats-btn-tb'); if (s && !window.__App.State.isStatsOpen) s.click(); }); await p.waitForTimeout(600);
+  await p.click('#ogc-tbg button[data-g="teraz"]'); await p.waitForTimeout(500);
+  const rollClick = async () => { const h = await p.evaluate(() => { const r = window.__App.State.ui.header.getBoundingClientRect(); return { x: r.left + 12, y: r.top + r.height / 2 }; }); await p.mouse.click(h.x, h.y); await p.waitForTimeout(900); };
+  const gr = () => p.evaluate(() => ({ g: localStorage.getItem('ogc_tb_group'), cur: document.getElementById('customOgamePanelFull').getAttribute('data-tbg-cur'), stats: !!window.__App.State.isStatsOpen, rolled: document.getElementById('customOgamePanelFull').classList.contains('ogc-rolled-up') }));
+  const g0 = await gr(); await rollClick(); const g1 = await gr(); await rollClick(); const g2 = await gr();
+  t(g0.cur === 'teraz' && g1.rolled && !g2.rolled && g2.cur === 'teraz' && g2.g === g0.g, 'zwiń i rozwiń panel: zakładka zostaje (Teraz), bez skoku na Rozwój · ' + JSON.stringify([g0, g1, g2]));
   await p.evaluate(() => { localStorage.setItem('ogc_tb_groups', 'false'); window.__App.TbGroups.apply(); }); s = await vis();
   t(!s.tabs.length && (await sec()).fleet && !(await p.evaluate(() => document.getElementById('customOgamePanelFull').hasAttribute('data-tbg-cur'))) && s.fleet && s.amort && s.expe && s.trade && s.set, 'wyłącznik w Opcjach: stara belka, wszystkie ikony widoczne · ' + JSON.stringify(s));
   t(await p.evaluate(() => !!document.getElementById('ogc-set-tb-groups')), 'w Opcjach jest przełącznik „Belka w grupach”');
   if (process.env.SHOT) { await p.evaluate(() => { localStorage.setItem('ogc_tb_groups', 'true'); localStorage.setItem('ogc_tb_group', 'rozwoj'); window.__App.TbGroups.apply(); }); await p.waitForTimeout(300);
     await p.locator('#customOgamePanelFull').screenshot({ path: process.env.SHOT, clip: undefined }); }
   t(!errs.length, 'bez błędów JS · ' + errs.slice(0, 3).join(' | '));
+  // [55.150] przeładowanie na zakładce Teraz: podpowiedź „wybierz przycisk powyżej” nie może się pojawić między przyciskami a kafelkami
+  await ctx.addInitScript(() => { window.__hintSeen = 0; const chk = () => { const h = document.getElementById('ogc-tbg-hint'), pn = document.getElementById('customOgamePanelFull'); if (h && h.classList.contains('show') && pn && pn.getAttribute('data-tbg-cur') === 'teraz') window.__hintSeen++; };
+    new MutationObserver(chk).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'data-tbg-cur'] }); setInterval(chk, 20); });
+  await p.evaluate(() => { localStorage.removeItem('ogc_tb_groups'); localStorage.setItem('ogc_tb_group', 'teraz'); }); await p.reload(); await p.waitForTimeout(4500);
+  const hs = await p.evaluate(() => ({ seen: window.__hintSeen, dash: !!document.getElementById('ogc-dash'), cur: document.getElementById('customOgamePanelFull').getAttribute('data-tbg-cur') }));
+  t(hs.dash && hs.cur === 'teraz' && hs.seen === 0, 'Teraz po przeładowaniu: podpowiedź nie mignęła (' + JSON.stringify(hs) + ')');
+  // okno startu: pulpit jeszcze nie istnieje (box usunięty), a belka się odświeża → podpowiedź nie może się pokazać (pulpit włączony)
+  await p.evaluate(() => { localStorage.setItem('ogc_hide_fleet', 'true'); localStorage.setItem('ogc_events_hidden', 'true'); localStorage.setItem('ogc_hide_news', 'true'); }); await p.reload(); await p.waitForTimeout(4500);
+  const hs2 = await p.evaluate(() => { const bx = document.getElementById('ogc-dash'); if (bx) bx.remove(); window.__App.TbGroups.apply(); const h = document.getElementById('ogc-tbg-hint'); return { show: !!(h && h.classList.contains('show')), vis: !!(h && h.offsetParent) }; });
+  t(!hs2.show && !hs2.vis, 'Teraz, pulpit jeszcze nie zbudowany: podpowiedź ukryta (' + JSON.stringify(hs2) + ')');
   await b.close(); console.log(bad ? '✖ niezgodnych: ' + bad : 'OK'); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error('✖', e.message); process.exit(1); });

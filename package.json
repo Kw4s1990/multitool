@@ -6,7 +6,9 @@
     "zbuduj": "node tools/zbuduj.js",
     "test": "node tests/run.js",
     "test:szybko": "node tests/run.js --szybko",
-    "wydanie": "bash tools/wydanie.sh"
+    "wydanie": "bash tools/wydanie.sh",
+    "ext:build": "node extension/tools/build-ext.js",
+    "ext:test": "node extension/tools/build-ext.js --test && node extension/tests/ext-chrome.js"
   },
   "devDependencies": {
     "playwright": "^1.48.0",

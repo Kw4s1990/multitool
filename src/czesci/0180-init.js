@@ -235,4 +235,6 @@ document.addEventListener('click', function(e) {
         }
     }
 });
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', __ogcMain, { once: true }); else __ogcMain();
 })();

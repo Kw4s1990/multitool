@@ -1918,7 +1918,22 @@ App.Features.Amort = {
         } catch (e) { App.Logger.error('Amort.goalLevel', e); }
         return null;
     },
-    goalDone: function(g) { const L = this.goalLevel(g); return L != null && L >= ((g.roi && g.roi.to) || g.lT); },
+    // [55.151] Sprawdza cele i usuwa osiągnięte (poziom jest / ruszyła budowa ostatniego poziomu). Woła: renderStats, odświeżenie Imperium, synchronizacja. → liczba usuniętych
+    sweepGoals: function() {
+        try {
+            if (App.Storage.get('ogc_goal_autoremove', true) === false) return 0;
+            let goals = App.Storage.get('ogc_goals', []); if (!Array.isArray(goals) || !goals.length) return 0;
+            this._gdc = null;
+            const _bld = g => { try { return !!(App.GoalPlus && App.GoalPlus.remaining && App.GoalPlus.remaining(g).building); } catch (_) { return false; } };
+            const done = goals.filter(g => this.goalDone(g) || _bld(g)); if (!done.length) return 0;
+            const nB = done.filter(g => !this.goalDone(g)).length;
+            goals = goals.filter(g => done.indexOf(g) < 0); App.Storage.set('ogc_goals', goals);
+            this.toast('🎯 ' + (nB === done.length ? (done.length === 1 ? 'Budowa ruszyła — cel usunięty z listy: ' : 'Budowa ruszyła — cele usunięte z listy: ') : done.length === 1 ? 'Cel osiągnięty i usunięty z listy: ' : 'Cele osiągnięte i usunięte z listy: ') + done.map(g => String(g.name || 'cel').replace(/\s*\(Poz\.\s*\d+\s*→\s*\d+\)/, '')).join(', '), true);
+            return done.length;
+        } catch (e) { App.Logger.error('Amort.sweepGoals', e); return 0; }
+    },
+    goalDone: function(g) {
+ const L = this.goalLevel(g); return L != null && L >= ((g.roi && g.roi.to) || g.lT); },
     // ── [v54.860] Znaczki zwrotu na stronach gry: czołowa 10 rankingu przy kafelkach otwartej planety (sam napis, bez akcji) ──
     // [v54.867] Znaczki na stronie gry: co najlepiej podnieść NA TEJ PLANECIE, na TEJ karcie — 🏆 1, 2, 3… (do 5), w dymku zwrot i miejsce w całym koncie.
     //   Surowce → kopalnie, Budynki FŻ → budynki FŻ i wzmacniacze, Badania FŻ → badania FŻ (także ekspedycyjne), Badania → plazma (konto).

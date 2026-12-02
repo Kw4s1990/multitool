@@ -11,14 +11,17 @@ App.Sync = {
     SRV: 'https://mt-czat.wujekkwas.workers.dev',
     ACCT_KEY: 'ogc_sync_acct', META_KEY: 'ogc_sync_meta', ITER: 600000, EVERY: 900000, TICK: 60000, VALUE_MAX: 300000,
     EXACT: ['ogc_goals', 'ogc_trade_ratio', 'ogc_trade_base', 'ogc_exp_per', 'ogc_exp_planets', 'ogc_exp_ship', 'ogc_exp_escort', 'ogc_amort_cfg', 'ogc_plan_cfg', 'ogc_time_factor', 'ogc_tb_groups', 'ogc_tb_sub', 'ogc_dash', 'ogc_dash_hidden', 'ogc_pl_store',
-        'ogc_evt_mt', 'ogc_evt_bell', 'ogc_evt_view', 'ogc_evt_mt_col', 'ogc_export_cfg', 'ogc_show_fleet_info', 'ogc_auto_queue', 'ogc_dt_cap_manual', 'ogc_auto_opacity', 'ogc_map_ship', 'ogc_map_notes', 'ogc_gp_ship', 'ogc_tr_dur', 'ogc_tr_remind'],
+        'ogc_evt_mt', 'ogc_evt_bell', 'ogc_evt_view', 'ogc_evt_mt_col', 'ogc_export_cfg', 'ogc_show_fleet_info', 'ogc_auto_queue', 'ogc_dt_cap_manual', 'ogc_auto_opacity', 'ogc_map_ship', 'ogc_map_notes', 'ogc_map_mode', 'ogc_hotkeys', 'ogc_hotkeys_bar', 'ogc_hotkeys_btn', 'ogc_pp_mode', 'ogc_pp_rail', 'ogc_gp_ship', 'ogc_tr_dur', 'ogc_tr_remind', 'ogame_recall_timers', 'ogc_gal_tags', 'ogc_gal_pins', 'ogc_gal_pcol', 'ogc_gal_notes', 'ogc_col_cfg', 'ogc_limiters', 'ogc_lim_res', 'ogc_lim_ships', 'ogc_gate_cd', 'ogc_map_galview', 'ogc_mini_on',
+        'ogc_ext_style', 'ogc_theme', 'ogc_expe_autoincome', 'ogc_expe_income_win', 'ogc_expe_ship_pct', 'ogc_goal_autoremove', 'ogc_plan_mode', 'ogc_fs_reserve', 'ogc_hs_near', 'ogc_amort_speed'],   // [55.184] kolejne ustawienia z okna Opcje (nie synchronizujemy rzeczy zależnych od urządzenia: Full/Mini, bąbelek, położenia okien)   // [55.179] tagi, przypięci, Zbierz, limity; [55.146] ogame_recall_timers = przypomnienia „ZAWRÓĆ O” (uid lotu = numer floty z gry, czas = sekundy serwera, więc ważne na każdym urządzeniu)
     RE: /^ogc_hide_/,
     CATS_KEY: 'ogc_sync_cats',   // tylko lokalnie: które grupy danych są synchronizowane na tym urządzeniu
-    CATS: [['panel', 'Ustawienia i wygląd panelu'], ['goals', 'Cele i plan'], ['exp', 'Ustawienia ekspedycji'], ['trade', 'Kurs handlu i Zwrot'], ['expe', 'Ekspedycje z dzisiaj']],
+    CATS: [['panel', 'Ustawienia i wygląd panelu'], ['goals', 'Cele i plan'], ['exp', 'Ustawienia ekspedycji'], ['trade', 'Kurs handlu i Zwrot'], ['recall', 'Przypomnienia o zawróceniu floty'], ['tags', 'Tagi planet i przypięci gracze'], ['expe', 'Ekspedycje z dzisiaj']],
     catOf: function(k) {
         if (/^ogc_(goals|plan_cfg|amort_cfg|time_factor)$/.test(k)) return 'goals';
-        if (/^ogc_(exp_per|exp_planets|exp_ship|exp_escort|auto_queue|dt_cap_manual)$/.test(k)) return 'exp';
+        if (/^ogc_(exp_per|exp_planets|exp_ship|exp_escort|auto_queue|dt_cap_manual|expe_autoincome|expe_income_win|expe_ship_pct)$/.test(k)) return 'exp';
         if (/^ogc_(trade_ratio|trade_base|tr_dur|tr_remind)$/.test(k)) return 'trade';
+        if (k === 'ogame_recall_timers') return 'recall';
+        if (/^ogc_gal_(tags|pins|pcol|notes)$/.test(k)) return 'tags';
         return 'panel';
     },
     catOn: function(c) { const o = App.Storage.get(this.CATS_KEY, null); return !(o && o[c] === false); },
@@ -145,21 +148,24 @@ App.Sync = {
         finally { this._busy = false; this._refresh(); if (this._again) { this._again = false; setTimeout(() => this.cycle(true), 100); } }
     },
     _saveMeta: function(m) { try { const a = this.acct(); if (a) m.aid = a.aid; App.Storage.set(this.META_KEY, m); } catch (_) { /* brak miejsca */ } },
-    _ok: function(applied) { this.msg = ''; this._setState('on'); if (applied > 0) this._notice('🔄 Zsynchronizowano ' + applied + ' zmian z innego urządzenia (ustawienia, ekspedycje z dzisiaj). Odśwież stronę, żeby wszystkie zadziałały.'); },
+    // [55.146] przypomnienia o zawróceniu floty żyją też w pamięci (App.State.recallTargets) — po przyjęciu zmian z innego urządzenia czytam je znów z Storage i odświeżam listy; inaczej ten stan (i jego zapis po kliknięciu ✕ / ustawieniu nowego) nadpisałby to, co przyszło
+    _reload: function() { try { const r = App.Storage.get('ogame_recall_timers', {}); App.State.recallTargets = r && typeof r === 'object' ? r : {}; if (App.Core && App.Core.engine) App.Core.engine(true); } catch (_) { /* odświeżenie opcjonalne */ }
+        try { const A = App.Features.Amort; if (A && A.sweepGoals && A.sweepGoals()) App.UI.renderStats(); } catch (_) { /* [55.151] cele osiągnięte na tym urządzeniu */ } },
+    _ok: function(applied) { this.msg = ''; this._setState('on'); if (applied > 0) { this._reload(); this._notice('🔄 Zsynchronizowano ' + applied + ' zmian z innego urządzenia (ustawienia, przypomnienia o zawróceniu floty, ekspedycje z dzisiaj). Odśwież stronę, żeby wszystkie zadziałały.'); } },
     _notice: function(t) { try { if (App.GoalPlus && App.GoalPlus._note) App.GoalPlus._note(t); } catch (_) { /* komunikat */ } },
     _setState: function(s) { this.state = s; this._refresh(); },
     // ── przycisk „sync ON / OFF” w nagłówku panelu, tuż za zegarem serwera ──
     chip: function() {
         let c = document.getElementById('ogc-sync-chip'), ck = document.getElementById('ogc-server-time'); if (!ck || !ck.parentNode) return null;
-        if (!c) { c = document.createElement('button'); c.type = 'button'; c.id = 'ogc-sync-chip'; c.style.cssText = 'appearance:none;-webkit-appearance:none;outline:none;line-height:normal;cursor:pointer;font:600 10px Arial,sans-serif;padding:1px 6px;border-radius:6px;border:1px solid;margin-left:8px;white-space:nowrap;flex-shrink:0;vertical-align:middle;pointer-events:auto;';
+        if (!c) { c = document.createElement('button'); c.type = 'button'; c.id = 'ogc-sync-chip'; c.style.cssText = 'appearance:none;-webkit-appearance:none;outline:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;box-sizing:border-box;padding:0;margin:0;font-size:0;line-height:0;overflow:hidden;border-radius:6px;border:1px solid;white-space:nowrap;flex-shrink:0;pointer-events:auto;';   // [belka A] kropka (::before w 0147-wyglad.js); tekst zostaje w DOM, ale niewidoczny
             c.addEventListener('click', e => { e.stopPropagation(); this.dialog(); }); ck.parentNode.insertBefore(c, ck.nextSibling); }
         return c;
     },
     _refresh: function() {
         const c = this.chip(); if (!c) return; const a = this.acct(), on = !!a && App.Storage.getBool('ogc_sync_on', true), s = !a || !on ? 'off' : this.state === 'err' ? 'err' : 'on';
         const col = s === 'on' ? '#63e0a1' : s === 'err' ? '#ffb454' : '#8298af';
-        c.textContent = s === 'on' ? 'sync ON' : s === 'err' ? 'sync ⚠' : 'sync OFF'; c.style.color = col; c.style.borderColor = col + '66'; c.style.background = col + '1a'; c.dataset.s = s;
-        c.title = s === 'off' ? 'Synchronizacja między urządzeniami wyłączona — kliknij, żeby się zalogować albo założyć konto' : s === 'err' ? 'Synchronizacja: ' + this.msg : 'Synchronizacja włączona' + (this._last ? ' · ostatnia ' + new Date(this._last).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) : '');
+        c.textContent = s === 'on' ? 'sync ON' : s === 'err' ? 'sync ⚠' : 'sync OFF'; c.style.color = col; c.style.borderColor = col + '66'; c.style.background = col + '1a'; c.dataset.s = s; c.style.setProperty('--sy', col);
+        c.title = s === 'off' ? 'Synchronizacja wyłączona — klik: logowanie' : s === 'err' ? 'Synchronizacja: błąd' + (this.msg ? ' (' + this.msg + ')' : '') + ' — klik: logowanie' : 'Synchronizacja włączona' + (this._last ? ' · ostatnia ' + new Date(this._last).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) : '') + ' — klik: logowanie'; c.setAttribute('aria-label', c.title);
         const d = document.getElementById('ogc-sync-info'); if (d) d.innerHTML = this._info(); const q = document.getElementById('ogc-sync-cats'); if (q) q.innerHTML = this._catsHtml();
     },
     _e: function(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])); },

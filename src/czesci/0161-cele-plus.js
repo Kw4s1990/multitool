@@ -300,7 +300,7 @@ App.GoalPlus = {
     },
     summaryHtml: function() {
         const S = this.summary(); if (!S.length) return ''; const e = this._esc.bind(this), f = this._fmt.bind(this);
-        const miss = G => { const t = G.miss.m + G.miss.c + G.miss.d; return t > 0 ? '<span style="color:#ff6b7a"><b>Brakuje:</b> ' + ['m', 'c', 'd'].filter(r => G.miss[r] > 0).map(r => '<span style="white-space:nowrap">' + ({ m: 'Metal', c: 'Kryształ', d: 'Deuter' })[r] + ' <b>' + f(G.miss[r]) + '</b></span>').join(' &nbsp;·&nbsp; ') + '</span>' : (G.byFlight ? '<span style="color:#7fb4ff">surowce w drodze ✈</span>' : G.bld && G.bld === G.n ? '<span style="color:#f2c14e">🏗️ w budowie</span>' : '<span style="color:#63e0a1">surowce są ✔</span>' + (G.bld ? ' <span style="color:#f2c14e">· 🏗️ ' + G.bld + '</span>' : '')); };
+        const miss = G => { const t = G.miss.m + G.miss.c + G.miss.d; return t > 0 ? '<span style="color:' + (G.inb && G.inb.n ? '#5aa9ff' : '#ff6b7a') + '"><b>' + (G.inb && G.inb.n ? 'Wysłano część, brakuje:' : 'Brakuje:') + '</b> ' + ['m', 'c', 'd'].filter(r => G.miss[r] > 0).map(r => '<span style="white-space:nowrap">' + ({ m: 'Metal', c: 'Kryształ', d: 'Deuter' })[r] + ' <b>' + f(G.miss[r]) + '</b></span>').join(' &nbsp;·&nbsp; ') + '</span>' : (G.byFlight ? '<span style="color:#7fb4ff">surowce w drodze ✈</span>' : G.bld && G.bld === G.n ? '<span style="color:#f2c14e">🏗️ w budowie</span>' : '<span style="color:#63e0a1">surowce są ✔</span>' + (G.bld ? ' <span style="color:#f2c14e">· 🏗️ ' + G.bld + '</span>' : '')); };
         return '<div class="ogc-gp-sum" style="margin:4px 0 8px"><div style="margin-bottom:5px; display:flex; flex-wrap:wrap; align-items:center; gap:5px 8px">' + this.shipPickerHtml() + this.totalsHtml(S) + '</div>' + S.map(G => {
             const nm = G.p ? (this._planetName(G.p) || '') : 'Konto', sel = !!(G.p && this._selP() === G.p.replace(/m$/, ''));   // [55.098] sel = ramka wybranego celu
             const NMR = { m: 'Metal', c: 'Kryształ', d: 'Deuter' }, plx = c => { const n = this._planetName(c); return '<b style="color:#ff9f5a">' + (n ? e(n) + '</b> <span style="color:#8fa3b8">' + e(c) + '</span>' : e(c) + '</b>'); };   // nazwa + współrzędne bez dublowania
@@ -325,13 +325,13 @@ App.GoalPlus = {
     },
     // Po każdym przerysowaniu Celów (przed odpięciem sekcji): podsumowanie nad listą.
     // [v54.905] Znaczki przy planetach (lista gry / OGLight i lista MT): 🎯 N = cele „to do” tej planety (zielony — surowce są,
-    //   pomarańczowy — brak, niebieski — brakujące lecą). Tylko informacja (dymek).
+    //   pomarańczowy — brak, niebieski — wysłane tylko częściowo, zielony — wszystko wysłane / jest). Tylko informacja (dymek).
     planetBadges: function() {
         const out = {}, goals = this._goals(), f = this._fmt.bind(this), hm = t => new Date(t * 1000).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
         let S = []; try { S = this.summary(); } catch (_) { S = []; }
         S.forEach(G => { if (!G.p) return; const names = goals.filter(g => g && this.planetOf(g) === G.p && !(App.Features.Amort && App.Features.Amort.goalDone(g))).map(g => '• ' + String(g.name || 'cel'));
-            const miss = G.miss.m + G.miss.c + G.miss.d > 0, allB = G.bld && G.bld === G.n, col = miss ? '#ff9f5a' : G.byFlight ? '#63e0a1' : allB ? '#f2c14e' : '#63e0a1';
-            out[G.p] = { goal: '<span class="ogc-gpb" data-p="' + this._esc(G.p.replace(/m$/, '')) + '" style="color:' + col + '" title="' + this._esc('Cele (' + G.n + '): ' + (miss ? 'brakuje surowców' + (G.byFlight ? ' (część w drodze)' : '') : G.byFlight ? 'surowce w drodze' : allB ? 'w budowie' : 'surowce są' + (G.bld ? ', w budowie: ' + G.bld : '')) + '\n' + names.join('\n') + '\n\nKlik: przejdź do tego celu na liście Cele') + '">🎯' + G.n + '</span>' }; });
+            const miss = G.miss.m + G.miss.c + G.miss.d > 0, allB = G.bld && G.bld === G.n, part = miss && !!(G.inb && G.inb.n), col = part ? '#5aa9ff' : miss ? '#ff9f5a' : G.byFlight ? '#63e0a1' : allB ? '#f2c14e' : '#63e0a1';
+            out[G.p] = { goal: '<span class="ogc-gpb" data-p="' + this._esc(G.p.replace(/m$/, '')) + '" style="color:' + col + '" title="' + this._esc('Cele (' + G.n + '): ' + (miss ? (part ? 'część surowców wysłana, ale nie całość — brakuje jeszcze' : 'brakuje surowców') + (G.byFlight && !part ? ' (część w drodze)' : '') : G.byFlight ? 'surowce w drodze' : allB ? 'w budowie' : 'surowce są' + (G.bld ? ', w budowie: ' + G.bld : '')) + '\n' + names.join('\n') + '\n\nKlik: przejdź do tego celu na liście Cele') + '">🎯' + G.n + '</span>' }; });
         // [v54.983] ✈ przy planetach usunięty (decyzja użytkownika) — „w drodze” widać w podsumowaniu Celów
         return out;
     },
@@ -340,7 +340,7 @@ App.GoalPlus = {
     selectP: function(p, scroll) {
         try { p = String(p || '').replace(/m$/, ''); App.Storage.set('ogc_gp_sel', p);
             document.querySelectorAll('.ogc-gp-card').forEach(c => c.classList.toggle('ogc-gp-hl', !!p && c.dataset.p === p));
-            this.decoratePlanetList();
+            this.decoratePlanetList(); try { if (App.PlanetPanel && App.PlanetPanel.apply) App.PlanetPanel.apply(); } catch (_) { /* panel jeszcze nie gotowy */ }
             if (scroll === 'planet') { const sp = [...document.querySelectorAll('#planetList .smallplanet')].find(s => s.classList.contains('ogc-gp-sel')); if (sp && sp.scrollIntoView) sp.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
             if (scroll === 'cardsoft') { const c = [...document.querySelectorAll('.ogc-gp-card')].find(x => x.dataset.p === p && x.offsetParent !== null); if (c) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
             if (scroll === 'card') { const find = () => [...document.querySelectorAll('.ogc-gp-card')].find(c => c.dataset.p === p && c.offsetParent !== null);
@@ -348,6 +348,14 @@ App.GoalPlus = {
                     [350, 900, 1700].forEach(ms => setTimeout(() => { const c2 = find(); if (c2) { document.querySelectorAll('.ogc-gp-card').forEach(x => x.classList.toggle('ogc-gp-hl', x.dataset.p === p)); c2.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }, ms)); }
                 else c.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
         } catch (e) { App.Logger.error('GoalPlus.selectP', e); } },
+    // [55.153] Czy lista planet jest/będzie z OGLight — znaczki celów stoją od razu w docelowym miejscu (wcześniej: najpierw przy planecie, po wstawieniu listy przez OGL skok za prawą krawędź).
+    //   Pamiętamy, że OGL tu był; jeśli przez 8 s się nie pojawi (usunięty) — zapominamy.
+    _oglList: function() {
+        const h = App.Utils.hasOGL(); let seen = false; try { seen = localStorage.getItem('ogc_ogl_seen') === '1'; } catch (_) { /* brak pamięci */ }
+        const late = (window.performance && performance.now() > 8000);
+        if (h !== seen && (h || late)) { try { localStorage.setItem('ogc_ogl_seen', h ? '1' : '0'); } catch (_) { /* brak pamięci */ } seen = h; }
+        return h || seen;
+    },
     decoratePlanetList: function() {
         try {
             const B = this.planetBadges();
@@ -355,7 +363,7 @@ App.GoalPlus = {
                 st.textContent = '.ogc-gpb{font:800 15px/1 Arial,sans-serif;cursor:pointer;padding:3px 7px;border-radius:9px;background:rgba(13,21,32,.92);border:1px solid currentColor;text-shadow:0 0 2px #000;transition:transform .12s}.ogc-gpb:hover{transform:scale(1.12)}#planetList .smallplanet{position:relative}#planetList .ogc-gpb-box{position:absolute;left:1px;bottom:1px;z-index:5;display:flex;gap:2px;pointer-events:auto}#planetList.ogc-gpb-ogl .ogc-gpb-box{left:100%;bottom:3px;margin-left:4px;white-space:nowrap}#planetList .smallplanet.ogc-gp-sel{outline:2px solid #ffd24a;outline-offset:-2px;border-radius:8px;box-shadow:0 0 10px rgba(255,210,74,.55)}.ogc-gp-card.ogc-gp-hl{border:2px solid #ffd24a !important;box-shadow:0 0 12px rgba(255,210,74,.45)}.ogc-gp-row:hover{background:#10203a !important}';
                 document.head.appendChild(st); }
             const pl = document.getElementById('planetList');   // [v54.906] OGLight przerobił listę → znaczki obok księżyca, za prawą krawędzią (jak wskaźniki OGL)
-            if (pl) pl.classList.toggle('ogc-gpb-ogl', App.Utils.hasOGL());
+            if (pl) pl.classList.toggle('ogc-gpb-ogl', this._oglList());
             document.querySelectorAll('#planetList .smallplanet').forEach(sp => {
                 const ko = sp.querySelector('.planet-koords'), co = ko ? (String(ko.textContent).match(/\d+:\d+:\d+/) || [''])[0] : ''; let box = sp.querySelector('.ogc-gpb-box');
                 const b = co && B['[' + co + ']'], h = b ? (b.goal || '') : '';
@@ -410,9 +418,26 @@ App.GoalPlus = {
     // [55.032] Zbieranie ze wszystkich planet (jak „collect” w OGLight): kolejno każda planeta → cel; statki dobrane pod zawartość planety, ładunek „maks”, misja transport / stacjonuj.
     //   Wysyłasz sam (Dalej / Wyślij); po udanej wysyłce skrypt przechodzi do następnej planety. Pasek na górze: Pomiń ▶ / ✕ Przerwij.
     CHAIN_KEY: 'ogc_gp_chain',
-    startCollect: function(to, mission, ship, only) {   // [55.139] only = lista planet źródłowych (zaznaczone na mapie); brak = wszystkie
-        const ids = App.Storage.get('ogc_planet_ids', {}) || {}, t = String(to).replace(/m$/, ''), q = Object.keys(ids).filter(k => !/m$/.test(k) && k !== t && (!only || only.indexOf(k) >= 0)).map(k => ({ k: k })); if (!q.length) return;
-        App.Storage.set(this.CHAIN_KEY, { ts: Date.now(), to: to, mission: mission === 4 ? 4 : 3, ship: ship || this.ship()[0], q: q, i: 0, pend: false }); this.chainStep();
+    DONE_KEY: 'ogc_col_done',
+    startCollect: function(to, mission, ship, only, fresh) {   // [55.139] only = lista planet źródłowych (zaznaczone na mapie); brak = wszystkie
+        const ids = App.Storage.get('ogc_planet_ids', {}) || {}, t = String(to).replace(/m$/, ''); let q = Object.keys(ids).filter(k => !/m$/.test(k) && (/m$/.test(to) || k !== t) && (!only || only.indexOf(k) >= 0)).map(k => ({ k: k })); if (!q.length) return;
+        // [55.207] pamięć zbierania: planety, z których już wysłano na ten cel (do 3 h temu), są pomijane — po przerwaniu (brak slotów, odświeżenie) „Zbierz” nie zaczyna od pierwszej planety. „↺ Od nowa” na pasku zaczyna wszystko.
+        let resumed = 0; const D = App.Storage.get(this.DONE_KEY, null);
+        if (!fresh && D && D.to === to && Date.now() - (D.ts || 0) < 3 * 3600000 && Array.isArray(D.done) && D.done.length) { const rest = q.filter(x => D.done.indexOf(x.k) < 0); if (rest.length && rest.length < q.length) { resumed = q.length - rest.length; q = rest; } else if (!rest.length) App.Storage.set(this.DONE_KEY, null); }
+        else App.Storage.set(this.DONE_KEY, null);
+        if (resumed) this._note('🧲 Kontynuuję zbieranie: pominięto ' + resumed + ' planet(y), z których już wysłano. Przycisk „↺ Od nowa” na pasku zaczyna od pierwszej.');
+        App.Storage.set(this.CHAIN_KEY, { ts: Date.now(), to: to, mission: mission === 4 ? 4 : 3, ship: ship || this.ship()[0], q: q, i: 0, pend: false, resumed: resumed, only: only || null }); this.chainStep();
+    },
+    // [55.207] ręczne przejście na inną planetę (skrót „następna planeta”, klik w panelu) w trakcie zbierania: kolejka nie ginie — na bieżącej planecie statki i ładunek są dobierane od razu, a postęp ustawia się na niej
+    chainFollow: function() {
+        const C = App.Storage.get(this.CHAIN_KEY, null); if (!C || C.exp || C.pend || !/component=fleetdispatch/i.test(location.href) || App.Storage.get(this.FILL_KEY, null)) return;
+        const meta = n => (document.querySelector('meta[name="' + n + '"]') || {}).content || '', m = /(\d+):(\d+):(\d+)/.exec(meta('ogame-planet-coordinates')); if (!m || meta('ogame-planet-type') === 'moon') return;
+        const key = '[' + m[1] + ':' + m[2] + ':' + m[3] + ']';
+        if (key === C.to) return;   // [55.211] planeta będąca celem — nie ma po co z niej zbierać
+        { const q = new URLSearchParams(location.search), g = q.get('galaxy'); if (g && ('[' + g + ':' + q.get('system') + ':' + q.get('position') + ']' + (q.get('type') === '3' ? 'm' : '')) !== C.to) return; }   // [55.214] strona floty z innym celem (np. atak z galaktyki) to ręczna wysyłka — nie nadpisuj jej celem zbierania
+        // [55.214] postęp kolejki (C.i) zostaje na swoim kroku — planeta wybrana ręcznie jest tylko wypełniana, a po wysyłce zapisywana jako zebrana (chainAdvance); pominięte wcześniej planety nie giną
+        if (!/[?&]galaxy=/.test(location.search)) { this.startFill({ from: key, to: C.to, mission: C.mission === 4 ? 4 : 3, all: true, ship: C.ship || this.ship()[0] }); return; }   // [55.213] po ręcznej zmianie planety strona floty ma za cel własną planetę i brak misji (ładowanie samych statków nie ustawia celu) — wczytaj ją z celem i misją w adresie, jak zwykły krok kolejki
+        App.Storage.set(this.FILL_KEY, { exp: false, escort: 'auto', ts: Date.now(), to: C.to, m: 1e15, c: 1e15, d: 1e15, n: undefined, ship: C.ship || this.ship()[0], all: true, allShips: false, mission: C.mission === 4 ? 4 : 3 });
     },
     // [55.043] 🚀 Ekspedycje z wybranych planet (algorytm jak „L/S/F” w OGLight): z każdej planety 1 ekspedycja na pozycję 16 własnego układu, skład liczony z top1 / klasy / ładowności
     EXP_PL_KEY: 'ogc_exp_planets', EXP_SHIP_KEY: 'ogc_exp_ship', EXP_ESC_KEY: 'ogc_exp_escort',
@@ -450,7 +475,8 @@ App.GoalPlus = {
         per = Math.max(1, Math.min(3, per | 0 || 1));   // [55.092] po 1 / 2 / 3 ekspedycje z planety (kolejne z tej samej planety biorą statki, które na niej zostały)
         const ids = App.Storage.get('ogc_planet_ids', {}) || {}, q0 = (keys || []).filter(k => ids[k] && !/m$/.test(k)), q = []; q0.forEach(k => { for (let r = 0; r < per; r++) q.push({ k: k }); }); if (!q.length) return;
         await this.expTopFetch(); await this.expLfFetch();
-        App.Storage.set(this.CHAIN_KEY, { ts: Date.now(), exp: true, per: per, mission: 15, to: '', ship: ship || 203, escort: escort == null ? 'auto' : escort, q: q, i: 0, pend: false }); this.chainStep();
+        let cap = 0; try { const SL = App.Dash && App.Dash.slots && App.Dash.slots(); if (SL && SL.e) cap = Math.max(0, (+SL.e[1] || 0) - (+SL.e[0] || 0)); } catch (_) { cap = 0; }   // [55.207] wolne sloty ekspedycji: tyle da się wysłać (licznik na pasku to „wysłane / min(planety, wolne sloty)”, nie „planeta w kolejce / wszystkie planety”)
+        App.Storage.set(this.CHAIN_KEY, { ts: Date.now(), exp: true, per: per, mission: 15, to: '', ship: ship || 203, escort: escort == null ? 'auto' : escort, q: q, i: 0, pend: false, cap: cap, n: 0 }); this.chainStep();
     },
     fillExpedition: function(f, fd) {
         const ship = +f.ship || 203, sel = id => ((fd.shipsToSend || []).find(s => String(s.id) === String(id)) || {}).number || 0, onP = id => ((fd.shipsOnPlanet || []).find(s => String(s.id) === String(id)) || {}).number || 0;
@@ -470,27 +496,36 @@ App.GoalPlus = {
     },
     // [55.044] czy z tej planety już leci ekspedycja (lot w tamtą stronę, stacjonowanie albo powrót) — wtedy w kolejce pomijamy planetę
     expBusy: function(k) {
-        const sent = App.Storage.get('ogc_exp_sent', {}) || {}; if (sent[k] && Date.now() - sent[k] < 75 * 60000) return true;
+        const sent = App.Storage.get('ogc_exp_sent', {}) || {}; if (sent[k] && Date.now() - sent[k] < 10 * 60000) return true;   // [55.188] ślad wysyłki trzyma planetę tylko chwilę (zanim lot pojawi się na liście) — wcześniej 75 min: ekspedycja wraca po ~70 min, a planeta nadal była pomijana, więc skrypt skakał na dalsze planety, choć pierwsza z listy miała już wolne statki
         return (App.Storage.get('ogame_live_flights_v35', []) || []).some(f => f && f.isOwn && String(f.missionType) === '15' && !f.oMoon && String(f.origin || '').indexOf(k) >= 0);   // [55.106] planeta z lecącą / wracającą ekspedycją jest pomijana — idziemy na pierwszą z wolnymi statkami i bez ekspedycji w drodze (to zachowanie jest celowe)
     },
     chainStep: function() {
         const C = App.Storage.get(this.CHAIN_KEY, null); if (!C) return; C.pend = false;
         if (C.exp && !(C.per > 1)) { let sk = 0; while (C.i < C.q.length && !C.q[C.i].late && this.expBusy(C.q[C.i].k)) { C.q.push({ k: C.q[C.i].k, late: true }); C.i++; sk++; }   // [55.117] planety z lecącą ekspedycją idą na koniec kolejki — gdy po pierwszym przejściu zostają wolne sloty, wysyłamy z nich kolejne (do limitu slotów)
         if (sk) { C.skipped = (C.skipped || 0) + sk; App.Storage.set(this.CHAIN_KEY, C); this._note('🚀 ' + sk + ' planet(y) z ekspedycją w drodze — wrócę do nich, jeśli zostaną wolne sloty.'); } }
-        if (C.i >= C.q.length) { App.Storage.set(this.CHAIN_KEY, null); location.href = location.origin + location.pathname.replace(/index\.php.*/, '') + 'index.php?page=ingame&component=overview'; return; }
+        if (!C.exp) while (C.i < C.q.length && C.q[C.i].ok) C.i++;   // [55.211] planety wysłane ręcznie w trakcie zbierania są pomijane
+        if (C.i >= C.q.length) { App.Storage.set(this.CHAIN_KEY, null); App.Storage.set(this.FILL_KEY, null); if (!C.exp) App.Storage.set(this.DONE_KEY, null); location.href = location.origin + location.pathname.replace(/index\.php.*/, '') + 'index.php?page=ingame&component=overview'; return; }
         if (C.exp) { const m = /\[(\d+):(\d+):\d+\]/.exec(C.q[C.i].k); if (!m) { this.chainAdvance(); return; } C.ts = Date.now(); App.Storage.set(this.CHAIN_KEY, C); this.startFill({ from: C.q[C.i].k, to: '[' + m[1] + ':' + m[2] + ':16]', mission: 15, exp: true, ship: C.ship, escort: C.escort }); return; }
         C.ts = Date.now(); App.Storage.set(this.CHAIN_KEY, C); this.startFill({ from: C.q[C.i].k, to: C.to, mission: C.mission, all: true, ship: C.ship });
     },
     chainAdvance: function(sent) {   // po udanej wysyłce (albo „Pomiń”): zapamiętaj postęp, a następny krok wykona się tu albo po załadowaniu następnej strony
-        const C = App.Storage.get(this.CHAIN_KEY, null); if (!C || C.pend) return; if (sent && C.exp && C.q[C.i]) { const m = App.Storage.get('ogc_exp_sent', {}) || {}; m[C.q[C.i].k] = Date.now(); App.Storage.set('ogc_exp_sent', m); } C.i++; C.pend = true; C.ts = Date.now(); App.Storage.set(this.CHAIN_KEY, C); setTimeout(() => this.chainStep(), 120);   // [55.037] od razu na następną planetę (bez czekania na przeładowanie strony przez grę)
+        const C = App.Storage.get(this.CHAIN_KEY, null); if (!C || C.pend) return;
+        if (!C.exp && C.q[C.i] && /component=fleetdispatch/i.test(location.href)) {   // [55.211] wysyłka z planety innej niż bieżący krok kolejki (ręczna zmiana planety): zapamiętaj ją jako zebraną i wróć do bieżącego kroku, nie przesuwając kolejki
+            const mt = n => (document.querySelector('meta[name="' + n + '"]') || {}).content || '', mm = /(\d+):(\d+):(\d+)/.exec(mt('ogame-planet-coordinates')), mo = mt('ogame-planet-type') === 'moon', cur = mm ? '[' + mm[1] + ':' + mm[2] + ':' + mm[3] + ']' : '';
+            if (sent && cur && (mo || cur !== C.q[C.i].k)) { if (!mo) { const e = C.q.find(x => x.k === cur); if (e) e.ok = 1; const D = App.Storage.get(this.DONE_KEY, null), d = D && D.to === C.to ? D : { to: C.to, done: [], ts: 0 }; if (d.done.indexOf(cur) < 0) d.done.push(cur); d.ts = Date.now(); App.Storage.set(this.DONE_KEY, d); }   // [55.214] wysyłka z księżyca nie zalicza planety; „Pomiń” (sent puste) zawsze przesuwa kolejkę
+                C.pend = true; C.ts = Date.now(); App.Storage.set(this.CHAIN_KEY, C); setTimeout(() => this.chainStep(), 120); return; } }
+        if (sent && C.exp && C.q[C.i]) { const m = App.Storage.get('ogc_exp_sent', {}) || {}; m[C.q[C.i].k] = Date.now(); App.Storage.set('ogc_exp_sent', m); }
+        if (sent && C.exp) { C.n = (C.n || 0) + 1; if (C.cap > 0 && C.n >= C.cap) { App.Storage.set(this.CHAIN_KEY, null); App.Storage.set(this.FILL_KEY, null); this._note('🚀 Wysłano ' + C.n + ' ekspedycji — wszystkie wolne sloty zajęte, kolejka zakończona.'); setTimeout(() => { location.href = location.origin + location.pathname.replace(/index\.php.*/, '') + 'index.php?page=ingame&component=overview'; }, 1500); return; } }   // [55.207] koniec przy komplecie slotów
+        if (sent && !C.exp && C.q[C.i]) { C.q[C.i].ok = 1; const D = App.Storage.get(this.DONE_KEY, null), d = D && D.to === C.to ? D : { to: C.to, done: [], ts: 0 }; if (d.done.indexOf(C.q[C.i].k) < 0) d.done.push(C.q[C.i].k); d.ts = Date.now(); App.Storage.set(this.DONE_KEY, d); }   // [55.207] zapamiętaj, skąd już wysłano
+        C.i++; C.pend = true; C.ts = Date.now(); App.Storage.set(this.CHAIN_KEY, C); setTimeout(() => this.chainStep(), 120);   // [55.037] od razu na następną planetę (bez czekania na przeładowanie strony przez grę)
     },
     chainStop: function() { App.Storage.set(this.CHAIN_KEY, null); App.Storage.set(this.FILL_KEY, null); const b = document.getElementById('ogc-gp-chain'); if (b) b.remove(); },
     chainBanner: function() {
         const C = App.Storage.get(this.CHAIN_KEY, null); if (!C || Date.now() - (C.ts || 0) > 3600000) return; let b = document.getElementById('ogc-gp-chain');
         if (!b) { b = document.createElement('div'); b.id = 'ogc-gp-chain'; b.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:99999;background:#0a1830;border:1px solid #3fd8ea;border-radius:10px;padding:6px 12px;color:#dce9f6;font:12px Arial,sans-serif;box-shadow:0 0 16px rgba(63,216,234,.4);display:flex;gap:10px;align-items:center'; document.body.appendChild(b);
-            b.addEventListener('click', ev => { const a = ev.target.closest && ev.target.closest('[data-ch]'); if (!a) return; if (a.dataset.ch === 'stop') this.chainStop(); else if (a.dataset.ch === 'skip') this.chainAdvance(); }); }
+            b.addEventListener('click', ev => { const a = ev.target.closest && ev.target.closest('[data-ch]'); if (!a) return; if (a.dataset.ch === 'stop') this.chainStop(); else if (a.dataset.ch === 'skip') this.chainAdvance(); else if (a.dataset.ch === 'fresh') { const C1 = App.Storage.get(this.CHAIN_KEY, null); if (C1 && !C1.exp) this.startCollect(C1.to, C1.mission, C1.ship, C1.only || null, true); } }); }
         const nm = k => ((App.Storage.get('ogc_planet_resources', {}) || {})[k] || {}).name || k;
-        b.innerHTML = '<b style="color:#7fd8ff">' + (C.exp ? '🚀 Ekspedycje' : C.mission === 4 ? '🏠 Stacjonowanie' : '🚚 Zbieranie') + ' ' + Math.min(C.i + 1, C.q.length) + '/' + C.q.length + '</b><span>' + this._esc(C.q[Math.min(C.i, C.q.length - 1)].k) + (C.exp ? ' → pozycja 16' : ' → ' + this._esc(nm(String(C.to).replace(/m$/, ''))) + (/m$/.test(C.to) ? ' 🌙' : '')) + '</span><span data-ch="skip" style="cursor:pointer;border:1px solid #2f6fb5;border-radius:6px;padding:1px 8px">Pomiń ▶</span><span data-ch="stop" style="cursor:pointer;border:1px solid #ff5a5a;color:#ff9a9a;border-radius:6px;padding:1px 8px">✕ Przerwij</span>';
+        b.innerHTML = '<b style="color:#7fd8ff">' + (C.exp ? '🚀 Ekspedycje' : C.mission === 4 ? '🏠 Stacjonowanie' : '🚚 Zbieranie') + ' ' + (C.exp ? Math.min((C.n || 0) + 1, C.cap > 0 ? Math.min(C.q.length, C.cap) : C.q.length) + '/' + (C.cap > 0 ? Math.min(C.q.length, C.cap) : C.q.length) : Math.min(C.i + 1, C.q.length) + '/' + C.q.length) + '</b><span>' + this._esc(C.q[Math.min(C.i, C.q.length - 1)].k) + (C.exp ? ' → pozycja 16' : ' → ' + this._esc(nm(String(C.to).replace(/m$/, ''))) + (/m$/.test(C.to) ? ' 🌙' : '')) + '</span><span data-ch="skip" style="cursor:pointer;border:1px solid #2f6fb5;border-radius:6px;padding:1px 8px">Pomiń ▶</span>' + (!C.exp && C.resumed ? '<span data-ch="fresh" title="Zacznij od pierwszej planety (zapomnij, skąd już wysłano)" style="cursor:pointer;border:1px solid #f2c14e;color:#f2e6b8;border-radius:6px;padding:1px 8px">↺ Od nowa</span>' : '') + '<span data-ch="stop" style="cursor:pointer;border:1px solid #ff5a5a;color:#ff9a9a;border-radius:6px;padding:1px 8px">✕ Przerwij</span>';
     },
     _note: function(t) { try { const d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;top:48px;left:50%;transform:translateX(-50%);z-index:99999;background:#0a1830;border:1px solid #f2c14e;border-radius:10px;padding:8px 14px;color:#f2e6b8;font:13px Arial,sans-serif;box-shadow:0 0 16px rgba(242,193,78,.4)'; document.body.appendChild(d); setTimeout(() => d.remove(), 9000); } catch (_) { /* komunikat */ } },
     _setVal: function(el, v) { if (!el) return false; const d = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value'); if (d && d.set) d.set.call(el, String(v)); else el.value = String(v);
@@ -505,10 +540,19 @@ App.GoalPlus = {
         const cap = +st.cap > 0 ? +st.cap : 0, avail = Math.max(0, +st.avail || 0), tot = m + c + d;
         let n = cap ? Math.ceil(tot / cap) : Math.max(0, +f.n || 0); if (tot > 0 && n < 1) n = 1;
         const capped = n > avail; if (capped) n = avail;
-        if (cap && tot > n * cap) { let room = n * cap; const t = Math.min(m, room); room -= t; const u = Math.min(c, room); room -= u; const v = Math.min(d, room); m = t; c = u; d = v; }   // za mało statków → ładunek do ich pojemności
+        if (cap && tot > n * cap) { let room = n * cap; const q = { m: m, c: c, d: d }, o = {}; String(st.prio || 'mcd').split('').forEach(k => { o[k] = Math.min(q[k], room); room -= o[k]; }); m = o.m || 0; c = o.c || 0; d = o.d || 0; }   // za mało statków → ładunek do ich pojemności
         return { n: n, m: m, c: c, d: d, short: capped };
     },
-    // [55.042] 🛟 Ratuj flotę: wszystkie latające statki z planety + surowce do pojemności; „Dalej” i „Wyślij” klikasz sam
+    // [55.200] kolejność pakowania ładunku (Zbierz › ustawienia): gdy statków brakuje, najpierw ładuje się surowiec z początku listy. Domyślnie jak w grze: deuter → kryształ → metal.
+    //   Gra sama pilnuje pojemności i paliwa (selectMaxDeuterium / Crystal / Metal biorą wolne miejsce), więc wołamy je w wybranej kolejności zamiast selectMaxAll.
+    _maxAll: function(fd) {
+        let pr = 'dcm', nf = false; try { const c = App.Dash && App.Dash.colCfg(); if (c && c.prio) pr = c.prio; nf = !!(c && c.nofood); } catch (_) { /* domyślna kolejność */ }
+        if ((pr === 'dcm' && !nf) || typeof fd.selectMaxMetal !== 'function' || typeof fd.selectMaxCrystal !== 'function' || typeof fd.selectMaxDeuterium !== 'function') { fd.selectMaxAll(); return; }
+        fd.cargoMetal = 0; fd.cargoCrystal = 0; fd.cargoDeuterium = 0; const fn = { m: 'selectMaxMetal', c: 'selectMaxCrystal', d: 'selectMaxDeuterium' };
+        pr.split('').forEach(k => { try { fd[fn[k]](); } catch (_) { /* kolejny surowiec */ } });
+        try { if (nf) fd.cargoFood = 0; else if (document.getElementById('food_box') && typeof fd.selectMaxFood === 'function') { fd.cargoFood = 0; fd.selectMaxFood(); } } catch (_) { /* bez żywności */ }
+        if (nf && typeof fd.refresh === 'function') { try { fd.refresh(); } catch (_) { /* odświeży się samo */ } }
+    },    // [55.042] 🛟 Ratuj flotę: wszystkie latające statki z planety + surowce do pojemności; „Dalej” i „Wyślij” klikasz sam
     fillAllShips: function(f, fd) {
         const own = (fd.shipsOnPlanet || []).filter(s => s.number > 0 && String(s.id) !== '212' && String(s.id) !== '217');
         if (!own.length) { App.Storage.set(this.FILL_KEY, null); return; }
@@ -516,7 +560,7 @@ App.GoalPlus = {
         own.forEach(s => { if (sel(s.id) < s.number) { try { fd.selectShip(s.id, s.number); } catch (_) { /* OGLight */ } if (sel(s.id) < s.number) { const inp = document.querySelector('li[data-technology="' + s.id + '"] input'); if (inp) this._setVal(inp, s.number); } } });
         if (own.every(s => sel(s.id) >= s.number) || (f.tries = (f.tries || 0) + 1) >= 80) {
             App.Storage.set(this.FILL_KEY, null);
-            try { if (typeof fd.selectMaxAll === 'function') { fd.selectMaxAll(); if (typeof fd.refresh === 'function') fd.refresh(); }
+            try { if (typeof fd.selectMaxAll === 'function') { this._maxAll(fd); if (typeof fd.refresh === 'function') fd.refresh(); }
                 if (!([fd.cargoMetal, fd.cargoCrystal, fd.cargoDeuterium].every(x => Number.isFinite(+x)) && (+fd.cargoMetal + +fd.cargoCrystal + +fd.cargoDeuterium) > 0)) {
                     const SD = (fd.fleetHelper && fd.fleetHelper.shipsData) || {}; let room = (fd.shipsToSend || []).reduce((a, s) => a + ((SD[s.id] && (SD[s.id].cargoCapacity || SD[s.id].baseCargoCapacity)) || 0) * s.number, 0);
                     const t = (have) => { const v = Math.min(Math.max(0, +have || 0), room); room -= v; return v; };
@@ -528,7 +572,8 @@ App.GoalPlus = {
         if (f.allShips) return this.fillAllShips(f, fd);
         const sd = fd.fleetHelper && fd.fleetHelper.shipsData && fd.fleetHelper.shipsData[f.ship], cap = sd ? (sd.cargoCapacity || sd.baseCargoCapacity || 0) : 0;
         const own = (fd.shipsOnPlanet || []).find(s => String(s.id) === String(f.ship));
-        const p = this.planFill(f, { metal: fd.metalOnPlanet, crystal: fd.crystalOnPlanet, deuterium: fd.deuteriumOnPlanet, cap: cap, avail: own ? own.number : 0 });
+        let pq = ''; try { pq = (App.Dash.colCfg() || {}).prio || ''; } catch (_) { pq = ''; }
+        const p = this.planFill(f, { metal: fd.metalOnPlanet, crystal: fd.crystalOnPlanet, deuterium: fd.deuteriumOnPlanet, cap: cap, avail: own ? own.number : 0, prio: pq });
         if (!(p.n > 0)) { App.Storage.set(this.FILL_KEY, null); try { App.Logger.warn && App.Logger.warn('GoalPlus: na planecie-dawcy brak statku ' + f.ship); } catch (_) { /* log */ } if (App.Storage.get(this.CHAIN_KEY, null)) setTimeout(() => this.chainAdvance(), 1200); return; }   // w trybie zbierania: planeta bez surowców / statków → następna
         fd.selectShip(f.ship, p.n);
         // [55.033] OGLight bywa, że selectShip nie robi nic (brak jego pola) — wtedy wpisuję liczbę w pole statku na stronie (to działa zawsze)
@@ -536,7 +581,7 @@ App.GoalPlus = {
         // [55.032] OGLight podmienia selectShip i do czasu zbudowania swojego interfejsu nic nie robi (cicho wychodzi) — wcześniej zadanie kasowało się po pierwszej próbie i statki zostawały puste. Ponawiam, aż statki faktycznie są wybrane.
         if (Array.isArray(fd.shipsToSend) && !((fd.shipsToSend.find(s => String(s.id) === String(f.ship)) || {}).number > 0) && (f.tries = (f.tries || 0) + 1) < 80) { App.Storage.set(this.FILL_KEY, f); return; }
         App.Storage.set(this.FILL_KEY, null);
-        if (f.all && typeof fd.selectMaxAll === 'function') { try { fd.selectMaxAll(); if (typeof fd.refresh === 'function') fd.refresh(); } catch (_) { /* nic */ }   // [55.032] „wszystko”: ładunek maks. liczy gra (z paliwem), jak w OGLight
+        if (f.all && typeof fd.selectMaxAll === 'function') { try { this._maxAll(fd); if (typeof fd.refresh === 'function') fd.refresh(); } catch (_) { /* nic */ }   // [55.032] „wszystko”: ładunek maks. liczy gra (z paliwem), jak w OGLight
             // [55.038] bywa, że gra wylicza NaN (np. brak żywności na planecie) i ładunek zostaje pusty — wtedy ustawiam ładunek sam wg planu (do pojemności statków)
             if (!([fd.cargoMetal, fd.cargoCrystal, fd.cargoDeuterium].every(x => Number.isFinite(+x)) && (+fd.cargoMetal + +fd.cargoCrystal + +fd.cargoDeuterium) > 0)) { fd.cargoMetal = p.m; fd.cargoCrystal = p.c; fd.cargoDeuterium = p.d; if (!Number.isFinite(+fd.cargoFood)) fd.cargoFood = 0; if (typeof fd.refresh === 'function') fd.refresh(); } }
         else if (fd.shipsToSend && fd.shipsToSend.length > 0) { fd.cargoMetal = p.m; fd.cargoCrystal = p.c; fd.cargoDeuterium = p.d; if (typeof fd.refresh === 'function') fd.refresh(); }
@@ -676,6 +721,8 @@ App.GoalPlus = {
                 try { if (App.UI && App.UI.renderStats) App.UI.renderStats(); } catch (_) { /* odśw. */ } this.remRender(); }, true);
             { const slots = () => { try { const el = document.querySelector('#slots'), t = el ? el.textContent.replace(/\s+/g, ' ') : '', f = t.match(/Floty:\s*(\d+)\s*\/\s*(\d+)/), x = t.match(/Ekspedycje:\s*(\d+)\s*\/\s*(\d+)/); if (f && x) App.Storage.set('ogc_slots', { f: [+f[1], +f[2]], e: [+x[1], +x[2]], ts: Date.now() }); } catch (_) { /* brak paska slotów */ } }; setTimeout(slots, 1800); setInterval(() => { slots(); this.readGameCost(); }, 3000); setTimeout(() => this.expItemBoost(), 2000); }   // [55.042] sloty floty/ekspedycji dla mapy
             setTimeout(() => this.decoratePlanetList(), 1500); setInterval(() => { if (!document.hidden) this.decoratePlanetList(); }, 20000);   // [v54.905] znaczki przy planetach
+            this.decoratePlanetList(); setTimeout(() => this.decoratePlanetList(), 300);   // [55.153] od razu (klasa z pamięci) i po pierwszym przebudowaniu listy przez OGL
+            { const pl = document.getElementById('planetList'); if (pl) { let pend = false; new MutationObserver(() => { if (pend) return; pend = true; setTimeout(() => { pend = false; this.decoratePlanetList(); }, 120); }).observe(pl, { childList: true, subtree: true }); } }   // [55.153] OGL przebudowuje wiersze — znaczki wracają od razu, nie po 20 s
             document.addEventListener('click', ev => { if (this._sentCand && ev.target.closest && ev.target.closest('#sendFleet, .send_fleet, [data-action="send"]')) this._noteSent(); }, true);   // [v54.904] Twoje „Wyślij” po wypełnieniu
             // [55.098] 🎯 przy planecie → do celu. [55.103] Telefon: dotyk daje touchstart/touchend + mouse* + click, a gra (lub OGLight) przechodzi na planetę już
             //   przy mouseup/touchend — dlatego wszystkie te zdarzenia na znaczku są przechwytywane, a akcja odpala raz (touchend albo click).
@@ -701,9 +748,10 @@ App.GoalPlus = {
             // [55.032] zbieranie ze wszystkich planet: wznowienie po przejściu strony, pasek postępu i wykrycie udanej wysyłki (ajaxSuccess gry)
             try { const C0 = App.Storage.get(this.CHAIN_KEY, null);
                 if (C0 && Date.now() - (C0.ts || 0) > 3600000) App.Storage.set(this.CHAIN_KEY, null);
-                else if (C0) { if (C0.pend && Date.now() - (C0.ts || 0) < 120000) setTimeout(() => this.chainStep(), 30);
+                else if (C0) { if (C0.pend) setTimeout(() => this.chainStep(), 30);
                     if (/component=fleetdispatch/i.test(location.href)) { this.chainBanner(); const W = (typeof unsafeWindow !== 'undefined' ? unsafeWindow : window), jq = W.jQuery || W.$;
-                        if (jq) jq(document).on('ajaxSuccess', (ev, xhr, st) => { try { if (/action=sendFleet/i.test(String((st && st.url) || '')) && JSON.parse(xhr.responseText).success === true) this.chainAdvance(true); } catch (_) { /* inna odpowiedź */ } }); } } } catch (e) { App.Logger.error('GoalPlus.chain', e); }
+                        if (jq) jq(document).on('ajaxSuccess', (ev, xhr, st) => { try { if (/action=sendFleet/i.test(String((st && st.url) || '')) && JSON.parse(xhr.responseText).success === true) { const C1 = App.Storage.get(this.CHAIN_KEY, null), dd = String((st && st.data) || ''), g = k => (new RegExp('(?:^|&)' + k + '=(\\d+)').exec(dd) || [])[1]; if (C1 && !C1.exp && g('galaxy') && ('[' + g('galaxy') + ':' + g('system') + ':' + g('position') + ']' + (g('type') === '3' ? 'm' : '')) !== C1.to) return; this.chainAdvance(true); }   /* [55.214] wysyłka na inny cel niż zbierania nie przesuwa kolejki */ } catch (_) { /* inna odpowiedź */ } }); } } } catch (e) { App.Logger.error('GoalPlus.chain', e); }
+            try { this.chainFollow(); } catch (eF) { App.Logger.error('GoalPlus.chainFollow', eF); }
             if (/component=fleetdispatch/i.test(location.href) && App.Storage.get(this.FILL_KEY, null)) { this.fillTick(); const iv = setInterval(() => { this.fillTick(); if (!App.Storage.get(this.FILL_KEY, null)) clearInterval(iv); }, 120); /* [55.037] statki ustawiane od razu po starcie strony */ setTimeout(() => clearInterval(iv), 120000); }
         } catch (e) { App.Logger.error('GoalPlus.setup', e); }
     }

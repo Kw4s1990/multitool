@@ -1,0 +1,107 @@
+// ============================================================
+// [55.204] RAMKI WYNIKÓW EKSPEDYCJI w Wiadomości → Ekspedycje (wariant A z makiety, w stylu OGame Trackera).
+//   Pod nagłówkiem raportu pojawia się kafelek: sześciokąt + ikona surowca + liczba, w ramce w kolorze poziomu wyniku, a pod nim słupki jak w Trackerze.
+//   Poziom = procent Twojego rekordu (największy dotąd wynik tego samego rodzaju z historii ogc_expe_history i z bieżącej strony):
+//   ≥ 90 % złoty „blisko maks.”, ≥ 70 % zielony „wysoki”, ≥ 50 % niebieski „dobry”, niżej szary. Oryginalna treść wiadomości jest zwinięta; „Rozwiń” ją pokazuje.
+//   Wyłączenia: localStorage ogc_expe_mark = 0 (wszystko), ogc_expe_card = 0 (tylko kafelek: zostaje znaczek z procentem i pasek).
+// ============================================================
+App.ExpeMark = {
+    KEY: 'ogc_expe_mark', CARD: 'ogc_expe_card', _t: 0,
+    on: function() { return App.Storage.getRaw(this.KEY, '1') !== '0'; },
+    cardOn: function() { return App.Storage.getRaw(this.CARD, '1') !== '0'; },
+    TIERS: [[0.9, '#f2b84a', '🔥 blisko maks.', 3], [0.7, '#4fd18f', 'wysoki', 3], [0.5, '#5aa9ff', 'dobry', 2]],
+    // typy wyniku (data-raw-expeditionresult) → [polska nazwa, ikona]; nazwy jak w OGame Trackerze (combatPirates, navigation…) — dopasowane po przejrzeniu raportów
+    RESULT: { nothing: ['Nic nie znaleziono', 'x'], combatpirates: ['Piraci', 'swords'], combataliens: ['Obcy', 'swords'], navigation: ['Zmiana czasu lotu', 'clock'], items: ['Przedmioty', 'box'], trader: ['Handlarz', 'cart'], blackhole: ['Czarna dziura', 'hole'], lostfleet: ['Utrata floty', 'hole'], shipwrecks: ['Wraki statków', 'ship'], ressources: ['Surowce', 'x'], darkmatter: ['Antymateria', 'x'] },
+    SVG: { x: '<path d="M6 6l12 12M18 6L6 18"/>', swords: '<path d="M5 19L17 7M14 5l5 0 0 5M19 19L7 7M10 5H5v5"/><path d="M4 20l3-3M20 20l-3-3"/>', clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>', box: '<path d="M4 9h16v11H4zM3 5h18v4H3zM12 5v15"/>', cart: '<path d="M3 5h3l2 10h10l2-7H7"/><circle cx="10" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>', hole: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/>', ship: '<path d="M12 3l4 9-4 9-4-9z"/>' },
+    _ic: function(n) { return '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (this.SVG[n] || this.SVG.x) + '</svg>'; },
+    _hex: function(n, c) {   // sześciokąt z n wypełnionymi z 6 trójkątów (jak „hexagon-slice-N” w Trackerze: im większy wynik, tym pełniejszy)
+        const P = i => { const a = (i * 60 - 90) * Math.PI / 180; return (12 + 10 * Math.cos(a)).toFixed(2) + ',' + (12 + 10 * Math.sin(a)).toFixed(2); };
+        let s = ''; for (let i = 0; i < 6; i++) s += '<polygon points="12,12 ' + P(i) + ' ' + P(i + 1) + '" fill="' + (i < n ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/>';
+        return '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="color:' + (c || '#4c5b72') + '">' + s + '</svg>';
+    },
+    // id statku → nazwa ikony w elemencie <technology-icon> (sprawdzone na liście wiadomości; ikony ma sama gra, niezależnie od OGame Trackera)
+    SLUG: { 202: 'transportersmall', 203: 'transporterlarge', 204: 'fighterlight', 205: 'fighterheavy', 206: 'cruiser', 207: 'battleship', 208: 'colonyship', 209: 'recycler', 210: 'espionageprobe', 211: 'bomber', 212: 'solarsatellite', 213: 'destroyer', 214: 'deathstar', 215: 'interceptor', 218: 'reaper', 219: 'explorer' },
+    _kind: function(r) {   // rodzaj i wartość wyniku: surowce → MSU, antymateria → sztuki
+        const m = +r.metal || 0, c = +r.crystal || 0, d = +r.deuterium || 0, dm = +r.darkMatter || 0;
+        if (m + c + d > 0) return { k: 'res', v: App.Utils.msu(m, c, d) };
+        if (dm > 0) return { k: 'dm', v: dm };
+        return null;
+    },
+    _rec: function() {   // rekordy z historii (zapamiętane na 10 s: historia bywa duża, a odświeżanie wiadomości częste)
+        if (this._rc && Date.now() - this._rcT < 10000) return { res: this._rc.res, dm: this._rc.dm };
+        const rec = { res: 0, dm: 0 }, H = App.Storage.get('ogc_expe_history', {}) || {};
+        Object.keys(H).forEach(id => { const h = H[id]; if (!h) return; const x = this._kind({ metal: h.m, crystal: h.c, deuterium: h.d, darkMatter: h.dm }); if (x && x.v > rec[x.k]) rec[x.k] = x.v; });
+        this._rc = rec; this._rcT = Date.now(); return { res: rec.res, dm: rec.dm };
+    },
+    _x: function(v) { return String(Math.round(+v || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); },
+    _j: function(rd, a) { try { return JSON.parse(rd.getAttribute(a) || '{}') || {}; } catch (_) { return {}; } },
+    css: '.ogc-em{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:9px;font:700 10px Arial,sans-serif;color:#0a1220;background:var(--c);vertical-align:middle;white-space:nowrap}'
+        + '.msg.ogc-em-t{box-shadow:inset 3px 0 0 var(--c)}'
+        + '.msg.ogc-ec-on:not(.ogc-ec-open) .msgContent{display:none!important}'
+        + 'html.ogc-ec-pre .msg:has(.rawMessageData[data-raw-messagetype="41"]):not(.ogc-ec-open) .msgContent{display:none!important}'   // oryginał chowany od razu (bez mignięcia przed narysowaniem kafelka)
+        + '.ogc-ec{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0 2px}'
+        + '.ogc-ec .fr{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}'
+        + '.ogc-ec .chip{display:flex;align-items:center;gap:10px;padding:6px 12px 6px 8px;border-radius:5px;background:#0a1220;border:1px solid var(--c,#324057);box-shadow:0 0 14px -4px var(--c,transparent)}'
+        + '.ogc-ec .hex{width:24px;text-align:center;color:var(--c,#4c5b72);font:22px/1 Arial,sans-serif}'
+        + '.ogc-ec .ico{min-width:38px;height:38px;padding:0 4px;border-radius:4px;display:grid;place-items:center;font:700 13px Arial,sans-serif;color:#0a1220;background:linear-gradient(135deg,#c9d3df,#7f8ea3)}'
+        + '.ogc-ec .ico.c{background:linear-gradient(135deg,#9fd0ff,#4a86d6)}.ogc-ec .ico.d{background:linear-gradient(135deg,#8cf0c0,#2fa874)}.ogc-ec .ico.s{background:linear-gradient(135deg,#d6c3ff,#8a63d8)}.ogc-ec .ico.l{background:linear-gradient(135deg,#ffb0b0,#d65a5a)}.ogc-ec .ico.x{background:#222d3d;color:#6c7c93}'
+        + '.ogc-ec .val{font:700 17px Arial,sans-serif;font-variant-numeric:tabular-nums;color:#ff6a1a;white-space:nowrap}.ogc-ec .val.c{color:#5aa9ff}.ogc-ec .val.d{color:#4fd18f}.ogc-ec .val.s{color:#c7a9ff}.ogc-ec .val.l{color:#ff7a7a}.ogc-ec .val.x{color:#6c7c93;font-size:14px}'
+        + '.ogc-ec .sig{display:flex;gap:2px;align-items:flex-end;height:16px}.ogc-ec .sig i{width:4px;background:#22304a;border-radius:1px}.ogc-ec .sig i:nth-child(1){height:6px}.ogc-ec .sig i:nth-child(2){height:11px}.ogc-ec .sig i:nth-child(3){height:16px}.ogc-ec .sig i.on{background:var(--c)}'
+        + '.ogc-ec .chip.bat{border-color:#7a4a40}.ogc-ec .ico.bat{color:#f0a58a}.ogc-ec .val.bat{color:#f0a58a}.ogc-ec .ico.x svg{display:block}.ogc-ec .hex svg{display:block}'
+        + '.ogc-ec .ri{display:inline-block;zoom:.75;flex:none}.ogc-ec .ri i{display:block}'
+        + '.ogc-ec .sh{display:flex;flex-direction:column;align-items:center;gap:2px}.ogc-ec .sp{display:block;width:40px;height:40px;overflow:hidden;border-radius:4px}.ogc-ec .sp em{display:grid;place-items:center;height:100%;color:#6c7c93;font-style:normal}.ogc-ec .sh b{font:700 11px Arial,sans-serif;color:#dce9f6;font-variant-numeric:tabular-nums}'
+        + '.ogc-ec .sum{font:700 12px Arial,sans-serif;color:#9fb4c9;align-self:center;padding-left:4px;white-space:nowrap}.ogc-ec .chip.sm{padding:4px 10px;gap:8px;background:#0d1522;border-color:#24344a;box-shadow:none}.ogc-ec .chip.sm .val{font-size:14px}.ogc-ec .chip.lost{border-color:#7a3340;box-shadow:none}.ogc-ec .chip.lost .sh b{color:#ff7a7a}'
+        + '.ogc-ec .tg{align-self:flex-end;cursor:pointer;color:#9fb4c9;font:11px Arial,sans-serif;user-select:none}.ogc-ec .tg:hover{color:#e6f1fb}',
+    _card: function(rd, t, ratio) {   // kafelek wyniku: surowce / antymateria (ikony z gry) / statki (ikonki z liczbą + wartość w surowcach) / straty / brak łupu
+        const r = this._j(rd, 'data-raw-resourcesgained'), tech = this._j(rd, 'data-raw-technologiesgained'), lost = this._j(rd, 'data-raw-shipslost'), cs = App.Config && App.Config.costs || {};
+        const ri = k => '<span class="ri"><i class="resourceIcon ' + k + '"></i></span>', hex = '<span class="hex" title="Poziom wyniku: ' + Math.round(ratio * 100) + '% rekordu">' + this._hex(ratio > 0 ? Math.max(1, Math.min(6, Math.ceil(ratio * 6))) : 0, t ? t[1] : '') + '</span>';
+        const num = (k, v, c) => ri(k) + '<span class="val ' + c + '">' + this._x(v) + '</span>';
+        const main = []; [['metal', ''], ['crystal', 'c'], ['deuterium', 'd'], ['darkmatter', 's']].forEach(z => { const v = +r[z[0] === 'darkmatter' ? 'darkMatter' : z[0]] || 0; if (v > 0) main.push(num(z[0], v, z[1])); });
+        const ships = (o, cls) => { const ids = Object.keys(o).map(k => [k, typeof o[k] === 'object' && o[k] ? (+o[k].amount || 0) : (+o[k] || 0)]).filter(z => z[1] > 0 && /^\d+$/.test(z[0])); if (!ids.length) return ''; let n = 0; const v = { metal: 0, crystal: 0, deuterium: 0 };
+            ids.forEach(z => { n += z[1]; const c = cs[z[0]]; if (c) { v.metal += (+c.bM || 0) * z[1]; v.crystal += (+c.bC || 0) * z[1]; v.deuterium += (+c.bD || 0) * z[1]; } });
+            const val = [['metal', ''], ['crystal', 'c'], ['deuterium', 'd']].filter(z => v[z[0]] > 0).map(z => num(z[0], v[z[0]], z[1])).join('');
+            return '<div class="fr"><div class="chip ' + cls + '"' + (cls ? '' : t ? ' style="--c:' + t[1] + '"' : '') + '>' + (cls ? '<span class="hex" style="color:#ff7a7a">☠</span>' : '') + ids.map(z => '<span class="sh" title="' + this._x(z[1]) + '"><span class="sp">' + (this.SLUG[z[0]] ? '<technology-icon sq40 regular ' + this.SLUG[z[0]] + '></technology-icon>' : '<em>?</em>') + '</span><b>' + this._x(z[1]) + '</b></span>').join('') + '<span class="sum" title="Razem statków">Σ ' + this._x(n) + '</span></div></div>' + (val ? '<div class="fr"><div class="chip sm" title="Wartość statków w surowcach">' + val + '</div></div>' : ''); };
+        const sh = ships(tech, ''), lo = ships(lost, 'lost'), res = String(rd.getAttribute('data-raw-expeditionresult') || '');
+        let body = '';
+        if (main.length) body += '<div class="fr"><div class="chip"' + (t ? ' style="--c:' + t[1] + '"' : '') + '>' + hex + main.join('') + '</div></div>';
+        body += sh + lo;
+        const any = !!body; if (!any) { const rk = res.toLowerCase(), rr = Object.prototype.hasOwnProperty.call(this.RESULT, rk) ? this.RESULT[rk] : [String(res || 'Brak łupu').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), 'x'], bat = rr[1] === 'swords'; body = '<div class="fr"><div class="chip' + (bat ? ' bat' : '') + '"><span class="ico x' + (bat ? ' bat' : '') + '">' + this._ic(rr[1]) + '</span><span class="val x' + (bat ? ' bat' : '') + '">' + rr[0] + '</span></div></div>'; }
+        const lit = t ? t[3] : ratio >= 0.25 ? 1 : 0;
+        return body + (any ? '<div class="sig" style="--c:' + (t ? t[1] : '#4c5b72') + '"><i class="' + (lit > 0 ? 'on' : '') + '"></i><i class="' + (lit > 1 ? 'on' : '') + '"></i><i class="' + (lit > 2 ? 'on' : '') + '"></i></div>' : '') + '<span class="tg" role="button" tabindex="0">Rozwiń ▾</span>';
+    },
+    run: function() {
+        try {
+            if (!this.on()) return; const holder = document.querySelector('.messagesHolder'); if (!holder) { if (!/component=messages/.test(location.search)) document.documentElement.classList.remove('ogc-ec-pre'); return; }   // [55.215] poza wiadomościami reguła ukrywająca oryginały nie wisi
+            const nodes = [...holder.querySelectorAll('.rawMessageData[data-raw-messagetype="41"]')]; if (!nodes.length) return;
+            this._pre();
+            const rec = this._rec(), items = [], card = this.cardOn();
+            nodes.forEach(rd => { const x = this._kind(this._j(rd, 'data-raw-resourcesgained')); items.push({ rd: rd, x: x }); if (x && x.v > rec[x.k]) rec[x.k] = x.v; });
+            const one = it => {
+                const msg = it.rd.closest('.msg'); if (!msg) return; if (msg.querySelector('.msgHeadItem.delActions') && /Udostępnione przez/i.test(msg.textContent)) { msg.classList.add('ogc-ec-open'); return; }   // cudze (udostępnione) raporty zostają w oryginale
+                const max = it.x ? rec[it.x.k] : 0, ratio = it.x && max > 0 ? it.x.v / max : 0, t = it.x ? this.TIERS.find(z => ratio >= z[0]) : null, old = msg.querySelector('.ogc-em');
+                // znaczek z procentem w nagłówku
+                if (!t) { if (old) old.remove(); msg.classList.remove('ogc-em-t'); }
+                else { const pct = Math.round(ratio * 100), txt = t[2] + ' · ' + pct + '%'; if (!old || old.textContent !== txt) { if (old) old.remove(); const host = msg.querySelector('.msgTitle') || msg.querySelector('.msgHead'); if (host) { const b = document.createElement('span'); b.className = 'ogc-em'; b.style.setProperty('--c', t[1]); b.textContent = txt; b.title = 'Wynik to ' + pct + '% Twojego rekordu (' + (it.x.k === 'dm' ? 'antymateria' : 'surowce w MSU') + ')'; host.appendChild(b); } } msg.classList.add('ogc-em-t'); msg.style.setProperty('--c', t[1]); }
+                // kafelek (wariant A)
+                let el = msg.querySelector('.ogc-ec');
+                if (!card) { if (el) el.remove(); msg.classList.remove('ogc-ec-on', 'ogc-ec-open'); return; }
+                const html = this._card(it.rd, t, ratio), cont = msg.querySelector('.msgContent'); if (!cont) return;
+                if (!el) { el = document.createElement('div'); el.className = 'ogc-ec'; el.addEventListener('click', ev => { const g = ev.target.closest('.tg'); if (!g) return; const m = el.closest('.msg'); if (m) { const o = m.classList.toggle('ogc-ec-open'); g.textContent = o ? 'Zwiń ▴' : 'Rozwiń ▾'; } }); el.addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.closest && ev.target.closest('.tg')) { ev.preventDefault(); ev.target.click(); } }); }
+                if (el.parentNode !== cont.parentNode || el.nextElementSibling !== cont) cont.parentNode.insertBefore(el, cont);
+                const open = msg.classList.contains('ogc-ec-open'), sig = html + (open ? '1' : '0'); if (el.dataset.h !== sig) { el.dataset.h = sig; el.innerHTML = html; if (open) { const g = el.querySelector('.tg'); if (g) g.textContent = 'Zwiń ▴'; } }
+                msg.classList.add('ogc-ec-on');
+            };
+            items.forEach(it => { try { one(it); } catch (e1) { this._bad = (this._bad || 0) + 1; App.Logger.error('ExpeMark.msg', e1); } });   // [55.215] błąd w jednym raporcie nie przerywa reszty
+            if (this._obs) this._obs.takeRecords();   // własne zmiany DOM nie wywołują kolejnego przebiegu
+            if (this._bad > 3) document.documentElement.classList.remove('ogc-ec-pre');
+        } catch (e) { this._bad = 99; document.documentElement.classList.remove('ogc-ec-pre'); App.Logger.error('ExpeMark.run', e); }   // błąd → oryginały znów widoczne
+    },
+    kick: function() { if (this._t) return; this._t = requestAnimationFrame(() => { this._t = 0; this.run(); }); },   // [55.206] następna klatka zamiast 250 ms zwłoki
+    _pre: function() { if (!document.getElementById('ogc-em-css')) { const st = document.createElement('style'); st.id = 'ogc-em-css'; st.textContent = this.css; (document.head || document.documentElement).appendChild(st); } document.documentElement.classList.toggle('ogc-ec-pre', this.on() && this.cardOn() && !(this._bad > 3)); },
+    setup: function() {
+        try {
+            if (!this.on()) return; this._pre(); this.kick();
+            this._obs = new MutationObserver(ms => { if (ms.every(m => m.target && m.target.closest && m.target.closest('.ogc-ec, .ogc-em'))) return; this.kick(); }); this._obs.observe(document.getElementById('content') || document.body, { childList: true, subtree: true });
+        } catch (e) { App.Logger.error('ExpeMark.setup', e); }
+    }
+};

@@ -1,0 +1,14 @@
+/* Styl „OGame Infinity”: ciemne panele z nagłówkami, zielony akcent, przyciski jak w grze. Włączany w grze: Ustawienia → Wygląd skryptu. */
+html[data-st="ogi"] body { background: #05080c; color: #8aa4bd; font: 12px Verdana, Arial, sans-serif; }
+html[data-st="ogi"] header { margin: -14px -14px 12px; padding: 8px 12px; background: linear-gradient(#1b2938, #121c27); border-bottom: 1px solid #2a3c4f; }
+html[data-st="ogi"] h1 { font-size: 12px; color: #6f9fc8; letter-spacing: .04em; text-transform: uppercase; }
+html[data-st="ogi"] .ver { color: #5f7a93; font-size: 11px; }
+html[data-st="ogi"] .state { border-radius: 3px; background: #0c141c; border-color: #1a2937; color: #b5c9dc; }
+html[data-st="ogi"] .state.on { border-color: #5c8a00; }
+html[data-st="ogi"] .state.on::before { color: #9c0; }
+html[data-st="ogi"] button { border-radius: 3px; border: 1px solid #2f4357; background: linear-gradient(#1f3043, #142030); color: #cfe0f0; margin-bottom: 6px; }
+html[data-st="ogi"] button:hover { border-color: #6f9fc8; background: linear-gradient(#26394e, #182638); }
+html[data-st="ogi"] #side { border-color: #5c8a00; background: linear-gradient(#4a7000, #2f4800); color: #e6ffb0; }
+html[data-st="ogi"] .upd { color: #5f7a93; }
+html[data-st="ogi"] .upd a, html[data-st="ogi"] footer a { color: #9c0; }
+html[data-st="ogi"] footer { border-top: 1px solid #1f2d3b; background: #0a1017; margin: 0 -14px -14px; padding: 7px 14px; }

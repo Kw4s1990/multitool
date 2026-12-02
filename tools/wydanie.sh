@@ -12,4 +12,5 @@ mkdir -p dist; N=OGame_Live_Monitor_PRO-$V
 cp $F dist/$N.user.js; (cd dist && rm -f $N.zip && zip -q $N.zip $N.user.js)
 L=$(wc -l < $F); H=$(( (L+1)/2 )); head -n $H $F > dist/$V-czesc1-z-2.txt; tail -n +$((H+1)) $F > dist/$V-czesc2-z-2.txt
 cat dist/$V-czesc1-z-2.txt dist/$V-czesc2-z-2.txt | cmp - $F
+node tools/wariant-github.js >/dev/null; echo "✔ Wariant GitHub → dist-gh/ (wydanie: git tag v$V && git push origin v$V)"
 echo "✔ Paczki $V ($L linii) → dist/$N.zip oraz 2 części .txt"

@@ -1,0 +1,20 @@
+{
+  "permissions": ["storage", "alarms", "sidePanel"],
+  "background": {
+    "service_worker": "background/background.js",
+    "scripts": ["background/background.js"]
+  },
+  "side_panel": { "default_path": "sidepanel/sidepanel.html" },
+  "sidebar_action": {
+    "default_title": "MultiTool",
+    "default_panel": "sidepanel/sidepanel.html",
+    "default_icon": { "16": "icons/icon-16.png", "32": "icons/icon-32.png" },
+    "open_at_install": false
+  },
+  "web_accessible_resources": [
+    { "resources": ["fonts/*.woff2"], "matches": ["https://*.ogame.gameforge.com/*"] }
+  ],
+  "browser_specific_settings": {
+    "gecko": { "id": "multitool@wujekkwas", "strict_min_version": "128.0" }
+  }
+}

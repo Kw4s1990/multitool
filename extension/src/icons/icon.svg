@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f1d33"/><stop offset="1" stop-color="#060c16"/></linearGradient>
+    <linearGradient id="pl" x1="0.15" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#7cecf7"/><stop offset="1" stop-color="#1f9fb8"/></linearGradient>
+    <linearGradient id="rg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a97bff"/><stop offset="1" stop-color="#3fd8ea"/></linearGradient>
+    <clipPath id="front"><rect x="0" y="70" width="128" height="60"/></clipPath>
+    <clipPath id="back"><rect x="0" y="0" width="128" height="70"/></clipPath>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bg)"/>
+  <rect x="5.5" y="5.5" width="117" height="117" rx="26.5" fill="none" stroke="#3fd8ea" stroke-opacity=".35" stroke-width="3"/>
+  <!-- tylna część pierścienia -->
+  <g transform="rotate(-24 64 66)"><path d="M16 66 A48 14 0 0 1 112 66" fill="none" stroke="url(#rg)" stroke-width="6" stroke-linecap="round" opacity=".7"/></g>
+  <circle cx="64" cy="66" r="28" fill="url(#pl)"/>
+  <!-- przednia część pierścienia -->
+  <g transform="rotate(-24 64 66)"><path d="M112 66 A48 14 0 0 1 16 66" fill="none" stroke="url(#rg)" stroke-width="6" stroke-linecap="round"/></g>
+  <!-- flota -->
+  <path d="M104 22 L88 28 L94 33 L96 42 Z" fill="#f2c14e"/>
+  <circle cx="30" cy="30" r="2.5" fill="#fff" opacity=".7"/><circle cx="102" cy="104" r="2" fill="#fff" opacity=".5"/>
+</svg>

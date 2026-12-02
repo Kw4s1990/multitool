@@ -1,0 +1,77 @@
+name: Wtyczka
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Zależności
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+      - name: Zbuduj skrypt
+        run: node tools/zbuduj.js
+      - name: Tag zgodny z @version (tylko wydania)
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          V=$(grep -m1 '^// @version' OGame_Live_Monitor_PRO.user.js | awk '{print $3}')
+          [ "v$V" = "${GITHUB_REF_NAME}" ] || { echo "tag ${GITHUB_REF_NAME} ≠ @version v$V"; exit 1; }
+      - name: Zbuduj wtyczkę
+        run: node extension/tools/build-ext.js
+      - name: Wariant skryptu do aktualizacji z GitHuba
+        run: node tools/wariant-github.js "${GITHUB_REPOSITORY}"
+      - name: Artefakty
+        uses: actions/upload-artifact@v4
+        with:
+          name: multitool-ext
+          path: |
+            dist-ext/*.zip
+            dist-gh/*.js
+          if-no-files-found: error
+
+  test-statyczny:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Zależności
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+      - name: Zbuduj skrypt
+        run: node tools/zbuduj.js
+      - name: Składnia skryptu
+        run: node --check OGame_Live_Monitor_PRO.user.js
+      - name: Analiza statyczna
+        run: node tests/run.js statyczna
+
+  wydanie:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, test-statyczny]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: multitool-ext
+          path: artefakty
+      - uses: softprops/action-gh-release@v2
+        with:
+          body_path: extension/docs/RELEASE-TEMPLATE.md
+          generate_release_notes: true
+          files: |
+            artefakty/dist-ext/*.zip
+            artefakty/dist-gh/*.js

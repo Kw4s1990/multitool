@@ -16,6 +16,16 @@ Greasy Fork: https://greasyfork.org/pl/scripts/581640 · licencja MIT.
 | `tests/browser/smoke.js` | Start skryptu na 5 udawanych stronach gry: panel się buduje, brak błędów JS i błędów loggera, brak zapytań POST do gry (pasywność) |
 | `tests/eslint.json` | Reguły analizy statycznej (ESLint 8) — test wymaga 0 błędów |
 
+## Instalacja i aktualizacje przez GitHub (bez Greasy Fork)
+
+Każde wydanie (tag `v<wersja>`) buduje GitHub Actions i dodaje do **Releases** trzy rzeczy: skrypt, jego nagłówek (`.meta.js`) i paczkę wtyczki.
+
+- **Skrypt Tampermonkey / Violentmonkey:** otwórz  
+  `https://github.com/Kw4s1990/multitool/releases/latest/download/OGame_Live_Monitor_PRO.user.js`  
+  — menedżer skryptów zaproponuje instalację i potem sam sprawdza nową wersję po `@updateURL` (nagłówek wskazuje na „najnowsze wydanie”). Wersja z Greasy Fork nadal istnieje, ale nie mieszaj obu: zainstaluj jedną.
+- **Wtyczka przeglądarki:** pobierz `multitool-<wersja>.zip` z najnowszego wydania ([instrukcja](extension/docs/install-chrome.md)); okienko wtyczki samo pokazuje, że jest nowsza wersja.
+- Wariant GitHub powstaje poleceniem `node tools/wariant-github.js` (katalog `dist-gh/`, nie jest w repozytorium) — to ten sam kod co plik z Greasy Fork, zmieniają się tylko `@updateURL` / `@downloadURL`. Limit 2 MB Greasy Fork go nie dotyczy.
+- **Wydanie:** podbij wersję (`0010-naglowek.js` ×2), `npm run wydanie`, potem `git tag v<wersja> && git push origin v<wersja>`. Workflow odrzuci tag, który nie zgadza się z `@version`.
 ## Testy
 
 Wymagania: Node.js 18+, raz `npm install` i `npx playwright install chromium`.
@@ -66,3 +76,7 @@ Kolejność wyznacza numer w nazwie; odstęp co 10 pozwala wstawić nową częś
 | `0180-init.js` | 230 |
 
 Test „zbudowany plik = części” pilnuje, żeby nie wydać pliku, który nie odpowiada częściom.
+
+## Wtyczka przeglądarki
+
+Ten sam skrypt jest dostępny także jako wtyczka (Chrome, Edge, Brave, Firefox, Kiwi, Safari) — bez Tampermonkey. Opis, instalacja i różnice: [extension/README.md](extension/README.md).
