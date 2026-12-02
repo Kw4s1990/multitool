@@ -12,7 +12,7 @@ App.MiniStats = {
         d: '<span class="ri"><i class="resourceIcon deuterium"></i></span>',
         a: '<span class="ri"><i class="resourceIcon darkmatter"></i></span>',
         s: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l3 6 6 3-6 3-3 6-3-6-6-3 6-3z"/></svg>',   // artefakty
-        r: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 5v8l-8 5-8-5V8z"/><path d="M12 3v18M4 8l8 5 8-5"/></svg>'
+        r: '<span class="ri"><resource-icon class="artifact"></resource-icon></span>'
     },
     _f: function(v) { v = Math.max(0, +v || 0); const u = v >= 1e9 ? ['G', 1e9] : v >= 1e6 ? ['M', 1e6] : v >= 1e3 ? ['k', 1e3] : ['', 1]; return (u[1] === 1 ? String(Math.round(v)) : (v / u[1]).toFixed(1)) + (u[0] ? '<small>' + u[0] + '</small>' : ''); },
     data: function() {
@@ -31,7 +31,7 @@ App.MiniStats = {
         + '#ogc-mini:hover{border-color:#3fd8ea}#ogc-mini h3{margin:0;padding:6px 5px 5px;font:700 11px Arial,sans-serif;text-align:center;color:#7fa6cf;letter-spacing:.2px}'
         + '#ogc-mini .g{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:2px}'
         + '#ogc-mini .t{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:40px;border-radius:6px;background:#0a1220;border:1px solid #1d3552;min-width:0}'
-        + '#ogc-mini .t>i{display:flex;align-items:center;justify-content:center;min-width:16px;height:17px;color:var(--c)}#ogc-mini .t>i svg{width:16px;height:16px;display:block}#ogc-mini .ri{display:inline-block;zoom:.55;flex:none}#ogc-mini .ri i{display:block}'
+        + '#ogc-mini .t>i{display:flex;align-items:center;justify-content:center;min-width:16px;height:17px;color:var(--c)}#ogc-mini .t>i svg{width:16px;height:16px;display:block}#ogc-mini .ri{display:inline-block;zoom:.55;flex:none}#ogc-mini .ri i,#ogc-mini .ri resource-icon{display:block}#ogc-mini .ri:has(resource-icon){zoom:.85}'
         + '#ogc-mini .t b{font:600 11px Arial,sans-serif;color:var(--c);line-height:12px;white-space:nowrap}#ogc-mini .t b small{font-size:9px;margin-left:1px;opacity:.8}'
         + '#ogc-mini .m{--c:#a9b4c2}#ogc-mini .c{--c:#6fa8ff}#ogc-mini .d{--c:#4fd18f}#ogc-mini .a{--c:#b08cff}#ogc-mini .s{--c:#f2b84a}#ogc-mini .u{--c:#e6f1fb;justify-content:center}#ogc-mini .u b{display:block;text-align:center}#ogc-mini .u em{display:block;font:700 10px Arial,sans-serif;line-height:11px;font-style:normal;color:#dce9f6}'
         + '.ogl_miniStats{display:none!important}',

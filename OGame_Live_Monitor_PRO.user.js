@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.220
+// @version      55.221
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -61,7 +61,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.220';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.221';
 
 const App = {};
 
@@ -253,7 +253,7 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.220
+        Co nowego — v55.221
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
         <li style="margin-bottom: 5px;"><b>🧮 Panel kosztów i braków znów widoczny</b>: okno szczegółów budowy w grze ma stałą wysokość i obcinało nasz panel (bez OGLight nie było go widać). Teraz panel pojawia się pod oknem szczegółów (koszt, ile masz, ile brakuje, MSU, czas z produkcji, ostrzeżenie o magazynie).</li>
@@ -18041,7 +18041,7 @@ App.PlanetPanel = {
         + '#ogc-pp .rail{position:relative;width:158px;flex:none}#ogc-pp.m-e .rail{width:210px;background:rgba(9,17,29,.94);border:1px solid #1d3552;border-radius:10px;padding:4px}#ogc-pp .rh{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#7f93aa;height:20px;line-height:20px;padding-left:6px}'
         + '#ogc-pp .rrow{position:absolute;left:0;right:0;display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding-left:7px;border-left:2px dotted transparent;box-sizing:border-box;overflow:hidden}#ogc-pp .rrow.has{border-left-color:#1d3552}'
         + '#ogc-pp .fl{display:flex;align-items:center;gap:5px;padding:4px 6px;border-radius:7px;background:#0a1220;border:1px solid #1d3552;margin-bottom:3px;font-size:10px}#ogc-pp .fl.hs{border-color:#ff5a5a}#ogc-pp .fl b{font-weight:500;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:help}#ogc-pp .fl .tm2{font:10px monospace;color:#9fb4c9}#ogc-pp .fl.nof{color:#7f93aa}'
-        + '#ogc-pp .rcp{margin:6px 0 2px;padding:6px 6px;border-radius:5px;background:linear-gradient(#293746,#212a36 8px,#171c25);border:1px solid #1d2b3b}#ogc-pp .rcp .rr{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:6px;height:24px;font-variant-numeric:tabular-nums}#ogc-pp .rcp .rr i{display:flex;width:22px;height:18px;color:var(--c)}#ogc-pp .rcp .rr i svg{width:18px;height:18px}#ogc-pp .rcp .rr b{text-align:right;font:700 12px Arial,sans-serif;color:var(--c)}#ogc-pp .rcp .rr span{min-width:58px;text-align:right;font:11px Arial,sans-serif;color:#7fa0c8}#ogc-pp .rcp small{font-size:9px;margin-left:1px;opacity:.8}#ogc-pp .rcp .m{--c:#a9b4c2}#ogc-pp .rcp .c{--c:#6fa8ff}#ogc-pp .rcp .d{--c:#4fd18f}#ogc-pp .rcp .u{--c:#e6f1fb}#ogc-pp .rcp .u i{font:700 11px Arial,sans-serif;align-items:center}#ogc-pp .rcp .u em{font-style:normal}#ogc-pp.col .rcp{display:none}'
+        + '#ogc-pp .rcp{margin:6px 0 2px;padding:6px 6px;border-radius:5px;background:linear-gradient(#293746,#212a36 8px,#171c25);border:1px solid #1d2b3b}#ogc-pp .rcp .rr{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:6px;height:24px;font-variant-numeric:tabular-nums}#ogc-pp .rcp .rr i{display:flex;width:22px;height:18px;color:var(--c)}#ogc-pp .rcp .rr i svg{width:18px;height:18px}#ogc-pp .rcp .rr b{text-align:right;font:700 12px Arial,sans-serif;color:var(--c)}#ogc-pp .rcp .rr span{min-width:58px;text-align:right;font:11px Arial,sans-serif;color:#7fa0c8}#ogc-pp .rcp small{font-size:9px;margin-left:1px;opacity:.8}.rcp .rr .ri{display:inline-block;zoom:.5;flex:none}.rcp .rr .ri i{display:block;width:auto;height:auto}#ogc-pp .rcp .m{--c:#a9b4c2}#ogc-pp .rcp .c{--c:#6fa8ff}#ogc-pp .rcp .d{--c:#4fd18f}#ogc-pp .rcp .u{--c:#e6f1fb}#ogc-pp .rcp .u i{font:700 11px Arial,sans-serif;align-items:center}#ogc-pp .rcp .u em{font-style:normal}#ogc-pp.col .rcp{display:none}'
         + '@media (max-width:900px){#ogc-pp .pn{width:260px!important}}',
     _top: function() { const v = parseInt(App.Storage.getRaw(this.TOP_KEY, ''), 10); return isFinite(v) && v > 0 ? v : 150; },
     // panel stoi tam, gdzie lista planet z gry (przy treści gry), a nie przy krawędzi okna; bez zapisu — tuż za prawą krawędzią treści gry
@@ -18516,7 +18516,7 @@ App.MiniStats = {
         d: '<span class="ri"><i class="resourceIcon deuterium"></i></span>',
         a: '<span class="ri"><i class="resourceIcon darkmatter"></i></span>',
         s: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l3 6 6 3-6 3-3 6-3-6-6-3 6-3z"/></svg>',   // artefakty
-        r: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 5v8l-8 5-8-5V8z"/><path d="M12 3v18M4 8l8 5 8-5"/></svg>'
+        r: '<span class="ri"><resource-icon class="artifact"></resource-icon></span>'
     },
     _f: function(v) { v = Math.max(0, +v || 0); const u = v >= 1e9 ? ['G', 1e9] : v >= 1e6 ? ['M', 1e6] : v >= 1e3 ? ['k', 1e3] : ['', 1]; return (u[1] === 1 ? String(Math.round(v)) : (v / u[1]).toFixed(1)) + (u[0] ? '<small>' + u[0] + '</small>' : ''); },
     data: function() {
@@ -18535,7 +18535,7 @@ App.MiniStats = {
         + '#ogc-mini:hover{border-color:#3fd8ea}#ogc-mini h3{margin:0;padding:6px 5px 5px;font:700 11px Arial,sans-serif;text-align:center;color:#7fa6cf;letter-spacing:.2px}'
         + '#ogc-mini .g{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:2px}'
         + '#ogc-mini .t{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:40px;border-radius:6px;background:#0a1220;border:1px solid #1d3552;min-width:0}'
-        + '#ogc-mini .t>i{display:flex;align-items:center;justify-content:center;min-width:16px;height:17px;color:var(--c)}#ogc-mini .t>i svg{width:16px;height:16px;display:block}#ogc-mini .ri{display:inline-block;zoom:.55;flex:none}#ogc-mini .ri i{display:block}'
+        + '#ogc-mini .t>i{display:flex;align-items:center;justify-content:center;min-width:16px;height:17px;color:var(--c)}#ogc-mini .t>i svg{width:16px;height:16px;display:block}#ogc-mini .ri{display:inline-block;zoom:.55;flex:none}#ogc-mini .ri i,#ogc-mini .ri resource-icon{display:block}#ogc-mini .ri:has(resource-icon){zoom:.85}'
         + '#ogc-mini .t b{font:600 11px Arial,sans-serif;color:var(--c);line-height:12px;white-space:nowrap}#ogc-mini .t b small{font-size:9px;margin-left:1px;opacity:.8}'
         + '#ogc-mini .m{--c:#a9b4c2}#ogc-mini .c{--c:#6fa8ff}#ogc-mini .d{--c:#4fd18f}#ogc-mini .a{--c:#b08cff}#ogc-mini .s{--c:#f2b84a}#ogc-mini .u{--c:#e6f1fb;justify-content:center}#ogc-mini .u b{display:block;text-align:center}#ogc-mini .u em{display:block;font:700 10px Arial,sans-serif;line-height:11px;font-style:normal;color:#dce9f6}'
         + '.ogl_miniStats{display:none!important}',
