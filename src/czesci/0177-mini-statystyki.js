@@ -7,10 +7,10 @@ App.MiniStats = {
     KEY: 'ogc_mini_on',
     on: function() { return App.Storage.getRaw(this.KEY, '1') !== '0'; },
     IC: {
-        m: '<span class="ri"><i class="resourceIcon metal"></i></span>',   // [55.220] ikony z gry (jak w ramkach ekspedycji w wiadomościach)
-        c: '<span class="ri"><i class="resourceIcon crystal"></i></span>',
-        d: '<span class="ri"><i class="resourceIcon deuterium"></i></span>',
-        a: '<span class="ri"><i class="resourceIcon darkmatter"></i></span>',
+        m: '<span class="gi gm"></span>',   // [55.220] ikony z gry (jak w ramkach ekspedycji w wiadomościach)
+        c: '<span class="gi gc"></span>',
+        d: '<span class="gi gd"></span>',
+        a: '<span class="gi ga"></span>',
         s: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l3 6 6 3-6 3-3 6-3-6-6-3 6-3z"/></svg>',   // artefakty
         r: '<span class="ri"><resource-icon class="artifact"></resource-icon></span>'
     },
@@ -27,13 +27,15 @@ App.MiniStats = {
             + t('m', 'm', x.m, 'Metal z ekspedycji dziś') + t('c', 'c', x.c, 'Kryształ z ekspedycji dziś') + t('d', 'd', x.d, 'Deuter z ekspedycji dziś')
             + t('a', 'a', x.dm, 'Antymateria z ekspedycji dziś') + t('r', 's', x.art, 'Artefakty z ekspedycji dziś (raporty formy życia)') + t('', 'u', x.msu, 'Razem dziś w MSU (surowce + znalezione statki), ' + x.n + ' ekspedycji', '<em>MSU</em>' + this._f(x.msu)) + '</div>';
     },
-    css: '#ogc-mini{cursor:pointer;box-sizing:border-box;width:164px;margin:10px 0 0 4px;padding:2px;border-radius:8px;background:linear-gradient(#141c28,#0d131c);border:1px solid #223247;color:#dce9f6;font-family:Arial,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.35)}'
-        + '#ogc-mini:hover{border-color:#3fd8ea}#ogc-mini h3{margin:0;padding:6px 5px 5px;font:700 11px Arial,sans-serif;text-align:center;color:#7fa6cf;letter-spacing:.2px}'
-        + '#ogc-mini .g{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:2px}'
-        + '#ogc-mini .t{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:40px;border-radius:6px;background:#0a1220;border:1px solid #1d3552;min-width:0}'
-        + '#ogc-mini .t>i{display:flex;align-items:center;justify-content:center;min-width:16px;height:17px;color:var(--c)}#ogc-mini .t>i svg{width:16px;height:16px;display:block}#ogc-mini .ri{display:inline-block;zoom:.55;flex:none}#ogc-mini .ri i,#ogc-mini .ri resource-icon{display:block}#ogc-mini .ri:has(resource-icon){zoom:.85}#ogc-mini .ri resource-icon{width:20px!important;height:20px!important;max-width:20px;max-height:20px;background-size:contain!important;background-repeat:no-repeat!important;background-position:center!important;overflow:hidden}'
-        + '#ogc-mini .t b{font:600 11px Arial,sans-serif;color:var(--c);line-height:12px;white-space:nowrap}#ogc-mini .t b small{font-size:9px;margin-left:1px;opacity:.8}'
-        + '#ogc-mini .m{--c:#a9b4c2}#ogc-mini .c{--c:#6fa8ff}#ogc-mini .d{--c:#4fd18f}#ogc-mini .a{--c:#b08cff}#ogc-mini .s{--c:#f2b84a}#ogc-mini .u{--c:#e6f1fb;justify-content:center}#ogc-mini .u b{display:block;text-align:center}#ogc-mini .u em{display:block;font:700 10px Arial,sans-serif;line-height:11px;font-style:normal;color:#dce9f6}'
+    css: '#ogc-mini{cursor:pointer;box-sizing:border-box;width:164px;margin:10px 0 0 4px;padding:3px 4px 6px;border-radius:5px;background:linear-gradient(#293746,#212a36 8px,#171c25);border:1px solid #1d2b3b;color:#dce9f6;font-family:Arial,sans-serif;box-shadow:0 0 14px -6px #000}'
+        + '#ogc-mini:hover{border-color:#3fd8ea}#ogc-mini h3{margin:0;padding:4px 5px 5px;font:700 11px Arial,sans-serif;text-align:center;color:#7fa6cf;letter-spacing:.2px}'
+        + '#ogc-mini .g{display:grid;grid-template-columns:1fr 1fr;gap:1px 6px;padding:0 2px}'
+        + '#ogc-mini .t{display:grid;grid-template-columns:28px 1fr;align-items:center;gap:4px;height:24px;min-width:0}'
+        + '#ogc-mini .t>i{display:flex;align-items:center;justify-content:center;width:28px;height:18px;color:var(--c)}#ogc-mini .t>i svg{width:16px;height:16px;display:block}'
+        + '#ogc-mini .gi{display:block;width:28px;height:18px;background:center/28px auto no-repeat}#ogc-mini .gm{background-image:url(https://gf2.geo.gfsrv.net/cdn1c/4230ff01e100a38a72dadfa7de0661.png)}#ogc-mini .gc{background-image:url(https://gf1.geo.gfsrv.net/cdn65/596ba85baa74145390e04f7428d93e.png)}#ogc-mini .gd{background-image:url(https://gf1.geo.gfsrv.net/cdnc0/7a7bf2b8edcd74ebafe31dfbae14aa.png)}#ogc-mini .ga{background-image:url(https://gf2.geo.gfsrv.net/cdna3/4de426cb95e11af9cdabb901dfe802.png);filter:hue-rotate(40deg) saturate(1.15)}'
+        + '#ogc-mini .ri{display:inline-block;zoom:.85;flex:none}#ogc-mini .ri resource-icon{display:block;width:20px!important;height:20px!important;max-width:20px;max-height:20px;background-size:contain!important;background-repeat:no-repeat!important;background-position:center!important;overflow:hidden}'
+        + '#ogc-mini .t b{font:700 12px Arial,sans-serif;color:var(--c);line-height:14px;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}#ogc-mini .t b small{font-size:9px;margin-left:1px;opacity:.8}'
+        + '#ogc-mini .m{--c:#a9b4c2}#ogc-mini .c{--c:#6fa8ff}#ogc-mini .d{--c:#4fd18f}#ogc-mini .a{--c:#b58cdb}#ogc-mini .s{--c:#cda126}#ogc-mini .u{--c:#e6f1fb;grid-template-columns:1fr}#ogc-mini .u b{display:flex;justify-content:space-between;align-items:baseline;gap:4px}#ogc-mini .u em{font:700 11px Arial,sans-serif;font-style:normal;color:#dce9f6}'
         + '.ogl_miniStats{display:none!important}',
     render: function() {
         try {
