@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.223
+// @version      55.224
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -61,7 +61,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.223';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.224';
 
 const App = {};
 
@@ -253,7 +253,7 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.223
+        Co nowego — v55.224
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
         <li style="margin-bottom: 5px;"><b>🧮 Panel kosztów i braków znów widoczny</b>: okno szczegółów budowy w grze ma stałą wysokość i obcinało nasz panel (bez OGLight nie było go widać). Teraz panel pojawia się pod oknem szczegółów (koszt, ile masz, ile brakuje, MSU, czas z produkcji, ostrzeżenie o magazynie).</li>
@@ -15106,7 +15106,12 @@ App.GoalPlus = {
                 else if (C0) { if (C0.pend) setTimeout(() => this.chainStep(), 30);
                     if (/component=fleetdispatch/i.test(location.href)) { this.chainBanner(); const W = (typeof unsafeWindow !== 'undefined' ? unsafeWindow : window), jq = W.jQuery || W.$;
                         if (jq) jq(document).on('ajaxSuccess', (ev, xhr, st) => { try { if (/action=sendFleet/i.test(String((st && st.url) || '')) && JSON.parse(xhr.responseText).success === true) { const C1 = App.Storage.get(this.CHAIN_KEY, null), dd = String((st && st.data) || ''), g = k => (new RegExp('(?:^|&)' + k + '=(\\d+)').exec(dd) || [])[1]; if (C1 && !C1.exp && g('galaxy') && ('[' + g('galaxy') + ':' + g('system') + ':' + g('position') + ']' + (g('type') === '3' ? 'm' : '')) !== C1.to) return; this.chainAdvance(true); }   /* [55.214] wysyłka na inny cel niż zbierania nie przesuwa kolejki */ } catch (_) { /* inna odpowiedź */ } }); } } } catch (e) { App.Logger.error('GoalPlus.chain', e); }
-            try { this.chainFollow(); } catch (eF) { App.Logger.error('GoalPlus.chainFollow', eF); }
+            // [55.224] po każdej udanej wysyłce ze strony floty od razu odejmij wysłany ładunek od zapisanego stanu planety źródłowej (panel planet, kafelki i lista pokazywały stare stany aż do odświeżenia Imperium)
+            try { if (/component=fleetdispatch/i.test(location.href)) { const W2 = (typeof unsafeWindow !== 'undefined' ? unsafeWindow : window), jq2 = W2.jQuery || W2.$;
+                if (jq2) jq2(document).on('ajaxSuccess', (ev, xhr, st) => { try { if (!/action=sendFleet/i.test(String((st && st.url) || '')) || JSON.parse(xhr.responseText).success !== true) return; const dd = String((st && st.data) || ''), g = k => +((new RegExp('(?:^|&)' + k + '=(\\d+)').exec(dd) || [])[1] || 0), m = /(\d+):(\d+):(\d+)/.exec(((document.querySelector('meta[name="ogame-planet-coordinates"]') || {}).content) || ''); if (!m) return;
+                    const key = '[' + m[1] + ':' + m[2] + ':' + m[3] + ']' + ((((document.querySelector('meta[name="ogame-planet-type"]') || {}).content) || '') === 'moon' ? 'm' : ''), pr = App.Storage.get('ogc_planet_resources', {}) || {}, r = pr[key]; if (!r) return;
+                    [['m', 'metal'], ['c', 'crystal'], ['d', 'deuterium']].forEach(z => { const v = g(z[1]); if (v > 0 && isFinite(+r[z[0]])) r[z[0]] = Math.max(0, +r[z[0]] - v); }); r.ts = Date.now(); App.Storage.set('ogc_planet_resources', pr);
+                    try { if (App.PlanetPanel) App.PlanetPanel.apply(); } catch (_) { /* panel odświeży się sam */ } try { App.UI.renderStats(); } catch (_) { /* bez odświeżenia */ } } catch (_) { /* inna odpowiedź */ } }); } } catch (eS) { App.Logger.error('GoalPlus.sentRes', eS); }            try { this.chainFollow(); } catch (eF) { App.Logger.error('GoalPlus.chainFollow', eF); }
             if (/component=fleetdispatch/i.test(location.href) && App.Storage.get(this.FILL_KEY, null)) { this.fillTick(); const iv = setInterval(() => { this.fillTick(); if (!App.Storage.get(this.FILL_KEY, null)) clearInterval(iv); }, 120); /* [55.037] statki ustawiane od razu po starcie strony */ setTimeout(() => clearInterval(iv), 120000); }
         } catch (e) { App.Logger.error('GoalPlus.setup', e); }
     }
