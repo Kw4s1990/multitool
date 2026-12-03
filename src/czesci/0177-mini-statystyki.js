@@ -22,7 +22,7 @@ App.MiniStats = {
     },
     html: function() {
         const D = this.data(), z = { n: 0, m: 0, c: 0, d: 0, dm: 0, art: 0, fl: 0, msu: 0 }, x = D || z, I = this.IC;
-        const t = (k, cls, v, tip, txt) => '<div class="t ' + cls + '" title="' + tip + '"><i>' + (k ? I[k] : '') + '</i><b>' + (txt || this._f(v)) + '</b></div>';
+        const t = (k, cls, v, tip, txt) => '<div class="t ' + cls + '" title="' + tip + '">' + (k ? '<i>' + I[k] + '</i>' : '') + '<b>' + (txt || this._f(v)) + '</b></div>';
         return '<h3>' + new Date().toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' }) + '</h3><div class="g">'
             + t('m', 'm', x.m, 'Metal z ekspedycji dziś') + t('c', 'c', x.c, 'Kryształ z ekspedycji dziś') + t('d', 'd', x.d, 'Deuter z ekspedycji dziś')
             + t('a', 'a', x.dm, 'Antymateria z ekspedycji dziś') + t('r', 's', x.art, 'Artefakty z ekspedycji dziś (raporty formy życia)') + t('', 'u', x.msu, 'Razem dziś w MSU (surowce + znalezione statki), ' + x.n + ' ekspedycji', '<em>MSU</em><span>' + this._f(x.msu) + '</span>') + '</div>';

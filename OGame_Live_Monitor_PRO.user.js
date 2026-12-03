@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.239
+// @version      55.240
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -61,7 +61,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.239';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.240';
 
 const App = {};
 
@@ -253,9 +253,10 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.239
+        Co nowego — v55.240
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🎨 Mini-kafelek: widoczne MSU</b>: kafelek MSU miał puste miejsce na ikonę, przez co wartość spadała do ukrytego drugiego wiersza i zostawały puste ramki. Teraz MSU jest w jednym wierszu na całą szerokość.</li>
         <li style="margin-bottom: 5px;"><b>🎨 Mini-kafelek: MSU mieści się w ramce</b>: kafelek MSU zajmuje całą szerokość, a każdy wynik (metal, kryształ, deuter, antymateria, artefakty) ma delikatną ramkę rozdzielającą.</li>
         <li style="margin-bottom: 5px;"><b>🧮 Panel kosztów i braków znów widoczny</b>: okno szczegółów budowy w grze ma stałą wysokość i obcinało nasz panel (bez OGLight nie było go widać). Teraz panel pojawia się pod oknem szczegółów (koszt, ile masz, ile brakuje, MSU, czas z produkcji, ostrzeżenie o magazynie).</li>
         <li style="margin-bottom: 5px;"><b>🧭 Nowe ustawienia domyślne i ikony mini-kafelka</b>: panel planet domyślnie w trybie „MultiTool — jak OGLight” (z kolumną lotów po prawej, wygląd „Nowoczesny”; wybór „Gra” nadal możliwy). Mini-kafelek ekspedycji w lewym menu ma ikony surowców z gry (jak w ramkach ekspedycji w wiadomościach).</li>
@@ -18554,7 +18555,7 @@ App.MiniStats = {
     },
     html: function() {
         const D = this.data(), z = { n: 0, m: 0, c: 0, d: 0, dm: 0, art: 0, fl: 0, msu: 0 }, x = D || z, I = this.IC;
-        const t = (k, cls, v, tip, txt) => '<div class="t ' + cls + '" title="' + tip + '"><i>' + (k ? I[k] : '') + '</i><b>' + (txt || this._f(v)) + '</b></div>';
+        const t = (k, cls, v, tip, txt) => '<div class="t ' + cls + '" title="' + tip + '">' + (k ? '<i>' + I[k] + '</i>' : '') + '<b>' + (txt || this._f(v)) + '</b></div>';
         return '<h3>' + new Date().toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' }) + '</h3><div class="g">'
             + t('m', 'm', x.m, 'Metal z ekspedycji dziś') + t('c', 'c', x.c, 'Kryształ z ekspedycji dziś') + t('d', 'd', x.d, 'Deuter z ekspedycji dziś')
             + t('a', 'a', x.dm, 'Antymateria z ekspedycji dziś') + t('r', 's', x.art, 'Artefakty z ekspedycji dziś (raporty formy życia)') + t('', 'u', x.msu, 'Razem dziś w MSU (surowce + znalezione statki), ' + x.n + ' ekspedycji', '<em>MSU</em><span>' + this._f(x.msu) + '</span>') + '</div>';
