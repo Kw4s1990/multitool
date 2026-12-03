@@ -4,9 +4,10 @@
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.273
+        Co nowego — v55.274
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>⚖ Przyciski limitów na pełną szerokość odprawy</b>: w 55.273 w grze kurczyły się do wąskiego paska obok surowców; teraz zajmują całą szerokość pod listą celu i zużycia (na wąskim ekranie zawijają się do drugiego rzędu).</li>
         <li style="margin-bottom: 5px;"><b>⚖ Przyciski limitów w odprawie</b>: zamiast pól wyboru — trzy przyciski w jednym rzędzie (zielony ON / czerwony OFF) i samo ⚙ bez podpisu; mieszczą się na telefonie.</li>
         <li style="margin-bottom: 5px;"><b>⚡ Koniec lagów od panelu planet</b>: pomiar na żywej stronie pokazał ~90 zmian stylu na sekundę i przebudowę całego panelu ~3 razy na sekundę (odliczanie lotów) — to budziło wszystkie obserwatory strony i gubiło stuknięcia na telefonie. Teraz zmiany idą w miejscu (tylko różnice), a układ kolumny lotów liczy się bez nadmiarowych zapisów.</li>
         <li style="margin-bottom: 5px;"><b>↵ Enter na telefonie nie zacina się</b>: przycisk reaguje od razu po puszczeniu palca (bez opóźnienia zbliżenia i bez gubienia stuknięcia) i nie wykonuje się dwa razy. Naprawiono też odświeżanie ramki celu co 3 s, które przestało działać w 55.264.</li>
