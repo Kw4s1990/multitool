@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.242
+// @version      55.243
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -61,7 +61,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.242';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.243';
 
 const App = {};
 
@@ -253,9 +253,10 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.242
+        Co nowego — v55.243
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>⏱ Panel kosztów: czas budowy wyższego poziomu</b>: po wybraniu strzałką wyższego poziomu docelowego koszty się przeliczały, ale czas budowy zostawał z poziomu bieżącego. Teraz czas jest przeliczany razem z kosztem (także gdy gra nie podaje go liczbowo).</li>
         <li style="margin-bottom: 5px;"><b>📋 Braki w panelu kosztów są klikalne</b>: klik w czerwoną liczbę (ile brakuje) kopiuje do schowka pełną brakującą ilość surowca — wygodne do wpisania w wysyłkę / handel.</li>
         <li style="margin-bottom: 5px;"><b>✨ Panel kosztów już nie mruga</b>: gdy gra odświeża kartę budowy / badania, nasz panel jest odtwarzany natychmiast (przed narysowaniem klatki), więc nie widać przez chwilę oryginalnych kosztów gry. Opis trzeciej kolumny (globus) to teraz „Ile brakuje na tej planecie”.</li>
         <li style="margin-bottom: 5px;"><b>🎨 Mini-kafelek: widoczne MSU</b>: kafelek MSU miał puste miejsce na ikonę, przez co wartość spadała do ukrytego drugiego wiersza i zostawały puste ramki. Teraz MSU jest w jednym wierszu na całą szerokość.</li>
@@ -18825,8 +18826,10 @@ App.CostPanel = {
             this.RES.forEach(r => { const k = r[0]; if (!(cost[k] > 0)) return; const left = have[k] - cost[k]; h += '<div class="r"><div class="ic" title="' + r[2] + '"><span class="ri"><i class="resourceIcon ' + r[0] + '"></i></span></div>' + this.cell('have', c1[k]) + this.cell('need', cost[k]) + (left < 0 ? this.cell('miss', left, null, null, '−') : '<div class="c ok" title="Wystarczy (zostaje ' + this._x(left) + ')">' + SV.check + '</div>') + '</div>'; });
             h += '<div class="r msu"><div class="ic" title="Razem w MSU">MSU</div>' + this.cell('have', sum(c1)) + this.cell('need', msuCost) + '<div></div></div>';
             const gt = sel => { const e = document.querySelector('#technologydetails ' + sel + ' .value, #technologydetails ' + sel); return e ? String(e.textContent || '').replace(/\s+/g, ' ').replace(/^[^:]*:\s*/, '').trim() : ''; };
-            const dv = document.querySelector('#technologydetails li.build_duration .value'), ds = dv ? parseFloat(dv.getAttribute('data-value')) : NaN;
-            const dur = off > 0 && isFinite(ds) ? this._dd(ds * scale) : gt('li.build_duration'), en = off > 0 ? '' : gt('li.additional_energy_consumption'), until = msuMiss > 0 ? (hours > 0 && !noProd ? this._d(hours) : 'nie wiadomo') : 'teraz';
+            const dv = document.querySelector('#technologydetails li.build_duration .value'), dtx = gt('li.build_duration'); let ds = dv ? parseFloat(dv.getAttribute('data-value')) : NaN;
+            if (!isFinite(ds) && dtx) { const mu = { d: 86400, g: 3600, min: 60, sek: 1 }; let tot = 0, hit = false; dtx.replace(/\([^)]*\)/g, '').replace(/(\d+)\s*(d|g|min|sek)/g, (_, n, u) => { tot += +n * mu[u]; hit = true; return ''; }); if (hit) ds = tot; }   // [55.243] gdy gra nie daje data-value czasu, czytamy go z tekstu (np. „4g 50sek.”) — wcześniej przy wyższym poziomie docelowym czas zostawał z poziomu bieżącego
+            const dsuf = (/\([^)]*\)\s*$/.exec(dtx) || [''])[0];
+            const dur = off > 0 && isFinite(ds) ? (this._dd(ds * scale) + (dsuf ? ' ' + dsuf : '')) : dtx, en = off > 0 ? '' : gt('li.additional_energy_consumption'), until = msuMiss > 0 ? (hours > 0 && !noProd ? this._d(hours) : 'nie wiadomo') : 'teraz';
             h += '<div class="f">' + (dur ? '<span title="Czas budowy' + (off > 0 ? ' poziomu ' + T : '') + '">' + SV.time + dur + '</span>' : '') + (en ? '<span class="' + (/^[-−]/.test(en) ? 'm' : 'g') + '" title="Zmiana zapotrzebowania na energię">' + SV.bolt + en + '</span>' : '') + '<span class="' + (msuMiss > 0 ? '' : 'g') + '" title="' + (msuMiss > 0 ? 'Brakuje ' + this._f(msuMiss) + ' MSU — czas uzbierania z produkcji tej planety' : 'Surowców wystarczy') + '">' + SV.clock + until + '</span>' + (small.length ? '<span class="w">⚠ magazyn za mały: ' + small.join(', ') + '</span>' : '') + '</div>';
             this._cur = { id: tid, key: key, to: +to, T: T, off: off, amt: amt, units: units, lvlSel: lvlSel };
             if (!el) { el = document.createElement('div'); el.id = 'ogc-cp'; el.addEventListener('click', ev => { const c = ev.target.closest && ev.target.closest('.c.miss[data-copy]'); if (c) { ev.preventDefault(); ev.stopPropagation(); this.copy(c.getAttribute('data-copy')); } }); }   // [55.242] klik w brak = kopiuje brakującą ilość do schowka
