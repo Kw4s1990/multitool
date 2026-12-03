@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.227
+// @version      55.228
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -61,7 +61,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.227';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.228';
 
 const App = {};
 
@@ -253,7 +253,7 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.227
+        Co nowego — v55.228
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
         <li style="margin-bottom: 5px;"><b>🧮 Panel kosztów i braków znów widoczny</b>: okno szczegółów budowy w grze ma stałą wysokość i obcinało nasz panel (bez OGLight nie było go widać). Teraz panel pojawia się pod oknem szczegółów (koszt, ile masz, ile brakuje, MSU, czas z produkcji, ostrzeżenie o magazynie).</li>
@@ -18840,7 +18840,7 @@ App.ExpeMark = {
     css: '.ogc-em{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:9px;font:700 10px Arial,sans-serif;color:#0a1220;background:var(--c);vertical-align:middle;white-space:nowrap}'
         + '.msg.ogc-em-t{box-shadow:inset 3px 0 0 var(--c)}'
         + '.msg.ogc-ec-on:not(.ogc-ec-open) .msgContent,.msg.ogc-ec-on:not(.ogc-ec-open)>.content-box{display:none!important}'
-        + 'html.ogc-ec-pre .msg:has(.rawMessageData[data-raw-messagetype="41"], .rawMessageData[data-raw-messagetype="61"][data-raw-discoverytype="artifacts"]):not(.ogc-ec-open) :is(.msgContent,.content-box){display:none!important}'   // oryginał chowany od razu (bez mignięcia przed narysowaniem kafelka)
+        + 'html.ogc-ec-pre .msg:has(.rawMessageData[data-raw-messagetype="41"], .rawMessageData[data-raw-messagetype="61"]):not(.ogc-ec-open) :is(.msgContent,.content-box){display:none!important}'   // oryginał chowany od razu (bez mignięcia przed narysowaniem kafelka)
         + '.ogc-ec{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0 2px}'
         + '.ogc-ec .fr{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}'
         + '.ogc-ec .chip{display:flex;align-items:center;gap:10px;padding:6px 12px 6px 8px;border-radius:5px;background:#0a1220;border:1px solid var(--c,#324057);box-shadow:0 0 14px -4px var(--c,transparent)}'
@@ -18850,11 +18850,12 @@ App.ExpeMark = {
         + '.ogc-ec .val{font:700 17px Arial,sans-serif;font-variant-numeric:tabular-nums;color:#ff6a1a;white-space:nowrap}.ogc-ec .val.c{color:#5aa9ff}.ogc-ec .val.d{color:#4fd18f}.ogc-ec .val.s{color:#c7a9ff}.ogc-ec .val.l{color:#ff7a7a}.ogc-ec .val.x{color:#6c7c93;font-size:14px}'
         + '.ogc-ec .sig{display:flex;gap:2px;align-items:flex-end;height:16px}.ogc-ec .sig i{width:4px;background:#22304a;border-radius:1px}.ogc-ec .sig i:nth-child(1){height:6px}.ogc-ec .sig i:nth-child(2){height:11px}.ogc-ec .sig i:nth-child(3){height:16px}.ogc-ec .sig i.on{background:var(--c)}'
         + '.ogc-ec .chip.bat{border-color:#7a4a40}.ogc-ec .ico.bat{color:#f0a58a}.ogc-ec .val.bat{color:#f0a58a}.ogc-ec .ico.x svg{display:block}.ogc-ec .hex svg{display:block}'
-        + '.ogc-ec .chip.szh{border-color:#ede07c;box-shadow:0 0 14px -3px #ede07c}.ogc-ec .chip.szb{border-color:#d7d7d7}.ogc-ec .dp{font:700 10px Arial,sans-serif;align-self:flex-start}.ogc-bt{padding:6px 0 2px}.ogc-bt .chip.w{padding:4px 10px;gap:8px}.ogc-bt .val{font-size:14px}.ogc-bt .lab{font:11px Arial,sans-serif;color:#7f93aa}.ogc-bt .val.z{color:#6c7c93}.ogc-bt .bd{font:700 12px Arial,sans-serif;padding:2px 9px;border-radius:9px;color:#0a1220;background:var(--c)}.ogc-bt .sp{width:30px;height:30px}.msg:has(.ogc-bt) .ogame-tracker-msg__content{display:none!important}.ogc-ec .ri{display:inline-block;zoom:.75;flex:none}.ogc-ec .ri i{display:block}.ogc-ec .ri.art{zoom:1}.ogc-ec .ri.art resource-icon{width:20px!important;height:20px!important;background-size:contain!important;background-repeat:no-repeat!important;background-position:center!important;display:block}'
+        + '.ogc-ec .chip.szh{border-color:#ede07c;box-shadow:0 0 14px -3px #ede07c}.ogc-ec .chip.szb{border-color:#d7d7d7}.ogc-ec .dp{font:700 10px Arial,sans-serif;align-self:flex-start}.ogc-bt{padding:6px 0 2px}.ogc-ec .nm{font:700 12px Arial,sans-serif;color:#dce9f6}.ogc-ec .arw{color:#4c5b72;font-size:13px}.ogc-sum{margin:4px 0 8px}.ogc-bt .chip.w{padding:4px 10px;gap:8px}.ogc-bt .val{font-size:14px}.ogc-bt .lab{font:11px Arial,sans-serif;color:#7f93aa}.ogc-bt .val.z{color:#6c7c93}.ogc-bt .bd{font:700 12px Arial,sans-serif;padding:2px 9px;border-radius:9px;color:#0a1220;background:var(--c)}.ogc-bt .sp{width:30px;height:30px}.msg:has(.ogc-bt) .ogame-tracker-msg__content{display:none!important}.ogc-ec .ri{display:inline-block;zoom:.75;flex:none}.ogc-ec .ri i{display:block}.ogc-ec .ri.art{zoom:1}.ogc-ec .ri.art resource-icon{width:20px!important;height:20px!important;background-size:contain!important;background-repeat:no-repeat!important;background-position:center!important;display:block}'
         + '.ogc-ec .sh{display:flex;flex-direction:column;align-items:center;gap:2px}.ogc-ec .sp{display:block;width:40px;height:40px;overflow:hidden;border-radius:4px}.ogc-ec .sp em{display:grid;place-items:center;height:100%;color:#6c7c93;font-style:normal}.ogc-ec .sh b{font:700 11px Arial,sans-serif;color:#dce9f6;font-variant-numeric:tabular-nums}'
         + '.ogc-ec .sum{font:700 12px Arial,sans-serif;color:#9fb4c9;align-self:center;padding-left:4px;white-space:nowrap}.ogc-ec .chip.sm{padding:4px 10px;gap:8px;background:#0d1522;border-color:#24344a;box-shadow:none}.ogc-ec .chip.sm .val{font-size:14px}.ogc-ec .chip.lost{border-color:#7a3340;box-shadow:none}.ogc-ec .chip.lost .sh b{color:#ff7a7a}'
         + '.ogc-ec .tg{align-self:flex-end;cursor:pointer;color:#9fb4c9;font:11px Arial,sans-serif;user-select:none}.ogc-ec .tg:hover{color:#e6f1fb}',
     _card: function(rd, t, ratio) {   // kafelek wyniku: surowce / antymateria (ikony z gry) / statki (ikonki z liczbą + wartość w surowcach) / straty / brak łupu
+        if (rd.getAttribute('data-raw-messagetype') === '61' && rd.getAttribute('data-raw-discoverytype') !== 'artifacts') { const xp = parseInt(rd.getAttribute('data-raw-lifeformgainedexperience'), 10) || 0, tg = '<span class="tg" role="button" tabindex="0">Rozwiń ▾</span>'; return xp > 0 ? '<div class="fr"><div class="chip" style="--c:#d569b8"><span class="val" style="color:#d569b8">+' + this._x(xp) + ' XP formy życia</span></div></div>' + tg : '<div class="fr"><div class="chip"><span class="ico x">' + this._ic('x') + '</span><span class="val x">Nic nie znaleziono</span></div></div>' + tg; }
         if (rd.getAttribute('data-raw-messagetype') === '61') { const n = parseInt(rd.getAttribute('data-raw-artifactsfound'), 10) || 0; return '<div class="fr"><div class="chip" style="--c:#5aa9ff"><span class="ri art"><resource-icon class="artifact"></resource-icon></span><span class="val c" title="Znalezione artefakty">+' + this._x(n) + '</span><span class="sum">artefakty</span></div></div><span class="tg" role="button" tabindex="0">Rozwiń ▾</span>'; }   // [55.225] raport formy życia z artefaktami
         const r = this._j(rd, 'data-raw-resourcesgained'), tech = this._j(rd, 'data-raw-technologiesgained'), lost = this._j(rd, 'data-raw-shipslost'), cs = App.Config && App.Config.costs || {};
         const ri = k => '<span class="ri"><i class="resourceIcon ' + k + '"></i></span>', hex = '<span class="hex" title="Poziom wyniku: ' + Math.round(ratio * 100) + '% rekordu">' + this._hex(ratio > 0 ? Math.max(1, Math.min(6, Math.ceil(ratio * 6))) : 0, t ? t[1] : '') + '</span>';
@@ -18896,11 +18897,35 @@ App.ExpeMark = {
             if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
         } catch (e) { App.Logger.error('ExpeMark.war', e); } });
     },
+    // [55.227] Związki / transport (33), Inne (34): karta z trasą i ładunkiem; łączna suma dostaw na stronie
+    _mount: function(msg, html) {
+        const cont = msg.querySelector('.msgContent'); let el = msg.querySelector('.ogc-ec'); if (!this.cardOn()) { if (el) el.remove(); msg.classList.remove('ogc-ec-on', 'ogc-ec-open'); return; } if (!cont) return;
+        if (!el) { el = document.createElement('div'); el.className = 'ogc-ec'; el.addEventListener('click', ev => { const g = ev.target.closest('.tg'); if (!g) return; const m = el.closest('.msg'); if (m) { const o = m.classList.toggle('ogc-ec-open'); g.textContent = o ? 'Zwiń ▴' : 'Rozwiń ▾'; } }); }
+        if (el.parentNode !== cont.parentNode || el.nextElementSibling !== cont) cont.parentNode.insertBefore(el, cont);
+        const open = msg.classList.contains('ogc-ec-open'), sig = html + (open ? '1' : '0'); if (el.dataset.h !== sig) { el.dataset.h = sig; el.innerHTML = html; if (open) { const g = el.querySelector('.tg'); if (g) g.textContent = 'Zwiń ▴'; } }
+        msg.classList.add('ogc-ec-on');
+    },
+    runOther: function(holder) {
+        const nodes = holder.querySelectorAll('.rawMessageData[data-raw-messagetype="33"], .rawMessageData[data-raw-messagetype="34"]'); const old = document.getElementById('ogc-33-sum'); if (!nodes.length) { if (old) old.remove(); return; }
+        if (!document.getElementById('ogc-em-css')) { const st = document.createElement('style'); st.id = 'ogc-em-css'; st.textContent = this.css; (document.head || document.documentElement).appendChild(st); }
+        const f = v => (App.CostPanel && App.CostPanel._f) ? App.CostPanel._f(v) : this._x(v), ri = k => '<span class="ri"><i class="resourceIcon ' + k + '"></i></span>', tot = { metal: 0, crystal: 0, deuterium: 0 }; let n33 = 0;
+        const esc = x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        nodes.forEach(rd => { try {
+            const msg = rd.closest('.msg'); if (!msg) return; if (msg.querySelector('.msgHeadItem.delActions') && /Udostępnione przez/i.test(msg.textContent)) return;
+            const a = k => rd.getAttribute('data-raw-' + k) || '', p = (nm, co, ty) => '<span class="nm">' + esc(nm) + '</span> <span class="lab">[' + esc(co) + ']' + (ty === '3' ? ' 🌙' : '') + '</span>', route = p(a('sourceplanetname'), a('sourceplanetcoordinates'), a('sourceplanettype')) + ' <span class="arw">→</span> ' + p(a('targetplanetname'), a('targetplanetcoordinates'), a('targetplanettype')), tg = '<span class="tg" role="button" tabindex="0">Rozwiń ▾</span>';
+            if (rd.getAttribute('data-raw-messagetype') === '33') {
+                const c = this._j(rd, 'data-raw-cargo'), cells = [['metal', ''], ['crystal', 'c'], ['deuterium', 'd']].filter(z => +c[z[0]] > 0).map(z => ri(z[0]) + '<span class="val ' + z[1] + '" title="' + this._x(c[z[0]]) + '">' + f(c[z[0]]) + '</span>').join(''); n33++; ['metal', 'crystal', 'deuterium'].forEach(k => { tot[k] += +c[k] || 0; });
+                const msu = App.Utils.msu(+c.metal || 0, +c.crystal || 0, +c.deuterium || 0);
+                this._mount(msg, '<div class="fr"><div class="chip w" style="--c:#4a86d6"><span class="lab">Dostawa</span>' + route + '</div></div>' + (cells ? '<div class="fr"><div class="chip sm">' + cells + '<span class="sum" title="Wartość w MSU">≈ ' + f(msu) + ' MSU</span></div></div>' : '') + tg);
+            } else this._mount(msg, '<div class="fr"><div class="chip w"><span class="lab">↩ Powrót floty</span>' + route + '</div></div>' + tg);
+        } catch (e) { App.Logger.error('ExpeMark.other', e); } });
+        if (n33 > 1 && this.cardOn()) { const h = '<div class="fr"><div class="chip w" style="--c:#4a86d6"><span class="lab">Na tej stronie: ' + n33 + ' dostaw</span>' + ['metal', 'crystal', 'deuterium'].map(k => ri(k) + '<span class="val ' + (k === 'metal' ? '' : k === 'crystal' ? 'c' : 'd') + '" title="' + this._x(tot[k]) + '">' + f(tot[k]) + '</span>').join('') + '<span class="sum">≈ ' + f(App.Utils.msu(tot.metal, tot.crystal, tot.deuterium)) + ' MSU</span></div></div>'; let el = old; if (!el) { el = document.createElement('div'); el.id = 'ogc-33-sum'; el.className = 'ogc-ec ogc-sum'; } if (el.parentNode !== holder || holder.firstElementChild !== el) holder.insertBefore(el, holder.firstChild); if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; } } else if (old) old.remove();
+    },
     run: function() {
         try {
             if (!this.on()) return; const holder = document.querySelector('.messagesHolder'); if (!holder) { if (!/component=messages/.test(location.search)) document.documentElement.classList.remove('ogc-ec-pre'); return; }   // [55.215] poza wiadomościami reguła ukrywająca oryginały nie wisi
-            try { this.runWar(holder); } catch (eW) { App.Logger.error('ExpeMark.runWar', eW); }
-            const nodes = [...holder.querySelectorAll('.rawMessageData[data-raw-messagetype="41"], .rawMessageData[data-raw-messagetype="61"][data-raw-discoverytype="artifacts"]')]; if (!nodes.length) return;
+            try { this.runWar(holder); } catch (eW) { App.Logger.error('ExpeMark.runWar', eW); } try { this.runOther(holder); } catch (eO) { App.Logger.error('ExpeMark.runOther', eO); }
+            const nodes = [...holder.querySelectorAll('.rawMessageData[data-raw-messagetype="41"], .rawMessageData[data-raw-messagetype="61"]')]; if (!nodes.length) return;
             this._pre();
             const rec = this._rec(), items = [], card = this.cardOn();
             nodes.forEach(rd => { const x = this._kind(this._j(rd, 'data-raw-resourcesgained')); items.push({ rd: rd, x: x }); if (x && x.v > rec[x.k]) rec[x.k] = x.v; });
@@ -18929,7 +18954,7 @@ App.ExpeMark = {
     setup: function() {
         try {
             if (!this.on()) return; this._pre(); this.kick();
-            this._obs = new MutationObserver(ms => { if (ms.every(m => m.target && m.target.closest && m.target.closest('.ogc-ec, .ogc-em, .ogc-bt'))) return; this.kick(); }); this._obs.observe(document.getElementById('content') || document.body, { childList: true, subtree: true });
+            this._obs = new MutationObserver(ms => { if (ms.every(m => m.target && m.target.closest && m.target.closest('.ogc-ec, .ogc-em, .ogc-bt, #ogc-33-sum'))) return; this.kick(); }); this._obs.observe(document.getElementById('content') || document.body, { childList: true, subtree: true });
         } catch (e) { App.Logger.error('ExpeMark.setup', e); }
     }
 };
