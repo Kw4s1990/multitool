@@ -62,8 +62,16 @@ App.Limiters = {
         b.addEventListener('change', ev => { const t = ev.target; if (t.hasAttribute('data-lr')) App.Storage.set(this.RES_KEY, !!t.checked); else if (t.hasAttribute('data-lh')) App.Storage.set(this.SH_KEY, !!t.checked); });
         b.addEventListener('click', ev => { if (ev.target.closest('[data-lo]')) this.open(); });
     },
+    // [55.261] przycisk „Limiter” na belce MultiToola (zakładka Flota) — okno limitów z każdej strony
+    button: function() {
+        const tb = document.querySelector('#customOgamePanelFull .ogc-toolbar'); if (!tb || document.getElementById('ogc-lim-btn-tb')) return;
+        const b = document.createElement('button'); b.id = 'ogc-lim-btn-tb'; b.type = 'button'; b.title = 'Limiter — ile zostawić na planecie / księżycu przy wysyłaniu floty (statki, surowce)'; b.textContent = '⚖'; b.style.cssText = 'cursor:pointer; position:relative; color:#5b9dff;';
+        b.addEventListener('click', ev => { ev.stopPropagation(); this.open(); }); const s = document.createElement('span'); s.className = 'ogc-tab-lbl'; s.textContent = 'Limiter'; b.appendChild(s);
+        tb.insertBefore(b, document.getElementById('ogc-settings-btn') || null);
+    },
     setup: function() {
         try {
+            this.button(); setTimeout(() => this.button(), 1500);
             document.addEventListener('click', ev => { const t = ev.target; if (!t || !t.closest) return;
                 if (t.closest('#sendall') && this.on(this.SH_KEY)) setTimeout(() => this.clampShips(), 0);
                 else if (t.closest('#allresources, [id^="selectMax"]') && this.on(this.RES_KEY)) setTimeout(() => this.clampRes(), 0); }, true);
