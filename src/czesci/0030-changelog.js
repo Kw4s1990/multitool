@@ -4,9 +4,10 @@
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.244
+        Co nowego — v55.245
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>↩ Zawracanie floty bez podwójnego pytania</b>: usunięty nasz monit „Zawrócić tę flotę?” — potwierdzenie pokazuje już sama gra.</li>
         <li style="margin-bottom: 5px;"><b>🛡 Mapa planet › Galaktyka: sojusz przy nicku</b>: jeśli gracz ma sojusz, jego tag pojawia się obok nicku (dane z publicznego API gry; po aktualizacji dane odświeżą się jednorazowo).</li>
         <li style="margin-bottom: 5px;"><b>⏱ Panel kosztów: czas budowy wyższego poziomu</b>: po wybraniu strzałką wyższego poziomu docelowego koszty się przeliczały, ale czas budowy zostawał z poziomu bieżącego. Teraz czas jest przeliczany razem z kosztem (także gdy gra nie podaje go liczbowo).</li>
         <li style="margin-bottom: 5px;"><b>📋 Braki w panelu kosztów są klikalne</b>: klik w czerwoną liczbę (ile brakuje) kopiuje do schowka pełną brakującą ilość surowca — wygodne do wpisania w wysyłkę / handel.</li>

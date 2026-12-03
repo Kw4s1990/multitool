@@ -4512,8 +4512,7 @@ buildPanel: function() {
                 let rid = recallFleetBtn.getAttribute('data-recall-id');
                 let native = rid ? document.querySelector('a.recallFleet[data-fleet-id="' + rid + '"]') : null;
                 if (!native) { alert('Nie znaleziono floty do zawrócenia (mogła już dolecieć lub lista zdarzeń jest zwinięta).'); return; }
-                if (!confirm('Zawrócić tę flotę?')) return;
-                native.click(); // OGame wykona recall (z wlasnym tokenem i ew. potwierdzeniem)
+                native.click(); // OGame wykona recall (z własnym tokenem i własnym potwierdzeniem — [55.245] nasz dodatkowy monit usunięty)
                 return;
             }
             const copyFleetBtn = e.target.closest('.ogc-copy-fleet');

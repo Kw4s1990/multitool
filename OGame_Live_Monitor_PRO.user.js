@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.244
+// @version      55.245
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -61,7 +61,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.244';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.245';
 
 const App = {};
 
@@ -253,9 +253,10 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.244
+        Co nowego — v55.245
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>↩ Zawracanie floty bez podwójnego pytania</b>: usunięty nasz monit „Zawrócić tę flotę?” — potwierdzenie pokazuje już sama gra.</li>
         <li style="margin-bottom: 5px;"><b>🛡 Mapa planet › Galaktyka: sojusz przy nicku</b>: jeśli gracz ma sojusz, jego tag pojawia się obok nicku (dane z publicznego API gry; po aktualizacji dane odświeżą się jednorazowo).</li>
         <li style="margin-bottom: 5px;"><b>⏱ Panel kosztów: czas budowy wyższego poziomu</b>: po wybraniu strzałką wyższego poziomu docelowego koszty się przeliczały, ale czas budowy zostawał z poziomu bieżącego. Teraz czas jest przeliczany razem z kosztem (także gdy gra nie podaje go liczbowo).</li>
         <li style="margin-bottom: 5px;"><b>📋 Braki w panelu kosztów są klikalne</b>: klik w czerwoną liczbę (ile brakuje) kopiuje do schowka pełną brakującą ilość surowca — wygodne do wpisania w wysyłkę / handel.</li>
@@ -12913,8 +12914,7 @@ buildPanel: function() {
                 let rid = recallFleetBtn.getAttribute('data-recall-id');
                 let native = rid ? document.querySelector('a.recallFleet[data-fleet-id="' + rid + '"]') : null;
                 if (!native) { alert('Nie znaleziono floty do zawrócenia (mogła już dolecieć lub lista zdarzeń jest zwinięta).'); return; }
-                if (!confirm('Zawrócić tę flotę?')) return;
-                native.click(); // OGame wykona recall (z wlasnym tokenem i ew. potwierdzeniem)
+                native.click(); // OGame wykona recall (z własnym tokenem i własnym potwierdzeniem — [55.245] nasz dodatkowy monit usunięty)
                 return;
             }
             const copyFleetBtn = e.target.closest('.ogc-copy-fleet');
@@ -16743,7 +16743,7 @@ App.EventList = {
         const fwd = (sel) => { const c = App.State && App.State.ui && App.State.ui.content, x = c && c.querySelector(sel); if (!x) return false;
             x.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY, pageX: e.pageX, pageY: e.pageY })); return true; };
         const rc = t.closest('[data-recall]'); if (rc) { e.preventDefault(); e.stopPropagation(); const id = rc.getAttribute('data-recall');
-            if (!fwd('.ogc-recall-fleet[data-recall-id="' + id + '"]')) { const nat = document.querySelector('a.recallFleet[data-fleet-id="' + id + '"]'); if (nat && confirm('Zawrócić tę flotę?')) nat.click(); } return; }
+            if (!fwd('.ogc-recall-fleet[data-recall-id="' + id + '"]')) { const nat = document.querySelector('a.recallFleet[data-fleet-id="' + id + '"]'); if (nat) nat.click(); /* [55.245] potwierdzenie robi gra */ } return; }
         const rdel = t.closest('[data-recdel]'); if (rdel) { e.preventDefault(); e.stopPropagation(); const u = rdel.getAttribute('data-recdel'); if (App.State.recallTargets && App.State.recallTargets[u]) { delete App.State.recallTargets[u]; App.Storage.set('ogame_recall_timers', App.State.recallTargets); try { App.Core.engine(true); } catch (_) { /* panel */ } } hold._sig = null; this.renderMT(hold); return; }   // [55.002] ✕ na pasku zawrócenia
         const fs = t.closest('[data-fs]'); if (fs) { e.preventDefault(); e.stopPropagation();   // [55.002] kalkulator otwierany wprost (wcześniej tylko przez przycisk w sekcji Floty panelu — gdy schowana, nic)
             if (App.UI && App.UI.openRecallCalc) App.UI.openRecallCalc(fs.getAttribute('data-fs'), +fs.getAttribute('data-fst'), +fs.getAttribute('data-farr'), e.clientX, e.clientY); else fwd('.ogame-recall-setup-btn[data-fuid="' + fs.getAttribute('data-fs') + '"]'); }
