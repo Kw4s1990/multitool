@@ -155,6 +155,8 @@ App.Keys = {
     markCss: function() {
         try {
             let st = document.getElementById('ogc-tgtmark-css'), m = App.Storage.get(this.MARK_KEY, null); if (m && (!m.k || Date.now() - (m.ts || 0) > 7200000)) m = null;
+            // [55.250] zabezpieczenie „w każdym przypadku”: gdy na liście lotów jest już lot na zaznaczony cel, wysłany po zaznaczeniu (wysyłka Enterem, przez grę, z innej karty…), zaznaczenie znika
+            if (m) { try { const fl = App.Storage.get('ogame_live_flights_v35', []) || []; if (fl.some(x => x && !x.isReturn && x.isOwn !== false && String((x.dest || '') + ' ' + (x.destCoords || '') + ' ' + (x.coordsOnly || '')).indexOf(m.k) >= 0 && (+x.startTime || 0) * 1000 >= (m.ts || 0) - 30000)) { App.Storage.set(this.MARK_KEY, null); m = null; } } catch (_) { /* bez zabezpieczenia */ } }
             if (!m) { if (st) st.remove(); return; } if (!st) { st = document.createElement('style'); st.id = 'ogc-tgtmark-css'; (document.head || document.documentElement).appendChild(st); }
             const q = String(m.k).replace(/[\\"]/g, ''), r = '#ogc-pp .r[data-co="' + q + '"]', ring = 'box-shadow:0 0 0 2px #ffd60b,0 0 12px 1px rgba(255,214,11,.55)!important;border-radius:6px';
             st.textContent = m.t === 3 ? r + ' .zr,' + r + ' .zr .pl{' + ring + '}' : r + ' .zl,' + r + ' .zl .pl{' + ring + '}';
@@ -343,7 +345,7 @@ App.Keys = {
         window.addEventListener('storage', (e) => { if (e.key === this.KEY || e.key === this.BAR_KEY || e.key === this.BTN_KEY) { this._cache = null; this.bar(); } });
         document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('#sendFleet') && /component=fleetdispatch/.test(location.search)) { this.notePrev(); this.clearTarget(); } }, true); this.markCss();   // [55.196] zapamiętaj skład floty przy „Wyślij”
         try { const W = (typeof unsafeWindow !== 'undefined' ? unsafeWindow : window), jq = W.jQuery || W.$; if (jq && /component=fleetdispatch/i.test(location.search)) { this._hooked = true; jq(document).on('ajaxSuccess', (ev, xhr, st) => { try { if (!/action=sendFleet/i.test(String((st && st.url) || '')) || JSON.parse(xhr.responseText).success !== true) return; this.commitPrev(); this.clearTarget(); } catch (_) { /* odpowiedź nie jest JSON-em */ } }); } } catch (_) { /* bez zapisu po sukcesie */ }   // [55.248] zapis floty i zdjęcie ramki celu dopiero po udanej wysyłce
-        this.migrate();
+        this.migrate(); setInterval(() => this.markCss(), 3000); window.addEventListener('storage', e => { if (e.key === this.MARK_KEY) this.markCss(); });   // [55.250] ramka celu odświeża się też po wysyłce z innej karty / przez inny mechanizm
         // [55.209] NAPRAWA: rysowanie paska na starcie ginęło w komentarzu od wersji 55.196 (scalona linia) — przyciski na dole ekranu pojawiały się dopiero po zmianie ustawień
         const draw = () => this.bar(); if (document.body) draw(); else document.addEventListener('DOMContentLoaded', draw); setTimeout(draw, 1500); setTimeout(draw, 5000);   // powtórka po dociągnięciu zsynchronizowanych ustawień
     }

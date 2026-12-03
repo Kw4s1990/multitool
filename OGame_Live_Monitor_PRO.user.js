@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.249
+// @version      55.250
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -61,7 +61,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.249';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.250';
 
 const App = {};
 
@@ -253,9 +253,10 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.249
+        Co nowego — v55.250
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🟡 Ramka celu znika po wysyłce zawsze</b>: poza kliknięciem „Wyślij” i potwierdzeniem z gry ramka znika też, gdy na liście lotów pojawi się lot na ten cel (wysyłka Enterem, z innej karty itd.); sprawdzane co 3 s.</li>
         <li style="margin-bottom: 5px;"><b>📱 Panel planet nie ucieka w prawo na telefonie</b>: na telefonie okno rozszerzało się razem z panelem, a położenie panelu liczone od środka okna rosło co sekundę. Teraz panel stoi przy prawej krawędzi treści gry i się nie przesuwa.</li>
         <li style="margin-bottom: 5px;"><b>⌨ Skróty jak w OGLight</b>: <b>P</b> odtwarza całą ostatnią flotę (statki po wyzerowaniu, cel, misja, ładunek, prędkość, czas ekspedycji; krok 1 i 2; zapis dopiero po udanym wysłaniu; na końcu fokus na „Dalej”). Nowe: <b>S / L / F</b> — przygotuj ekspedycję MT / DT / Pionierem (bez wysyłania), <b>2–9</b> — dziel statki / ładunek (0 zeruje), <b>A</b> wszystko (krok 1 statki, krok 2 ładunek), <b>R</b> odwróć (statki / ładunek), <b>E</b> fleetsave, <b>I / O</b> poprzednia / następna planeta z zachowaniem parametrów adresu, w galaktyce <b>W A S D / F / R / U</b>, w ruchu floty <b>F / L</b> zawróć pierwszą / ostatnią flotę. Ten sam klawisz może mieć różne akcje na różnych stronach (flota / galaktyka / ruch floty). Wszystko do zmiany w oknie skrótów.</li>
         <li style="margin-bottom: 5px;"><b>🟡 Ramka na celu floty</b>: po użyciu P (albo kliknięciu planety w panelu przy wybranych statkach) planeta lub księżyc docelowy dostaje złotą ramkę w panelu planet — do czasu wysłania floty (albo 2 h).</li>
@@ -15782,6 +15783,8 @@ App.Keys = {
     markCss: function() {
         try {
             let st = document.getElementById('ogc-tgtmark-css'), m = App.Storage.get(this.MARK_KEY, null); if (m && (!m.k || Date.now() - (m.ts || 0) > 7200000)) m = null;
+            // [55.250] zabezpieczenie „w każdym przypadku”: gdy na liście lotów jest już lot na zaznaczony cel, wysłany po zaznaczeniu (wysyłka Enterem, przez grę, z innej karty…), zaznaczenie znika
+            if (m) { try { const fl = App.Storage.get('ogame_live_flights_v35', []) || []; if (fl.some(x => x && !x.isReturn && x.isOwn !== false && String((x.dest || '') + ' ' + (x.destCoords || '') + ' ' + (x.coordsOnly || '')).indexOf(m.k) >= 0 && (+x.startTime || 0) * 1000 >= (m.ts || 0) - 30000)) { App.Storage.set(this.MARK_KEY, null); m = null; } } catch (_) { /* bez zabezpieczenia */ } }
             if (!m) { if (st) st.remove(); return; } if (!st) { st = document.createElement('style'); st.id = 'ogc-tgtmark-css'; (document.head || document.documentElement).appendChild(st); }
             const q = String(m.k).replace(/[\\"]/g, ''), r = '#ogc-pp .r[data-co="' + q + '"]', ring = 'box-shadow:0 0 0 2px #ffd60b,0 0 12px 1px rgba(255,214,11,.55)!important;border-radius:6px';
             st.textContent = m.t === 3 ? r + ' .zr,' + r + ' .zr .pl{' + ring + '}' : r + ' .zl,' + r + ' .zl .pl{' + ring + '}';
@@ -15970,7 +15973,7 @@ App.Keys = {
         window.addEventListener('storage', (e) => { if (e.key === this.KEY || e.key === this.BAR_KEY || e.key === this.BTN_KEY) { this._cache = null; this.bar(); } });
         document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('#sendFleet') && /component=fleetdispatch/.test(location.search)) { this.notePrev(); this.clearTarget(); } }, true); this.markCss();   // [55.196] zapamiętaj skład floty przy „Wyślij”
         try { const W = (typeof unsafeWindow !== 'undefined' ? unsafeWindow : window), jq = W.jQuery || W.$; if (jq && /component=fleetdispatch/i.test(location.search)) { this._hooked = true; jq(document).on('ajaxSuccess', (ev, xhr, st) => { try { if (!/action=sendFleet/i.test(String((st && st.url) || '')) || JSON.parse(xhr.responseText).success !== true) return; this.commitPrev(); this.clearTarget(); } catch (_) { /* odpowiedź nie jest JSON-em */ } }); } } catch (_) { /* bez zapisu po sukcesie */ }   // [55.248] zapis floty i zdjęcie ramki celu dopiero po udanej wysyłce
-        this.migrate();
+        this.migrate(); setInterval(() => this.markCss(), 3000); window.addEventListener('storage', e => { if (e.key === this.MARK_KEY) this.markCss(); });   // [55.250] ramka celu odświeża się też po wysyłce z innej karty / przez inny mechanizm
         // [55.209] NAPRAWA: rysowanie paska na starcie ginęło w komentarzu od wersji 55.196 (scalona linia) — przyciski na dole ekranu pojawiały się dopiero po zmianie ustawień
         const draw = () => this.bar(); if (document.body) draw(); else document.addEventListener('DOMContentLoaded', draw); setTimeout(draw, 1500); setTimeout(draw, 5000);   // powtórka po dociągnięciu zsynchronizowanych ustawień
     }
