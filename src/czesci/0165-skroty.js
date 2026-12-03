@@ -11,18 +11,21 @@ App.Keys = {
         const planet = (d) => () => this.stepPlanet(d), tab = (g) => () => { if (App.TbGroups && App.TbGroups.on()) { App.Storage.setRaw(App.TbGroups.TAB_KEY, g); App.TbGroups.apply(); } };
         const dash = (k) => () => { if (App.Dash) App.Dash.go(k); };
         return [
-            ['planet_next', 'Następna planeta', 'Planety', '', planet(1)], ['planet_prev', 'Poprzednia planeta', 'Planety', '', planet(-1)], ['moon_toggle', 'Planeta ↔ księżyc', 'Planety', '', () => this.toggleMoon()],
+            ['planet_next', 'Następna planeta', 'Planety', 'O', planet(1)], ['planet_prev', 'Poprzednia planeta', 'Planety', 'I', planet(-1)], ['moon_toggle', 'Planeta ↔ księżyc', 'Planety', '', () => this.toggleMoon()],
             ['g_overview', 'Przegląd', 'Gra', '', go('overview')], ['g_supplies', 'Surowce', 'Gra', '', go('supplies')], ['g_facilities', 'Budynki', 'Gra', '', go('facilities')], ['g_research', 'Badania', 'Gra', '', go('research')],
             ['g_shipyard', 'Stocznia', 'Gra', '', go('shipyard')], ['g_defenses', 'Obrona', 'Gra', '', go('defenses')], ['g_fleet', 'Flota (wysyłanie)', 'Gra', '', go('fleetdispatch')], ['g_galaxy', 'Galaktyka', 'Gra', '', go('galaxy')],
             ['g_empire', 'Imperium', 'Gra', '', () => { location.href = App.Checklist._empireUrl(); }], ['g_lfb', 'Formy życia: budynki', 'Gra', '', go('lfbuildings')], ['g_lfr', 'Formy życia: badania', 'Gra', '', go('lfresearch')],
             ['g_messages', 'Wiadomości', 'Gra', '', go('messages')], ['g_alliance', 'Sojusz', 'Gra', '', go('alliance')], ['g_trader', 'Handlarz', 'Gra', '', go('traderOverview')], ['g_highscore', 'Statystyki', 'Gra', '', go('highscore')],
-            ['o_enter', 'Enter (dalej / wyślij)', 'Flota', '', () => this.enter()], ['f_all', 'Zaznacz wszystkie statki / surowce', 'Flota', '', () => this.fleetAll()], ['f_reset', 'Wyzeruj zaznaczenie', 'Flota', '', () => this.fleetClick('#resetall')], ['f_invert', 'Odwróć zaznaczenie statków', 'Flota', '', () => this.fleetInvert()],
+            ['o_enter', 'Enter (dalej / wyślij)', 'Flota', '', () => this.enter()], ['f_all', 'Zaznacz wszystkie statki / surowce', 'Flota', 'A', () => this.fleetAll()], ['f_reset', 'Wyzeruj zaznaczenie', 'Flota', '', () => this.fleetClick('#resetall')], ['f_invert', 'Odwróć zaznaczenie statków / ładunku', 'Flota', 'R', () => this.fleetInvert()],
             ['f_prev', 'Wybierz statki z ostatnio wysłanej floty', 'Flota', 'P', () => this.fleetPrev()], ['f_cargo', 'Tyle DT, by zabrać wszystkie surowce', 'Flota', 'Q', () => this.fleetCargo()],
             ['x_dt', 'Ekspedycja DT z tej planety', 'Flota', '', () => this.expHere(203)], ['x_mt', 'Ekspedycja MT z tej planety', 'Flota', '', () => this.expHere(202)], ['x_pf', 'Ekspedycja Pionierem z tej planety', 'Flota', '', () => this.expHere(219)],
-            ['q_collect', 'Szybkie zbieranie z tej planety (do celu ze Zbierz)', 'Flota', '', () => this.collectHere()], ['q_save', 'Fleetsave (cała flota i surowce)', 'Flota', '', () => this.fleetsave()],
-            ['gal_gn', 'Następna galaktyka', 'Galaktyka', '', () => this.galClick('.galaxy_icons.next[onclick*="ArrowUp"]')], ['gal_gp', 'Poprzednia galaktyka', 'Galaktyka', '', () => this.galClick('.galaxy_icons.prev[onclick*="ArrowDown"]')],
-            ['gal_sn', 'Następny układ', 'Galaktyka', '', () => this.galClick('.galaxy_icons.next[onclick*="ArrowRight"]')], ['gal_sp', 'Poprzedni układ', 'Galaktyka', '', () => this.galClick('.galaxy_icons.prev[onclick*="ArrowLeft"]')],
-            ['gal_reload', 'Odśwież galaktykę', 'Galaktyka', '', () => this.galClick('#galaxyHeader .btn_blue[onclick^="submitForm"]')], ['gal_spy', 'Szpieguj układ', 'Galaktyka', '', () => this.galClick('#galaxyHeader a.spysystemlink')], ['gal_disc', 'Wyślij odkrycie', 'Galaktyka', '', () => this.galClick('#discoverSystemBtn')],
+            ['q_collect', 'Szybkie zbieranie z tej planety (do celu ze Zbierz)', 'Flota', '', () => this.collectHere()], ['q_save', 'Fleetsave (cała flota i surowce)', 'Flota', 'E', () => this.fleetsave()],
+            ['f_split', 'Podziel statki / ładunek na 2–9 części (0 = zeruj)', 'Flota', '2-9', (n) => this.fleetSplit(n)],
+            ['x_prep_mt', 'Przygotuj ekspedycję MT (bez wysyłania)', 'Flota', 'S', () => this.expPrep(202)], ['x_prep_dt', 'Przygotuj ekspedycję DT (bez wysyłania)', 'Flota', 'L', () => this.expPrep(203)], ['x_prep_pf', 'Przygotuj ekspedycję Pionierem (bez wysyłania)', 'Flota', 'F', () => this.expPrep(219)],
+            ['gal_gn', 'Następna galaktyka', 'Galaktyka', 'W', () => this.galClick('.galaxy_icons.next[onclick*="ArrowUp"]')], ['gal_gp', 'Poprzednia galaktyka', 'Galaktyka', 'S', () => this.galClick('.galaxy_icons.prev[onclick*="ArrowDown"]')],
+            ['gal_sn', 'Następny układ', 'Galaktyka', 'D', () => this.galClick('.galaxy_icons.next[onclick*="ArrowRight"]')], ['gal_sp', 'Poprzedni układ', 'Galaktyka', 'A', () => this.galClick('.galaxy_icons.prev[onclick*="ArrowLeft"]')],
+            ['gal_reload', 'Odśwież galaktykę', 'Galaktyka', 'F', () => this.galClick('#galaxyHeader .btn_blue[onclick^="submitForm"]')], ['gal_spy', 'Szpieguj układ', 'Galaktyka', 'R', () => this.galClick('#galaxyHeader a.spysystemlink')], ['gal_disc', 'Wyślij odkrycie', 'Galaktyka', 'U', () => this.galClick('#discoverSystemBtn')],
+            ['mv_first', 'Zawróć pierwszą flotę (ruch floty)', 'Ruch floty', 'F', () => this.mvBack(false)], ['mv_last', 'Zawróć ostatnią flotę (ruch floty)', 'Ruch floty', 'L', () => this.mvBack(true)],
             ['pp_cycle', 'Kolejny wygląd panelu planet', 'Planety', '', () => this.cyclePanel()],
             ['mt_panel', 'MultiTool: pokaż / ukryj panel', 'MultiTool', 'Shift+F', () => { const p = App.State.ui && App.State.ui.panel; if (p) p.style.visibility = (p.style.visibility === 'hidden') ? 'visible' : 'hidden'; }],
             ['mt_roll', 'MultiTool: zwiń / rozwiń panel', 'MultiTool', '', () => { const h = App.State.ui && App.State.ui.header; if (h) h.click(); }],
@@ -36,7 +39,11 @@ App.Keys = {
     },
     BTN_KEY: 'ogc_hotkeys_btn',   // [55.196] które akcje pokazywać jako przyciski na ekranie: { id: true/false }; bez wpisu = tak, gdy akcja ma klawisz
     // [55.211] przyciski tylko tam, gdzie się przydają: akcje floty — na stronie wysyłania floty, akcje galaktyki — w galaktyce, reszta wszędzie
-    ctxOk: function(id, onFleet, onGal) { return /^(o_|f_|x_|q_)/.test(id) ? onFleet : /^gal_/.test(id) ? onGal : true; },
+    ctxOk: function(id, onFleet, onGal, onMv) { return /^(o_|f_|x_|q_)/.test(id) ? onFleet : /^gal_/.test(id) ? onGal : /^mv_/.test(id) ? !!onMv : true; },
+    // [55.248] kontekst skrótu (jak w OGLight): akcje floty działają na stronie floty, galaktyki w galaktyce, ruchu floty w ruchu floty — ten sam klawisz może mieć różne akcje w różnych miejscach
+    ctx: function(id) { return /^(o_|f_|x_|q_)/.test(id) ? 'fleet' : /^gal_/.test(id) ? 'gal' : /^mv_/.test(id) ? 'mv' : '*'; },
+    pageCtx: function() { const q = location.search; return /component=fleetdispatch/.test(q) ? 'fleet' : /component=galaxy/.test(q) ? 'gal' : /component=movement/.test(q) ? 'mv' : ''; },
+    _clash: function(a, b) { const x = this.ctx(a), y = this.ctx(b); return x === '*' || y === '*' || x === y; },
     PREV_KEY: 'ogc_fleet_prev',
     btnOn: function(id, key) { const o = App.Storage.get(this.BTN_KEY, null); return o && Object.prototype.hasOwnProperty.call(o, id) ? !!o[id] : !!key; },
     setBtn: function(id, v) { const o = Object.assign({}, App.Storage.get(this.BTN_KEY, null) || {}); o[id] = !!v; App.Storage.set(this.BTN_KEY, o); this.bar(); },
@@ -45,7 +52,7 @@ App.Keys = {
     list: function() { return this._list || (this._list = this.ACTIONS.call(this)); },
     map: function() { const v = App.Storage.get(this.KEY, null), o = {}; this.list().forEach(a => { o[a[0]] = (v && Object.prototype.hasOwnProperty.call(v, a[0])) ? String(v[a[0]] || '') : a[3]; }); return o; },
     set: function(id, combo) {   // przypisanie; ten sam klawisz zabierany innej akcji (żeby jedna kombinacja nie odpalała dwóch rzeczy)
-        const m = this.map(); if (combo) Object.keys(m).forEach(k => { if (k !== id && m[k] === combo) m[k] = ''; }); m[id] = combo || ''; App.Storage.set(this.KEY, m); this._cache = null; this.bar();
+        const m = this.map(); if (combo) Object.keys(m).forEach(k => { if (k !== id && m[k] === combo && this._clash(k, id)) m[k] = ''; }); m[id] = combo || ''; App.Storage.set(this.KEY, m); this._cache = null; this.bar();
     },
     reset: function() { App.Storage.set(this.KEY, {}); this._cache = null; this.bar(); },
     clearAll: function() { const o = {}; this.list().forEach(a => { o[a[0]] = ''; }); App.Storage.set(this.KEY, o); this._cache = null; this.bar(); },
@@ -56,7 +63,7 @@ App.Keys = {
     bar: function() {
         try {
             let el = document.getElementById('ogc-keys-bar'); const map = this.map();
-            const onFleet = /component=fleetdispatch/.test(location.search), onGal = /component=galaxy/.test(location.search), items = this.list().filter(a => this.btnOn(a[0], map[a[0]]) && this.ctxOk(a[0], onFleet, onGal));
+            const onFleet = /component=fleetdispatch/.test(location.search), onGal = /component=galaxy/.test(location.search), onMv = /component=movement/.test(location.search), items = this.list().filter(a => this.btnOn(a[0], map[a[0]]) && this.ctxOk(a[0], onFleet, onGal, onMv));
             if (!this.barOn() || !document.body) { if (el) el.remove(); return; }   // [55.177] przycisk Enter jest stały (jak w OGLight), nawet bez przypisanych klawiszy
             if (!document.getElementById('ogc-keys-bar-css')) { const st = document.createElement('style'); st.id = 'ogc-keys-bar-css'; st.textContent = this.barCss; (document.head || document.documentElement).appendChild(st); }
             if (!el) { el = document.createElement('div'); el.id = 'ogc-keys-bar'; document.body.appendChild(el); el.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('button[data-kb]'); if (!b) return; ev.preventDefault(); if (b.getAttribute('data-kb') === '__enter') { this.enter(); return; } const a = this.list().find(x => x[0] === b.getAttribute('data-kb')); if (a) { try { a[4](); } catch (er) { App.Logger.error('Keys.bar.' + a[0], er); } } }); }
@@ -90,32 +97,36 @@ App.Keys = {
     },
     pretty: function(c) { return c ? c.replace(/Arrow(Up|Down|Left|Right)/, (m, d) => ({ Up: '↑', Down: '↓', Left: '←', Right: '→' }[d])).replace('Comma', ',').replace('Period', '.').replace('Slash', '/').replace('Backquote', '`') : ''; },
     // ── akcje pomocnicze ──
+    // [55.248] jak w OGLight: przejście na inną planetę zostawia bieżący komponent i parametry adresu (np. cel floty galaxy/system/position/type)
+    _go: function(href) { try { const u = new URL(href, location.href), cur = new URLSearchParams(location.search); cur.forEach((v, k) => { if (k === 'page' || k === 'cp') return; if (k === 'component') { u.searchParams.set(k, v); return; } if (!u.searchParams.has(k)) u.searchParams.set(k, v); }); location.href = u.href; } catch (_) { location.href = href; } },
     stepPlanet: function(d) {
         const L = Array.prototype.slice.call(document.querySelectorAll('#planetList .smallplanet')); if (L.length < 2) return;
         const cur = (document.querySelector('meta[name="ogame-planet-id"]') || {}).content, ix = L.findIndex(sp => (sp.id || '').replace('planet-', '') === cur || (cur && sp.querySelector('a.moonlink[href*="cp=' + cur + '"]'))),
             type = (document.querySelector('meta[name="ogame-planet-type"]') || {}).content;
         if (type === 'moon') {   // [55.164] na księżycu skok idzie po księżycach (planety bez księżyca są pomijane)
-            for (let i = 1; i < L.length; i++) { const sp = L[((ix < 0 ? 0 : ix) + d * i + L.length * i) % L.length], m = sp && sp.querySelector('a.moonlink'); if (m) { location.href = m.href; return; } }
+            for (let i = 1; i < L.length; i++) { const sp = L[((ix < 0 ? 0 : ix) + d * i + L.length * i) % L.length], m = sp && sp.querySelector('a.moonlink'); if (m) { this._go(m.href); return; } }
             return;
         }
-        const nx = L[((ix < 0 ? 0 : ix) + d + L.length) % L.length], a = nx && nx.querySelector('a.planetlink'); if (a) location.href = a.href;
+        const nx = L[((ix < 0 ? 0 : ix) + d + L.length) % L.length], a = nx && nx.querySelector('a.planetlink'); if (a) this._go(a.href);
     },
     toggleMoon: function() {
         const cur = (document.querySelector('meta[name="ogame-planet-id"]') || {}).content, type = (document.querySelector('meta[name="ogame-planet-type"]') || {}).content, sp = cur && (document.getElementById('planet-' + cur) || document.querySelector('#planetList .smallplanet a.moonlink[href*="cp=' + cur + '"]'));
         const box = sp && (sp.classList && sp.classList.contains('smallplanet') ? sp : sp.closest('.smallplanet')); if (!box) return;
-        const a = type === 'moon' ? box.querySelector('a.planetlink') : box.querySelector('a.moonlink'); if (a) location.href = a.href;
+        const a = type === 'moon' ? box.querySelector('a.planetlink') : box.querySelector('a.moonlink'); if (a) this._go(a.href);
     },
     // ── [55.178] akcje jak w OGLight (flota, galaktyka) ──
     _vis: function(sel) { const n = document.querySelector(sel); return n && n.offsetParent !== null && !n.classList.contains('off') ? n : null; },
     fleetClick: function(sel) { const n = this._vis(sel); if (n) n.click(); return !!n; },
     galClick: function(sel) { const n = document.querySelector(sel); if (n) n.click(); },
     fleetAll: function() {
+        { const fd = this._fk(); if (fd && fd.currentPage === 'fleet1' && typeof fd.selectAllShips === 'function') { try { fd.selectAllShips(); if (typeof fd.refresh === 'function') fd.refresh(); this._focusGo(fd); return; } catch (_) { /* przyciski gry */ } } }   // [55.248] krok 1: wszystkie statki jak w OGLight
         if (this.fleetClick('#sendall')) return;
         // [55.203] „Ignoruj jedzenie” (ustawienia Zbierz) obowiązuje też przy ręcznym skrócie: zamiast przycisku gry (bierze i jedzenie) pakujemy własną funkcją
         try { const c = App.Dash && App.Dash.colCfg && App.Dash.colCfg(), fd = App.GoalPlus._fd(); if (c && c.nofood && fd && document.getElementById('allresources') && typeof fd.selectMaxAll === 'function') { App.GoalPlus._maxAll(fd); if (typeof fd.refresh === 'function') fd.refresh(); return; } } catch (e) { App.Logger.error('Keys.fleetAll', e); }
         this.fleetClick('#allresources');
     },
     fleetInvert: function() {
+        { const fd = this._fk(); if (fd && fd.currentPage === 'fleet2' && typeof fd.getFreeCargoSpace === 'function') { [['cargoMetal', 'metalOnPlanet'], ['cargoCrystal', 'crystalOnPlanet'], ['cargoDeuterium', 'deuteriumOnPlanet'], ['cargoFood', 'foodOnPlanet']].forEach(z => { if (fd[z[1]] == null) return; fd[z[0]] = Math.max(0, Math.min((+fd[z[1]] || 0) - (+fd[z[0]] || 0), fd.getFreeCargoSpace())); }); if (typeof fd.refresh === 'function') fd.refresh(); return; } }   // [55.248] krok 2: odwróć ładunek (to, czego nie wybrano, jak w OGLight)
         document.querySelectorAll('#fleet1 li[data-technology]').forEach(li => { const a = li.querySelector('.amount'), i = li.querySelector('input'); if (!a || !i) return; const have = +a.getAttribute('data-value') || 0, cur = parseInt(String(i.value).replace(/\D/g, ''), 10) || 0, nv = Math.max(0, have - cur); i.value = nv ? String(nv) : ''; ['input', 'keyup', 'change'].forEach(t => i.dispatchEvent(new Event(t, { bubbles: true }))); });
     },
     _here: function() { const g = n => (document.querySelector('meta[name="' + n + '"]') || {}).content || '', c = g('ogame-planet-coordinates'), m = /(\d+):(\d+):(\d+)/.exec(c); return m ? { k: '[' + m[1] + ':' + m[2] + ':' + m[3] + ']', moon: g('ogame-planet-type') === 'moon' } : null; },
@@ -149,24 +160,88 @@ App.Keys = {
             st.textContent = m.t === 3 ? r + ' .zr,' + r + ' .zr .pl{' + ring + '}' : r + ' .zl,' + r + ' .zl .pl{' + ring + '}';
         } catch (_) { /* bez ramki */ }
     },
+    PREV2_KEY: 'ogc_fleet_prev2',
+    _fk: function() { return App.GoalPlus && App.GoalPlus._fd ? App.GoalPlus._fd() : null; },
+    _focusGo: function(fd) { try { if (fd && typeof fd.focusSubmitFleet1 === 'function') fd.focusSubmitFleet1(); } catch (_) { /* bez fokusu */ } },
+    _setTarget: function(fd, g, s, p, t) {   // jak w grze: pola #galaxy/#system/#position → updateTarget(), typ przez setTargetType, refreshTarget()
+        [['galaxy', g], ['system', s], ['position', p]].forEach(z => { const i = document.getElementById(z[0]); if (i) i.value = z[1]; });
+        if (typeof fd.setTargetType === 'function') fd.setTargetType(t || 1, true); else if (fd.targetPlanet) fd.targetPlanet.type = t || 1;
+        if (typeof fd.updateTarget === 'function') fd.updateTarget();
+        if (fd.targetPlanet) { fd.targetPlanet.galaxy = g; fd.targetPlanet.system = s; fd.targetPlanet.position = p; fd.targetPlanet.type = t || 1; }
+        if (typeof fd.refreshTarget === 'function') fd.refreshTarget();
+    },
+    // [55.248] P jak w OGLight (fleetRepeat): zapis po UDANEJ wysyłce (statki, prędkość, cel, misja, czas ekspedycji, ładunek); odtworzenie = wyzerowanie statków, wybór, cel, misja, ładunek, prędkość, czas ekspedycji; działa na kroku 1 i 2; na końcu fokus na „Dalej”
+    _snap: function() {
+        const fd = this._fk(); if (!fd) return null; const ships = (fd.shipsToSend || []).filter(x => x.number > 0).map(x => ({ id: x.id, number: x.number })); if (!ships.length) return null; const tp = fd.targetPlanet || {};
+        return { ships: ships, sp: +fd.speedPercent || 0, t: { g: +tp.galaxy || 0, s: +tp.system || 0, p: +tp.position || 0, ty: +tp.type || 1 }, m: +fd.mission || 0, x: +fd.expeditionTime || 0, cm: +fd.cargoMetal || 0, cc: +fd.cargoCrystal || 0, cd: +fd.cargoDeuterium || 0, cf: +fd.cargoFood || 0, ts: Date.now() };
+    },
+    commitPrev: function(o) {
+        o = o || this._pend; this._pend = null; if (!o) return; App.Storage.set(this.PREV2_KEY, o); App.Storage.set(this.PREV_KEY, o.ships);
+        if (o.t && o.t.g > 0) App.Storage.set(this.TGT_KEY, { g: o.t.g, s: o.t.s, p: o.t.p, t: o.t.ty, m: o.m });
+    },
+    _prevObj: function() {
+        const o = App.Storage.get(this.PREV2_KEY, null); if (o && Array.isArray(o.ships) && o.ships.length) return o;
+        const a = App.Storage.get(this.PREV_KEY, null); if (Array.isArray(a) && a.length) { const T = App.Storage.get(this.TGT_KEY, null); return { ships: a, t: T ? { g: T.g, s: T.s, p: T.p, ty: T.t } : null, m: T ? T.m : 0 }; }
+        return null;
+    },
     fleetPrev: function() {
         if (!/component=fleetdispatch/i.test(location.href)) return;
-        const prev = App.Storage.get(this.PREV_KEY, null), note = t => { try { App.GoalPlus._note(t); } catch (_) { /* bez komunikatu */ } };
-        if (!Array.isArray(prev) || !prev.length) { note('⌨ P: nie mam jeszcze zapamiętanej floty — wyślij raz flotę, a skrót odtworzy jej skład.'); return; }
+        const P = this._prevObj(), note = t => { try { App.GoalPlus._note(t); } catch (_) { /* bez komunikatu */ } };
+        if (!P) { note('⌨ P: nie mam jeszcze zapamiętanej floty — wyślij raz flotę, a skrót odtworzy jej skład, cel, misję i ładunek.'); return; }
         this._fdReady(fd => {
-            const onP = id => ((fd.shipsOnPlanet || []).find(s => String(s.id) === String(id)) || {}).number || 0; let set = 0, miss = 0;
-            prev.forEach(s => { const want = +s.number || 0, n = Math.min(want, onP(s.id)); if (n > 0) { this._selShip(fd, s.id, n); set++; } if (n < want) miss++; });
-            if (!set) { note('⌨ P: na tej planecie nie ma statków z ostatnio wysłanej floty.'); return; }
-            const T = App.Storage.get(this.TGT_KEY, null);
-            if (T && T.g > 0 && fd.targetPlanet) { try { this.markTarget(T.g, T.s, T.p, T.t || 1);
-                [['galaxy', T.g], ['system', T.s], ['position', T.p]].forEach(z => { const i = document.getElementById(z[0]); if (i) i.value = z[1]; });
-                if (typeof fd.setTargetType === 'function') fd.setTargetType(T.t || 1, true); else fd.targetPlanet.type = T.t || 1;
-                if (typeof fd.updateTarget === 'function') fd.updateTarget(); fd.targetPlanet.type = T.t || 1; if (typeof fd.refreshTarget === 'function') fd.refreshTarget();
-                if (T.m && typeof fd.selectMission === 'function') { try { fd.selectMission(T.m); } catch (_) { /* misję wybierzesz ręcznie */ } }
-            } catch (_) { /* cel ustawisz ręcznie */ } }
+            const onP = id => ((fd.shipsOnPlanet || []).find(x => String(x.id) === String(id)) || {}).number || 0, pg = fd.currentPage || 'fleet1'; let miss = 0;
+            if (pg === 'fleet1') {
+                if (typeof fd.resetShips === 'function') { try { fd.resetShips(); } catch (_) { /* dalej */ } }
+                let set = 0; P.ships.forEach(x => { const want = +x.number || 0, n = Math.min(want, onP(x.id)); if (n > 0) { this._selShip(fd, x.id, n); set++; } if (n < want) miss++; });
+                if (!set) { note('⌨ P: na tej planecie nie ma statków z ostatnio wysłanej floty.'); return; }
+            }
+            const T = P.t; try {
+                if (T && T.g > 0 && fd.targetPlanet) { this._setTarget(fd, T.g, T.s, T.p, T.ty || 1); this.markTarget(T.g, T.s, T.p, T.ty || 1); }
+                if (P.m && typeof fd.selectMission === 'function') { try { fd.selectMission(P.m); } catch (_) { /* misję wybierzesz ręcznie */ } }
+                if (P.cm != null) { fd.cargoMetal = P.cm; fd.cargoCrystal = P.cc; fd.cargoDeuterium = P.cd; if (P.cf != null && fd.cargoFood != null) fd.cargoFood = P.cf; }
+                if (P.sp > 0) { fd.realSpeedPercent = P.sp; fd.speedPercent = P.sp; if (typeof fd.setFleetPercent === 'function') fd.setFleetPercent(P.sp); try { const el = document.querySelector('#speedPercentage'), ins = el && Object.values(el)[0]; if (ins && ins.percentageBarInstance) ins.percentageBarInstance.setValue(P.sp); } catch (_) { /* suwak ustawi się sam */ } }
+                if (+fd.mission === 15 && P.x > 0) { const inp = document.querySelector('#fleet2 #expeditiontime'); if (inp) inp.value = P.x; const dd = document.querySelector('#fleet2 #expeditiontimeline .dropdown a'); if (dd) dd.innerText = P.x; fd.expeditionTime = P.x; if (typeof fd.updateExpeditionTime === 'function') fd.updateExpeditionTime(); }
+                if (pg === 'fleet2' && typeof fd.fetchTargetPlayerData === 'function') fd.fetchTargetPlayerData();
+            } catch (_) { /* cel i resztę ustawisz ręcznie */ }
             if (typeof fd.refresh === 'function') { try { fd.refresh(); } catch (_) { /* odświeży się samo */ } }
+            this._focusGo(fd);
             if (miss) note('⌨ P: część statków z ostatniej floty jest poza tą planetą — zaznaczono dostępne.');
         });
+    },
+    // [55.248] s / l / f jak w OGLight: skład ekspedycji (statek + eskorta + sonda + Pionier według obliczeń Cele+), cel = pozycja 16 w bieżącym układzie, misja 15, czas 1 h — tylko przygotowanie, wysyłasz sam
+    expPrep: function(ship) {
+        if (!/component=fleetdispatch/i.test(location.href)) return;
+        this._fdReady(async fd => {
+            try {
+                if (fd.currentPage && fd.currentPage !== 'fleet1') return; const GP = App.GoalPlus;
+                await GP.expTopFetch(); await GP.expLfFetch();
+                if (typeof fd.resetShips === 'function') fd.resetShips(); if (typeof fd.resetCargo === 'function') fd.resetCargo();
+                const cp = fd.currentPlanet || {}; this._setTarget(fd, +cp.galaxy, +cp.system, 16, 1);
+                GP.fillExpedition({ ship: ship, escort: 'auto' }, fd); App.Storage.set(GP.FILL_KEY, null);
+                if (typeof fd.refresh === 'function') fd.refresh(); this._focusGo(fd);
+            } catch (e) { App.Logger.error('Keys.expPrep', e); }
+        });
+    },
+    // [55.248] 2–9 jak w OGLight: krok 1 — każdego statku 1/n (zaokrąglone w górę), krok 2 — 1/n ładunku; 0 zeruje; wywołanie bez cyfry (przycisk) kolejno 2, 3, … 9
+    fleetSplit: function(n) {
+        this._fdReady(fd => {
+            const pg = fd.currentPage || 'fleet1', auto = n == null || n === ''; this._k1 = this._k1 || 0; this._k2 = this._k2 || 0;
+            if (pg === 'fleet1') {
+                const k = auto ? 2 + this._k1 : +n; this._k2 = this._k1; this._k1++; if (this._k1 > 7) this._k1 = 0;
+                if (k === 0) { if (typeof fd.resetShips === 'function') fd.resetShips(); } else (fd.shipsOnPlanet || []).forEach(x => this._selShip(fd, x.id, Math.ceil(x.number / k)));
+                if (typeof fd.refresh === 'function') fd.refresh(); this._focusGo(fd);
+            } else if (pg === 'fleet2') {
+                const k = auto ? 2 + this._k2 : +n; this._k2++; if (this._k2 > 7) this._k2 = 0;
+                if (typeof fd.resetCargo === 'function') fd.resetCargo();
+                if (k !== 0) { const ins = document.querySelectorAll('#fleet2 #resources .res_wrap input'); [['cargoMetal', 'metalOnPlanet'], ['cargoCrystal', 'crystalOnPlanet'], ['cargoDeuterium', 'deuteriumOnPlanet']].forEach((z, i) => { let mx = +fd[z[1]] || 0; if (i === 2 && typeof fd.getConsumption === 'function') mx -= fd.getConsumption(); mx = Math.min(mx / k, typeof fd.getFreeCargoSpace === 'function' ? fd.getFreeCargoSpace() : Infinity); fd[z[0]] = Math.max(Math.ceil(mx), 0); if (ins[i]) ins[i].value = fd[z[0]]; }); }
+                if (typeof fd.refresh === 'function') fd.refresh();
+            }
+        });
+    },
+    // [55.248] ruch floty: f / l — zawróć pierwszą / ostatnią flotę z listy (jak backFirstFleet / backLastFleet w OGLight; potwierdza gra)
+    mvBack: function(last) {
+        const l = Array.prototype.slice.call(document.querySelectorAll('#movementcomponent .reversal a')).filter(a => a.offsetParent !== null), a = last ? l[l.length - 1] : l[0];
+        if (a) a.click(); else { try { App.GoalPlus._note('⌨ Ruch floty: brak floty do zawrócenia.'); } catch (_) { /* bez komunikatu */ } }
     },
     // [55.208] Q i P czekają (do 4 s), aż gra zbuduje obiekt floty (zaraz po wczytaniu strony skrót nie robił nic i nie mówił dlaczego), a przy braku statków / danych pokazują komunikat
     _fdReady: function(fn, tries) {
@@ -183,7 +258,7 @@ App.Keys = {
             if (n < need) note('⌨ Q: masz tylko ' + n + ' DT, a do zabrania wszystkiego trzeba ' + need + ' — zaznaczono wszystkie.');
         });
     },
-    notePrev: function() { try { const fd = App.GoalPlus && App.GoalPlus._fd(), v = fd && (fd.shipsToSend || []).filter(s => s.number > 0).map(s => ({ id: s.id, number: s.number })); if (v && v.length) { App.Storage.set(this.PREV_KEY, v); const tp = fd.targetPlanet; if (tp && +tp.galaxy > 0) App.Storage.set(this.TGT_KEY, { g: +tp.galaxy, s: +tp.system, p: +tp.position, t: +tp.type || 1, m: +fd.mission || 0 }); } } catch (_) { /* bez zapisu */ } },
+    notePrev: function() { try { this._pend = this._snap(); if (this._pend && !this._hooked) this.commitPrev(); return; } catch (_) { /* bez zapisu */ } try { const fd = App.GoalPlus && App.GoalPlus._fd(), v = fd && (fd.shipsToSend || []).filter(s => s.number > 0).map(s => ({ id: s.id, number: s.number })); if (v && v.length) { App.Storage.set(this.PREV_KEY, v); const tp = fd.targetPlanet; if (tp && +tp.galaxy > 0) App.Storage.set(this.TGT_KEY, { g: +tp.galaxy, s: +tp.system, p: +tp.position, t: +tp.type || 1, m: +fd.mission || 0 }); } } catch (_) { /* bez zapisu */ } },
     expeTab: function(t) {   // [55.196] okno ekspedycji od razu na wybranej zakładce (Przegląd = wyniki / Analiza)
         const clickTab = () => { const b = document.querySelector('.ex-tab[data-tab="' + t + '"]'); if (b) b.click(); return !!b; };
         if (document.getElementById('ogc-expe-close')) { clickTab(); return; } if (App.Dash) App.Dash.go('ekspe'); let n = 0; const iv = setInterval(() => { if (clickTab() || ++n > 20) clearInterval(iv); }, 150);
@@ -196,10 +271,13 @@ App.Keys = {
             const t = e.target; if (e.isTrusted && !(t && t.matches && t.matches('select,textarea,a,button,[role="button"],input[type="checkbox"],input[type="radio"]') && !(t.closest && t.closest('#ogc-keys-bar')))) { /* [55.214] tylko prawdziwy Enter (zdarzenie z enter() nie wraca do obsługi) i nie z przycisków / linków / pól wyboru poza paskiem */ const m = this.map(); if (!m.o_enter) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) this.enter(); return; } }
         }
         if (this._rec || e.defaultPrevented || e.isComposing || this._inField(e.target)) return;
-        const c = this.combo(e); if (!c) return; const raw = App.Storage.getRaw(this.KEY, ''); if (!this._cache || this._raw !== raw) { this._raw = raw; this._cache = {}; const m = this.map(); Object.keys(m).forEach(k => { if (m[k]) this._cache[m[k]] = k; }); }
-        const id = this._cache[c]; if (!id) return; const a = this.list().find(x => x[0] === id); if (!a) return;
+        const c = this.combo(e); if (!c) return; const raw = App.Storage.getRaw(this.KEY, ''); if (!this._cache || this._raw !== raw) { this._raw = raw; this._cache = {}; const m = this.map(); Object.keys(m).forEach(k => { if (m[k]) (this._cache[m[k]] = this._cache[m[k]] || []).push(k); }); }
+        const pc = this.pageCtx(), okc = k => { const x = this.ctx(k); return x === '*' || x === pc; };   // [55.248] klawisz może mieć kilka akcji w różnych kontekstach (strona floty / galaktyki / ruchu floty)
+        let id = (this._cache[c] || []).find(okc), dig;
+        if (!id && /^(Num)?\d$/.test(c)) { id = (this._cache['2-9'] || []).find(okc); if (id) dig = c.replace('Num', ''); }   // 2-9: cyfra jako dzielnik (jak OGLight)
+        if (!id) return; const a = this.list().find(x => x[0] === id); if (!a) return;
         e.preventDefault(); e.stopPropagation(); if (e.repeat) return;
-        try { a[4](); } catch (er) { App.Logger.error('Keys.' + id, er); }
+        try { a[4](dig); } catch (er) { App.Logger.error('Keys.' + id, er); }
     },
     // ── okno przypisywania ──
     open: function() {
@@ -252,10 +330,20 @@ App.Keys = {
         const c = this.combo(ev); if (!c) return;   // sam modyfikator — czekamy na właściwy klawisz
         this.set(this._rec, c); this._rec = null; this._draw();
     },
+    // [55.248] nowe klawisze domyślne (jak w OGLight) dla osób, które mają już zapisaną mapę klawiszy: uzupełniamy tylko puste i niekolidujące (raz)
+    NEWDEF: { planet_next: 'O', planet_prev: 'I', f_all: 'A', f_invert: 'R', q_save: 'E', f_split: '2-9', x_prep_mt: 'S', x_prep_dt: 'L', x_prep_pf: 'F', gal_gn: 'W', gal_gp: 'S', gal_sn: 'D', gal_sp: 'A', gal_reload: 'F', gal_spy: 'R', gal_disc: 'U', mv_first: 'F', mv_last: 'L' },
+    migrate: function() {
+        try { if (App.Storage.getRaw('ogc_hotkeys_ver', '') === '2') return; App.Storage.setRaw('ogc_hotkeys_ver', '2'); const v = App.Storage.get(this.KEY, null); if (!v) return; const m = this.map(); let ch = false;
+            Object.keys(this.NEWDEF).forEach(id => { if (m[id]) return; const c = this.NEWDEF[id]; if (Object.keys(m).some(k => k !== id && m[k] === c && this._clash(k, id))) return; m[id] = c; ch = true; });
+            if (ch) { App.Storage.set(this.KEY, m); this._cache = null; }
+        } catch (_) { /* bez migracji */ }
+    },
     setup: function() {
         document.addEventListener('keydown', (e) => { try { this.handle(e); } catch (er) { App.Logger.error('Keys.handle', er); } }, true);
         window.addEventListener('storage', (e) => { if (e.key === this.KEY || e.key === this.BAR_KEY || e.key === this.BTN_KEY) { this._cache = null; this.bar(); } });
         document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('#sendFleet') && /component=fleetdispatch/.test(location.search)) { this.notePrev(); this.clearTarget(); } }, true); this.markCss();   // [55.196] zapamiętaj skład floty przy „Wyślij”
+        try { const W = (typeof unsafeWindow !== 'undefined' ? unsafeWindow : window), jq = W.jQuery || W.$; if (jq && /component=fleetdispatch/i.test(location.search)) { this._hooked = true; jq(document).on('ajaxSuccess', (ev, xhr, st) => { try { if (!/action=sendFleet/i.test(String((st && st.url) || '')) || JSON.parse(xhr.responseText).success !== true) return; this.commitPrev(); this.clearTarget(); } catch (_) { /* odpowiedź nie jest JSON-em */ } }); } } catch (_) { /* bez zapisu po sukcesie */ }   // [55.248] zapis floty i zdjęcie ramki celu dopiero po udanej wysyłce
+        this.migrate();
         // [55.209] NAPRAWA: rysowanie paska na starcie ginęło w komentarzu od wersji 55.196 (scalona linia) — przyciski na dole ekranu pojawiały się dopiero po zmianie ustawień
         const draw = () => this.bar(); if (document.body) draw(); else document.addEventListener('DOMContentLoaded', draw); setTimeout(draw, 1500); setTimeout(draw, 5000);   // powtórka po dociągnięciu zsynchronizowanych ustawień
     }
