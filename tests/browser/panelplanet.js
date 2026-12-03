@@ -68,6 +68,10 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
       A.GoalPlus._selP = () => '[1:100:5]'; A.PlanetPanel.apply(); return { a0, gl: q('.gl'), gb: q('.gb .ogc-gpb') }; }, m);
     t(r.a0.gb >= 1 && r.a0.gl === 0 && r.gl >= 1 && r.gb >= 1, 'wygląd ' + m + ': 🎯 jest, złota ramka dopiero po wyborze celu ' + JSON.stringify(r)); }
   await p.evaluate(() => { window.__App.GoalPlus._selP = () => ''; window.__App.PlanetPanel.setMode('o'); }); await p.waitForTimeout(400);
+  { const r = await p.evaluate(() => { const A = window.__App, K = 'ogame_live_flights_v35', old = localStorage.getItem(K), v = () => (document.querySelector('#ogc-pp .rcp .rr.m b') || {}).textContent || '';
+      A.PlanetPanel.apply(); const a = v(); localStorage.setItem(K, JSON.stringify([{ isOwn: true, arrival: Math.floor(Date.now() / 1000) + 600, res: { m: 7e9, c: 0, d: 0 } }])); A.PlanetPanel.apply(); const b = v();
+      localStorage.setItem(K, JSON.stringify([{ isOwn: true, _dupLeg: true, arrival: Math.floor(Date.now() / 1000) + 600, res: { m: 7e9, c: 0, d: 0 } }])); A.PlanetPanel.apply(); const c = v(); if (old === null) localStorage.removeItem(K); else localStorage.setItem(K, old); return { a, b, c }; });
+    t(r.b.replace(/\s+/g, '') === '10,00G' && r.c === r.a, '[55.259] kafelek sumy pod planetami: metal + surowce w locie (druga noga misji nie liczy się dwa razy) · ' + JSON.stringify(r)); }
   { const r = await p.evaluate(async () => { const A = window.__App, K = A.Features.Passive.IN_PROD_KEY, old = A.Storage.get(K, null), n = () => document.querySelectorAll('#ogc-pp .opl.bld').length;
       A.Storage.set(K, { updatedAt: Date.now(), items: { x1: { component: 'research', coords: '[1:100:5]', name: 'Test', finishAt: Date.now() + 600000 } } }); A.PlanetPanel.apply(); const on = n();
       A.Storage.set(K, { updatedAt: Date.now(), items: { x1: { component: 'research', coords: '[1:100:5]', name: 'Test', finishAt: Date.now() - 1000 } } }); A.PlanetPanel.apply(); const off = n();

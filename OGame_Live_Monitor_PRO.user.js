@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.258
+// @version      55.259
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -61,11 +61,11 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.258';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.259';
 
 const App = {};
 
-// [55.258] Telefon: „muszę klikać po kilka razy". iOS gubi stuknięcie, gdy między dotknięciem a puszczeniem wątek jest zajęty albo DOM się zmienia —
+// [55.259] Telefon: „muszę klikać po kilka razy". iOS gubi stuknięcie, gdy między dotknięciem a puszczeniem wątek jest zajęty albo DOM się zmienia —
 //   a nasze zegary (pulpit, belka, lista planet, wydarzenia, panel planet… co 0,3–2 s) przebudowywały DOM także pod palcem. Teraz zegary 0,25–3 s
 //   pomijają przebieg, dopóki palec / mysz jest wciśnięta (najdłużej 1,5 s) i 0,45 s po puszczeniu; po tym czasie nadrabiają od razu.
 const __ogcSI = window.setInterval.bind(window);
@@ -263,7 +263,7 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.258
+        Co nowego — v55.259
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
         <li style="margin-bottom: 5px;"><b>🔗 Współrzędne klikalne · 🏆 „maks.” · 📱 zbliżenie na telefonie</b>: współrzędne w kartach Szpieguj i Związki/Inne przenoszą do galaktyki (układ i pozycja). Wynik ekspedycji równy rekordowi dostaje znaczek „🏆 maks.” (wcześniej „blisko maks.” także przy 100 %). Na telefonie panel planet nie przebudowuje się pod palcem ani przy zbliżeniu (cele, np. księżyc, nie znikają spod palca, ekran nie skacze), a pasek przycisków skrótów chowa się przy zbliżeniu.</li>
@@ -18074,10 +18074,12 @@ App.PlanetPanel = {
             if (App.Storage.getRaw('ogc_pp_recap', '1') === '0') return '';
             const R = App.Storage.getMemo('ogc_planet_resources', {}) || {}, S = { m: 0, c: 0, d: 0 }, P ={ m: 0, c: 0, d: 0 }; let n = 0;
             Object.keys(R).forEach(k => { const r = R[k], v = App.PlanetList && App.PlanetList._res ? App.PlanetList._res(r) : null; if (!r || !v) return; n++; ['m', 'c', 'd'].forEach(x => { S[x] += +v[x] || 0; }); if (!(r.isMoon || /m$/.test(k))) { P.m += (+r.prodM || 0) * 24; P.c += (+r.prodC || 0) * 24; P.d += (+r.prodD || 0) * 24; } });
+            // [55.259] + surowce w locie (własne floty, bez drugiej nogi tej samej misji, jeszcze nie dolecone) — jak „MSU konta” na pulpicie; wcześniej kafelek liczył tylko planety i księżyce
+            try { const nowS = App.Dash && App.Dash._now ? App.Dash._now() : Date.now() / 1000; (App.Storage.get('ogame_live_flights_v35', []) || []).forEach(F => { if (!F || !F.isOwn || F._dupLeg || !(+F.arrival > nowS)) return; const x = F.res || {}; ['m', 'c', 'd'].forEach(k => { S[k] += +x[k] || 0; }); n++; }); } catch (_) { /* bez lotów */ }
             if (!n) return '';
             const fm = v => { v = Math.max(0, +v || 0); const u = v >= 1e12 ? ['T', 1e12] : v >= 1e9 ? ['G', 1e9] : v >= 1e6 ? ['M', 1e6] : v >= 1e3 ? ['k', 1e3] : ['', 1]; return (u[1] === 1 ? String(Math.round(v)) : (v / u[1]).toFixed(2).replace('.', ',')) + (u[0] ? '<small>' + u[0] + '</small>' : ''); };
             const IC = (App.MiniStats && App.MiniStats.IC) || {}, ms = (o) => App.Utils.msu(o.m, o.c, o.d), row = (k, ic, cls, s, p, tip) => '<div class="rr ' + cls + '" title="' + tip + '"><i>' + (ic || '') + '</i><b>' + fm(s) + '</b><span>+' + fm(p) + '</span></div>';
-            return '<div class="rcp">' + row('m', '<span class="gi"></span>', 'm', S.m, P.m, 'Metal na wszystkich planetach i księżycach · produkcja na dobę') + row('c', '<span class="gi"></span>', 'c', S.c, P.c, 'Kryształ na wszystkich planetach i księżycach · produkcja na dobę') + row('d', '<span class="gi"></span>', 'd', S.d, P.d, 'Deuter na wszystkich planetach i księżycach · produkcja na dobę')
+            return '<div class="rcp">' + row('m', '<span class="gi"></span>', 'm', S.m, P.m, 'Metal na wszystkich planetach i księżycach + w locie · produkcja na dobę') + row('c', '<span class="gi"></span>', 'c', S.c, P.c, 'Kryształ na wszystkich planetach i księżycach + w locie · produkcja na dobę') + row('d', '<span class="gi"></span>', 'd', S.d, P.d, 'Deuter na wszystkich planetach i księżycach + w locie · produkcja na dobę')
                 + row('u', '<em>MSU</em>', 'u', ms(S), ms(P), 'MSU konta (kurs ' + App.Utils.msuRate().txt + ') · produkcja na dobę') + '</div>';
         } catch (_) { return ''; }
     },    _svFlush: function() { if (this._svT) { clearTimeout(this._svT); this._svT = 0; } if (this._sv && this._sv !== this._svW) { this._svW = this._sv; try { App.Storage.setRaw('ogc_pp_html', this._sv); } catch (_) { /* brak miejsca */ } } },
