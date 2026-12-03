@@ -30,7 +30,7 @@ App.CostPanel = {
         + '#ogc-cp .r{margin-top:2px}'
         + '#ogc-cp .ic{height:18px;display:flex;align-items:center;justify-content:center;font:700 11px Arial,sans-serif;color:#e6f1fb}#ogc-cp .ic .ri{display:inline-block;zoom:.55;flex:none}#ogc-cp .ic .ri i{display:block}'
         + '#ogc-cp .c{height:18px;border-radius:4px;background:#161f2c;display:flex;align-items:center;justify-content:center;font:600 12px Arial,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}'
-        + '#ogc-cp .c small{font-size:9px;margin-left:1px;opacity:.8}#ogc-cp .c.need{color:#f2b84a}#ogc-cp .c.have{color:#a9c6e8}#ogc-cp .c.miss{color:#ff6b7a}#ogc-cp .c.ok{color:#63e0a1}'
+        + '#ogc-cp .c small{font-size:9px;margin-left:1px;opacity:.8}#ogc-cp .c.need{color:#f2b84a}#ogc-cp .c.have{color:#a9c6e8}#ogc-cp .c.miss{color:#ff6b7a;cursor:pointer}#ogc-cp .c.miss:hover{background:rgba(255,107,122,.16);border-radius:4px;box-shadow:0 0 0 1px rgba(255,107,122,.45)}#ogc-cp .c.ok{color:#63e0a1}'
         + '#ogc-cp .f{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}#ogc-cp .f span{display:inline-flex;align-items:center;gap:4px;height:18px;padding:0 8px;border-radius:4px;background:#161f2c;color:#cfdbe8;font:600 11px Arial,sans-serif;white-space:nowrap}#ogc-cp .f svg{width:13px;height:13px;flex:none;color:#9aa7b6}#ogc-cp .f .w{color:#ff9f5a}#ogc-cp .f .m{color:#ff6b7a}#ogc-cp .f .g{color:#63e0a1}',
 
     SV: { arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg>', globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>', time: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/></svg>', bolt: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg>', clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>', check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><path d="M5 12l5 5 9-10"/></svg>',
@@ -56,7 +56,7 @@ App.CostPanel = {
         if (a === 'reset') { this._sel.off = 0; this.render(); return; }
         if (a === 'list' && C.key) { const cp = GP._cp(); if (!cp) return; const pl = cp.coords + (cp.moon ? 'm' : ''); try { const ok = GP.add({ id: C.id, key: C.key, from: C.to - 1, to: C.T, units: C.units ? C.amt : 0, coords: pl }); if (ok !== false) GP._toast('➕ Dodano do Celów: ' + (C.units ? C.amt + ' szt.' : 'do poz. ' + C.T)); } catch (e) { App.Logger.error('CostPanel.list', e); } this.bar(); try { GP.decorateTiles(); } catch (_) { /* kafelki */ } }
     },
-    cell: function(cls, v, bar, color, sign) { const f = (sign || '') + this._f(v), m = /^([^\dA-Za-z]?[\d,]+)([a-zA-Z]*)$/.exec(f); return '<div class="c ' + cls + '" title="' + this._x(v) + '"' + (color ? ' style="--c:' + color + '"' : '') + '>' + (m ? m[1] + (m[2] ? '<small>' + m[2] + '</small>' : '') : f) + (bar != null ? '<i style="width:' + Math.max(0, Math.min(100, bar)) + '%"></i>' : '') + '</div>'; },
+    cell: function(cls, v, bar, color, sign) { const f = (sign || '') + this._f(v), m = /^([^\dA-Za-z]?[\d,]+)([a-zA-Z]*)$/.exec(f); return '<div class="c ' + cls + '" title="' + this._x(v) + (cls === 'miss' ? ' — kliknij, by skopiować brakującą ilość' : '') + '"' + (cls === 'miss' ? ' data-copy="' + Math.ceil(Math.abs(v)) + '"' : '') + (color ? ' style="--c:' + color + '"' : '') + '>' + (m ? m[1] + (m[2] ? '<small>' + m[2] + '</small>' : '') : f) + (bar != null ? '<i style="width:' + Math.max(0, Math.min(100, bar)) + '%"></i>' : '') + '</div>'; },
     render: function() {
         try {
             const box = document.querySelector('#technologydetails .costs'); let el = document.getElementById('ogc-cp');
@@ -85,7 +85,7 @@ App.CostPanel = {
             const dur = off > 0 && isFinite(ds) ? this._dd(ds * scale) : gt('li.build_duration'), en = off > 0 ? '' : gt('li.additional_energy_consumption'), until = msuMiss > 0 ? (hours > 0 && !noProd ? this._d(hours) : 'nie wiadomo') : 'teraz';
             h += '<div class="f">' + (dur ? '<span title="Czas budowy' + (off > 0 ? ' poziomu ' + T : '') + '">' + SV.time + dur + '</span>' : '') + (en ? '<span class="' + (/^[-−]/.test(en) ? 'm' : 'g') + '" title="Zmiana zapotrzebowania na energię">' + SV.bolt + en + '</span>' : '') + '<span class="' + (msuMiss > 0 ? '' : 'g') + '" title="' + (msuMiss > 0 ? 'Brakuje ' + this._f(msuMiss) + ' MSU — czas uzbierania z produkcji tej planety' : 'Surowców wystarczy') + '">' + SV.clock + until + '</span>' + (small.length ? '<span class="w">⚠ magazyn za mały: ' + small.join(', ') + '</span>' : '') + '</div>';
             this._cur = { id: tid, key: key, to: +to, T: T, off: off, amt: amt, units: units, lvlSel: lvlSel };
-            if (!el) { el = document.createElement('div'); el.id = 'ogc-cp'; }
+            if (!el) { el = document.createElement('div'); el.id = 'ogc-cp'; el.addEventListener('click', ev => { const c = ev.target.closest && ev.target.closest('.c.miss[data-copy]'); if (c) { ev.preventDefault(); ev.stopPropagation(); this.copy(c.getAttribute('data-copy')); } }); }   // [55.242] klik w brak = kopiuje brakującą ilość do schowka
             { const host = box.parentElement || box; if (el.parentNode !== host || el.nextElementSibling !== box) host.insertBefore(el, box); }   // [55.233] w oryginalnej karcie, w miejscu kosztów gry (jak OGLight): reszta listy gry (czas, energia, wymagania) jest ukryta, bo panel ma to samo
             if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
             this.fit(el); this.bar();
@@ -97,6 +97,11 @@ App.CostPanel = {
             document.querySelectorAll('#technologydetails .build-it_wrap, #technologydetails .build_amount, #technologydetails .shipyardSelection, #technologydetails button.downgrade').forEach(o => { const r = o.getBoundingClientRect(); if (r.width > 0 && r.left > er.left + 40 && r.left < er.right + 4 && r.top < er.bottom && r.bottom > er.top) lim = Math.min(lim, r.left); });
             if (lim < Infinity) el.style.width = Math.max(200, Math.min(262, Math.floor(lim - er.left - 6))) + 'px';
         } catch (_) { /* zostaje 262 px */ }
+    },
+    copy: function(n) {
+        const ok = () => { try { App.GoalPlus._toast('📋 Skopiowano brakującą ilość: ' + n); } catch (_) { /* brak toasta */ } };
+        const fb = () => { try { const t = document.createElement('textarea'); t.value = n; t.style.cssText = 'position:fixed;left:-999px;top:0'; document.body.appendChild(t); t.select(); const r = document.execCommand('copy'); t.remove(); if (r) ok(); } catch (_) { /* brak schowka */ } };
+        try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(n).then(ok, fb); else fb(); } catch (_) { fb(); }
     },
     kick: function() { if (this._t) return; this._t = setTimeout(() => { this._t = 0; this.render(); }, 60); },
     setup: function() {

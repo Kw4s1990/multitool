@@ -23,6 +23,7 @@ const page = () => `<!doctype html><html><head><title>OGame</title>
   t(await p.evaluate(() => document.querySelectorAll('#ogc-cp .r').length) === 4, 'wiersze: metal, kryształ, deuter i MSU');
   t(/−500k/.test(x) && await p.evaluate(() => document.querySelectorAll('#ogc-cp .c.ok svg').length) === 2, 'brak metalu −500k, kryształ i deuter: ✓ (' + x + ')');
   t(await p.evaluate(() => !!document.querySelector('#ogc-cp .c.miss') && !!document.querySelector('#ogc-cp .c.ok')), 'braki czerwone, zapas zielony');
+t(await p.evaluate(() => { const c = document.querySelector('#ogc-cp .c.miss'); return !!c && /^\d+$/.test(c.getAttribute('data-copy') || ''); }), 'brak ma data-copy (klik kopiuje ilość)');
   t(/MSU[^]*5g 0min/.test(x), 'czas z produkcji: brak 500k przy 100k/h = 5g ('  + x.slice(-40) + ')');
   t(/magazyn za mały: Metal/.test(x), 'ostrzeżenie: magazyn metalu 1,8M < koszt 2M');
   await p.evaluate(() => { const w = document.createElement('div'); w.className = 'ogl_costsWrapper'; w.textContent = 'OGL'; document.querySelector('#technologydetails .costs').appendChild(w); window.__App.CostPanel.render(); });
