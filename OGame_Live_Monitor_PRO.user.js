@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.267
+// @version      55.268
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -61,11 +61,11 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.267';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.268';
 
 const App = {};
 
-// [55.267] Telefon: „muszę klikać po kilka razy". iOS gubi stuknięcie, gdy między dotknięciem a puszczeniem wątek jest zajęty albo DOM się zmienia —
+// [55.268] Telefon: „muszę klikać po kilka razy". iOS gubi stuknięcie, gdy między dotknięciem a puszczeniem wątek jest zajęty albo DOM się zmienia —
 //   a nasze zegary (pulpit, belka, lista planet, wydarzenia, panel planet… co 0,3–2 s) przebudowywały DOM także pod palcem. Teraz zegary 0,25–3 s
 //   pomijają przebieg, dopóki palec / mysz jest wciśnięta (najdłużej 1,5 s) i 0,45 s po puszczeniu; po tym czasie nadrabiają od razu.
 const __ogcSI = window.setInterval.bind(window);
@@ -266,6 +266,7 @@ App.Changelog = `
         Co nowego — v55.262
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🥬 „Ignoruj jedzenie” w odprawie floty</b>: trzeci przełącznik obok limitów (to samo ustawienie co w Zbierz). Zaznaczenie zdejmuje już załadowane jedzenie, a przy zaznaczonym „Wszystkie surowce” go nie ładuje.</li>
         <li style="margin-bottom: 5px;"><b>🚀 Domyślna misja przy ręcznym wysyłaniu</b>: na kroku 2 floty sama zaznacza się misja z ustawień Zbierz (Transport / Stacjonuj), jeśli gra ją dopuszcza dla wybranego celu i nic jeszcze nie wybrałeś; nie rusza lotów ze Zbierz / ekspedycji z kafelka.</li>
         <li style="margin-bottom: 5px;"><b>⚖ Limiter liczy paliwo</b>: limit deuteru zostawia tyle, ile ustawiono, PO odjęciu zużycia floty (przycisk gry, skrót A, Zbierz). Przełączniki „Limit zasobów / statków” są w odprawie (krok 2) pod listą celu i zużycia.</li>
         <li style="margin-bottom: 5px;"><b>⚖ Limiter działa od razu</b>: przełączniki „Limit zasobów” / „Limit statków” są domyślnie włączone i są też w oknie Limiter (⚖); skrót <b>A</b> również zostawia limit.</li>
@@ -18385,6 +18386,9 @@ App.Limiters = {
     _fire: function(i) { ['input', 'keyup', 'change'].forEach(t => i.dispatchEvent(new Event(t, { bubbles: true }))); },
     // [55.266] paliwo: z deuteru do zostawienia odejmujemy zużycie floty (gra: fd.getConsumption(), albo liczba z „Zużycie Deuteru” w odprawie) — limit liczy się od tego, co zostaje PO zatankowaniu
     fuel: function(fd) { try { if (fd && typeof fd.getConsumption === 'function') { const c = +fd.getConsumption(); if (c >= 0) return Math.floor(c); } const e = document.getElementById('consumption'); return e ? this._n(String(e.textContent || '').split('(')[0]) : 0; } catch (_) { return 0; } },
+    // [55.268] „Ignoruj jedzenie” (to samo ustawienie co w Zbierz › ustawienia): po zaznaczeniu zdejmuje jedzenie z ładunku, a gdy jest zaznaczone, „wszystkie surowce” też go nie ładuje
+    nofood: function() { try { return !!(App.Dash.colCfg() || {}).nofood; } catch (_) { return false; } },
+    dropFood: function() { try { const fd = App.GoalPlus && App.GoalPlus._fd ? App.GoalPlus._fd() : null; const i = document.getElementById('food'); if (i && this._n(i.value) > 0) { i.value = ''; this._fire(i); } if (fd && +fd.cargoFood > 0) { fd.cargoFood = 0; if (typeof fd.refresh === 'function') fd.refresh(); } } catch (_) { /* bez zdjęcia jedzenia */ } },
     clampShips: function() {
         const L = (this.get()[this._type()] || {}).s || {};
         document.querySelectorAll('#fleet1 li[data-technology]').forEach(li => { const lim = this._n(L[li.getAttribute('data-technology')]); if (!lim) return; const a = li.querySelector('.amount'), i = li.querySelector('input'); if (!a || !i) return;
@@ -18430,9 +18434,9 @@ App.Limiters = {
         let b = document.getElementById('ogc-lim-box'); if (b) { if (brf && b.parentNode !== brf.parentNode && b.parentNode !== brf) (brf.tagName === 'UL' ? brf.parentNode : brf).appendChild(b); return; }
         if (!document.getElementById('ogc-lim-box-css')) { const st = document.createElement('style'); st.id = 'ogc-lim-box-css'; st.textContent = '#ogc-lim-box{margin:8px 0;padding:6px 10px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:rgba(10,20,34,.85);border:1px solid #1f2d3b;border-radius:4px;color:#b5c9dc;font:12px Arial,sans-serif}#ogc-lim-box label{display:flex;align-items:center;gap:6px;cursor:pointer}#ogc-lim-box button{cursor:pointer;color:#cbdcf0;background:#10203a;border:1px solid #1b3350;border-radius:6px;padding:3px 10px;font:12px Arial,sans-serif}'; document.head.appendChild(st); }
         b = document.createElement('div'); b.id = 'ogc-lim-box';
-        b.innerHTML = '<b style="color:#6f9fc8">Limity</b><label><input type="checkbox" data-lr="1"' + (this.on(this.RES_KEY) ? ' checked' : '') + '> Limit zasobów</label><label><input type="checkbox" data-lh="1"' + (this.on(this.SH_KEY) ? ' checked' : '') + '> Limit statków</label><button type="button" data-lo="1">⚙ Ustawienia limitów</button>';
+        b.innerHTML = '<b style="color:#6f9fc8">Limity</b><label><input type="checkbox" data-lr="1"' + (this.on(this.RES_KEY) ? ' checked' : '') + '> Limit zasobów</label><label><input type="checkbox" data-lh="1"' + (this.on(this.SH_KEY) ? ' checked' : '') + '> Limit statków</label><label><input type="checkbox" data-lf="1"' + (this.nofood() ? ' checked' : '') + '> Ignoruj jedzenie</label><button type="button" data-lo="1">⚙ Ustawienia limitów</button>';
         (brf && brf.tagName === 'UL' ? brf.parentNode : host).appendChild(b);   // [55.266] w odprawie (krok 2), pod listą celu / zużycia
-        b.addEventListener('change', ev => { const t = ev.target; if (t.hasAttribute('data-lr')) App.Storage.set(this.RES_KEY, !!t.checked); else if (t.hasAttribute('data-lh')) App.Storage.set(this.SH_KEY, !!t.checked); });
+        b.addEventListener('change', ev => { const t = ev.target; if (t.hasAttribute('data-lr')) App.Storage.set(this.RES_KEY, !!t.checked); else if (t.hasAttribute('data-lh')) App.Storage.set(this.SH_KEY, !!t.checked); else if (t.hasAttribute('data-lf')) { const c = App.Storage.get(App.Dash.COL_KEY, null) || {}; c.nofood = !!t.checked; App.Storage.set(App.Dash.COL_KEY, c); if (t.checked) this.dropFood(); } });
         b.addEventListener('click', ev => { if (ev.target.closest('[data-lo]')) this.open(); });
     },
     // [55.261] przycisk „Limiter” na belce MultiToola (zakładka Flota) — okno limitów z każdej strony
@@ -18447,7 +18451,7 @@ App.Limiters = {
             this.button(); setTimeout(() => this.button(), 1500);
             document.addEventListener('click', ev => { const t = ev.target; if (!t || !t.closest) return;
                 if (t.closest('#sendall') && this.on(this.SH_KEY)) setTimeout(() => this.clampShips(), 0);
-                else if (t.closest('#allresources, [id^="selectMax"]') && this.on(this.RES_KEY)) setTimeout(() => this.clampRes(), 0); }, true);
+                else if (t.closest('#allresources, [id^="selectMax"]')) setTimeout(() => { if (this.on(this.RES_KEY)) this.clampRes(); if (this.nofood()) this.dropFood(); }, 0); }, true);
             this.box(); setTimeout(() => this.box(), 1500); setInterval(() => { try { this.box(); } catch (_) { /* bez przełączników */ } }, 2500);
         } catch (e) { App.Logger.error('Limiters.setup', e); }
     }

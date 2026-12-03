@@ -7,6 +7,7 @@ App.Changelog = `
         Co nowego — v55.262
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🥬 „Ignoruj jedzenie” w odprawie floty</b>: trzeci przełącznik obok limitów (to samo ustawienie co w Zbierz). Zaznaczenie zdejmuje już załadowane jedzenie, a przy zaznaczonym „Wszystkie surowce” go nie ładuje.</li>
         <li style="margin-bottom: 5px;"><b>🚀 Domyślna misja przy ręcznym wysyłaniu</b>: na kroku 2 floty sama zaznacza się misja z ustawień Zbierz (Transport / Stacjonuj), jeśli gra ją dopuszcza dla wybranego celu i nic jeszcze nie wybrałeś; nie rusza lotów ze Zbierz / ekspedycji z kafelka.</li>
         <li style="margin-bottom: 5px;"><b>⚖ Limiter liczy paliwo</b>: limit deuteru zostawia tyle, ile ustawiono, PO odjęciu zużycia floty (przycisk gry, skrót A, Zbierz). Przełączniki „Limit zasobów / statków” są w odprawie (krok 2) pod listą celu i zużycia.</li>
         <li style="margin-bottom: 5px;"><b>⚖ Limiter działa od razu</b>: przełączniki „Limit zasobów” / „Limit statków” są domyślnie włączone i są też w oknie Limiter (⚖); skrót <b>A</b> również zostawia limit.</li>
