@@ -4,9 +4,10 @@
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.248
+        Co nowego — v55.249
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>📱 Panel planet nie ucieka w prawo na telefonie</b>: na telefonie okno rozszerzało się razem z panelem, a położenie panelu liczone od środka okna rosło co sekundę. Teraz panel stoi przy prawej krawędzi treści gry i się nie przesuwa.</li>
         <li style="margin-bottom: 5px;"><b>⌨ Skróty jak w OGLight</b>: <b>P</b> odtwarza całą ostatnią flotę (statki po wyzerowaniu, cel, misja, ładunek, prędkość, czas ekspedycji; krok 1 i 2; zapis dopiero po udanym wysłaniu; na końcu fokus na „Dalej”). Nowe: <b>S / L / F</b> — przygotuj ekspedycję MT / DT / Pionierem (bez wysyłania), <b>2–9</b> — dziel statki / ładunek (0 zeruje), <b>A</b> wszystko (krok 1 statki, krok 2 ładunek), <b>R</b> odwróć (statki / ładunek), <b>E</b> fleetsave, <b>I / O</b> poprzednia / następna planeta z zachowaniem parametrów adresu, w galaktyce <b>W A S D / F / R / U</b>, w ruchu floty <b>F / L</b> zawróć pierwszą / ostatnią flotę. Ten sam klawisz może mieć różne akcje na różnych stronach (flota / galaktyka / ruch floty). Wszystko do zmiany w oknie skrótów.</li>
         <li style="margin-bottom: 5px;"><b>🟡 Ramka na celu floty</b>: po użyciu P (albo kliknięciu planety w panelu przy wybranych statkach) planeta lub księżyc docelowy dostaje złotą ramkę w panelu planet — do czasu wysłania floty (albo 2 h).</li>
         <li style="margin-bottom: 5px;"><b>⌨ P: odtwarza ostatnio wysłaną flotę</b>: skrót pamięta skład, cel (współrzędne i typ) oraz rodzaj misji z ostatniego „Wyślij”, działa po zmianie planety (także klawiszami i / o) — czeka, aż strona floty się wczyta, i mówi, gdy nie ma zapisu albo statków.</li>

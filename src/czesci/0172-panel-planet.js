@@ -215,12 +215,12 @@ App.PlanetPanel = {
     _top: function() { const v = parseInt(App.Storage.getRaw(this.TOP_KEY, ''), 10); return isFinite(v) && v > 0 ? v : 150; },
     // panel stoi tam, gdzie lista planet z gry (przy treści gry), a nie przy krawędzi okna; bez zapisu — tuż za prawą krawędzią treści gry
     _place: function() {
-        const el = document.getElementById('ogc-pp'); if (!el) return; let dx = parseInt(App.Storage.getRaw(this.DX_KEY, ''), 10), cw = document.documentElement.clientWidth || window.innerWidth, left = isFinite(dx) ? cw / 2 + dx : NaN, live = false;
+        const el = document.getElementById('ogc-pp'); if (!el) return; let dx = parseInt(App.Storage.getRaw(this.DX_KEY, ''), 10), cw = document.documentElement.clientWidth || window.innerWidth, mob = document.documentElement.classList.contains('ogc-mobile') || (window.matchMedia && window.matchMedia('(pointer:coarse)').matches), left = isFinite(dx) && !mob ? cw / 2 + dx : NaN, live = false;   // [55.249] telefon: szerokość okna (clientWidth) rośnie razem z panelem wystającym w prawo, więc położenie „od środka okna” uciekało w prawo w pętli — na telefonie kotwica to prawa krawędź treści gry
         // [55.169] bieżące położenie ukrytej (visibility) listy z gry — ona układa się razem ze stroną, więc panel idzie za treścią gry przy zmianie rozmiaru okna i przewijaniu w poziomie
         try { const pl = document.getElementById('planetList'), rc = pl && pl.getBoundingClientRect(); if (rc && rc.width > 20 && rc.height > 40 && rc.left > 100 && rc.left < cw) { left = rc.left; live = true; } } catch (_) { /* brak listy */ }
         if (!isFinite(left)) { let r = 0; ['#contentWrapper', '#middle', '#inhalt', '#content'].forEach(s => { const e = document.querySelector(s); if (e) r = Math.max(r, e.getBoundingClientRect().right); }); if (r > 200) left = r + 14; }
         if (!isFinite(left)) { el.style.left = 'auto'; el.style.right = '6px'; return; }
-        const w = el.offsetWidth || 300; left = Math.max(0, live ? left : Math.min(left, cw - w - 6)) + (window.pageXOffset || 0); el.style.left = Math.round(left) + 'px'; el.style.right = 'auto';
+        const w = el.offsetWidth || 300; left = Math.max(0, live || mob ? left : Math.min(left, cw - w - 6)) + (window.pageXOffset || 0); el.style.left = Math.round(left) + 'px'; el.style.right = 'auto';
     },
     _measure: function() {   // położenie od góry i od środka okna: tam, gdzie stała lista planet z gry (zapamiętane na kolejne wejścia)
         try { const pl = document.getElementById('planetList'); if (pl) { const r = pl.getBoundingClientRect(); const ty = r.top + (window.pageYOffset || 0); if (r.height > 40 && ty > 0 && ty < 600) App.Storage.setRaw(this.TOP_KEY, String(Math.round(ty))); if (r.width > 20 && r.left > 200 && r.left < window.innerWidth) App.Storage.setRaw(this.DX_KEY, String(Math.round(r.left - (document.documentElement.clientWidth || window.innerWidth) / 2))); } } catch (_) { /* brak listy */ }

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.248
+// @version      55.249
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -61,7 +61,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.248';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.249';
 
 const App = {};
 
@@ -253,9 +253,10 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.248
+        Co nowego — v55.249
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>📱 Panel planet nie ucieka w prawo na telefonie</b>: na telefonie okno rozszerzało się razem z panelem, a położenie panelu liczone od środka okna rosło co sekundę. Teraz panel stoi przy prawej krawędzi treści gry i się nie przesuwa.</li>
         <li style="margin-bottom: 5px;"><b>⌨ Skróty jak w OGLight</b>: <b>P</b> odtwarza całą ostatnią flotę (statki po wyzerowaniu, cel, misja, ładunek, prędkość, czas ekspedycji; krok 1 i 2; zapis dopiero po udanym wysłaniu; na końcu fokus na „Dalej”). Nowe: <b>S / L / F</b> — przygotuj ekspedycję MT / DT / Pionierem (bez wysyłania), <b>2–9</b> — dziel statki / ładunek (0 zeruje), <b>A</b> wszystko (krok 1 statki, krok 2 ładunek), <b>R</b> odwróć (statki / ładunek), <b>E</b> fleetsave, <b>I / O</b> poprzednia / następna planeta z zachowaniem parametrów adresu, w galaktyce <b>W A S D / F / R / U</b>, w ruchu floty <b>F / L</b> zawróć pierwszą / ostatnią flotę. Ten sam klawisz może mieć różne akcje na różnych stronach (flota / galaktyka / ruch floty). Wszystko do zmiany w oknie skrótów.</li>
         <li style="margin-bottom: 5px;"><b>🟡 Ramka na celu floty</b>: po użyciu P (albo kliknięciu planety w panelu przy wybranych statkach) planeta lub księżyc docelowy dostaje złotą ramkę w panelu planet — do czasu wysłania floty (albo 2 h).</li>
         <li style="margin-bottom: 5px;"><b>⌨ P: odtwarza ostatnio wysłaną flotę</b>: skrót pamięta skład, cel (współrzędne i typ) oraz rodzaj misji z ostatniego „Wyślij”, działa po zmianie planety (także klawiszami i / o) — czeka, aż strona floty się wczyta, i mówi, gdy nie ma zapisu albo statków.</li>
@@ -18175,12 +18176,12 @@ App.PlanetPanel = {
     _top: function() { const v = parseInt(App.Storage.getRaw(this.TOP_KEY, ''), 10); return isFinite(v) && v > 0 ? v : 150; },
     // panel stoi tam, gdzie lista planet z gry (przy treści gry), a nie przy krawędzi okna; bez zapisu — tuż za prawą krawędzią treści gry
     _place: function() {
-        const el = document.getElementById('ogc-pp'); if (!el) return; let dx = parseInt(App.Storage.getRaw(this.DX_KEY, ''), 10), cw = document.documentElement.clientWidth || window.innerWidth, left = isFinite(dx) ? cw / 2 + dx : NaN, live = false;
+        const el = document.getElementById('ogc-pp'); if (!el) return; let dx = parseInt(App.Storage.getRaw(this.DX_KEY, ''), 10), cw = document.documentElement.clientWidth || window.innerWidth, mob = document.documentElement.classList.contains('ogc-mobile') || (window.matchMedia && window.matchMedia('(pointer:coarse)').matches), left = isFinite(dx) && !mob ? cw / 2 + dx : NaN, live = false;   // [55.249] telefon: szerokość okna (clientWidth) rośnie razem z panelem wystającym w prawo, więc położenie „od środka okna” uciekało w prawo w pętli — na telefonie kotwica to prawa krawędź treści gry
         // [55.169] bieżące położenie ukrytej (visibility) listy z gry — ona układa się razem ze stroną, więc panel idzie za treścią gry przy zmianie rozmiaru okna i przewijaniu w poziomie
         try { const pl = document.getElementById('planetList'), rc = pl && pl.getBoundingClientRect(); if (rc && rc.width > 20 && rc.height > 40 && rc.left > 100 && rc.left < cw) { left = rc.left; live = true; } } catch (_) { /* brak listy */ }
         if (!isFinite(left)) { let r = 0; ['#contentWrapper', '#middle', '#inhalt', '#content'].forEach(s => { const e = document.querySelector(s); if (e) r = Math.max(r, e.getBoundingClientRect().right); }); if (r > 200) left = r + 14; }
         if (!isFinite(left)) { el.style.left = 'auto'; el.style.right = '6px'; return; }
-        const w = el.offsetWidth || 300; left = Math.max(0, live ? left : Math.min(left, cw - w - 6)) + (window.pageXOffset || 0); el.style.left = Math.round(left) + 'px'; el.style.right = 'auto';
+        const w = el.offsetWidth || 300; left = Math.max(0, live || mob ? left : Math.min(left, cw - w - 6)) + (window.pageXOffset || 0); el.style.left = Math.round(left) + 'px'; el.style.right = 'auto';
     },
     _measure: function() {   // położenie od góry i od środka okna: tam, gdzie stała lista planet z gry (zapamiętane na kolejne wejścia)
         try { const pl = document.getElementById('planetList'); if (pl) { const r = pl.getBoundingClientRect(); const ty = r.top + (window.pageYOffset || 0); if (r.height > 40 && ty > 0 && ty < 600) App.Storage.setRaw(this.TOP_KEY, String(Math.round(ty))); if (r.width > 20 && r.left > 200 && r.left < window.innerWidth) App.Storage.setRaw(this.DX_KEY, String(Math.round(r.left - (document.documentElement.clientWidth || window.innerWidth) / 2))); } } catch (_) { /* brak listy */ }
