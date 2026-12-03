@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.257
+// @version      55.258
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -61,11 +61,11 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.257';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.258';
 
 const App = {};
 
-// [55.257] Telefon: „muszę klikać po kilka razy". iOS gubi stuknięcie, gdy między dotknięciem a puszczeniem wątek jest zajęty albo DOM się zmienia —
+// [55.258] Telefon: „muszę klikać po kilka razy". iOS gubi stuknięcie, gdy między dotknięciem a puszczeniem wątek jest zajęty albo DOM się zmienia —
 //   a nasze zegary (pulpit, belka, lista planet, wydarzenia, panel planet… co 0,3–2 s) przebudowywały DOM także pod palcem. Teraz zegary 0,25–3 s
 //   pomijają przebieg, dopóki palec / mysz jest wciśnięta (najdłużej 1,5 s) i 0,45 s po puszczeniu; po tym czasie nadrabiają od razu.
 const __ogcSI = window.setInterval.bind(window);
@@ -263,7 +263,7 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.257
+        Co nowego — v55.258
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
         <li style="margin-bottom: 5px;"><b>🔗 Współrzędne klikalne · 🏆 „maks.” · 📱 zbliżenie na telefonie</b>: współrzędne w kartach Szpieguj i Związki/Inne przenoszą do galaktyki (układ i pozycja). Wynik ekspedycji równy rekordowi dostaje znaczek „🏆 maks.” (wcześniej „blisko maks.” także przy 100 %). Na telefonie panel planet nie przebudowuje się pod palcem ani przy zbliżeniu (cele, np. księżyc, nie znikają spod palca, ekran nie skacze), a pasek przycisków skrótów chowa się przy zbliżeniu.</li>
@@ -14660,6 +14660,10 @@ App.GoalPlus = {
             G.tr = { from: best.c, amt: amt, ships: n(amt), cap: cap, ship: sh[0], shipName: sh[2], all: all, allShips: n(all) };
             G.trLack = R.filter(x => G.miss[x] - amt[x] >= 1).map(x => ({ m: 'M', c: 'K', d: 'D' })[x] + ' ' + Math.floor(G.miss[x] - amt[x]).toLocaleString('pl-PL')).join(' · ');   // [55.079] czego dawcy zabrakło do pełnego uzupełnienia
             R.forEach(x => { if (!(best.c === here && hereStock)) surplus[best.c][x] -= amt[x]; }); });   // [55.079] dawca „tu, gdzie jesteś” NIE jest pomniejszany między celami — każdy cel liczony od pełnego stanu (klikasz je po kolei, stan i tak się odświeża)
+        // [55.258] „Wyślij całość” zawsze pod ręką: także gdy na planecie celu surowców NIE brakuje (albo nic nie da się dowieźć na braki) — cały koszt celów, jakby planeta nie miała nic; dawca = planeta / księżyc, na którym jesteś
+        out.forEach(G => { if (!G.p || G.tr || !here || here === G.p || !hereStock || !(G.need.m + G.need.c + G.need.d > 0)) return;
+            const all = {}; R.forEach(x => { all[x] = Math.floor(Math.min(hereStock[x], G.need[x])); }); if (!(all.m + all.c + all.d > 0)) return;
+            const sh = this.ship(), cap = this.shipCap(sh[0]); G.trAll = { from: here, all: all, allShips: Math.ceil((all.m + all.c + all.d) / cap), ship: sh[0], shipName: sh[2] }; });
         return out.sort((a, b) => (a.p ? 0 : 1) - (b.p ? 0 : 1) || (b.miss.m + b.miss.c + b.miss.d) - (a.miss.m + a.miss.c + a.miss.d));
     },
     // [v54.983] Wszystkie cele razem: wymagane / posiadane na koncie (planety + księżyce + surowce w locie) — czy starczy na pokrycie.
@@ -14688,6 +14692,7 @@ App.GoalPlus = {
     },
     summaryHtml: function() {
         const S = this.summary(); if (!S.length) return ''; const e = this._esc.bind(this), f = this._fmt.bind(this);
+        const allBtn = (T, p) => '<span class="ogc-gp-fill" data-kind="all" data-to="' + e(p) + '" data-from="' + e(T.from) + '" data-m="' + T.all.m + '" data-c="' + T.all.c + '" data-d="' + T.all.d + '" data-n="' + T.allShips + '" data-ship="' + T.ship + '" title="' + e('Wyślij całość: cały koszt celów tej planety (bez liczenia jej surowców i tego, co leci): ' + ['m', 'c', 'd'].filter(r => T.all[r] > 0).map(r => ({ m: 'M', c: 'K', d: 'D' })[r] + ' ' + f(T.all[r])).join(' · ') + ' — ' + T.allShips + ' × ' + (T.shipName || '')) + '" style="display:inline-block; white-space:nowrap; cursor:pointer; border:1px solid #f2c14e; color:#f2c14e; background:rgba(242,193,78,.1); border-radius:5px; padding:1px 8px; font-weight:600">📦 Wyślij całość</span>';
         const miss = G => { const t = G.miss.m + G.miss.c + G.miss.d; return t > 0 ? '<span style="color:' + (G.inb && G.inb.n ? '#5aa9ff' : '#ff6b7a') + '"><b>' + (G.inb && G.inb.n ? 'Wysłano część, brakuje:' : 'Brakuje:') + '</b> ' + ['m', 'c', 'd'].filter(r => G.miss[r] > 0).map(r => '<span style="white-space:nowrap">' + ({ m: 'Metal', c: 'Kryształ', d: 'Deuter' })[r] + ' <b>' + f(G.miss[r]) + '</b></span>').join(' &nbsp;·&nbsp; ') + '</span>' : (G.byFlight ? '<span style="color:#7fb4ff">surowce w drodze ✈</span>' : G.bld && G.bld === G.n ? '<span style="color:#f2c14e">🏗️ w budowie</span>' : '<span style="color:#63e0a1">surowce są ✔</span>' + (G.bld ? ' <span style="color:#f2c14e">· 🏗️ ' + G.bld + '</span>' : '')); };
         return '<div class="ogc-gp-sum" style="margin:4px 0 8px"><div style="margin-bottom:5px; display:flex; flex-wrap:wrap; align-items:center; gap:5px 8px">' + this.shipPickerHtml() + this.totalsHtml(S) + '</div>' + S.map(G => {
             const nm = G.p ? (this._planetName(G.p) || '') : 'Konto', sel = !!(G.p && this._selP() === G.p.replace(/m$/, ''));   // [55.098] sel = ramka wybranego celu
@@ -14696,7 +14701,7 @@ App.GoalPlus = {
             let h = '<div class="ogc-gp-card' + (sel ? ' ogc-gp-hl' : '') + '" data-p="' + e((G.p || '').replace(/m$/, '')) + '" style="border:1px solid rgba(70,210,235,.22); border-radius:7px; margin-bottom:8px; overflow:hidden"><div class="ogc-gp-row' + (act ? ' act' : '') + '" data-act="' + act + '" data-gi="' + (G.gi != null ? G.gi : '') + '"' + (G.tr ? ' data-to="' + e(G.p) + '" data-from="' + e(G.tr.from) + '" data-m="' + G.tr.amt.m + '" data-c="' + G.tr.amt.c + '" data-d="' + G.tr.amt.d + '" data-n="' + G.tr.ships + '" data-ship="' + G.tr.ship + '"' : '')
                 + ' title="' + (act === 'go' ? 'Surowce są — klik: przejdź do budynku / badania na planecie' : act === 'fill' ? 'Klik: wypełnij wysyłkę brakujących surowców' : '') + '" style="display:flex; flex-direction:column; gap:4px; padding:7px 9px; background:#0b1524; font-size:11px; cursor:pointer">'
                 + '<div style="display:flex; align-items:baseline; flex-wrap:wrap; gap:2px 8px"><span style="font-size:13px; font-weight:800; color:#eaf3ff">🪐 ' + e(nm || (G.p ? G.p : 'Badania')) + '</span>' + (G.p && nm ? '<span style="color:#8fa3b8; font-weight:600">' + e(G.p) + '</span>' : '') + (G.p ? '' : '<span style="color:#8fa3b8">(badania — cała Imperium)</span>') + '<span style="margin-left:auto; padding:0 7px; border-radius:9px; background:rgba(255,159,90,.14); color:#ff9f5a; font-weight:700; white-space:nowrap">🎯 ' + G.n + ' ' + (G.n === 1 ? 'cel' : G.n < 5 ? 'cele' : 'celów') + '</span></div>'
-                + '<div style="line-height:1.55">' + miss(G) + '</div>' + (act === 'go' ? '<div style="text-align:right"><span class="ogc-gp-go" data-gi="' + G.gi + '" title="Przejdź do budynku / badania na planecie" style="display:inline-block; cursor:pointer; border:1px solid #63e0a1; color:#63e0a1; background:rgba(99,224,161,.1); border-radius:5px; padding:1px 8px; font-weight:600">→ Przejdź do budowy</span></div>' : '') + '</div>';
+                + '<div style="line-height:1.55">' + miss(G) + '</div>' + (act === 'go' || (G.trAll && !G.tr) ? '<div style="text-align:right; display:flex; flex-wrap:wrap; justify-content:flex-end; gap:5px">' + (act === 'go' ? '<span class="ogc-gp-go" data-gi="' + G.gi + '" title="Przejdź do budynku / badania na planecie" style="display:inline-block; cursor:pointer; border:1px solid #63e0a1; color:#63e0a1; background:rgba(99,224,161,.1); border-radius:5px; padding:1px 8px; font-weight:600">→ Przejdź do budowy</span>' : '') + (G.trAll && !G.tr ? allBtn(G.trAll, G.p) : '') + '</div>' : '') + '</div>';
             if (G.inb && G.inb.n) h += '<div style="padding:4px 8px; font-size:10px; color:#7fb4ff; background:rgba(127,180,255,.06); border-top:1px dashed rgba(127,180,255,.3)">✈ w drodze: <b>' + ['m', 'c', 'd'].filter(r => G.inb[r] > 0).map(r => ({ m: 'M', c: 'K', d: 'D' })[r] + ' ' + f(G.inb[r])).join(' · ') + '</b>'
                 + (G.inb.arr ? ' · przylot ' + new Date(G.inb.arr * 1000).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) : '') + (G.inb.pending ? ' <span class="ogc-gp-unsent" data-to="' + e(G.p) + '" title="Usuń zapis „wysłane przed chwilą” (np. flota zawrócona)" style="cursor:pointer;color:#ff6b7a;font-weight:700;margin-left:4px">✕</span>' : '') + (G.inb.pending ? ' · <span style="color:#8298af">wysłane przed chwilą</span>' : '') + '</div>';
             if (!G.tr && G.trNone) h += '<div style="padding:4px 8px; font-size:10px; color:#8298af; border-top:1px dashed rgba(255,159,90,.25)" title="Dowóz bierze surowce z planety, na której jesteś. Przejdź na planetę z surowcami, żeby zobaczyć „Wyślij braki”.">🚚 Na <b>' + e(this._planetName(G.trNone) || G.trNone) + ' ' + e(G.trNone) + '</b> (gdzie jesteś) nie ma tego, czego brakuje (' + ['m', 'c', 'd'].filter(r => G.miss[r] > 0).map(r => ({ m: 'M', c: 'K', d: 'D' })[r] + ' ' + f(G.miss[r])).join(' · ') + ') — ma: ' + ['m', 'c', 'd'].map(r => ({ m: 'M', c: 'K', d: 'D' })[r] + ' ' + f((G.trHave || {})[r] || 0)).join(' · ') + '. Stan księżyca / planety odświeża się po wejściu na nią.</div>';
@@ -18182,7 +18187,7 @@ App.PlanetPanel = {
         + '#ogc-pp .fx.o{color:#63e0a1}#ogc-pp .fx.b{color:#6fa8ff}#ogc-pp .fx.t{color:#ffd24a}#ogc-pp .fx.h{color:#ff6b6b}'
         + '#ogc-pp .mc{font:10px monospace;color:#a9b4c2;margin-top:2px}#ogc-pp .wn{font-size:10px;color:#f2c14e;margin-top:1px}#ogc-pp .wn.hs{color:#ff6b6b}'
         + '#ogc-pp .rt{display:flex;flex-direction:column;align-items:flex-end;gap:3px}#ogc-pp .nr{font:10px monospace;color:#6fa8ff}#ogc-pp .nr.hs{color:#ff6b6b}'
-        + '#ogc-pp .gb{display:inline-flex;gap:2px;margin-top:2px}#ogc-pp .gb .ogc-gpb{font-size:11px;padding:1px 5px}'
+        + '#ogc-pp .gb{display:inline-flex;gap:2px;margin-top:2px}#ogc-pp .gb .ogc-gpb{font-size:11px;padding:1px 5px}html.ogc-mobile #ogc-pp .gb .ogc-gpb{position:relative}html.ogc-mobile #ogc-pp .gb .ogc-gpb::after{content:"";position:absolute;inset:-14px -10px}'
         // o: jak OGLight
         + '#ogc-pp .m-o .pn,#ogc-pp.m-o .pn{background:rgba(8,12,20,.82);border-color:#232d3d;width:248px}#ogc-pp.m-o:not(.rl) .pn{width:312px}'
         + '#ogc-pp .otb{display:flex;align-items:center;gap:2px;padding:4px 6px;color:#8fa3b8}#ogc-pp .otb a{display:inline-flex;align-items:center;justify-content:center;width:30px;height:28px;border-radius:7px;color:#8fa3b8;border:1px solid transparent;cursor:pointer;position:relative}#ogc-pp .otb a:hover{background:#16212f;color:#e6f1fb}#ogc-pp .otb a svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}#ogc-pp .otb .sp1{width:1px;height:18px;background:#232d3d;margin:0 3px}#ogc-pp .otb .otc{margin-left:auto;margin-right:4px;font-size:11px;color:#9fb4c9;white-space:nowrap}#ogc-pp .otb a.rfb.run{color:#3fd8ea;border-color:#3fd8ea;background:#0d2a33}#ogc-pp .otb a.rfb.run svg{animation:ogcpp-sp 1s linear infinite}#ogc-pp .otb a.rfb.run:after{content:\"\";position:absolute;inset:-3px;border-radius:9px;border:1px solid #3fd8ea;animation:ogcpp-pl 1.2s ease-out infinite;pointer-events:none}#ogc-pp .otb a.rfb.ok{color:#3fd48a;border-color:#3fd48a}#ogc-pp .opg{height:2px;margin:0 8px 4px;background:#16212f;border-radius:1px;overflow:hidden}#ogc-pp .opg u{display:block;width:35%;height:100%;background:#3fd8ea;animation:ogcpp-sl 1.1s ease-in-out infinite}@keyframes ogcpp-sp{to{transform:rotate(360deg)}}@keyframes ogcpp-pl{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(1.35)}}@keyframes ogcpp-sl{0%{margin-left:-35%}100%{margin-left:100%}}'

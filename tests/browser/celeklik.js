@@ -33,6 +33,8 @@ const page = (comp, cp) => {
   t(navs.length === 0, '[55.101] klik w wiersz celu i pasek dowozu NIE przenosi (tylko przyciski) · ' + JSON.stringify(navs));
   t(hl.length === 1 && hl[0] === '[2:200:8]', '[55.098] wybór celu: ramka tylko na karcie wybranej planety ' + JSON.stringify(hl));
   t(rows.some(r => /^go:🪐 Beta/.test(r) && /surowce są/.test(r)) && rows.some(r => /^fill:🪐 Alfa/.test(r)), 'wiersze: Beta „surowce są” → przejście, Alfa z brakami i dowozem → wypełnij · ' + JSON.stringify(rows));
+  { const r = await p.evaluate(() => { const row = Array.from(document.querySelectorAll('.ogc-gp-row')).find(x => x.dataset.act === 'go'), g = row && row.querySelector('.ogc-gp-go'), a = row && row.querySelector('.ogc-gp-fill[data-kind="all"]'); return { go: !!g, all: !!a, same: !!(g && a && g.parentElement === a.parentElement), n: a ? +a.dataset.n : 0, m: a ? +a.dataset.m : 0, to: a ? a.dataset.to : '' }; });
+    t(r.go && r.all && r.same && r.n > 0 && r.m > 0, '[55.258] „Wyślij całość” obok „Przejdź do budowy”, także gdy surowców nie brakuje · ' + JSON.stringify(r)); }
   navs.length = 0; await Promise.all([p.waitForNavigation(), p.evaluate(() => Array.from(document.querySelectorAll('.ogc-gp-row')).find(r => r.dataset.act === 'go').querySelector('.ogc-gp-go').click())]); await p.waitForTimeout(800);
   t(navs.some(u => /component=supplies/.test(u) && /cp=222/.test(u)), 'klik „surowce są” → Surowce na planecie celu (Beta, cp=222) · ' + navs.join(' '));
   await p.goto(base + 'overview&cp=111'); await p.waitForTimeout(1500);
