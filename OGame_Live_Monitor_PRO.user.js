@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.270
+// @version      55.271
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -58,7 +58,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.270';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.271';
 
 const App = {};
 
@@ -257,9 +257,10 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.270
+        Co nowego — v55.271
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>↵ Enter na telefonie nie zacina się</b>: przycisk reaguje od razu po puszczeniu palca (bez opóźnienia zbliżenia i bez gubienia stuknięcia) i nie wykonuje się dwa razy. Naprawiono też odświeżanie ramki celu co 3 s, które przestało działać w 55.264.</li>
         <li style="margin-bottom: 5px;"><b>📦 Plik mieści się w limicie Greasy Fork</b>: skrypt przekroczył 2 097 152 znaki i nie dało się go wgrać. Z pliku wynikowego wycięto długie notatki zmian w komentarzach (pełne są w repozytorium); działanie bez zmian.</li>
         <li style="margin-bottom: 5px;"><b>📱 Pasek ikon nad planetami na telefonie</b>: wszystkie ikony (ekspedycje, zbierz, analiza, tagi, odśwież) w jednym rzędzie, równo na szerokość panelu; wcześniej ostatnia zawijała się do drugiego rzędu.</li>
         <li style="margin-bottom: 5px;"><b>🥬 „Ignoruj jedzenie” w odprawie floty</b>: trzeci przełącznik obok limitów (to samo ustawienie co w Zbierz). Zaznaczenie zdejmuje już załadowane jedzenie, a przy zaznaczonym „Wszystkie surowce” go nie ładuje.</li>
@@ -15462,7 +15463,9 @@ App.Keys = {
             const onFleet = /component=fleetdispatch/.test(location.search), onGal = /component=galaxy/.test(location.search), onMv = /component=movement/.test(location.search), items = this.list().filter(a => this.btnOn(a[0], map[a[0]]) && this.ctxOk(a[0], onFleet, onGal, onMv));
             if (!this.barOn() || !document.body) { if (el) el.remove(); return; }
             if (!document.getElementById('ogc-keys-bar-css')) { const st = document.createElement('style'); st.id = 'ogc-keys-bar-css'; st.textContent = this.barCss; (document.head || document.documentElement).appendChild(st); }
-            if (!el) { el = document.createElement('div'); el.id = 'ogc-keys-bar'; document.body.appendChild(el); el.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('button[data-kb]'); if (!b) return; ev.preventDefault(); if (b.getAttribute('data-kb') === '__enter') { this.enter(); return; } if (b.getAttribute('data-kb') === '__lim') { if (App.Limiters) App.Limiters.open(); return; } const a = this.list().find(x => x[0] === b.getAttribute('data-kb')); if (a) { try { a[4](); } catch (er) { App.Logger.error('Keys.bar.' + a[0], er); } } }); }
+            if (!el) { el = document.createElement('div'); el.id = 'ogc-keys-bar'; document.body.appendChild(el); const fire = (b, ev) => { if (b.getAttribute('data-kb') === '__enter') { if (Date.now() - (this._entTs || 0) < 600) return; this._entTs = Date.now(); } if (ev) ev.preventDefault(); return true; };
+                el.addEventListener('pointerup', ev => { const b = ev.target.closest && ev.target.closest('button[data-kb="__enter"]'); if (!b || ev.pointerType === 'mouse') return; if (fire(b, ev)) { this._ptTs = Date.now(); this.enter(); } });
+            el.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('button[data-kb]'); if (!b) return; ev.preventDefault(); if (b.getAttribute('data-kb') === '__enter' && Date.now() - (this._ptTs || 0) < 700) return; if (b.getAttribute('data-kb') === '__enter' && !fire(b, null)) return; if (b.getAttribute('data-kb') === '__enter') { this.enter(); return; } if (b.getAttribute('data-kb') === '__lim') { if (App.Limiters) App.Limiters.open(); return; } const a = this.list().find(x => x[0] === b.getAttribute('data-kb')); if (a) { try { a[4](); } catch (er) { App.Logger.error('Keys.bar.' + a[0], er); } } }); }
             const e = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
             el.innerHTML = items.map(a => '<button type="button" data-kb="' + a[0] + '" data-tip="' + e(a[1]) + (map[a[0]] ? ' (' + e(this.pretty(map[a[0]])) + ')' : '') + '"><b>' + (map[a[0]] ? e(this.pretty(map[a[0]])) : '▶') + '</b><span>' + e(this._short(a)) + '</span></button>').join('') + (onFleet ? '<button type="button" data-kb="__lim" data-tip="Limiter — ile zostawić na planecie / księżycu (statki, surowce)"><b>⚙</b><span>Limiter</span></button><button type="button" data-kb="__enter" class="ent" data-tip="Enter — dalej / wyślij"><b>↵</b><span>Enter</span></button>' : '');
         } catch (er) { App.Logger.error('Keys.bar', er); }
@@ -15474,7 +15477,7 @@ App.Keys = {
         } catch (er) { App.Logger.error('Keys.enter', er); }
     },
     barCss: '#ogc-keys-bar{position:fixed;left:0;right:0;bottom:6px;z-index:2147482000;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:0 8px;pointer-events:none;font-family:Arial,sans-serif}'
-        + '#ogc-keys-bar button{pointer-events:auto;cursor:pointer;min-width:64px;max-width:120px;padding:6px 10px;display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(14,24,40,.88);border:1px solid #2a4a72;border-radius:10px;color:#dce9f6;box-shadow:0 2px 8px rgba(0,0,0,.45)}'
+        + '#ogc-keys-bar button{pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer;min-width:64px;max-width:120px;padding:6px 10px;display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(14,24,40,.88);border:1px solid #2a4a72;border-radius:10px;color:#dce9f6;box-shadow:0 2px 8px rgba(0,0,0,.45)}'
         + '#ogc-keys-bar button:hover{border-color:#3fd8ea;background:rgba(20,40,64,.95)}#ogc-keys-bar button:active{transform:translateY(1px)}'
         + '#ogc-keys-bar b{font:700 14px monospace;color:#3fd8ea}#ogc-keys-bar span{font-size:10px;color:#9fb4c9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}'
         // telefon: większe przyciski, wyżej (nad paskiem przeglądarki), przy wielu zawijane w rzędy rosnące w górę
@@ -15766,7 +15769,8 @@ App.Keys = {
         document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('#sendFleet') && /component=fleetdispatch/.test(location.search)) { this.notePrev(); this.clearTarget(); } }, true); this.markCss();   // [55.196] zapamiętaj skład floty przy „Wyślij”
         try { const W = (typeof unsafeWindow !== 'undefined' ? unsafeWindow : window), jq = W.jQuery || W.$; if (jq && /component=fleetdispatch/i.test(location.search)) { this._hooked = true; jq(document).on('ajaxSuccess', (ev, xhr, st) => { try { if (!/action=sendFleet/i.test(String((st && st.url) || '')) || JSON.parse(xhr.responseText).success !== true) return; this.commitPrev(); this.clearTarget(); } catch (_) { /* odpowiedź nie jest JSON-em */ } }); } } catch (_) { /* bez zapisu po sukcesie */ }   // [55.248] zapis floty i zdjęcie ramki celu dopiero po udanej wysyłce
         try { const vv = window.visualViewport; if (vv) { let zt = 0; const zf = () => { const z = vv.scale > 1.03; if (document.documentElement.classList.contains('ogc-zoomed') !== z) document.documentElement.classList.toggle('ogc-zoomed', z); }; vv.addEventListener('resize', zf); zf(); } } catch (_) { /* bez wykrywania zbliżenia */ }
-        this.migrate(); try { this._hold(); } catch (_) { /* bez trzymania celu */ } try { if (/component=fleetdispatch/i.test(location.search)) setInterval(() => { try { this._defMission(); } catch (_) { /* bez misji domyślnej */ } }, 700); } catch (_) { /* bez misji domyślnej */ } try { if (!/component=fleetdispatch/i.test(location.search)) { if (App.Storage.get(this.MARK_KEY, null)) this.clearTarget(); } else document.addEventListener('keydown', e => { if (e.key === 'Escape' && App.Storage.get(this.MARK_KEY, null) && !e.target.closest('input,textarea,select')) this.clearTarget(); }, true); } catch (_) { /* bez zdejmowania ramki */ }
+        this.migrate(); try { this._hold(); } catch (_) { /* bez trzymania celu */ } try { if (/component=fleetdispatch/i.test(location.search)) setInterval(() => { try { this._defMission(); } catch (_) { /* bez misji domyślnej */ } }, 700); } catch (_) { /* bez misji domyślnej */ } try { if (!/component=fleetdispatch/i.test(location.search)) { if (App.Storage.get(this.MARK_KEY, null)) this.clearTarget(); } else document.addEventListener('keydown', e => { if (e.key === 'Escape' && App.Storage.get(this.MARK_KEY, null) && !e.target.closest('input,textarea,select')) this.clearTarget(); }, true); } catch (_) { /* bez zdejmowania ramki */ }   // [55.264] ramka celu znika poza zakładką Flota i po Esc
+        setInterval(() => this.markCss(), 3000); window.addEventListener('storage', e => { if (e.key === this.MARK_KEY) this.markCss(); });
 
         const draw = () => this.bar(); if (document.body) draw(); else document.addEventListener('DOMContentLoaded', draw); setTimeout(draw, 1500); setTimeout(draw, 5000);   // powtórka po dociągnięciu zsynchronizowanych ustawień
     }

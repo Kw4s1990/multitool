@@ -4,9 +4,10 @@
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.270
+        Co nowego — v55.271
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>↵ Enter na telefonie nie zacina się</b>: przycisk reaguje od razu po puszczeniu palca (bez opóźnienia zbliżenia i bez gubienia stuknięcia) i nie wykonuje się dwa razy. Naprawiono też odświeżanie ramki celu co 3 s, które przestało działać w 55.264.</li>
         <li style="margin-bottom: 5px;"><b>📦 Plik mieści się w limicie Greasy Fork</b>: skrypt przekroczył 2 097 152 znaki i nie dało się go wgrać. Z pliku wynikowego wycięto długie notatki zmian w komentarzach (pełne są w repozytorium); działanie bez zmian.</li>
         <li style="margin-bottom: 5px;"><b>📱 Pasek ikon nad planetami na telefonie</b>: wszystkie ikony (ekspedycje, zbierz, analiza, tagi, odśwież) w jednym rzędzie, równo na szerokość panelu; wcześniej ostatnia zawijała się do drugiego rzędu.</li>
         <li style="margin-bottom: 5px;"><b>🥬 „Ignoruj jedzenie” w odprawie floty</b>: trzeci przełącznik obok limitów (to samo ustawienie co w Zbierz). Zaznaczenie zdejmuje już załadowane jedzenie, a przy zaznaczonym „Wszystkie surowce” go nie ładuje.</li>
