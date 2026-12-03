@@ -117,12 +117,22 @@ App.ExpeMark = {
             if (is33) { n33++; ['metal', 'crystal', 'deuterium'].forEach(k => { tot[k] += +c[k] || 0; }); }
             this._mount(msg, '<div class="fr"><div class="chip w"' + (is33 ? ' style="--c:#4a86d6"' : '') + '><span class="lab">' + (is33 ? 'Dostawa' : '↩ Powrót floty') + '</span>' + route + '</div></div>' + (cells ? '<div class="fr"><div class="chip sm" title="Ładunek">' + cells + '<span class="sum" title="Wartość w MSU">≈ ' + f(msu) + ' MSU</span></div></div>' : '') + tg);
         } catch (e) { App.Logger.error('ExpeMark.other', e); } });
-        if (n33 > 1 && this.cardOn()) { const h = '<div class="fr"><div class="chip w" style="--c:#4a86d6"><span class="lab">Na tej stronie: ' + n33 + ' dostaw</span>' + ['metal', 'crystal', 'deuterium'].map(k => ri(k) + '<span class="val ' + (k === 'metal' ? '' : k === 'crystal' ? 'c' : 'd') + '" title="' + this._x(tot[k]) + '">' + f(tot[k]) + '</span>').join('') + '<span class="sum">≈ ' + f(App.Utils.msu(tot.metal, tot.crystal, tot.deuterium)) + ' MSU</span></div></div>'; let el = old; if (!el) { el = document.createElement('div'); el.id = 'ogc-33-sum'; el.className = 'ogc-ec ogc-sum'; } if (el.parentNode !== holder || holder.firstElementChild !== el) holder.insertBefore(el, holder.firstChild); if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; } } else if (old) old.remove();
+        if (old) old.remove();   // [55.230] suma dostaw na stronie usunięta
+    },
+    // [55.230] Zakładka Ekspedycje: pasek „Wyniki dzisiaj” — surowce, antymateria i artefakty (jeśli były) z bieżącego dnia + wartość w MSU (te same dane co mini-kafelki)
+    runToday: function(holder) {
+        const has = holder.querySelector('.rawMessageData[data-raw-messagetype="41"]'), old = document.getElementById('ogc-today'); if (!has || !this.cardOn()) { if (old) old.remove(); return; }
+        const D = App.MiniStats && App.MiniStats.data ? App.MiniStats.data() : null; if (!D) { if (old) old.remove(); return; }
+        if (!document.getElementById('ogc-em-css')) { const st = document.createElement('style'); st.id = 'ogc-em-css'; st.textContent = this.css; (document.head || document.documentElement).appendChild(st); }
+        const f = v => (App.CostPanel && App.CostPanel._f) ? App.CostPanel._f(v) : this._x(v), ri = k => '<span class="ri"><i class="resourceIcon ' + k + '"></i></span>', c = (k, cls, v) => ri(k) + '<span class="val ' + cls + '" title="' + this._x(v) + '">' + f(v) + '</span>';
+        const h = '<div class="fr"><div class="chip w" style="--c:#4a86d6"><span class="lab">Wyniki dzisiaj:</span>' + c('metal', '', D.m) + c('crystal', 'c', D.c) + c('deuterium', 'd', D.d) + (D.dm > 0 ? c('darkmatter', 's', D.dm) : '') + (D.art > 0 ? '<span class="ri art"><resource-icon class="artifact"></resource-icon></span><span class="val c" title="Artefakty">' + this._x(D.art) + '</span>' : '') + '<span class="sum" title="Razem dziś w MSU (surowce + znalezione statki), ' + D.n + ' ekspedycji">≈ ' + f(D.msu) + ' MSU</span></div></div>';
+        let el = old; if (!el) { el = document.createElement('div'); el.id = 'ogc-today'; el.className = 'ogc-ec ogc-sum'; }
+        if (el.parentNode !== holder || holder.firstElementChild !== el) holder.insertBefore(el, holder.firstChild); if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
     },
     run: function() {
         try {
             if (!this.on()) return; const holder = document.querySelector('.messagesHolder'); if (!holder) { if (!/component=messages/.test(location.search)) document.documentElement.classList.remove('ogc-ec-pre'); return; }   // [55.215] poza wiadomościami reguła ukrywająca oryginały nie wisi
-            try { this.runWar(holder); } catch (eW) { App.Logger.error('ExpeMark.runWar', eW); } try { this.runOther(holder); } catch (eO) { App.Logger.error('ExpeMark.runOther', eO); }
+            try { this.runWar(holder); } catch (eW) { App.Logger.error('ExpeMark.runWar', eW); } try { this.runOther(holder); } catch (eO) { App.Logger.error('ExpeMark.runOther', eO); } try { this.runToday(holder); } catch (eT) { App.Logger.error('ExpeMark.runToday', eT); }
             const nodes = [...holder.querySelectorAll('.rawMessageData[data-raw-messagetype="41"], .rawMessageData[data-raw-messagetype="61"]')]; if (!nodes.length) return;
             this._pre();
             const rec = this._rec(), items = [], card = this.cardOn();
@@ -152,7 +162,7 @@ App.ExpeMark = {
     setup: function() {
         try {
             if (!this.on()) return; this._pre(); this.kick();
-            this._obs = new MutationObserver(ms => { if (ms.every(m => m.target && m.target.closest && m.target.closest('.ogc-ec, .ogc-em, .ogc-bt, #ogc-33-sum'))) return; this.kick(); }); this._obs.observe(document.getElementById('content') || document.body, { childList: true, subtree: true });
+            this._obs = new MutationObserver(ms => { if (ms.every(m => m.target && m.target.closest && m.target.closest('.ogc-ec, .ogc-em, .ogc-bt, #ogc-33-sum, #ogc-today'))) return; this.kick(); }); this._obs.observe(document.getElementById('content') || document.body, { childList: true, subtree: true });
         } catch (e) { App.Logger.error('ExpeMark.setup', e); }
     }
 };
