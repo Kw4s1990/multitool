@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.240
+// @version      55.241
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -61,7 +61,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.240';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.241';
 
 const App = {};
 
@@ -253,9 +253,10 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.240
+        Co nowego — v55.241
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>✨ Panel kosztów już nie mruga</b>: gdy gra odświeża kartę budowy / badania, nasz panel jest odtwarzany natychmiast (przed narysowaniem klatki), więc nie widać przez chwilę oryginalnych kosztów gry. Opis trzeciej kolumny (globus) to teraz „Ile brakuje na tej planecie”.</li>
         <li style="margin-bottom: 5px;"><b>🎨 Mini-kafelek: widoczne MSU</b>: kafelek MSU miał puste miejsce na ikonę, przez co wartość spadała do ukrytego drugiego wiersza i zostawały puste ramki. Teraz MSU jest w jednym wierszu na całą szerokość.</li>
         <li style="margin-bottom: 5px;"><b>🎨 Mini-kafelek: MSU mieści się w ramce</b>: kafelek MSU zajmuje całą szerokość, a każdy wynik (metal, kryształ, deuter, antymateria, artefakty) ma delikatną ramkę rozdzielającą.</li>
         <li style="margin-bottom: 5px;"><b>🧮 Panel kosztów i braków znów widoczny</b>: okno szczegółów budowy w grze ma stałą wysokość i obcinało nasz panel (bez OGLight nie było go widać). Teraz panel pojawia się pod oknem szczegółów (koszt, ile masz, ile brakuje, MSU, czas z produkcji, ostrzeżenie o magazynie).</li>
@@ -18819,7 +18820,7 @@ App.CostPanel = {
             const sum = (o) => App.Utils.msu(o.metal, o.crystal, o.deuterium), msuMiss = sum(miss), msuCost = sum(cost);
             const SV = this.SV;
             const hd2 = amt > 1 ? ['×1', '×' + amt] : from !== '' ? [String(T), from + ' ' + SV.arrow + ' ' + T] : ['1', '1'];
-            let h = '<div class="h"><span></span><span class="hc">' + hd2[0] + '</span><span class="hc">' + hd2[1] + '</span><span class="hc" title="Po zakupie na tej planecie">' + SV.globe + '</span></div>';
+            let h = '<div class="h"><span></span><span class="hc">' + hd2[0] + '</span><span class="hc">' + hd2[1] + '</span><span class="hc" title="Ile brakuje na tej planecie (✓ = wystarczy)">' + SV.globe + '</span></div>';
             this.RES.forEach(r => { const k = r[0]; if (!(cost[k] > 0)) return; const left = have[k] - cost[k]; h += '<div class="r"><div class="ic" title="' + r[2] + '"><span class="ri"><i class="resourceIcon ' + r[0] + '"></i></span></div>' + this.cell('have', c1[k]) + this.cell('need', cost[k]) + (left < 0 ? this.cell('miss', left, null, null, '−') : '<div class="c ok" title="Wystarczy (zostaje ' + this._x(left) + ')">' + SV.check + '</div>') + '</div>'; });
             h += '<div class="r msu"><div class="ic" title="Razem w MSU">MSU</div>' + this.cell('have', sum(c1)) + this.cell('need', msuCost) + '<div></div></div>';
             const gt = sel => { const e = document.querySelector('#technologydetails ' + sel + ' .value, #technologydetails ' + sel); return e ? String(e.textContent || '').replace(/\s+/g, ' ').replace(/^[^:]*:\s*/, '').trim() : ''; };
@@ -18844,7 +18845,7 @@ App.CostPanel = {
     setup: function() {
         try {
             if (!this.on()) return; this.kick();
-            const mo = new MutationObserver(ms => { if (ms.every(m => m.target && m.target.closest && m.target.closest('#ogc-cp'))) return; this.kick(); });
+            const mo = new MutationObserver(ms => { if (ms.every(m => m.target && m.target.closest && m.target.closest('#ogc-cp, .ogc-act'))) return; if (this._busy) return; this._busy = true; try { this.render(); } finally { this._busy = false; } });   // [55.241] render od razu w mikrozadaniu (przed malowaniem) — gra odświeżając kartę kasuje panel, a 60 ms opóźnienia dawało mrugnięcie oryginalnych kosztów
             const w = document.getElementById('technologydetails_wrapper') || document.getElementById('content') || document.body; mo.observe(w, { childList: true, subtree: true });
             document.addEventListener('input', ev => { if (ev.target && ev.target.id === 'build_amount') this.kick(); }, true);
             setInterval(() => { if (document.getElementById('ogc-cp') || document.querySelector('#technologydetails .costs')) this.render(); }, 5000);   // stan surowców rośnie w czasie

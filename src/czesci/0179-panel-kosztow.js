@@ -77,7 +77,7 @@ App.CostPanel = {
             const sum = (o) => App.Utils.msu(o.metal, o.crystal, o.deuterium), msuMiss = sum(miss), msuCost = sum(cost);
             const SV = this.SV;
             const hd2 = amt > 1 ? ['×1', '×' + amt] : from !== '' ? [String(T), from + ' ' + SV.arrow + ' ' + T] : ['1', '1'];
-            let h = '<div class="h"><span></span><span class="hc">' + hd2[0] + '</span><span class="hc">' + hd2[1] + '</span><span class="hc" title="Po zakupie na tej planecie">' + SV.globe + '</span></div>';
+            let h = '<div class="h"><span></span><span class="hc">' + hd2[0] + '</span><span class="hc">' + hd2[1] + '</span><span class="hc" title="Ile brakuje na tej planecie (✓ = wystarczy)">' + SV.globe + '</span></div>';
             this.RES.forEach(r => { const k = r[0]; if (!(cost[k] > 0)) return; const left = have[k] - cost[k]; h += '<div class="r"><div class="ic" title="' + r[2] + '"><span class="ri"><i class="resourceIcon ' + r[0] + '"></i></span></div>' + this.cell('have', c1[k]) + this.cell('need', cost[k]) + (left < 0 ? this.cell('miss', left, null, null, '−') : '<div class="c ok" title="Wystarczy (zostaje ' + this._x(left) + ')">' + SV.check + '</div>') + '</div>'; });
             h += '<div class="r msu"><div class="ic" title="Razem w MSU">MSU</div>' + this.cell('have', sum(c1)) + this.cell('need', msuCost) + '<div></div></div>';
             const gt = sel => { const e = document.querySelector('#technologydetails ' + sel + ' .value, #technologydetails ' + sel); return e ? String(e.textContent || '').replace(/\s+/g, ' ').replace(/^[^:]*:\s*/, '').trim() : ''; };
@@ -102,7 +102,7 @@ App.CostPanel = {
     setup: function() {
         try {
             if (!this.on()) return; this.kick();
-            const mo = new MutationObserver(ms => { if (ms.every(m => m.target && m.target.closest && m.target.closest('#ogc-cp'))) return; this.kick(); });
+            const mo = new MutationObserver(ms => { if (ms.every(m => m.target && m.target.closest && m.target.closest('#ogc-cp, .ogc-act'))) return; if (this._busy) return; this._busy = true; try { this.render(); } finally { this._busy = false; } });   // [55.241] render od razu w mikrozadaniu (przed malowaniem) — gra odświeżając kartę kasuje panel, a 60 ms opóźnienia dawało mrugnięcie oryginalnych kosztów
             const w = document.getElementById('technologydetails_wrapper') || document.getElementById('content') || document.body; mo.observe(w, { childList: true, subtree: true });
             document.addEventListener('input', ev => { if (ev.target && ev.target.id === 'build_amount') this.kick(); }, true);
             setInterval(() => { if (document.getElementById('ogc-cp') || document.querySelector('#technologydetails .costs')) this.render(); }, 5000);   // stan surowców rośnie w czasie
