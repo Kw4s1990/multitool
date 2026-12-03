@@ -65,7 +65,7 @@ App.Dash = {
                     d.s2 = 'łup 24 h: ' + (pr.join(' · ') || 'brak surowców') + (sh ? ' · statki ' + this._k(sh) : '') + ' · ' + st.n + ' misji'; d.tip = (d.tip ? d.tip + '\n' : '') + 'Łup z ostatniej doby (' + st.n + ' misji): ' + (pr.join(', ') || 'brak surowców') + (sh ? ', statki ' + sh : ''); }
                 else d.s2 = 'łup 24 h: otwórz MSA › Przegląd misji, żeby zapisać nagrody'; } } catch (e) { /* brak dziennika */ }
         D.imperium = this._cached('imperium', 4000, () => { let r; const PL = App.PlanetList;
-        try { const R = App.Storage.get('ogc_planet_resources', {}) || {}, t = { m: 0, c: 0, d: 0 }; let full = 0; if (PL) PL._Rc = R;
+        try { const R = App.Storage.getMemo('ogc_planet_resources', {}) || {}, t ={ m: 0, c: 0, d: 0 }; let full = 0; if (PL) PL._Rc = R;
             const ids = App.Storage.get('ogc_planet_ids', {}) || {}, known = Object.keys(ids).some(k => !/m$/.test(k));   // [v54.990] tylko planety z aktualnej listy (jak suma Imperium)
             Object.keys(R).forEach(k => { if (!/^\[\d+:\d+:\d+\]m?$/.test(k) || (known && !ids[k.replace(/m$/, '')])) return; const r0 = R[k] || {}, r = (PL && PL._res && r0.ts > 0 ? PL._res(r0) : null) || r0; ['m', 'c', 'd'].forEach(x => { t[x] += +r[x] || 0; });   // [v55.000] stan TERAZ (zapis + produkcja od zapisu, do pojemności) — jak Stan; wcześniej sam zapis
                 if (App.PlanetList && App.PlanetList._store && ['m', 'c', 'd'].some(x => { const s = App.PlanetList._store(k, x, null, true); return s && s.f >= 0.999; })) full++; });   // [55.023] liczba planet z pełnym magazynem (raz na planetę), nie liczba surowców

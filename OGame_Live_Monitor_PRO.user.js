@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.252
+// @version      55.253
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -61,7 +61,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.252';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.253';
 
 const App = {};
 
@@ -253,7 +253,7 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.252
+        Co nowego — v55.253
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
         <li style="margin-bottom: 5px;"><b>🔗 Współrzędne klikalne · 🏆 „maks.” · 📱 zbliżenie na telefonie</b>: współrzędne w kartach Szpieguj i Związki/Inne przenoszą do galaktyki (układ i pozycja). Wynik ekspedycji równy rekordowi dostaje znaczek „🏆 maks.” (wcześniej „blisko maks.” także przy 100 %). Na telefonie panel planet nie przebudowuje się pod palcem ani przy zbliżeniu (cele, np. księżyc, nie znikają spod palca, ekran nie skacze), a pasek przycisków skrótów chowa się przy zbliżeniu.</li>
@@ -836,6 +836,17 @@ App.Storage = {
             }
             return JSON.parse(val);
         } catch(e) { return defaultValue; }
+    },
+    // [55.253] Odczyt TYLKO DO ODCZYTU z pamięcią podręczną: ten sam tekst w localStorage → ten sam, już sparsowany obiekt (bez
+    //   JSON.parse przy każdym wywołaniu). Dla odświeżeń co sekundę (lista planet, pulpit, panel planet) — na telefonie parsowanie 20 kB
+    //   ~120 razy na sekundę było głównym obciążeniem. Zwracanego obiektu NIE wolno zmieniać (do zapisu użyj get).
+    _memo: {},
+    getMemo: function(key, defaultValue) {
+        try {
+            const val = localStorage.getItem(key); if (val === null) return defaultValue;
+            const c = this._memo[key]; if (c && c.raw === val) return c.val;
+            const v = this.get(key, defaultValue); this._memo[key] = { raw: val, val: v }; return v;
+        } catch (e) { return defaultValue; }
     },
     set: function(key, value) {
         if (key === 'ogc_in_production_v1') { try { const D = App.Features && App.Features.Diagnostics; if (D && D._on) D.ipWrite(value); } catch (_) {} }   // [v54.849] detektor: kto i kiedy usuwa pozycje „W budowie"
@@ -7709,7 +7720,7 @@ App.Dash = {
                     d.s2 = 'łup 24 h: ' + (pr.join(' · ') || 'brak surowców') + (sh ? ' · statki ' + this._k(sh) : '') + ' · ' + st.n + ' misji'; d.tip = (d.tip ? d.tip + '\n' : '') + 'Łup z ostatniej doby (' + st.n + ' misji): ' + (pr.join(', ') || 'brak surowców') + (sh ? ', statki ' + sh : ''); }
                 else d.s2 = 'łup 24 h: otwórz MSA › Przegląd misji, żeby zapisać nagrody'; } } catch (e) { /* brak dziennika */ }
         D.imperium = this._cached('imperium', 4000, () => { let r; const PL = App.PlanetList;
-        try { const R = App.Storage.get('ogc_planet_resources', {}) || {}, t = { m: 0, c: 0, d: 0 }; let full = 0; if (PL) PL._Rc = R;
+        try { const R = App.Storage.getMemo('ogc_planet_resources', {}) || {}, t ={ m: 0, c: 0, d: 0 }; let full = 0; if (PL) PL._Rc = R;
             const ids = App.Storage.get('ogc_planet_ids', {}) || {}, known = Object.keys(ids).some(k => !/m$/.test(k));   // [v54.990] tylko planety z aktualnej listy (jak suma Imperium)
             Object.keys(R).forEach(k => { if (!/^\[\d+:\d+:\d+\]m?$/.test(k) || (known && !ids[k.replace(/m$/, '')])) return; const r0 = R[k] || {}, r = (PL && PL._res && r0.ts > 0 ? PL._res(r0) : null) || r0; ['m', 'c', 'd'].forEach(x => { t[x] += +r[x] || 0; });   // [v55.000] stan TERAZ (zapis + produkcja od zapisu, do pojemności) — jak Stan; wcześniej sam zapis
                 if (App.PlanetList && App.PlanetList._store && ['m', 'c', 'd'].some(x => { const s = App.PlanetList._store(k, x, null, true); return s && s.f >= 0.999; })) full++; });   // [55.023] liczba planet z pełnym magazynem (raz na planetę), nie liczba surowców
@@ -15181,7 +15192,7 @@ App.PlanetList = {
     // Stan, pojemność i produkcja magazynu (k = m / c / d) planety albo księżyca.
     // [v54.986] own = przy OGLight licz z naszego zapisu stanu i wydobycia (bez zapytań); liczba OGL tylko gdy nie mamy własnego stanu
     _store: function(key, k, shown, own) {
-        const R = this._Rc || App.Storage.get('ogc_planet_resources', {}) || {}, r = R[key]; if (!r) return null;
+        const R = this._Rc || App.Storage.getMemo('ogc_planet_resources', {}) || {}, r = R[key]; if (!r) return null;
         const sid = { m: '22', c: '23', d: '24' }[k], pk = { m: 'prodM', c: 'prodC', d: 'prodD' }[k], b = r.bld || {};
         const cap = (r.cap && +r.cap[k] > 0) ? +r.cap[k] : b[sid] != null ? this._capOf(b[sid]) : 0; if (!(cap > 0)) return null;
         const prod = (r.isMoon || /m$/.test(String(key))) ? 0 : (+r[pk] || 0), h = Math.max(0, (Date.now() - (r.ts || Date.now())) / 3600000);   // księżyc nie produkuje — stan stały
@@ -15216,7 +15227,7 @@ App.PlanetList = {
         if (!this.on()) { document.querySelectorAll('.ogc-sb, .ogc-store, .ogc-moonfleet').forEach(x => x.remove()); return; }
         if (!document.getElementById('ogc-store-css')) { const st = document.createElement('style'); st.id = 'ogc-store-css'; st.textContent = this.css; (document.head || document.documentElement).appendChild(st); }
         const NM = { m: 'Metal', c: 'Kryształ', d: 'Deuter' }, OGL = { m: 'ogl_metal', c: 'ogl_crystal', d: 'ogl_deut' };
-        this._Rc = App.Storage.get('ogc_planet_resources', {}) || {};
+        this._Rc = App.Storage.getMemo('ogc_planet_resources', {}) || {};
         const FB = App.Storage.get('ogc_fleet_by_planet', {}) || {}, C = App.Config.costs || {};   // [v54.986] jeden odczyt pamięci na całe rysowanie (było 6 na planetę)
         try {
         document.querySelectorAll('#planetList .smallplanet').forEach(sp => {
@@ -18043,7 +18054,7 @@ App.PlanetPanel = {
     _recap: function() {
         try {
             if (App.Storage.getRaw('ogc_pp_recap', '1') === '0') return '';
-            const R = App.Storage.get('ogc_planet_resources', {}) || {}, S = { m: 0, c: 0, d: 0 }, P = { m: 0, c: 0, d: 0 }; let n = 0;
+            const R = App.Storage.getMemo('ogc_planet_resources', {}) || {}, S = { m: 0, c: 0, d: 0 }, P ={ m: 0, c: 0, d: 0 }; let n = 0;
             Object.keys(R).forEach(k => { const r = R[k], v = App.PlanetList && App.PlanetList._res ? App.PlanetList._res(r) : null; if (!r || !v) return; n++; ['m', 'c', 'd'].forEach(x => { S[x] += +v[x] || 0; }); if (!(r.isMoon || /m$/.test(k))) { P.m += (+r.prodM || 0) * 24; P.c += (+r.prodC || 0) * 24; P.d += (+r.prodD || 0) * 24; } });
             if (!n) return '';
             const fm = v => { v = Math.max(0, +v || 0); const u = v >= 1e12 ? ['T', 1e12] : v >= 1e9 ? ['G', 1e9] : v >= 1e6 ? ['M', 1e6] : v >= 1e3 ? ['k', 1e3] : ['', 1]; return (u[1] === 1 ? String(Math.round(v)) : (v / u[1]).toFixed(2).replace('.', ',')) + (u[0] ? '<small>' + u[0] + '</small>' : ''); };
@@ -18051,7 +18062,12 @@ App.PlanetPanel = {
             return '<div class="rcp">' + row('m', '<span class="gi"></span>', 'm', S.m, P.m, 'Metal na wszystkich planetach i księżycach · produkcja na dobę') + row('c', '<span class="gi"></span>', 'c', S.c, P.c, 'Kryształ na wszystkich planetach i księżycach · produkcja na dobę') + row('d', '<span class="gi"></span>', 'd', S.d, P.d, 'Deuter na wszystkich planetach i księżycach · produkcja na dobę')
                 + row('u', '<em>MSU</em>', 'u', ms(S), ms(P), 'MSU konta (kurs ' + App.Utils.msuRate().txt + ') · produkcja na dobę') + '</div>';
         } catch (_) { return ''; }
-    },    _bars: function(key) {
+    },    _svFlush: function() { if (this._svT) { clearTimeout(this._svT); this._svT = 0; } if (this._sv && this._sv !== this._svW) { this._svW = this._sv; try { App.Storage.setRaw('ogc_pp_html', this._sv); } catch (_) { /* brak miejsca */ } } },
+    _svFlushLater: function() {
+        if (!this._svBound) { this._svBound = true; const f = () => this._svFlush(); window.addEventListener('pagehide', f); document.addEventListener('visibilitychange', () => { if (document.hidden) f(); }); }
+        if (!this._svT) this._svT = setTimeout(() => { this._svT = 0; this._svFlush(); }, this._svW ? 20000 : 0);   // pierwszy zapis od razu
+    },
+    _bars: function(key) {
         const PL = App.PlanetList, out = {}; ['m', 'c', 'd'].forEach(k => { let s = null; try { s = PL._store(key, k, null, true); } catch (_) { s = null; } out[k] = s; }); return out;
     },
     _warn: function(S) {   // najbliższe zapełnienie magazynu (< 12 g) albo stan pełny
@@ -18223,7 +18239,7 @@ App.PlanetPanel = {
         if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; }
         this._place(); if (rail) this._align(el); try { this._banner(el); } catch (_) { /* baner zostaje */ }
         { const sg = cls + '\u0001' + (el.getAttribute('style') || '') + '\u0001' + this._ck() + '\u0001' + html;   // [55.215] tanie porównanie co sekundę; JSON.stringify i zapis tylko po zmianie
-            if (sg !== this._sg && (!this._hold || Date.now() >= this._hold)) { this._sg = sg; const sv = JSON.stringify({ c: cls, h: html, s: el.getAttribute('style') || '', k: this._ck(), i: this._ids(L) }); if (sv !== this._sv) { this._sv = sv; try { App.Storage.setRaw('ogc_pp_html', sv); } catch (_) { /* brak miejsca */ } } } }   // pamięć dla etapu „pre” (HTML + styl położenia)
+            if (sg !== this._sg && (!this._hold || Date.now() >= this._hold)) { this._sg = sg; const sv = JSON.stringify({ c: cls, h: html, s: el.getAttribute('style') || '', k: this._ck(), i: this._ids(L) }); if (sv !== this._sv) { this._sv = sv; this._svFlushLater(); } } }   // [55.253] zapis ~30 kB do localStorage co sekundę (synchroniczny dysk) mulił telefon — teraz najwyżej raz na 20 s + przy zamknięciu / ukryciu karty; pamięć dla etapu „pre” (HTML + styl położenia)
     },
     // [55.222] Na stronie floty, gdy są już wybrane statki: klik planety / księżyca w panelu ustawia CEL wysyłki (np. fleet save) zamiast przenosić na tę planetę. Ctrl / Shift / środkowy przycisk = zwykłe przejście.
     _fleetPick: function(a, ev) {
@@ -18893,7 +18909,7 @@ App.CostPanel = {
     },
     _planet: function() { const m = /(\d+):(\d+):(\d+)/.exec(((document.querySelector('meta[name="ogame-planet-coordinates"]') || {}).content) || ''), mo = (((document.querySelector('meta[name="ogame-planet-type"]') || {}).content) || '') === 'moon'; return m ? '[' + m[1] + ':' + m[2] + ':' + m[3] + ']' + (mo ? 'm' : '') : ''; },
     _info: function() {   // produkcja na godzinę i pojemność magazynów bieżącej planety (z zapisu skryptu)
-        const R = App.Storage.get('ogc_planet_resources', {}) || {}, r = R[this._planet()] || {}, out = { prod: { metal: +r.prodM || 0, crystal: +r.prodC || 0, deuterium: +r.prodD || 0 }, cap: null };
+        const R = App.Storage.getMemo('ogc_planet_resources', {}) || {}, r = R[this._planet()] || {}, out = { prod: { metal: +r.prodM || 0, crystal: +r.prodC || 0, deuterium: +r.prodD || 0 }, cap: null };
         if (r.cap && (+r.cap.m > 0 || +r.cap.c > 0 || +r.cap.d > 0)) out.cap = { metal: +r.cap.m || 0, crystal: +r.cap.c || 0, deuterium: +r.cap.d || 0 };
         return out;
     },

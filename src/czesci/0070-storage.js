@@ -101,6 +101,17 @@ App.Storage = {
             return JSON.parse(val);
         } catch(e) { return defaultValue; }
     },
+    // [55.253] Odczyt TYLKO DO ODCZYTU z pamięcią podręczną: ten sam tekst w localStorage → ten sam, już sparsowany obiekt (bez
+    //   JSON.parse przy każdym wywołaniu). Dla odświeżeń co sekundę (lista planet, pulpit, panel planet) — na telefonie parsowanie 20 kB
+    //   ~120 razy na sekundę było głównym obciążeniem. Zwracanego obiektu NIE wolno zmieniać (do zapisu użyj get).
+    _memo: {},
+    getMemo: function(key, defaultValue) {
+        try {
+            const val = localStorage.getItem(key); if (val === null) return defaultValue;
+            const c = this._memo[key]; if (c && c.raw === val) return c.val;
+            const v = this.get(key, defaultValue); this._memo[key] = { raw: val, val: v }; return v;
+        } catch (e) { return defaultValue; }
+    },
     set: function(key, value) {
         if (key === 'ogc_in_production_v1') { try { const D = App.Features && App.Features.Diagnostics; if (D && D._on) D.ipWrite(value); } catch (_) {} }   // [v54.849] detektor: kto i kiedy usuwa pozycje „W budowie"
         let json = JSON.stringify(value);

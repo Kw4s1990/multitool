@@ -76,7 +76,7 @@ App.PlanetPanel = {
     _recap: function() {
         try {
             if (App.Storage.getRaw('ogc_pp_recap', '1') === '0') return '';
-            const R = App.Storage.get('ogc_planet_resources', {}) || {}, S = { m: 0, c: 0, d: 0 }, P = { m: 0, c: 0, d: 0 }; let n = 0;
+            const R = App.Storage.getMemo('ogc_planet_resources', {}) || {}, S = { m: 0, c: 0, d: 0 }, P ={ m: 0, c: 0, d: 0 }; let n = 0;
             Object.keys(R).forEach(k => { const r = R[k], v = App.PlanetList && App.PlanetList._res ? App.PlanetList._res(r) : null; if (!r || !v) return; n++; ['m', 'c', 'd'].forEach(x => { S[x] += +v[x] || 0; }); if (!(r.isMoon || /m$/.test(k))) { P.m += (+r.prodM || 0) * 24; P.c += (+r.prodC || 0) * 24; P.d += (+r.prodD || 0) * 24; } });
             if (!n) return '';
             const fm = v => { v = Math.max(0, +v || 0); const u = v >= 1e12 ? ['T', 1e12] : v >= 1e9 ? ['G', 1e9] : v >= 1e6 ? ['M', 1e6] : v >= 1e3 ? ['k', 1e3] : ['', 1]; return (u[1] === 1 ? String(Math.round(v)) : (v / u[1]).toFixed(2).replace('.', ',')) + (u[0] ? '<small>' + u[0] + '</small>' : ''); };
@@ -84,7 +84,12 @@ App.PlanetPanel = {
             return '<div class="rcp">' + row('m', '<span class="gi"></span>', 'm', S.m, P.m, 'Metal na wszystkich planetach i księżycach · produkcja na dobę') + row('c', '<span class="gi"></span>', 'c', S.c, P.c, 'Kryształ na wszystkich planetach i księżycach · produkcja na dobę') + row('d', '<span class="gi"></span>', 'd', S.d, P.d, 'Deuter na wszystkich planetach i księżycach · produkcja na dobę')
                 + row('u', '<em>MSU</em>', 'u', ms(S), ms(P), 'MSU konta (kurs ' + App.Utils.msuRate().txt + ') · produkcja na dobę') + '</div>';
         } catch (_) { return ''; }
-    },    _bars: function(key) {
+    },    _svFlush: function() { if (this._svT) { clearTimeout(this._svT); this._svT = 0; } if (this._sv && this._sv !== this._svW) { this._svW = this._sv; try { App.Storage.setRaw('ogc_pp_html', this._sv); } catch (_) { /* brak miejsca */ } } },
+    _svFlushLater: function() {
+        if (!this._svBound) { this._svBound = true; const f = () => this._svFlush(); window.addEventListener('pagehide', f); document.addEventListener('visibilitychange', () => { if (document.hidden) f(); }); }
+        if (!this._svT) this._svT = setTimeout(() => { this._svT = 0; this._svFlush(); }, this._svW ? 20000 : 0);   // pierwszy zapis od razu
+    },
+    _bars: function(key) {
         const PL = App.PlanetList, out = {}; ['m', 'c', 'd'].forEach(k => { let s = null; try { s = PL._store(key, k, null, true); } catch (_) { s = null; } out[k] = s; }); return out;
     },
     _warn: function(S) {   // najbliższe zapełnienie magazynu (< 12 g) albo stan pełny
@@ -256,7 +261,7 @@ App.PlanetPanel = {
         if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; }
         this._place(); if (rail) this._align(el); try { this._banner(el); } catch (_) { /* baner zostaje */ }
         { const sg = cls + '\u0001' + (el.getAttribute('style') || '') + '\u0001' + this._ck() + '\u0001' + html;   // [55.215] tanie porównanie co sekundę; JSON.stringify i zapis tylko po zmianie
-            if (sg !== this._sg && (!this._hold || Date.now() >= this._hold)) { this._sg = sg; const sv = JSON.stringify({ c: cls, h: html, s: el.getAttribute('style') || '', k: this._ck(), i: this._ids(L) }); if (sv !== this._sv) { this._sv = sv; try { App.Storage.setRaw('ogc_pp_html', sv); } catch (_) { /* brak miejsca */ } } } }   // pamięć dla etapu „pre” (HTML + styl położenia)
+            if (sg !== this._sg && (!this._hold || Date.now() >= this._hold)) { this._sg = sg; const sv = JSON.stringify({ c: cls, h: html, s: el.getAttribute('style') || '', k: this._ck(), i: this._ids(L) }); if (sv !== this._sv) { this._sv = sv; this._svFlushLater(); } } }   // [55.253] zapis ~30 kB do localStorage co sekundę (synchroniczny dysk) mulił telefon — teraz najwyżej raz na 20 s + przy zamknięciu / ukryciu karty; pamięć dla etapu „pre” (HTML + styl położenia)
     },
     // [55.222] Na stronie floty, gdy są już wybrane statki: klik planety / księżyca w panelu ustawia CEL wysyłki (np. fleet save) zamiast przenosić na tę planetę. Ctrl / Shift / środkowy przycisk = zwykłe przejście.
     _fleetPick: function(a, ev) {

@@ -50,7 +50,7 @@ App.PlanetList = {
     // Stan, pojemność i produkcja magazynu (k = m / c / d) planety albo księżyca.
     // [v54.986] own = przy OGLight licz z naszego zapisu stanu i wydobycia (bez zapytań); liczba OGL tylko gdy nie mamy własnego stanu
     _store: function(key, k, shown, own) {
-        const R = this._Rc || App.Storage.get('ogc_planet_resources', {}) || {}, r = R[key]; if (!r) return null;
+        const R = this._Rc || App.Storage.getMemo('ogc_planet_resources', {}) || {}, r = R[key]; if (!r) return null;
         const sid = { m: '22', c: '23', d: '24' }[k], pk = { m: 'prodM', c: 'prodC', d: 'prodD' }[k], b = r.bld || {};
         const cap = (r.cap && +r.cap[k] > 0) ? +r.cap[k] : b[sid] != null ? this._capOf(b[sid]) : 0; if (!(cap > 0)) return null;
         const prod = (r.isMoon || /m$/.test(String(key))) ? 0 : (+r[pk] || 0), h = Math.max(0, (Date.now() - (r.ts || Date.now())) / 3600000);   // księżyc nie produkuje — stan stały
@@ -85,7 +85,7 @@ App.PlanetList = {
         if (!this.on()) { document.querySelectorAll('.ogc-sb, .ogc-store, .ogc-moonfleet').forEach(x => x.remove()); return; }
         if (!document.getElementById('ogc-store-css')) { const st = document.createElement('style'); st.id = 'ogc-store-css'; st.textContent = this.css; (document.head || document.documentElement).appendChild(st); }
         const NM = { m: 'Metal', c: 'Kryształ', d: 'Deuter' }, OGL = { m: 'ogl_metal', c: 'ogl_crystal', d: 'ogl_deut' };
-        this._Rc = App.Storage.get('ogc_planet_resources', {}) || {};
+        this._Rc = App.Storage.getMemo('ogc_planet_resources', {}) || {};
         const FB = App.Storage.get('ogc_fleet_by_planet', {}) || {}, C = App.Config.costs || {};   // [v54.986] jeden odczyt pamięci na całe rysowanie (było 6 na planetę)
         try {
         document.querySelectorAll('#planetList .smallplanet').forEach(sp => {
