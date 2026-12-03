@@ -88,7 +88,7 @@ App.Keys = {
         // [55.211] komputer: same klawisze bez opisów; opis w dymku dopiero po najechaniu
         + 'html:not(.ogc-mobile) #ogc-keys-bar button{position:relative;min-width:34px;padding:6px 9px}#ogc-keys-bar span{display:none}'
         + 'html:not(.ogc-mobile) #ogc-keys-bar button::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);background:#0b1522;border:1px solid #3fd8ea;color:#dce9f6;font:12px Arial,sans-serif;padding:5px 9px;border-radius:7px;white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .12s}'
-        + 'html:not(.ogc-mobile) #ogc-keys-bar button:hover::after{opacity:1;visibility:visible}',
+        + 'html:not(.ogc-mobile) #ogc-keys-bar button:hover::after{opacity:1;visibility:visible}html.ogc-zoomed #ogc-keys-bar{display:none!important}',
     // ── kombinacja z zdarzenia ──
     combo: function(e) {
         const c = e.code || ''; if (!c || /^(Control|Shift|Alt|Meta|OS)(Left|Right)?$/.test(c) || c === 'ContextMenu') return '';
@@ -345,6 +345,7 @@ App.Keys = {
         window.addEventListener('storage', (e) => { if (e.key === this.KEY || e.key === this.BAR_KEY || e.key === this.BTN_KEY) { this._cache = null; this.bar(); } });
         document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('#sendFleet') && /component=fleetdispatch/.test(location.search)) { this.notePrev(); this.clearTarget(); } }, true); this.markCss();   // [55.196] zapamiętaj skład floty przy „Wyślij”
         try { const W = (typeof unsafeWindow !== 'undefined' ? unsafeWindow : window), jq = W.jQuery || W.$; if (jq && /component=fleetdispatch/i.test(location.search)) { this._hooked = true; jq(document).on('ajaxSuccess', (ev, xhr, st) => { try { if (!/action=sendFleet/i.test(String((st && st.url) || '')) || JSON.parse(xhr.responseText).success !== true) return; this.commitPrev(); this.clearTarget(); } catch (_) { /* odpowiedź nie jest JSON-em */ } }); } } catch (_) { /* bez zapisu po sukcesie */ }   // [55.248] zapis floty i zdjęcie ramki celu dopiero po udanej wysyłce
+        try { const vv = window.visualViewport; if (vv) { let zt = 0; const zf = () => { const z = vv.scale > 1.03; if (document.documentElement.classList.contains('ogc-zoomed') !== z) document.documentElement.classList.toggle('ogc-zoomed', z); }; vv.addEventListener('resize', zf); zf(); } } catch (_) { /* bez wykrywania zbliżenia */ }   // [55.252] przy zbliżeniu (telefon) pasek przycisków skrótów jest ukryty — przyklejony do dołu „skakał” razem z ekranem
         this.migrate(); setInterval(() => this.markCss(), 3000); window.addEventListener('storage', e => { if (e.key === this.MARK_KEY) this.markCss(); });   // [55.250] ramka celu odświeża się też po wysyłce z innej karty / przez inny mechanizm
         // [55.209] NAPRAWA: rysowanie paska na starcie ginęło w komentarzu od wersji 55.196 (scalona linia) — przyciski na dole ekranu pojawiały się dopiero po zmianie ustawień
         const draw = () => this.bar(); if (document.body) draw(); else document.addEventListener('DOMContentLoaded', draw); setTimeout(draw, 1500); setTimeout(draw, 5000);   // powtórka po dociągnięciu zsynchronizowanych ustawień

@@ -227,6 +227,9 @@ App.PlanetPanel = {
     },
     render: function() {
         const mode = this.mode(); let el = document.getElementById('ogc-pp');
+        // [55.252] telefon: panel przebudowywał się co sekundę (odliczania), więc przy dotyku / zbliżeniu cele (np. księżyc) znikały spod palca, a ekran „skakał” — przy dotyku (i 0,6 s po) oraz przy zbliżeniu odświeżamy najwyżej co 8 s
+        if (el && el.dataset.h) { const vv = window.visualViewport; if (this._freeze && Date.now() < this._freeze) return; if (vv && vv.scale > 1.03 && this._rt && Date.now() - this._rt < 8000) return; }
+        this._rt = Date.now();
         if (this._hold && Date.now() < this._hold && el && el.dataset.h && el.dataset.w === '1') { try { if (this.railOn()) this._align(el); } catch (_) { /* bez wyrównania */ } return; }   // [55.167] tuż po starcie zostaje gotowy obraz z pamięci (bez przebudowy na oczach)
         if (mode === 'gra') { if (el) el.remove(); document.body.classList.remove('ogc-pp-on'); document.documentElement.classList.remove('ogc-pp-early'); return; }
         { const st = document.getElementById('ogc-pp-css'); if (!st) { const n = document.createElement('style'); n.id = 'ogc-pp-css'; n.textContent = this.css; (document.head || document.documentElement).appendChild(n); } else if (st.textContent !== this.css) st.textContent = this.css;
@@ -234,6 +237,7 @@ App.PlanetPanel = {
         this._measure(); document.body.classList.add('ogc-pp-on'); document.documentElement.classList.add('ogc-pp-early');
         if (!el) { el = document.createElement('div'); el.id = 'ogc-pp'; document.body.appendChild(el); }
         if (el.dataset.w !== '1') { el.dataset.w = '1';
+            el.addEventListener('pointerdown', () => { this._freeze = Date.now() + 3000; }, true); el.addEventListener('pointerup', () => { this._freeze = Date.now() + 700; }, true); el.addEventListener('pointercancel', () => { this._freeze = Date.now() + 300; }, true); el.addEventListener('click', () => { this._freeze = 0; }, true);
             el.addEventListener('click', ev => { const fx = ev.target.closest && ev.target.closest('.fx[data-fk]'); if (fx) { ev.preventDefault(); ev.stopPropagation(); this._fpop(fx); return; } const pk = ev.target.closest && ev.target.closest('a[href*="cp="]'); if (pk && this._fleetPick(pk, ev)) { ev.preventDefault(); ev.stopPropagation(); return; } const oa = ev.target.closest && ev.target.closest('[data-oa]'); if (oa) { ev.preventDefault(); this._oact(oa.getAttribute('data-oa')); return; } if (ev.target.closest && ev.target.closest('.gb')) { ev.preventDefault(); return; } if (ev.target.closest && ev.target.closest('.hd')) { const c = !el.classList.contains('col'); el.classList.toggle('col', c); App.Storage.setRaw(this.COL_KEY, c ? 'true' : 'false'); } });
             el.addEventListener('mouseover', ev => { const f = ev.target.closest && ev.target.closest('.fx[data-fk]'); if (f) f.title = this._tip(f.getAttribute('data-fk'), f.getAttribute('data-fw')); }); }
         const rail = this.railOn(), L = this.list(); let B = null; try { B = App.GoalPlus && App.GoalPlus.planetBadges ? App.GoalPlus.planetBadges() : null; } catch (_) { B = null; }

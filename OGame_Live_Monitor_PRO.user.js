@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.251
+// @version      55.252
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -61,7 +61,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.251';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.252';
 
 const App = {};
 
@@ -253,9 +253,10 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.251
+        Co nowego — v55.252
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🔗 Współrzędne klikalne · 🏆 „maks.” · 📱 zbliżenie na telefonie</b>: współrzędne w kartach Szpieguj i Związki/Inne przenoszą do galaktyki (układ i pozycja). Wynik ekspedycji równy rekordowi dostaje znaczek „🏆 maks.” (wcześniej „blisko maks.” także przy 100 %). Na telefonie panel planet nie przebudowuje się pod palcem ani przy zbliżeniu (cele, np. księżyc, nie znikają spod palca, ekran nie skacze), a pasek przycisków skrótów chowa się przy zbliżeniu.</li>
         <li style="margin-bottom: 5px;"><b>🕵 Wiadomości › Szpieguj w naszym stylu</b>: zamiast wiersza tabeli karta — raport szpiegowski (gracz, współrzędne, status, wiek, surowce z MSU, łup, flota, obrona, aktywność, szansa przechwycenia) albo wykryta obca flota (kto, skąd → dokąd, szansa przechwycenia sond). Okno raportu jest od razu rozwinięte (dolne przyciski gry zostają). Wyłączenie wspólne z kartami ekspedycji.</li>
         <li style="margin-bottom: 5px;"><b>🟡 Ramka celu znika po wysyłce zawsze</b>: poza kliknięciem „Wyślij” i potwierdzeniem z gry ramka znika też, gdy na liście lotów pojawi się lot na ten cel (wysyłka Enterem, z innej karty itd.); sprawdzane co 3 s.</li>
         <li style="margin-bottom: 5px;"><b>📱 Panel planet nie ucieka w prawo na telefonie</b>: na telefonie okno rozszerzało się razem z panelem, a położenie panelu liczone od środka okna rosło co sekundę. Teraz panel stoi przy prawej krawędzi treści gry i się nie przesuwa.</li>
@@ -15717,7 +15718,7 @@ App.Keys = {
         // [55.211] komputer: same klawisze bez opisów; opis w dymku dopiero po najechaniu
         + 'html:not(.ogc-mobile) #ogc-keys-bar button{position:relative;min-width:34px;padding:6px 9px}#ogc-keys-bar span{display:none}'
         + 'html:not(.ogc-mobile) #ogc-keys-bar button::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);background:#0b1522;border:1px solid #3fd8ea;color:#dce9f6;font:12px Arial,sans-serif;padding:5px 9px;border-radius:7px;white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .12s}'
-        + 'html:not(.ogc-mobile) #ogc-keys-bar button:hover::after{opacity:1;visibility:visible}',
+        + 'html:not(.ogc-mobile) #ogc-keys-bar button:hover::after{opacity:1;visibility:visible}html.ogc-zoomed #ogc-keys-bar{display:none!important}',
     // ── kombinacja z zdarzenia ──
     combo: function(e) {
         const c = e.code || ''; if (!c || /^(Control|Shift|Alt|Meta|OS)(Left|Right)?$/.test(c) || c === 'ContextMenu') return '';
@@ -15974,6 +15975,7 @@ App.Keys = {
         window.addEventListener('storage', (e) => { if (e.key === this.KEY || e.key === this.BAR_KEY || e.key === this.BTN_KEY) { this._cache = null; this.bar(); } });
         document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('#sendFleet') && /component=fleetdispatch/.test(location.search)) { this.notePrev(); this.clearTarget(); } }, true); this.markCss();   // [55.196] zapamiętaj skład floty przy „Wyślij”
         try { const W = (typeof unsafeWindow !== 'undefined' ? unsafeWindow : window), jq = W.jQuery || W.$; if (jq && /component=fleetdispatch/i.test(location.search)) { this._hooked = true; jq(document).on('ajaxSuccess', (ev, xhr, st) => { try { if (!/action=sendFleet/i.test(String((st && st.url) || '')) || JSON.parse(xhr.responseText).success !== true) return; this.commitPrev(); this.clearTarget(); } catch (_) { /* odpowiedź nie jest JSON-em */ } }); } } catch (_) { /* bez zapisu po sukcesie */ }   // [55.248] zapis floty i zdjęcie ramki celu dopiero po udanej wysyłce
+        try { const vv = window.visualViewport; if (vv) { let zt = 0; const zf = () => { const z = vv.scale > 1.03; if (document.documentElement.classList.contains('ogc-zoomed') !== z) document.documentElement.classList.toggle('ogc-zoomed', z); }; vv.addEventListener('resize', zf); zf(); } } catch (_) { /* bez wykrywania zbliżenia */ }   // [55.252] przy zbliżeniu (telefon) pasek przycisków skrótów jest ukryty — przyklejony do dołu „skakał” razem z ekranem
         this.migrate(); setInterval(() => this.markCss(), 3000); window.addEventListener('storage', e => { if (e.key === this.MARK_KEY) this.markCss(); });   // [55.250] ramka celu odświeża się też po wysyłce z innej karty / przez inny mechanizm
         // [55.209] NAPRAWA: rysowanie paska na starcie ginęło w komentarzu od wersji 55.196 (scalona linia) — przyciski na dole ekranu pojawiały się dopiero po zmianie ustawień
         const draw = () => this.bar(); if (document.body) draw(); else document.addEventListener('DOMContentLoaded', draw); setTimeout(draw, 1500); setTimeout(draw, 5000);   // powtórka po dociągnięciu zsynchronizowanych ustawień
@@ -18192,6 +18194,9 @@ App.PlanetPanel = {
     },
     render: function() {
         const mode = this.mode(); let el = document.getElementById('ogc-pp');
+        // [55.252] telefon: panel przebudowywał się co sekundę (odliczania), więc przy dotyku / zbliżeniu cele (np. księżyc) znikały spod palca, a ekran „skakał” — przy dotyku (i 0,6 s po) oraz przy zbliżeniu odświeżamy najwyżej co 8 s
+        if (el && el.dataset.h) { const vv = window.visualViewport; if (this._freeze && Date.now() < this._freeze) return; if (vv && vv.scale > 1.03 && this._rt && Date.now() - this._rt < 8000) return; }
+        this._rt = Date.now();
         if (this._hold && Date.now() < this._hold && el && el.dataset.h && el.dataset.w === '1') { try { if (this.railOn()) this._align(el); } catch (_) { /* bez wyrównania */ } return; }   // [55.167] tuż po starcie zostaje gotowy obraz z pamięci (bez przebudowy na oczach)
         if (mode === 'gra') { if (el) el.remove(); document.body.classList.remove('ogc-pp-on'); document.documentElement.classList.remove('ogc-pp-early'); return; }
         { const st = document.getElementById('ogc-pp-css'); if (!st) { const n = document.createElement('style'); n.id = 'ogc-pp-css'; n.textContent = this.css; (document.head || document.documentElement).appendChild(n); } else if (st.textContent !== this.css) st.textContent = this.css;
@@ -18199,6 +18204,7 @@ App.PlanetPanel = {
         this._measure(); document.body.classList.add('ogc-pp-on'); document.documentElement.classList.add('ogc-pp-early');
         if (!el) { el = document.createElement('div'); el.id = 'ogc-pp'; document.body.appendChild(el); }
         if (el.dataset.w !== '1') { el.dataset.w = '1';
+            el.addEventListener('pointerdown', () => { this._freeze = Date.now() + 3000; }, true); el.addEventListener('pointerup', () => { this._freeze = Date.now() + 700; }, true); el.addEventListener('pointercancel', () => { this._freeze = Date.now() + 300; }, true); el.addEventListener('click', () => { this._freeze = 0; }, true);
             el.addEventListener('click', ev => { const fx = ev.target.closest && ev.target.closest('.fx[data-fk]'); if (fx) { ev.preventDefault(); ev.stopPropagation(); this._fpop(fx); return; } const pk = ev.target.closest && ev.target.closest('a[href*="cp="]'); if (pk && this._fleetPick(pk, ev)) { ev.preventDefault(); ev.stopPropagation(); return; } const oa = ev.target.closest && ev.target.closest('[data-oa]'); if (oa) { ev.preventDefault(); this._oact(oa.getAttribute('data-oa')); return; } if (ev.target.closest && ev.target.closest('.gb')) { ev.preventDefault(); return; } if (ev.target.closest && ev.target.closest('.hd')) { const c = !el.classList.contains('col'); el.classList.toggle('col', c); App.Storage.setRaw(this.COL_KEY, c ? 'true' : 'false'); } });
             el.addEventListener('mouseover', ev => { const f = ev.target.closest && ev.target.closest('.fx[data-fk]'); if (f) f.title = this._tip(f.getAttribute('data-fk'), f.getAttribute('data-fw')); }); }
         const rail = this.railOn(), L = this.list(); let B = null; try { B = App.GoalPlus && App.GoalPlus.planetBadges ? App.GoalPlus.planetBadges() : null; } catch (_) { B = null; }
@@ -18997,7 +19003,7 @@ App.ExpeMark = {
     KEY: 'ogc_expe_mark', CARD: 'ogc_expe_card', _t: 0,
     on: function() { return App.Storage.getRaw(this.KEY, '1') !== '0'; },
     cardOn: function() { return App.Storage.getRaw(this.CARD, '1') !== '0'; },
-    TIERS: [[0.9, '#f2b84a', '🔥 blisko maks.', 3], [0.7, '#4fd18f', 'wysoki', 3], [0.5, '#5aa9ff', 'dobry', 2]],
+    TIERS: [[0.9995, '#f2b84a', '🏆 maks.', 3], [0.9, '#f2b84a', '🔥 blisko maks.', 3], [0.7, '#4fd18f', 'wysoki', 3], [0.5, '#5aa9ff', 'dobry', 2]],
     // typy wyniku (data-raw-expeditionresult) → [polska nazwa, ikona]; nazwy jak w OGame Trackerze (combatPirates, navigation…) — dopasowane po przejrzeniu raportów
     RESULT: { nothing: ['Nic nie znaleziono', 'x'], combatpirates: ['Piraci', 'swords'], combataliens: ['Obcy', 'swords'], navigation: ['Zmiana czasu lotu', 'clock'], items: ['Przedmioty', 'box'], trader: ['Handlarz', 'cart'], blackhole: ['Czarna dziura', 'hole'], lostfleet: ['Utrata floty', 'hole'], shipwrecks: ['Wraki statków', 'ship'], ressources: ['Surowce', 'x'], darkmatter: ['Antymateria', 'x'] },
     SVG: { x: '<path d="M6 6l12 12M18 6L6 18"/>', swords: '<path d="M5 19L17 7M14 5l5 0 0 5M19 19L7 7M10 5H5v5"/><path d="M4 20l3-3M20 20l-3-3"/>', clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>', box: '<path d="M4 9h16v11H4zM3 5h18v4H3zM12 5v15"/>', cart: '<path d="M3 5h3l2 10h10l2-7H7"/><circle cx="10" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>', hole: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/>', ship: '<path d="M12 3l4 9-4 9-4-9z"/>' },
@@ -19022,6 +19028,8 @@ App.ExpeMark = {
         Object.keys(H).forEach(id => { const h = H[id]; if (!h) return; const x = this._kind({ metal: h.m, crystal: h.c, deuterium: h.d, darkMatter: h.dm }); if (x && x.v > rec[x.k]) rec[x.k] = x.v; });
         this._rc = rec; this._rcT = Date.now(); return { res: rec.res, dm: rec.dm };
     },
+    // [55.252] współrzędne klikalne: przenoszą do galaktyki na ten układ i pozycję
+    _gl: function(co, ty) { const m = /(\d+):(\d+):(\d+)/.exec(String(co || '')); if (!m) return ''; return '<a class="co" href="index.php?page=ingame&component=galaxy&galaxy=' + m[1] + '&system=' + m[2] + '&position=' + m[3] + '" title="Pokaż w galaktyce">[' + m[1] + ':' + m[2] + ':' + m[3] + ']</a>' + (ty === '3' ? ' 🌙' : ''); },
     _x: function(v) { return String(Math.round(+v || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); },
     _j: function(rd, a) { try { return JSON.parse(rd.getAttribute(a) || '{}') || {}; } catch (_) { return {}; } },
     css: '.ogc-em{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:9px;font:700 10px Arial,sans-serif;color:#0a1220;background:var(--c);vertical-align:middle;white-space:nowrap}'
@@ -19040,7 +19048,7 @@ App.ExpeMark = {
         + '.ogc-ec .chip.szh{border-color:#ede07c;box-shadow:0 0 14px -3px #ede07c}.ogc-ec .chip.szb{border-color:#d7d7d7}.ogc-ec .dp{font:700 10px Arial,sans-serif;align-self:flex-start}.ogc-bt{padding:6px 0 2px}.ogc-ec .nm{font:700 12px Arial,sans-serif;color:#dce9f6}.ogc-ec .arw{color:#4c5b72;font-size:13px}.ogc-sum{margin:4px 0 8px}.ogc-bt .chip.w{padding:4px 10px;gap:8px}.ogc-bt .val{font-size:14px}.ogc-bt .lab{font:11px Arial,sans-serif;color:#7f93aa}.ogc-bt .val.z{color:#6c7c93}.ogc-bt .bd{font:700 12px Arial,sans-serif;padding:2px 9px;border-radius:9px;color:#0a1220;background:var(--c)}.ogc-bt .sp{width:30px;height:30px}.msg:has(.ogc-bt) .ogame-tracker-msg__content{display:none!important}.ogc-ec .ri{display:inline-block;zoom:.75;flex:none}.ogc-ec .ri i{display:block}.ogc-ec .ri.art{zoom:1}.ogc-ec .ri.art resource-icon{width:20px!important;height:20px!important;background-size:contain!important;background-repeat:no-repeat!important;background-position:center!important;display:block}'
         + '.ogc-ec .sh{display:flex;flex-direction:column;align-items:center;gap:2px}.ogc-ec .sp{display:block;width:40px;height:40px;overflow:hidden;border-radius:4px}.ogc-ec .sp em{display:grid;place-items:center;height:100%;color:#6c7c93;font-style:normal}.ogc-ec .sh b{font:700 11px Arial,sans-serif;color:#dce9f6;font-variant-numeric:tabular-nums}'
         + '.ogc-ec .sum{font:700 12px Arial,sans-serif;color:#9fb4c9;align-self:center;padding-left:4px;white-space:nowrap}.ogc-ec .chip.sm{padding:4px 10px;gap:8px;background:#0d1522;border-color:#24344a;box-shadow:none}.ogc-ec .chip.sm .val{font-size:14px}.ogc-ec .chip.lost{border-color:#7a3340;box-shadow:none}.ogc-ec .chip.lost .sh b{color:#ff7a7a}'
-        + '.ogc-ec .tg{align-self:flex-end;cursor:pointer;color:#9fb4c9;font:11px Arial,sans-serif;user-select:none}.ogc-ec .tg:hover{color:#e6f1fb}'
+        + '.ogc-ec .tg{align-self:flex-end;cursor:pointer;color:#9fb4c9;font:11px Arial,sans-serif;user-select:none}.ogc-ec .tg:hover{color:#e6f1fb}.ogc-ec a.co{color:inherit;text-decoration:none;border-bottom:1px dotted #4c5b72}.ogc-ec a.co:hover{color:#3fd8ea;border-bottom-color:#3fd8ea}'
         // [55.251] zakładka Szpieguj: karta w naszym stylu zamiast wiersza tabeli, okno raportu rozwinięte od razu
         + '.msg.ogc-sp-on>.msgFilteredHeaderRow{display:none!important}.msg.ogc-sp-on>.messageContentWrapper{display:block!important}.msg.ogc-sp-det .msgContent,.msg.ogc-sp-det .msgHead .underTitle,.msg.ogc-sp-det .msgHead .msgTitle{display:none!important}'
         + 'html.ogc-ec-pre .msg:has(.rawMessageData[data-raw-counterespionagechance])>.msgFilteredHeaderRow{display:none!important}html.ogc-ec-pre .msg:has(.rawMessageData[data-raw-counterespionagechance])>.messageContentWrapper{display:block!important}'
@@ -19104,7 +19112,7 @@ App.ExpeMark = {
         nodes.forEach(rd => { try {
             const msg = rd.closest('.msg'); if (!msg) return; if (msg.querySelector('.msgHeadItem.delActions') && /Udostępnione przez/i.test(msg.textContent)) return;
             const a = k => rd.getAttribute('data-raw-' + k) || '', txt = ((msg.querySelector('.msgContent') || {}).textContent || ''), mm = /z planety\s*\[?\s*(\d+:\d+:\d+)/i.exec(txt), sco = a('sourceplanetcoordinates') || (mm ? mm[1] : ''), snm = a('sourceplanetname') || (/:16$/.test(sco) ? 'Ekspedycja' : '');
-            const p = (nm, co, ty) => (nm ? '<span class="nm">' + esc(nm) + '</span> ' : '') + (co ? '<span class="lab">[' + esc(co) + ']' + (ty === '3' ? ' 🌙' : '') + '</span>' : ''), route = p(snm, sco, a('sourceplanettype')) + ' <span class="arw">→</span> ' + p(a('targetplanetname'), a('targetplanetcoordinates'), a('targetplanettype')), tg = '<span class="tg" role="button" tabindex="0">Rozwiń ▾</span>';
+            const p = (nm, co, ty) => (nm ? '<span class="nm">' + esc(nm) + '</span> ' : '') + (co ? '<span class="lab">' + this._gl(co, ty) + '</span>' : ''), route = p(snm, sco, a('sourceplanettype')) + ' <span class="arw">→</span> ' + p(a('targetplanetname'), a('targetplanetcoordinates'), a('targetplanettype')), tg = '<span class="tg" role="button" tabindex="0">Rozwiń ▾</span>';
             const c = this._j(rd, 'data-raw-cargo'), cells = [['metal', ''], ['crystal', 'c'], ['deuterium', 'd']].filter(z => +c[z[0]] > 0).map(z => ri(z[0]) + '<span class="val ' + z[1] + '" title="' + this._x(c[z[0]]) + '">' + f(c[z[0]]) + '</span>').join(''), msu = App.Utils.msu(+c.metal || 0, +c.crystal || 0, +c.deuterium || 0), is33 = rd.getAttribute('data-raw-messagetype') === '33';
             if (is33) { n33++; ['metal', 'crystal', 'deuterium'].forEach(k => { tot[k] += +c[k] || 0; }); }
             this._mount(msg, '<div class="fr"><div class="chip w"' + (is33 ? ' style="--c:#4a86d6"' : '') + '><span class="lab">' + (is33 ? 'Dostawa' : '↩ Powrót floty') + '</span>' + route + '</div></div>' + (cells ? '<div class="fr"><div class="chip sm" title="Ładunek">' + cells + '<span class="sum" title="Wartość w MSU">≈ ' + f(msu) + ' MSU</span></div></div>' : '') + tg);
@@ -19136,11 +19144,11 @@ App.ExpeMark = {
             if (!report) {   // wykryta obca flota
                 const links = [...msg.querySelectorAll('.msgContent .txt_link span')].map(e => (e.textContent || '').trim()), sp = a('sourceplayername'), sc = a('sourceplanetcoordinates'), tc = a('targetplanetcoordinates') || co;
                 const nmOf = (txt, fallback) => { const m = /^(.*?)\s*\[/.exec(txt || ''); return m && m[1] ? m[1] : fallback; };
-                h += '<div class="fr"><div class="chip w" style="--c:#f2b84a" title="Wykryto obcą flotę w pobliżu Twojej planety"><span class="lab">👁 Wykryta obca flota</span>' + (sp ? '<span class="nm">' + esc(sp) + '</span>' : '') + (sc ? '<span class="lab">' + esc(nmOf(links[0], '')) + ' [' + esc(sc) + ']' + (a('sourceplanettype') === '3' ? ' 🌙' : '') + '</span>' : '') + '<span class="arw">→</span><span class="nm">' + esc(nmOf(links[1], 'Twoja planeta')) + '</span> <span class="lab">[' + esc(tc) + ']' + (a('targetplanettype') === '3' ? ' 🌙' : '') + '</span></div></div>';
+                h += '<div class="fr"><div class="chip w" style="--c:#f2b84a" title="Wykryto obcą flotę w pobliżu Twojej planety"><span class="lab">👁 Wykryta obca flota</span>' + (sp ? '<span class="nm">' + esc(sp) + '</span>' : '') + (sc ? '<span class="lab">' + esc(nmOf(links[0], '')) + ' ' + this._gl(sc, a('sourceplanettype')) + '</span>' : '') + '<span class="arw">→</span><span class="nm">' + esc(nmOf(links[1], 'Twoja planeta')) + '</span> <span class="lab">' + this._gl(tc, a('targetplanettype')) + '</span></div></div>';
                 h += '<div class="fr"><div class="chip sm" title="Szansa na przechwycenie sond"><span class="lab">Szansa przechwycenia sond</span><span class="bd" style="--c:' + (+ce >= 100 ? '#ff9f43' : '#9fb4c9') + '">' + esc(ce) + '%</span><span class="sub">' + esc(age) + (date ? ' · ' + esc(date) : '') + '</span></div></div>';
             } else {   // raport szpiegowski
                 let stc = ''; try { (JSON.parse(a('playerstatus') || '[]') || []).forEach(c => { const z = ST[c]; if (z) stc += '<span class="bd" style="--c:' + z[1] + '">' + z[0] + '</span>'; }); } catch (_) { /* bez statusów */ }
-                h += '<div class="fr"><div class="chip w" style="--c:#4a86d6" title="Raport szpiegowski"><span class="lab">Raport szpiegowski</span><span class="nm">' + esc(a('playername')) + '</span><span class="lab">[' + esc(co) + ']' + (a('targetplanettype') === '3' || a('sourceplanettype') === '3' ? '' : '') + '</span>' + stc + '<span class="sub">' + esc(age) + (date ? ' · ' + esc(date) : '') + '</span></div></div>';
+                h += '<div class="fr"><div class="chip w" style="--c:#4a86d6" title="Raport szpiegowski"><span class="lab">Raport szpiegowski</span><span class="nm">' + esc(a('playername')) + '</span><span class="lab">' + this._gl(co) + '</span>' + stc + '<span class="sub">' + esc(age) + (date ? ' · ' + esc(date) : '') + '</span></div></div>';
                 const cells = [['metal', '', mv], ['crystal', 'c', cv], ['deuterium', 'd', dv]].filter(z => z[2] != null).map(z => ri(z[0]) + '<span class="val ' + z[1] + '" title="' + this._x(z[2]) + '">' + f(z[2]) + '</span>').join(''), msu = (mv != null || cv != null || dv != null) ? App.Utils.msu(mv || 0, cv || 0, dv || 0) : (res != null ? res : null);
                 if (cells || res != null) h += '<div class="fr"><div class="chip sm" title="Surowce na planecie">' + (cells || ('<span class="val">' + f(res) + '</span>')) + (msu != null ? '<span class="sum" title="Wartość w MSU">≈ ' + f(msu) + ' MSU</span>' : '') + (a('loot') && a('loot') !== '-' ? '<span class="bd" style="--c:#8fdc2e" title="Możliwy łup">łup ' + esc(a('loot')) + '</span>' : '') + '</div></div>';
                 const bits = []; if (fv != null) bits.push('<span class="chip sm" title="Wartość floty"><span class="lab">⚔ Flota</span><span class="val' + (fv > 0 ? ' l' : ' z') + '">' + f(fv) + '</span></span>'); if (df != null) bits.push('<span class="chip sm" title="Wartość obrony"><span class="lab">🛡 Obrona</span><span class="val' + (df > 0 ? ' l' : ' z') + '">' + f(df) + '</span></span>');
