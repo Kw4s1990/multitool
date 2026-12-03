@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.228
+// @version      55.229
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -61,7 +61,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.228';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.229';
 
 const App = {};
 
@@ -253,7 +253,7 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.228
+        Co nowego — v55.229
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
         <li style="margin-bottom: 5px;"><b>🧮 Panel kosztów i braków znów widoczny</b>: okno szczegółów budowy w grze ma stałą wysokość i obcinało nasz panel (bez OGLight nie było go widać). Teraz panel pojawia się pod oknem szczegółów (koszt, ile masz, ile brakuje, MSU, czas z produkcji, ostrzeżenie o magazynie).</li>
@@ -18912,12 +18912,11 @@ App.ExpeMark = {
         const esc = x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
         nodes.forEach(rd => { try {
             const msg = rd.closest('.msg'); if (!msg) return; if (msg.querySelector('.msgHeadItem.delActions') && /Udostępnione przez/i.test(msg.textContent)) return;
-            const a = k => rd.getAttribute('data-raw-' + k) || '', p = (nm, co, ty) => '<span class="nm">' + esc(nm) + '</span> <span class="lab">[' + esc(co) + ']' + (ty === '3' ? ' 🌙' : '') + '</span>', route = p(a('sourceplanetname'), a('sourceplanetcoordinates'), a('sourceplanettype')) + ' <span class="arw">→</span> ' + p(a('targetplanetname'), a('targetplanetcoordinates'), a('targetplanettype')), tg = '<span class="tg" role="button" tabindex="0">Rozwiń ▾</span>';
-            if (rd.getAttribute('data-raw-messagetype') === '33') {
-                const c = this._j(rd, 'data-raw-cargo'), cells = [['metal', ''], ['crystal', 'c'], ['deuterium', 'd']].filter(z => +c[z[0]] > 0).map(z => ri(z[0]) + '<span class="val ' + z[1] + '" title="' + this._x(c[z[0]]) + '">' + f(c[z[0]]) + '</span>').join(''); n33++; ['metal', 'crystal', 'deuterium'].forEach(k => { tot[k] += +c[k] || 0; });
-                const msu = App.Utils.msu(+c.metal || 0, +c.crystal || 0, +c.deuterium || 0);
-                this._mount(msg, '<div class="fr"><div class="chip w" style="--c:#4a86d6"><span class="lab">Dostawa</span>' + route + '</div></div>' + (cells ? '<div class="fr"><div class="chip sm">' + cells + '<span class="sum" title="Wartość w MSU">≈ ' + f(msu) + ' MSU</span></div></div>' : '') + tg);
-            } else this._mount(msg, '<div class="fr"><div class="chip w"><span class="lab">↩ Powrót floty</span>' + route + '</div></div>' + tg);
+            const a = k => rd.getAttribute('data-raw-' + k) || '', txt = ((msg.querySelector('.msgContent') || {}).textContent || ''), mm = /z planety\s*\[?\s*(\d+:\d+:\d+)/i.exec(txt), sco = a('sourceplanetcoordinates') || (mm ? mm[1] : ''), snm = a('sourceplanetname') || (/:16$/.test(sco) ? 'Ekspedycja' : '');
+            const p = (nm, co, ty) => (nm ? '<span class="nm">' + esc(nm) + '</span> ' : '') + (co ? '<span class="lab">[' + esc(co) + ']' + (ty === '3' ? ' 🌙' : '') + '</span>' : ''), route = p(snm, sco, a('sourceplanettype')) + ' <span class="arw">→</span> ' + p(a('targetplanetname'), a('targetplanetcoordinates'), a('targetplanettype')), tg = '<span class="tg" role="button" tabindex="0">Rozwiń ▾</span>';
+            const c = this._j(rd, 'data-raw-cargo'), cells = [['metal', ''], ['crystal', 'c'], ['deuterium', 'd']].filter(z => +c[z[0]] > 0).map(z => ri(z[0]) + '<span class="val ' + z[1] + '" title="' + this._x(c[z[0]]) + '">' + f(c[z[0]]) + '</span>').join(''), msu = App.Utils.msu(+c.metal || 0, +c.crystal || 0, +c.deuterium || 0), is33 = rd.getAttribute('data-raw-messagetype') === '33';
+            if (is33) { n33++; ['metal', 'crystal', 'deuterium'].forEach(k => { tot[k] += +c[k] || 0; }); }
+            this._mount(msg, '<div class="fr"><div class="chip w"' + (is33 ? ' style="--c:#4a86d6"' : '') + '><span class="lab">' + (is33 ? 'Dostawa' : '↩ Powrót floty') + '</span>' + route + '</div></div>' + (cells ? '<div class="fr"><div class="chip sm" title="Ładunek">' + cells + '<span class="sum" title="Wartość w MSU">≈ ' + f(msu) + ' MSU</span></div></div>' : '') + tg);
         } catch (e) { App.Logger.error('ExpeMark.other', e); } });
         if (n33 > 1 && this.cardOn()) { const h = '<div class="fr"><div class="chip w" style="--c:#4a86d6"><span class="lab">Na tej stronie: ' + n33 + ' dostaw</span>' + ['metal', 'crystal', 'deuterium'].map(k => ri(k) + '<span class="val ' + (k === 'metal' ? '' : k === 'crystal' ? 'c' : 'd') + '" title="' + this._x(tot[k]) + '">' + f(tot[k]) + '</span>').join('') + '<span class="sum">≈ ' + f(App.Utils.msu(tot.metal, tot.crystal, tot.deuterium)) + ' MSU</span></div></div>'; let el = old; if (!el) { el = document.createElement('div'); el.id = 'ogc-33-sum'; el.className = 'ogc-ec ogc-sum'; } if (el.parentNode !== holder || holder.firstElementChild !== el) holder.insertBefore(el, holder.firstChild); if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; } } else if (old) old.remove();
     },
