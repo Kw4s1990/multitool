@@ -4,9 +4,10 @@
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.250
+        Co nowego — v55.251
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🕵 Wiadomości › Szpieguj w naszym stylu</b>: zamiast wiersza tabeli karta — raport szpiegowski (gracz, współrzędne, status, wiek, surowce z MSU, łup, flota, obrona, aktywność, szansa przechwycenia) albo wykryta obca flota (kto, skąd → dokąd, szansa przechwycenia sond). Okno raportu jest od razu rozwinięte (dolne przyciski gry zostają). Wyłączenie wspólne z kartami ekspedycji.</li>
         <li style="margin-bottom: 5px;"><b>🟡 Ramka celu znika po wysyłce zawsze</b>: poza kliknięciem „Wyślij” i potwierdzeniem z gry ramka znika też, gdy na liście lotów pojawi się lot na ten cel (wysyłka Enterem, z innej karty itd.); sprawdzane co 3 s.</li>
         <li style="margin-bottom: 5px;"><b>📱 Panel planet nie ucieka w prawo na telefonie</b>: na telefonie okno rozszerzało się razem z panelem, a położenie panelu liczone od środka okna rosło co sekundę. Teraz panel stoi przy prawej krawędzi treści gry i się nie przesuwa.</li>
         <li style="margin-bottom: 5px;"><b>⌨ Skróty jak w OGLight</b>: <b>P</b> odtwarza całą ostatnią flotę (statki po wyzerowaniu, cel, misja, ładunek, prędkość, czas ekspedycji; krok 1 i 2; zapis dopiero po udanym wysłaniu; na końcu fokus na „Dalej”). Nowe: <b>S / L / F</b> — przygotuj ekspedycję MT / DT / Pionierem (bez wysyłania), <b>2–9</b> — dziel statki / ładunek (0 zeruje), <b>A</b> wszystko (krok 1 statki, krok 2 ładunek), <b>R</b> odwróć (statki / ładunek), <b>E</b> fleetsave, <b>I / O</b> poprzednia / następna planeta z zachowaniem parametrów adresu, w galaktyce <b>W A S D / F / R / U</b>, w ruchu floty <b>F / L</b> zawróć pierwszą / ostatnią flotę. Ten sam klawisz może mieć różne akcje na różnych stronach (flota / galaktyka / ruch floty). Wszystko do zmiany w oknie skrótów.</li>

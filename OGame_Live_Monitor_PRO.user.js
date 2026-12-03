@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.250
+// @version      55.251
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -61,7 +61,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.250';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.251';
 
 const App = {};
 
@@ -253,9 +253,10 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.250
+        Co nowego — v55.251
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🕵 Wiadomości › Szpieguj w naszym stylu</b>: zamiast wiersza tabeli karta — raport szpiegowski (gracz, współrzędne, status, wiek, surowce z MSU, łup, flota, obrona, aktywność, szansa przechwycenia) albo wykryta obca flota (kto, skąd → dokąd, szansa przechwycenia sond). Okno raportu jest od razu rozwinięte (dolne przyciski gry zostają). Wyłączenie wspólne z kartami ekspedycji.</li>
         <li style="margin-bottom: 5px;"><b>🟡 Ramka celu znika po wysyłce zawsze</b>: poza kliknięciem „Wyślij” i potwierdzeniem z gry ramka znika też, gdy na liście lotów pojawi się lot na ten cel (wysyłka Enterem, z innej karty itd.); sprawdzane co 3 s.</li>
         <li style="margin-bottom: 5px;"><b>📱 Panel planet nie ucieka w prawo na telefonie</b>: na telefonie okno rozszerzało się razem z panelem, a położenie panelu liczone od środka okna rosło co sekundę. Teraz panel stoi przy prawej krawędzi treści gry i się nie przesuwa.</li>
         <li style="margin-bottom: 5px;"><b>⌨ Skróty jak w OGLight</b>: <b>P</b> odtwarza całą ostatnią flotę (statki po wyzerowaniu, cel, misja, ładunek, prędkość, czas ekspedycji; krok 1 i 2; zapis dopiero po udanym wysłaniu; na końcu fokus na „Dalej”). Nowe: <b>S / L / F</b> — przygotuj ekspedycję MT / DT / Pionierem (bez wysyłania), <b>2–9</b> — dziel statki / ładunek (0 zeruje), <b>A</b> wszystko (krok 1 statki, krok 2 ładunek), <b>R</b> odwróć (statki / ładunek), <b>E</b> fleetsave, <b>I / O</b> poprzednia / następna planeta z zachowaniem parametrów adresu, w galaktyce <b>W A S D / F / R / U</b>, w ruchu floty <b>F / L</b> zawróć pierwszą / ostatnią flotę. Ten sam klawisz może mieć różne akcje na różnych stronach (flota / galaktyka / ruch floty). Wszystko do zmiany w oknie skrótów.</li>
@@ -19039,7 +19040,11 @@ App.ExpeMark = {
         + '.ogc-ec .chip.szh{border-color:#ede07c;box-shadow:0 0 14px -3px #ede07c}.ogc-ec .chip.szb{border-color:#d7d7d7}.ogc-ec .dp{font:700 10px Arial,sans-serif;align-self:flex-start}.ogc-bt{padding:6px 0 2px}.ogc-ec .nm{font:700 12px Arial,sans-serif;color:#dce9f6}.ogc-ec .arw{color:#4c5b72;font-size:13px}.ogc-sum{margin:4px 0 8px}.ogc-bt .chip.w{padding:4px 10px;gap:8px}.ogc-bt .val{font-size:14px}.ogc-bt .lab{font:11px Arial,sans-serif;color:#7f93aa}.ogc-bt .val.z{color:#6c7c93}.ogc-bt .bd{font:700 12px Arial,sans-serif;padding:2px 9px;border-radius:9px;color:#0a1220;background:var(--c)}.ogc-bt .sp{width:30px;height:30px}.msg:has(.ogc-bt) .ogame-tracker-msg__content{display:none!important}.ogc-ec .ri{display:inline-block;zoom:.75;flex:none}.ogc-ec .ri i{display:block}.ogc-ec .ri.art{zoom:1}.ogc-ec .ri.art resource-icon{width:20px!important;height:20px!important;background-size:contain!important;background-repeat:no-repeat!important;background-position:center!important;display:block}'
         + '.ogc-ec .sh{display:flex;flex-direction:column;align-items:center;gap:2px}.ogc-ec .sp{display:block;width:40px;height:40px;overflow:hidden;border-radius:4px}.ogc-ec .sp em{display:grid;place-items:center;height:100%;color:#6c7c93;font-style:normal}.ogc-ec .sh b{font:700 11px Arial,sans-serif;color:#dce9f6;font-variant-numeric:tabular-nums}'
         + '.ogc-ec .sum{font:700 12px Arial,sans-serif;color:#9fb4c9;align-self:center;padding-left:4px;white-space:nowrap}.ogc-ec .chip.sm{padding:4px 10px;gap:8px;background:#0d1522;border-color:#24344a;box-shadow:none}.ogc-ec .chip.sm .val{font-size:14px}.ogc-ec .chip.lost{border-color:#7a3340;box-shadow:none}.ogc-ec .chip.lost .sh b{color:#ff7a7a}'
-        + '.ogc-ec .tg{align-self:flex-end;cursor:pointer;color:#9fb4c9;font:11px Arial,sans-serif;user-select:none}.ogc-ec .tg:hover{color:#e6f1fb}',
+        + '.ogc-ec .tg{align-self:flex-end;cursor:pointer;color:#9fb4c9;font:11px Arial,sans-serif;user-select:none}.ogc-ec .tg:hover{color:#e6f1fb}'
+        // [55.251] zakładka Szpieguj: karta w naszym stylu zamiast wiersza tabeli, okno raportu rozwinięte od razu
+        + '.msg.ogc-sp-on>.msgFilteredHeaderRow{display:none!important}.msg.ogc-sp-on>.messageContentWrapper{display:block!important}.msg.ogc-sp-det .msgContent,.msg.ogc-sp-det .msgHead .underTitle,.msg.ogc-sp-det .msgHead .msgTitle{display:none!important}'
+        + 'html.ogc-ec-pre .msg:has(.rawMessageData[data-raw-counterespionagechance])>.msgFilteredHeaderRow{display:none!important}html.ogc-ec-pre .msg:has(.rawMessageData[data-raw-counterespionagechance])>.messageContentWrapper{display:block!important}'
+        + '.ogc-sp .sub{font:11px Arial,sans-serif;color:#7f93aa;white-space:nowrap}.ogc-sp .fl{font:700 12px Arial,sans-serif;color:#dce9f6}.ogc-sp .bd{font:700 11px Arial,sans-serif;padding:2px 9px;border-radius:9px;color:#0a1220;background:var(--c)}.ogc-sp .lab{font:11px Arial,sans-serif;color:#7f93aa}.ogc-sp .val.z{color:#6c7c93}',
     _card: function(rd, t, ratio) {   // kafelek wyniku: surowce / antymateria (ikony z gry) / statki (ikonki z liczbą + wartość w surowcach) / straty / brak łupu
         if (rd.getAttribute('data-raw-messagetype') === '61' && rd.getAttribute('data-raw-discoverytype') !== 'artifacts') { const xp = parseInt(rd.getAttribute('data-raw-lifeformgainedexperience'), 10) || 0, tg = '<span class="tg" role="button" tabindex="0">Rozwiń ▾</span>'; return xp > 0 ? '<div class="fr"><div class="chip" style="--c:#d569b8"><span class="val" style="color:#d569b8">+' + this._x(xp) + ' XP formy życia</span></div></div>' + tg : '<div class="fr"><div class="chip"><span class="ico x">' + this._ic('x') + '</span><span class="val x">Nic nie znaleziono</span></div></div>' + tg; }
         if (rd.getAttribute('data-raw-messagetype') === '61') { const n = parseInt(rd.getAttribute('data-raw-artifactsfound'), 10) || 0; return '<div class="fr"><div class="chip" style="--c:#5aa9ff"><span class="ri art"><resource-icon class="artifact"></resource-icon></span><span class="val c" title="Znalezione artefakty">+' + this._x(n) + '</span><span class="sum">artefakty</span></div></div><span class="tg" role="button" tabindex="0">Rozwiń ▾</span>'; }   // [55.225] raport formy życia z artefaktami
@@ -19116,10 +19121,43 @@ App.ExpeMark = {
         let el = old; if (!el) { el = document.createElement('div'); el.id = 'ogc-today'; el.className = 'ogc-ec ogc-sum'; }
         if (el.parentNode !== holder || holder.firstElementChild !== el) holder.insertBefore(el, holder.firstChild); if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
     },
+    // [55.251] Szpieguj: raporty szpiegowskie (dane z data-raw-*: gracz, współrzędne, aktywność, surowce, flota, obrona, szansa przechwycenia, status) i wykryte obce floty (źródło → cel + szansa)
+    _pv: function(x) { const t = String(x == null ? '' : x).replace(/\s/g, ''); if (!t || t === '-') return null; const m = /^([\d.,]+)(Mld|G|M|k|K)?$/.exec(t); if (!m) return null; const u = { Mld: 1e9, G: 1e9, M: 1e6, k: 1e3, K: 1e3 }[m[2]]; return u ? parseFloat(m[1].replace(',', '.')) * u : parseInt(m[1].replace(/\D/g, ''), 10) || 0; },
+    runSpy: function(holder) {
+        const nodes = holder.querySelectorAll('.msg > .rawMessageData[data-raw-counterespionagechance]'); if (!nodes.length) return false;
+        if (!document.getElementById('ogc-em-css')) { const st = document.createElement('style'); st.id = 'ogc-em-css'; st.textContent = this.css; (document.head || document.documentElement).appendChild(st); }
+        const f = v => (App.CostPanel && App.CostPanel._f) ? App.CostPanel._f(v) : this._x(v), esc = x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), ri = k => '<span class="ri"><i class="resourceIcon ' + k + '"></i></span>';
+        const ST = { v: ['urlop', '#8fb4ff'], i: ['nieaktywny', '#a7b2c0'], I: ['długo nieaktywny', '#a7b2c0'], b: ['zbanowany', '#ff7a7a'], o: ['outlaw', '#ffb04a'] };
+        nodes.forEach(rd => { try {
+            const msg = rd.parentNode, a = k => rd.getAttribute('data-raw-' + k) || '', cell = k => ((msg.querySelector('.msgFilteredHeaderCell_' + k) || {}).textContent || '').trim();
+            const res = this._pv(a('resources')), mv = this._pv(a('metal')), cv = this._pv(a('crystal')), dv = this._pv(a('deuterium')), fv = this._pv(a('fleetvalue')), df = this._pv(a('defensevalue')), act = a('activity'), report = res != null || mv != null || cv != null || dv != null || fv != null || df != null || (act && act !== '-');
+            const ce = a('counterespionagechance'), age = cell('reportAge'), date = cell('timestamp'), co = a('coordinates'), tm = (m, x) => m ? ' <span class="lab">' + x + '</span>' : '';
+            let h = '';
+            if (!report) {   // wykryta obca flota
+                const links = [...msg.querySelectorAll('.msgContent .txt_link span')].map(e => (e.textContent || '').trim()), sp = a('sourceplayername'), sc = a('sourceplanetcoordinates'), tc = a('targetplanetcoordinates') || co;
+                const nmOf = (txt, fallback) => { const m = /^(.*?)\s*\[/.exec(txt || ''); return m && m[1] ? m[1] : fallback; };
+                h += '<div class="fr"><div class="chip w" style="--c:#f2b84a" title="Wykryto obcą flotę w pobliżu Twojej planety"><span class="lab">👁 Wykryta obca flota</span>' + (sp ? '<span class="nm">' + esc(sp) + '</span>' : '') + (sc ? '<span class="lab">' + esc(nmOf(links[0], '')) + ' [' + esc(sc) + ']' + (a('sourceplanettype') === '3' ? ' 🌙' : '') + '</span>' : '') + '<span class="arw">→</span><span class="nm">' + esc(nmOf(links[1], 'Twoja planeta')) + '</span> <span class="lab">[' + esc(tc) + ']' + (a('targetplanettype') === '3' ? ' 🌙' : '') + '</span></div></div>';
+                h += '<div class="fr"><div class="chip sm" title="Szansa na przechwycenie sond"><span class="lab">Szansa przechwycenia sond</span><span class="bd" style="--c:' + (+ce >= 100 ? '#ff9f43' : '#9fb4c9') + '">' + esc(ce) + '%</span><span class="sub">' + esc(age) + (date ? ' · ' + esc(date) : '') + '</span></div></div>';
+            } else {   // raport szpiegowski
+                let stc = ''; try { (JSON.parse(a('playerstatus') || '[]') || []).forEach(c => { const z = ST[c]; if (z) stc += '<span class="bd" style="--c:' + z[1] + '">' + z[0] + '</span>'; }); } catch (_) { /* bez statusów */ }
+                h += '<div class="fr"><div class="chip w" style="--c:#4a86d6" title="Raport szpiegowski"><span class="lab">Raport szpiegowski</span><span class="nm">' + esc(a('playername')) + '</span><span class="lab">[' + esc(co) + ']' + (a('targetplanettype') === '3' || a('sourceplanettype') === '3' ? '' : '') + '</span>' + stc + '<span class="sub">' + esc(age) + (date ? ' · ' + esc(date) : '') + '</span></div></div>';
+                const cells = [['metal', '', mv], ['crystal', 'c', cv], ['deuterium', 'd', dv]].filter(z => z[2] != null).map(z => ri(z[0]) + '<span class="val ' + z[1] + '" title="' + this._x(z[2]) + '">' + f(z[2]) + '</span>').join(''), msu = (mv != null || cv != null || dv != null) ? App.Utils.msu(mv || 0, cv || 0, dv || 0) : (res != null ? res : null);
+                if (cells || res != null) h += '<div class="fr"><div class="chip sm" title="Surowce na planecie">' + (cells || ('<span class="val">' + f(res) + '</span>')) + (msu != null ? '<span class="sum" title="Wartość w MSU">≈ ' + f(msu) + ' MSU</span>' : '') + (a('loot') && a('loot') !== '-' ? '<span class="bd" style="--c:#8fdc2e" title="Możliwy łup">łup ' + esc(a('loot')) + '</span>' : '') + '</div></div>';
+                const bits = []; if (fv != null) bits.push('<span class="chip sm" title="Wartość floty"><span class="lab">⚔ Flota</span><span class="val' + (fv > 0 ? ' l' : ' z') + '">' + f(fv) + '</span></span>'); if (df != null) bits.push('<span class="chip sm" title="Wartość obrony"><span class="lab">🛡 Obrona</span><span class="val' + (df > 0 ? ' l' : ' z') + '">' + f(df) + '</span></span>');
+                if (act && act !== '-') bits.push('<span class="chip sm" title="Aktywność na planecie"><span class="lab">Aktywność</span><span class="val' + (/^\d+$/.test(act) && +act <= 15 ? ' l' : ' c') + '">' + esc(act) + '</span></span>'); if (ce && ce !== '-') bits.push('<span class="chip sm" title="Szansa na przechwycenie sond"><span class="lab">Przechwycenie</span><span class="val' + (+ce > 0 ? ' l' : ' z') + '">' + esc(ce) + '%</span></span>');
+                if (bits.length) h += '<div class="fr">' + bits.join('') + '</div>';
+            }
+            let el = msg.querySelector(':scope > .ogc-sp'); if (!el) { el = document.createElement('div'); el.className = 'ogc-ec ogc-sp'; }
+            const hdr = msg.querySelector(':scope > .msgFilteredHeaderRow'); if (hdr && el.nextElementSibling !== hdr) msg.insertBefore(el, hdr); else if (!hdr && el.parentNode !== msg) msg.appendChild(el);
+            if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
+            msg.classList.add('ogc-sp-on'); msg.classList.toggle('ogc-sp-det', !report);
+        } catch (e) { App.Logger.error('ExpeMark.spy', e); } });
+        return true;
+    },
     run: function() {
         try {
             if (!this.on()) return; const holder = document.querySelector('.messagesHolder'); if (!holder) { if (!/component=messages/.test(location.search)) document.documentElement.classList.remove('ogc-ec-pre'); return; }   // [55.215] poza wiadomościami reguła ukrywająca oryginały nie wisi
-            try { this.runWar(holder); } catch (eW) { App.Logger.error('ExpeMark.runWar', eW); } try { this.runOther(holder); } catch (eO) { App.Logger.error('ExpeMark.runOther', eO); } try { this.runToday(holder); } catch (eT) { App.Logger.error('ExpeMark.runToday', eT); }
+            try { this.runWar(holder); } catch (eW) { App.Logger.error('ExpeMark.runWar', eW); } try { this.runOther(holder); } catch (eO) { App.Logger.error('ExpeMark.runOther', eO); } try { this.runToday(holder); } catch (eT) { App.Logger.error('ExpeMark.runToday', eT); } try { if (this.cardOn() && this.runSpy(holder)) this._pre(); } catch (eS) { App.Logger.error('ExpeMark.runSpy', eS); }
             const nodes = [...holder.querySelectorAll('.rawMessageData[data-raw-messagetype="41"], .rawMessageData[data-raw-messagetype="61"]')]; if (!nodes.length) return;
             this._pre();
             const rec = this._rec(), items = [], card = this.cardOn();
