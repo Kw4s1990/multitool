@@ -4,9 +4,10 @@
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.245
+        Co nowego — v55.246
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>⌨ P: odtwarza ostatnio wysłaną flotę</b>: skrót pamięta skład, cel (współrzędne i typ) oraz rodzaj misji z ostatniego „Wyślij”, działa po zmianie planety (także klawiszami i / o) — czeka, aż strona floty się wczyta, i mówi, gdy nie ma zapisu albo statków.</li>
         <li style="margin-bottom: 5px;"><b>↩ Zawracanie floty bez podwójnego pytania</b>: usunięty nasz monit „Zawrócić tę flotę?” — potwierdzenie pokazuje już sama gra.</li>
         <li style="margin-bottom: 5px;"><b>🛡 Mapa planet › Galaktyka: sojusz przy nicku</b>: jeśli gracz ma sojusz, jego tag pojawia się obok nicku (dane z publicznego API gry; po aktualizacji dane odświeżą się jednorazowo).</li>
         <li style="margin-bottom: 5px;"><b>⏱ Panel kosztów: czas budowy wyższego poziomu</b>: po wybraniu strzałką wyższego poziomu docelowego koszty się przeliczały, ale czas budowy zostawał z poziomu bieżącego. Teraz czas jest przeliczany razem z kosztem (także gdy gra nie podaje go liczbowo).</li>

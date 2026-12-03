@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.245
+// @version      55.246
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -61,7 +61,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.245';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.246';
 
 const App = {};
 
@@ -253,9 +253,10 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.245
+        Co nowego — v55.246
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>⌨ P: odtwarza ostatnio wysłaną flotę</b>: skrót pamięta skład, cel (współrzędne i typ) oraz rodzaj misji z ostatniego „Wyślij”, działa po zmianie planety (także klawiszami i / o) — czeka, aż strona floty się wczyta, i mówi, gdy nie ma zapisu albo statków.</li>
         <li style="margin-bottom: 5px;"><b>↩ Zawracanie floty bez podwójnego pytania</b>: usunięty nasz monit „Zawrócić tę flotę?” — potwierdzenie pokazuje już sama gra.</li>
         <li style="margin-bottom: 5px;"><b>🛡 Mapa planet › Galaktyka: sojusz przy nicku</b>: jeśli gracz ma sojusz, jego tag pojawia się obok nicku (dane z publicznego API gry; po aktualizacji dane odświeżą się jednorazowo).</li>
         <li style="margin-bottom: 5px;"><b>⏱ Panel kosztów: czas budowy wyższego poziomu</b>: po wybraniu strzałką wyższego poziomu docelowego koszty się przeliczały, ale czas budowy zostawał z poziomu bieżącego. Teraz czas jest przeliczany razem z kosztem (także gdy gra nie podaje go liczbowo).</li>
@@ -15759,10 +15760,26 @@ App.Keys = {
         const cur = ((fd.shipsToSend || []).find(s => String(s.id) === String(id)) || {}).number || 0;
         if (cur !== n) { const inp = document.querySelector('li[data-technology="' + id + '"] input'); if (inp && App.GoalPlus && App.GoalPlus._setVal) App.GoalPlus._setVal(inp, n); }
     },
+    // [55.246] P: skład (oraz cel i rodzaj misji) z ostatnio wysłanej floty — czeka na gotowość strony floty (także po zmianie planety klawiszami i / o), ustawia statki dostępne na tej planecie, cel i misję; bez zapisu / statków mówi dlaczego
+    TGT_KEY: 'ogc_fleet_prev_tgt',
     fleetPrev: function() {
-        const fd = App.GoalPlus && App.GoalPlus._fd(); if (!fd) return; const prev = App.Storage.get(this.PREV_KEY, null); if (!Array.isArray(prev) || !prev.length) return;
-        const onP = id => ((fd.shipsOnPlanet || []).find(s => String(s.id) === String(id)) || {}).number || 0;
-        prev.forEach(s => { const n = Math.min(+s.number || 0, onP(s.id)); if (n > 0) this._selShip(fd, s.id, n); });
+        if (!/component=fleetdispatch/i.test(location.href)) return;
+        const prev = App.Storage.get(this.PREV_KEY, null), note = t => { try { App.GoalPlus._note(t); } catch (_) { /* bez komunikatu */ } };
+        if (!Array.isArray(prev) || !prev.length) { note('⌨ P: nie mam jeszcze zapamiętanej floty — wyślij raz flotę, a skrót odtworzy jej skład.'); return; }
+        this._fdReady(fd => {
+            const onP = id => ((fd.shipsOnPlanet || []).find(s => String(s.id) === String(id)) || {}).number || 0; let set = 0, miss = 0;
+            prev.forEach(s => { const want = +s.number || 0, n = Math.min(want, onP(s.id)); if (n > 0) { this._selShip(fd, s.id, n); set++; } if (n < want) miss++; });
+            if (!set) { note('⌨ P: na tej planecie nie ma statków z ostatnio wysłanej floty.'); return; }
+            const T = App.Storage.get(this.TGT_KEY, null);
+            if (T && T.g > 0 && fd.targetPlanet) { try {
+                [['galaxy', T.g], ['system', T.s], ['position', T.p]].forEach(z => { const i = document.getElementById(z[0]); if (i) i.value = z[1]; });
+                if (typeof fd.setTargetType === 'function') fd.setTargetType(T.t || 1, true); else fd.targetPlanet.type = T.t || 1;
+                if (typeof fd.updateTarget === 'function') fd.updateTarget(); fd.targetPlanet.type = T.t || 1; if (typeof fd.refreshTarget === 'function') fd.refreshTarget();
+                if (T.m && typeof fd.selectMission === 'function') { try { fd.selectMission(T.m); } catch (_) { /* misję wybierzesz ręcznie */ } }
+            } catch (_) { /* cel ustawisz ręcznie */ } }
+            if (typeof fd.refresh === 'function') { try { fd.refresh(); } catch (_) { /* odświeży się samo */ } }
+            if (miss) note('⌨ P: część statków z ostatniej floty jest poza tą planetą — zaznaczono dostępne.');
+        });
     },
     // [55.208] Q i P czekają (do 4 s), aż gra zbuduje obiekt floty (zaraz po wczytaniu strony skrót nie robił nic i nie mówił dlaczego), a przy braku statków / danych pokazują komunikat
     _fdReady: function(fn, tries) {
@@ -15779,7 +15796,7 @@ App.Keys = {
             if (n < need) note('⌨ Q: masz tylko ' + n + ' DT, a do zabrania wszystkiego trzeba ' + need + ' — zaznaczono wszystkie.');
         });
     },
-    notePrev: function() { try { const fd = App.GoalPlus && App.GoalPlus._fd(), v = fd && (fd.shipsToSend || []).filter(s => s.number > 0).map(s => ({ id: s.id, number: s.number })); if (v && v.length) App.Storage.set(this.PREV_KEY, v); } catch (_) { /* bez zapisu */ } },
+    notePrev: function() { try { const fd = App.GoalPlus && App.GoalPlus._fd(), v = fd && (fd.shipsToSend || []).filter(s => s.number > 0).map(s => ({ id: s.id, number: s.number })); if (v && v.length) { App.Storage.set(this.PREV_KEY, v); const tp = fd.targetPlanet; if (tp && +tp.galaxy > 0) App.Storage.set(this.TGT_KEY, { g: +tp.galaxy, s: +tp.system, p: +tp.position, t: +tp.type || 1, m: +fd.mission || 0 }); } } catch (_) { /* bez zapisu */ } },
     expeTab: function(t) {   // [55.196] okno ekspedycji od razu na wybranej zakładce (Przegląd = wyniki / Analiza)
         const clickTab = () => { const b = document.querySelector('.ex-tab[data-tab="' + t + '"]'); if (b) b.click(); return !!b; };
         if (document.getElementById('ogc-expe-close')) { clickTab(); return; } if (App.Dash) App.Dash.go('ekspe'); let n = 0; const iv = setInterval(() => { if (clickTab() || ++n > 20) clearInterval(iv); }, 150);
