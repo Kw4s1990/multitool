@@ -21,6 +21,7 @@ App.ExpeMark = {
     },
     // id statku → nazwa ikony w elemencie <technology-icon> (sprawdzone na liście wiadomości; ikony ma sama gra, niezależnie od OGame Trackera)
     SLUG: { 202: 'transportersmall', 203: 'transporterlarge', 204: 'fighterlight', 205: 'fighterheavy', 206: 'cruiser', 207: 'battleship', 208: 'colonyship', 209: 'recycler', 210: 'espionageprobe', 211: 'bomber', 212: 'solarsatellite', 213: 'destroyer', 214: 'deathstar', 215: 'interceptor', 218: 'reaper', 219: 'explorer' },
+    PAL: { combatpirates: '#ffd60b', combataliens: '#5ce724', trader: '#ff7d30', blackhole: '#818181', lostfleet: '#818181', items: '#bf6c4d', shipwrecks: '#1dd1a1' },   // [55.225] kolory wyników jak w OGLight
     _kind: function(r) {   // rodzaj i wartość wyniku: surowce → MSU, antymateria → sztuki
         const m = +r.metal || 0, c = +r.crystal || 0, d = +r.deuterium || 0, dm = +r.darkMatter || 0;
         if (m + c + d > 0) return { k: 'res', v: App.Utils.msu(m, c, d) };
@@ -38,7 +39,7 @@ App.ExpeMark = {
     css: '.ogc-em{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:9px;font:700 10px Arial,sans-serif;color:#0a1220;background:var(--c);vertical-align:middle;white-space:nowrap}'
         + '.msg.ogc-em-t{box-shadow:inset 3px 0 0 var(--c)}'
         + '.msg.ogc-ec-on:not(.ogc-ec-open) .msgContent{display:none!important}'
-        + 'html.ogc-ec-pre .msg:has(.rawMessageData[data-raw-messagetype="41"]):not(.ogc-ec-open) .msgContent{display:none!important}'   // oryginał chowany od razu (bez mignięcia przed narysowaniem kafelka)
+        + 'html.ogc-ec-pre .msg:has(.rawMessageData[data-raw-messagetype="41"], .rawMessageData[data-raw-messagetype="61"][data-raw-discoverytype="artifacts"]):not(.ogc-ec-open) .msgContent{display:none!important}'   // oryginał chowany od razu (bez mignięcia przed narysowaniem kafelka)
         + '.ogc-ec{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0 2px}'
         + '.ogc-ec .fr{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}'
         + '.ogc-ec .chip{display:flex;align-items:center;gap:10px;padding:6px 12px 6px 8px;border-radius:5px;background:#0a1220;border:1px solid var(--c,#324057);box-shadow:0 0 14px -4px var(--c,transparent)}'
@@ -48,11 +49,12 @@ App.ExpeMark = {
         + '.ogc-ec .val{font:700 17px Arial,sans-serif;font-variant-numeric:tabular-nums;color:#ff6a1a;white-space:nowrap}.ogc-ec .val.c{color:#5aa9ff}.ogc-ec .val.d{color:#4fd18f}.ogc-ec .val.s{color:#c7a9ff}.ogc-ec .val.l{color:#ff7a7a}.ogc-ec .val.x{color:#6c7c93;font-size:14px}'
         + '.ogc-ec .sig{display:flex;gap:2px;align-items:flex-end;height:16px}.ogc-ec .sig i{width:4px;background:#22304a;border-radius:1px}.ogc-ec .sig i:nth-child(1){height:6px}.ogc-ec .sig i:nth-child(2){height:11px}.ogc-ec .sig i:nth-child(3){height:16px}.ogc-ec .sig i.on{background:var(--c)}'
         + '.ogc-ec .chip.bat{border-color:#7a4a40}.ogc-ec .ico.bat{color:#f0a58a}.ogc-ec .val.bat{color:#f0a58a}.ogc-ec .ico.x svg{display:block}.ogc-ec .hex svg{display:block}'
-        + '.ogc-ec .ri{display:inline-block;zoom:.75;flex:none}.ogc-ec .ri i{display:block}'
+        + '.ogc-ec .chip.szh{border-color:#ede07c;box-shadow:0 0 14px -3px #ede07c}.ogc-ec .chip.szb{border-color:#d7d7d7}.ogc-ec .dp{font:700 10px Arial,sans-serif;align-self:flex-start}.ogc-ec .ri{display:inline-block;zoom:.75;flex:none}.ogc-ec .ri i{display:block}.ogc-ec .ri.art{zoom:1}.ogc-ec .ri.art resource-icon{width:20px!important;height:20px!important;background-size:contain!important;background-repeat:no-repeat!important;background-position:center!important;display:block}'
         + '.ogc-ec .sh{display:flex;flex-direction:column;align-items:center;gap:2px}.ogc-ec .sp{display:block;width:40px;height:40px;overflow:hidden;border-radius:4px}.ogc-ec .sp em{display:grid;place-items:center;height:100%;color:#6c7c93;font-style:normal}.ogc-ec .sh b{font:700 11px Arial,sans-serif;color:#dce9f6;font-variant-numeric:tabular-nums}'
         + '.ogc-ec .sum{font:700 12px Arial,sans-serif;color:#9fb4c9;align-self:center;padding-left:4px;white-space:nowrap}.ogc-ec .chip.sm{padding:4px 10px;gap:8px;background:#0d1522;border-color:#24344a;box-shadow:none}.ogc-ec .chip.sm .val{font-size:14px}.ogc-ec .chip.lost{border-color:#7a3340;box-shadow:none}.ogc-ec .chip.lost .sh b{color:#ff7a7a}'
         + '.ogc-ec .tg{align-self:flex-end;cursor:pointer;color:#9fb4c9;font:11px Arial,sans-serif;user-select:none}.ogc-ec .tg:hover{color:#e6f1fb}',
     _card: function(rd, t, ratio) {   // kafelek wyniku: surowce / antymateria (ikony z gry) / statki (ikonki z liczbą + wartość w surowcach) / straty / brak łupu
+        if (rd.getAttribute('data-raw-messagetype') === '61') { const n = parseInt(rd.getAttribute('data-raw-artifactsfound'), 10) || 0; return '<div class="fr"><div class="chip" style="--c:#5aa9ff"><span class="ri art"><resource-icon class="artifact"></resource-icon></span><span class="val c" title="Znalezione artefakty">+' + this._x(n) + '</span><span class="sum">artefakty</span></div></div><span class="tg" role="button" tabindex="0">Rozwiń ▾</span>'; }   // [55.225] raport formy życia z artefaktami
         const r = this._j(rd, 'data-raw-resourcesgained'), tech = this._j(rd, 'data-raw-technologiesgained'), lost = this._j(rd, 'data-raw-shipslost'), cs = App.Config && App.Config.costs || {};
         const ri = k => '<span class="ri"><i class="resourceIcon ' + k + '"></i></span>', hex = '<span class="hex" title="Poziom wyniku: ' + Math.round(ratio * 100) + '% rekordu">' + this._hex(ratio > 0 ? Math.max(1, Math.min(6, Math.ceil(ratio * 6))) : 0, t ? t[1] : '') + '</span>';
         const num = (k, v, c) => ri(k) + '<span class="val ' + c + '">' + this._x(v) + '</span>';
@@ -63,16 +65,17 @@ App.ExpeMark = {
             return '<div class="fr"><div class="chip ' + cls + '"' + (cls ? '' : t ? ' style="--c:' + t[1] + '"' : '') + '>' + (cls ? '<span class="hex" style="color:#ff7a7a">☠</span>' : '') + ids.map(z => '<span class="sh" title="' + this._x(z[1]) + '"><span class="sp">' + (this.SLUG[z[0]] ? '<technology-icon sq40 regular ' + this.SLUG[z[0]] + '></technology-icon>' : '<em>?</em>') + '</span><b>' + this._x(z[1]) + '</b></span>').join('') + '<span class="sum" title="Razem statków">Σ ' + this._x(n) + '</span></div></div>' + (val ? '<div class="fr"><div class="chip sm" title="Wartość statków w surowcach">' + val + '</div></div>' : ''); };
         const sh = ships(tech, ''), lo = ships(lost, 'lost'), res = String(rd.getAttribute('data-raw-expeditionresult') || '');
         let body = '';
-        if (main.length) body += '<div class="fr"><div class="chip"' + (t ? ' style="--c:' + t[1] + '"' : '') + '>' + hex + main.join('') + '</div></div>';
+        const sz = String(rd.getAttribute('data-raw-size') || '').toLowerCase(), dpn = parseInt(rd.getAttribute('data-raw-depletion'), 10) || 0, dpc = ['', '#48566c', '#ebb208', '#f58725'][dpn] || '#eb5656', szc = sz === 'huge' ? ' szh' : sz === 'big' ? ' szb' : '';
+        if (main.length) body += '<div class="fr"><div class="chip' + szc + '"' + (t ? ' style="--c:' + t[1] + '"' : '') + (szc ? ' title="' + (sz === 'huge' ? 'Wyjątkowo duże znalezisko' : 'Duże znalezisko') + '"' : '') + '>' + hex + main.join('') + (dpn > 0 ? '<span class="dp" style="color:' + dpc + '" title="Wyczerpanie pola: ' + dpn + '">▼' + dpn + '</span>' : '') + '</div></div>';
         body += sh + lo;
-        const any = !!body; if (!any) { const rk = res.toLowerCase(), rr = Object.prototype.hasOwnProperty.call(this.RESULT, rk) ? this.RESULT[rk] : [String(res || 'Brak łupu').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), 'x'], bat = rr[1] === 'swords'; body = '<div class="fr"><div class="chip' + (bat ? ' bat' : '') + '"><span class="ico x' + (bat ? ' bat' : '') + '">' + this._ic(rr[1]) + '</span><span class="val x' + (bat ? ' bat' : '') + '">' + rr[0] + '</span></div></div>'; }
+        const any = !!body; if (!any) { const rk = res.toLowerCase(), rr = Object.prototype.hasOwnProperty.call(this.RESULT, rk) ? this.RESULT[rk] : [String(res || 'Brak łupu').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), 'x'], bat = rr[1] === 'swords'; let nv = {}; try { nv = JSON.parse(rd.getAttribute('data-raw-navigation') || '{}') || {}; } catch (_) { nv = {}; } const pc = rk === 'navigation' ? ((+nv.returnTimeMultiplier || 1) < 1 ? '#79a2ff' : '#df5252') : this.PAL[rk] || '', pst = pc ? ' style="border-color:' + pc + ';--k:' + pc + '"' : ''; body = '<div class="fr"><div class="chip' + (bat ? ' bat' : '') + '"' + pst + '><span class="ico x' + (bat ? ' bat' : '') + '"' + (pc ? ' style="color:' + pc + '"' : '') + '>' + this._ic(rr[1]) + '</span><span class="val x' + (bat ? ' bat' : '') + '"' + (pc ? ' style="color:' + pc + '"' : '') + '>' + rr[0] + '</span></div></div>'; }
         const lit = t ? t[3] : ratio >= 0.25 ? 1 : 0;
         return body + (any ? '<div class="sig" style="--c:' + (t ? t[1] : '#4c5b72') + '"><i class="' + (lit > 0 ? 'on' : '') + '"></i><i class="' + (lit > 1 ? 'on' : '') + '"></i><i class="' + (lit > 2 ? 'on' : '') + '"></i></div>' : '') + '<span class="tg" role="button" tabindex="0">Rozwiń ▾</span>';
     },
     run: function() {
         try {
             if (!this.on()) return; const holder = document.querySelector('.messagesHolder'); if (!holder) { if (!/component=messages/.test(location.search)) document.documentElement.classList.remove('ogc-ec-pre'); return; }   // [55.215] poza wiadomościami reguła ukrywająca oryginały nie wisi
-            const nodes = [...holder.querySelectorAll('.rawMessageData[data-raw-messagetype="41"]')]; if (!nodes.length) return;
+            const nodes = [...holder.querySelectorAll('.rawMessageData[data-raw-messagetype="41"], .rawMessageData[data-raw-messagetype="61"][data-raw-discoverytype="artifacts"]')]; if (!nodes.length) return;
             this._pre();
             const rec = this._rec(), items = [], card = this.cardOn();
             nodes.forEach(rd => { const x = this._kind(this._j(rd, 'data-raw-resourcesgained')); items.push({ rd: rd, x: x }); if (x && x.v > rec[x.k]) rec[x.k] = x.v; });
