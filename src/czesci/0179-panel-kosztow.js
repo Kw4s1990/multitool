@@ -23,9 +23,9 @@ App.CostPanel = {
     },
     _amount: function() { const i = document.querySelector('#technologydetails #build_amount, #technologydetails input[name="amount"], #build_amount'); const v = i ? parseInt(String(i.value).replace(/\D/g, ''), 10) : 0; return v > 0 ? v : 1; },
     css: '#technologydetails .ogl_costsWrapper{display:none!important}#technologydetails .information:has(#ogc-cp) .costs,#technologydetails .information:has(#ogc-cp) ul.narrow{display:none!important}'
-        + '#ogc-cp{margin:2px 0 0;padding:4px 5px;border-radius:6px;background:linear-gradient(#0f1826,#0a111c);border:1px solid #1d3552;color:#dce9f6;font:11px Arial,sans-serif}'
+        + '#ogc-cp{box-sizing:border-box;width:262px;max-width:100%;margin:2px 0 0;padding:4px 5px;border-radius:6px;background:linear-gradient(#0f1826,#0a111c);border:1px solid #1d3552;color:#dce9f6;font:11px Arial,sans-serif}'
         + '#ogc-cp.ov{position:absolute;box-sizing:border-box;margin:0;z-index:1000;box-shadow:0 5px 14px rgba(0,0,0,.55)}'
-        + '#ogc-cp .h,#ogc-cp .r{display:grid;grid-template-columns:34px repeat(3,minmax(0,1fr));gap:3px;align-items:center}'
+        + '#ogc-cp .h,#ogc-cp .r{display:grid;grid-template-columns:30px repeat(3,minmax(0,1fr));gap:2px;align-items:center}'
         + '#ogc-cp .h{margin-bottom:3px}#ogc-cp .hc{height:15px;border-radius:4px;background:#222c3a;color:#9aa7b6;display:flex;align-items:center;justify-content:center;gap:3px;font:700 11px Arial,sans-serif;white-space:nowrap}#ogc-cp .hc svg{width:13px;height:13px}'
         + '#ogc-cp .r{margin-top:2px}'
         + '#ogc-cp .ic{height:18px;display:flex;align-items:center;justify-content:center;font:700 11px Arial,sans-serif;color:#e6f1fb}#ogc-cp .ic .ri{display:inline-block;zoom:.55;flex:none}#ogc-cp .ic .ri i{display:block}'
