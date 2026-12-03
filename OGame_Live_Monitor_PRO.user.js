@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.271
+// @version      55.272
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -58,7 +58,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.271';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.272';
 
 const App = {};
 
@@ -257,9 +257,10 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.271
+        Co nowego — v55.272
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>⚡ Koniec lagów od panelu planet</b>: pomiar na żywej stronie pokazał ~90 zmian stylu na sekundę i przebudowę całego panelu ~3 razy na sekundę (odliczanie lotów) — to budziło wszystkie obserwatory strony i gubiło stuknięcia na telefonie. Teraz zmiany idą w miejscu (tylko różnice), a układ kolumny lotów liczy się bez nadmiarowych zapisów.</li>
         <li style="margin-bottom: 5px;"><b>↵ Enter na telefonie nie zacina się</b>: przycisk reaguje od razu po puszczeniu palca (bez opóźnienia zbliżenia i bez gubienia stuknięcia) i nie wykonuje się dwa razy. Naprawiono też odświeżanie ramki celu co 3 s, które przestało działać w 55.264.</li>
         <li style="margin-bottom: 5px;"><b>📦 Plik mieści się w limicie Greasy Fork</b>: skrypt przekroczył 2 097 152 znaki i nie dało się go wgrać. Z pliku wynikowego wycięto długie notatki zmian w komentarzach (pełne są w repozytorium); działanie bez zmian.</li>
         <li style="margin-bottom: 5px;"><b>📱 Pasek ikon nad planetami na telefonie</b>: wszystkie ikony (ekspedycje, zbierz, analiza, tagi, odśwież) w jednym rzędzie, równo na szerokość panelu; wcześniej ostatnia zawijała się do drugiego rzędu.</li>
@@ -17875,11 +17876,23 @@ App.PlanetPanel = {
             const nl = mode === 'b' ? nlOf({ h: fb.h.concat(fm.h), o: fb.o.concat(fm.o), b: fb.b.concat(fm.b), t: fb.t.concat(fm.t) }) : '';
             return '<div class="rrow has" data-co="' + this._esc(key) + '">' + c + nl + '</div>'; }).join('');
     },
+    //   to budziło wszystkie obserwatory DOM skryptu i gubiło stuknięcia na telefonie. Teraz: zmiany nanoszone w miejscu (tylko różnice w tekście / atrybutach), a układ liczony raz (najpierw odczyty, potem tylko zmienione zapisy).
+    _morph: function(el, html) {
+        const t = document.createElement('div'); t.innerHTML = html;
+        const same = (a, b) => { if (a.nodeType !== b.nodeType) return false; if (a.nodeType !== 1) return true; if (a.tagName !== b.tagName || a.childNodes.length !== b.childNodes.length) return false; for (let i = 0; i < a.childNodes.length; i++) if (!same(a.childNodes[i], b.childNodes[i])) return false; return true; };
+        let ok = el.childNodes.length === t.childNodes.length; if (ok) for (let i = 0; i < el.childNodes.length && ok; i++) ok = same(el.childNodes[i], t.childNodes[i]);
+        if (!ok) { el.innerHTML = html; return; }
+        const sync = (a, b) => { if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+            const A = a.attributes, B = b.attributes; for (let i = A.length - 1; i >= 0; i--) { const nm = A[i].name; if (!b.hasAttribute(nm)) a.removeAttribute(nm); } for (let i = 0; i < B.length; i++) { if (a.getAttribute(B[i].name) !== B[i].value) a.setAttribute(B[i].name, B[i].value); }
+            for (let i = 0; i < a.childNodes.length; i++) sync(a.childNodes[i], b.childNodes[i]); };
+        for (let i = 0; i < el.childNodes.length; i++) sync(el.childNodes[i], t.childNodes[i]);
+    },
     _align: function(el) {   // wiersze kolumny lotów = położenie i wysokość odpowiadających im wierszy panelu
         const pn = el.querySelector('.pn'), rl = el.querySelector('.rail'); if (!pn || !rl || el.classList.contains('m-e')) return;
         const rows = {}; pn.querySelectorAll('.r[data-co]').forEach(r => { rows[r.getAttribute('data-co')] = r; });
-        let h = 0; rl.querySelectorAll('.rrow').forEach(rr => { const r = rows[rr.getAttribute('data-co')]; if (!r) { rr.style.display = 'none'; return; } rr.style.display = ''; rr.style.top = (r.offsetTop + 1) + 'px'; rr.style.height = r.offsetHeight + 'px'; h = Math.max(h, r.offsetTop + r.offsetHeight); });
-        rl.style.minHeight = (h + 2) + 'px';
+        let h = 0; const W = []; rl.querySelectorAll('.rrow').forEach(rr => { const r = rows[rr.getAttribute('data-co')]; if (!r) { W.push([rr, null]); return; } const ot = r.offsetTop, oh = r.offsetHeight; W.push([rr, (ot + 1) + 'px', oh + 'px']); h = Math.max(h, ot + oh); });   // najpierw wszystkie odczyty układu…
+        W.forEach(w => { const s = w[0].style; if (w[1] === null) { if (s.display !== 'none') s.display = 'none'; return; } if (s.display) s.display = ''; if (s.top !== w[1]) s.top = w[1]; if (s.height !== w[2]) s.height = w[2]; });   // …potem tylko zmienione zapisy
+        const mh = (h + 2) + 'px'; if (rl.style.minHeight !== mh) rl.style.minHeight = mh;
     },
     css: 'html.ogc-pp-early #planetList,body.ogc-pp-on #planetList{visibility:hidden!important;pointer-events:none!important}'
         + 'html.ogc-pp-early #countColonies,body.ogc-pp-on #countColonies{display:none!important}'
@@ -17966,7 +17979,7 @@ App.PlanetPanel = {
         const cls = 'm-' + mode + (rail ? ' rl' : '') + (mode !== 'o' && App.Storage.getRaw(this.COL_KEY, 'false') === 'true' ? ' col' : '');   // [55.182] w trybie „o” brak przycisku zwijania → nigdy nie zwinięty
         if (this._boot) { const b = this._boot; this._boot = null; if (b.c === cls && b.h) html = b.h; else this._hold = 0; }   // pierwszy rysunek = zapamiętany panel (instant)
         if (el.className !== cls) el.className = cls; el.style.top = this._top() + 'px';
-        if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; }
+        if (el.dataset.h !== html) { el.dataset.h = html; this._morph(el, html); }
         this._place(); if (rail) this._align(el); try { this._banner(el); } catch (_) { /* baner zostaje */ }
         { const sg = cls + '\u0001' + (el.getAttribute('style') || '') + '\u0001' + this._ck() + '\u0001' + html;
             if (sg !== this._sg && (!this._hold || Date.now() >= this._hold)) { this._sg = sg; const sv = JSON.stringify({ c: cls, h: html, s: el.getAttribute('style') || '', k: this._ck(), i: this._ids(L) }); if (sv !== this._sv) { this._sv = sv; this._svFlushLater(); } } }

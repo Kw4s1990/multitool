@@ -168,11 +168,24 @@ App.PlanetPanel = {
             const nl = mode === 'b' ? nlOf({ h: fb.h.concat(fm.h), o: fb.o.concat(fm.o), b: fb.b.concat(fm.b), t: fb.t.concat(fm.t) }) : '';
             return '<div class="rrow has" data-co="' + this._esc(key) + '">' + c + nl + '</div>'; }).join('');
     },
+    // [55.272] POMIAR NA ŻYWEJ STRONIE: panel dostawał ~90 zmian stylu na sekundę (_align przepisywał styl wierszy kolumny lotów co sekundę, mieszając odczyt i zapis układu) i był przebudowywany od zera (innerHTML) ~3 razy na sekundę przez odliczanie lotów —
+    //   to budziło wszystkie obserwatory DOM skryptu i gubiło stuknięcia na telefonie. Teraz: zmiany nanoszone w miejscu (tylko różnice w tekście / atrybutach), a układ liczony raz (najpierw odczyty, potem tylko zmienione zapisy).
+    _morph: function(el, html) {
+        const t = document.createElement('div'); t.innerHTML = html;
+        const same = (a, b) => { if (a.nodeType !== b.nodeType) return false; if (a.nodeType !== 1) return true; if (a.tagName !== b.tagName || a.childNodes.length !== b.childNodes.length) return false; for (let i = 0; i < a.childNodes.length; i++) if (!same(a.childNodes[i], b.childNodes[i])) return false; return true; };
+        let ok = el.childNodes.length === t.childNodes.length; if (ok) for (let i = 0; i < el.childNodes.length && ok; i++) ok = same(el.childNodes[i], t.childNodes[i]);
+        if (!ok) { el.innerHTML = html; return; }
+        const sync = (a, b) => { if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+            const A = a.attributes, B = b.attributes; for (let i = A.length - 1; i >= 0; i--) { const nm = A[i].name; if (!b.hasAttribute(nm)) a.removeAttribute(nm); } for (let i = 0; i < B.length; i++) { if (a.getAttribute(B[i].name) !== B[i].value) a.setAttribute(B[i].name, B[i].value); }
+            for (let i = 0; i < a.childNodes.length; i++) sync(a.childNodes[i], b.childNodes[i]); };
+        for (let i = 0; i < el.childNodes.length; i++) sync(el.childNodes[i], t.childNodes[i]);
+    },
     _align: function(el) {   // wiersze kolumny lotów = położenie i wysokość odpowiadających im wierszy panelu
         const pn = el.querySelector('.pn'), rl = el.querySelector('.rail'); if (!pn || !rl || el.classList.contains('m-e')) return;
         const rows = {}; pn.querySelectorAll('.r[data-co]').forEach(r => { rows[r.getAttribute('data-co')] = r; });
-        let h = 0; rl.querySelectorAll('.rrow').forEach(rr => { const r = rows[rr.getAttribute('data-co')]; if (!r) { rr.style.display = 'none'; return; } rr.style.display = ''; rr.style.top = (r.offsetTop + 1) + 'px'; rr.style.height = r.offsetHeight + 'px'; h = Math.max(h, r.offsetTop + r.offsetHeight); });
-        rl.style.minHeight = (h + 2) + 'px';
+        let h = 0; const W = []; rl.querySelectorAll('.rrow').forEach(rr => { const r = rows[rr.getAttribute('data-co')]; if (!r) { W.push([rr, null]); return; } const ot = r.offsetTop, oh = r.offsetHeight; W.push([rr, (ot + 1) + 'px', oh + 'px']); h = Math.max(h, ot + oh); });   // najpierw wszystkie odczyty układu…
+        W.forEach(w => { const s = w[0].style; if (w[1] === null) { if (s.display !== 'none') s.display = 'none'; return; } if (s.display) s.display = ''; if (s.top !== w[1]) s.top = w[1]; if (s.height !== w[2]) s.height = w[2]; });   // …potem tylko zmienione zapisy
+        const mh = (h + 2) + 'px'; if (rl.style.minHeight !== mh) rl.style.minHeight = mh;
     },
     css: 'html.ogc-pp-early #planetList,body.ogc-pp-on #planetList{visibility:hidden!important;pointer-events:none!important}'
         + 'html.ogc-pp-early #countColonies,body.ogc-pp-on #countColonies{display:none!important}'   // [55.184] „17/17 Planety” z gry zbędne (licznik jest na belce panelu) — panel stoi na samej górze, jak z OGLight
@@ -262,7 +275,7 @@ App.PlanetPanel = {
         const cls = 'm-' + mode + (rail ? ' rl' : '') + (mode !== 'o' && App.Storage.getRaw(this.COL_KEY, 'false') === 'true' ? ' col' : '');   // [55.182] w trybie „o” brak przycisku zwijania → nigdy nie zwinięty
         if (this._boot) { const b = this._boot; this._boot = null; if (b.c === cls && b.h) html = b.h; else this._hold = 0; }   // pierwszy rysunek = zapamiętany panel (instant)
         if (el.className !== cls) el.className = cls; el.style.top = this._top() + 'px';
-        if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; }
+        if (el.dataset.h !== html) { el.dataset.h = html; this._morph(el, html); }
         this._place(); if (rail) this._align(el); try { this._banner(el); } catch (_) { /* baner zostaje */ }
         { const sg = cls + '\u0001' + (el.getAttribute('style') || '') + '\u0001' + this._ck() + '\u0001' + html;   // [55.215] tanie porównanie co sekundę; JSON.stringify i zapis tylko po zmianie
             if (sg !== this._sg && (!this._hold || Date.now() >= this._hold)) { this._sg = sg; const sv = JSON.stringify({ c: cls, h: html, s: el.getAttribute('style') || '', k: this._ck(), i: this._ids(L) }); if (sv !== this._sv) { this._sv = sv; this._svFlushLater(); } } }   // [55.253] zapis ~30 kB do localStorage co sekundę (synchroniczny dysk) mulił telefon — teraz najwyżej raz na 20 s + przy zamknięciu / ukryciu karty; pamięć dla etapu „pre” (HTML + styl położenia)
