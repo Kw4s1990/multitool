@@ -68,6 +68,11 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
       A.GoalPlus._selP = () => '[1:100:5]'; A.PlanetPanel.apply(); return { a0, gl: q('.gl'), gb: q('.gb .ogc-gpb') }; }, m);
     t(r.a0.gb >= 1 && r.a0.gl === 0 && r.gl >= 1 && r.gb >= 1, 'wygląd ' + m + ': 🎯 jest, złota ramka dopiero po wyborze celu ' + JSON.stringify(r)); }
   await p.evaluate(() => { window.__App.GoalPlus._selP = () => ''; window.__App.PlanetPanel.setMode('o'); }); await p.waitForTimeout(400);
+  { const r = await p.evaluate(async () => { const A = window.__App, K = A.Features.Passive.IN_PROD_KEY, old = A.Storage.get(K, null), n = () => document.querySelectorAll('#ogc-pp .opl.bld').length;
+      A.Storage.set(K, { updatedAt: Date.now(), items: { x1: { component: 'research', coords: '[1:100:5]', name: 'Test', finishAt: Date.now() + 600000 } } }); A.PlanetPanel.apply(); const on = n();
+      A.Storage.set(K, { updatedAt: Date.now(), items: { x1: { component: 'research', coords: '[1:100:5]', name: 'Test', finishAt: Date.now() - 1000 } } }); A.PlanetPanel.apply(); const off = n();
+      A.Storage.set(K, old || { updatedAt: 0, items: {} }); A.PlanetPanel.apply(); return { on, off, css: getComputedStyle(document.querySelector('#ogc-pp .opl') || document.body, '::after').content }; });
+    t(r.on === 1 && r.off === 0, '[55.256] wygląd „o”: wpis W budowie (badanie / stocznia) na planecie → złoty znaczek, wygasły → brak · ' + JSON.stringify(r)); }
   { const acts = await p.evaluate(() => [...document.querySelectorAll('#ogc-pp .otb a[data-oa]')].map(a => a.getAttribute('data-oa')).join(','));   // pasek przycisków (wariant A, bez Imperium)
     t(acts === 'exprun,colrun,acc,tags,ref', 'pasek: Wyślij ekspedycje, Zbierz, Analiza konta, Tagi, Odśwież (' + acts + ')');
     { const n = () => p.evaluate(() => document.querySelectorAll('#ogc-dash-dlg #ogc-ex-ship').length);   // ikona rakiety: klik otwiera, drugi zamyka, trzeci otwiera
