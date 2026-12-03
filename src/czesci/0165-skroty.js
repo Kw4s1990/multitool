@@ -92,7 +92,8 @@ App.Keys = {
     // ── kombinacja z zdarzenia ──
     combo: function(e) {
         const c = e.code || ''; if (!c || /^(Control|Shift|Alt|Meta|OS)(Left|Right)?$/.test(c) || c === 'ContextMenu') return '';
-        const k = /^Key([A-Z])$/.test(c) ? c.slice(3) : /^Digit(\d)$/.test(c) ? c.slice(5) : /^Numpad(\d)$/.test(c) ? 'Num' + c.slice(6) : c;
+        const k = c === 'NumpadEnter' ? 'Enter' : /^Key([A-Z])$/.test(c) ? c.slice(3) :   // [55.255] Enter z klawiatury numerycznej = zwykły Enter (przypisanie „Enter” działa z obu)
+ /^Digit(\d)$/.test(c) ? c.slice(5) : /^Numpad(\d)$/.test(c) ? 'Num' + c.slice(6) : c;
         return (e.ctrlKey ? 'Ctrl+' : '') + (e.altKey ? 'Alt+' : '') + (e.shiftKey ? 'Shift+' : '') + (e.metaKey ? 'Meta+' : '') + k;
     },
     pretty: function(c) { return c ? c.replace(/Arrow(Up|Down|Left|Right)/, (m, d) => ({ Up: '↑', Down: '↓', Left: '←', Right: '→' }[d])).replace('Comma', ',').replace('Period', '.').replace('Slash', '/').replace('Backquote', '`') : ''; },
