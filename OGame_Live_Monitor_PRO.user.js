@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.226
+// @version      55.227
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -61,7 +61,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.226';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.227';
 
 const App = {};
 
@@ -253,7 +253,7 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.226
+        Co nowego — v55.227
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
         <li style="margin-bottom: 5px;"><b>🧮 Panel kosztów i braków znów widoczny</b>: okno szczegółów budowy w grze ma stałą wysokość i obcinało nasz panel (bez OGLight nie było go widać). Teraz panel pojawia się pod oknem szczegółów (koszt, ile masz, ile brakuje, MSU, czas z produkcji, ostrzeżenie o magazynie).</li>
@@ -18850,7 +18850,7 @@ App.ExpeMark = {
         + '.ogc-ec .val{font:700 17px Arial,sans-serif;font-variant-numeric:tabular-nums;color:#ff6a1a;white-space:nowrap}.ogc-ec .val.c{color:#5aa9ff}.ogc-ec .val.d{color:#4fd18f}.ogc-ec .val.s{color:#c7a9ff}.ogc-ec .val.l{color:#ff7a7a}.ogc-ec .val.x{color:#6c7c93;font-size:14px}'
         + '.ogc-ec .sig{display:flex;gap:2px;align-items:flex-end;height:16px}.ogc-ec .sig i{width:4px;background:#22304a;border-radius:1px}.ogc-ec .sig i:nth-child(1){height:6px}.ogc-ec .sig i:nth-child(2){height:11px}.ogc-ec .sig i:nth-child(3){height:16px}.ogc-ec .sig i.on{background:var(--c)}'
         + '.ogc-ec .chip.bat{border-color:#7a4a40}.ogc-ec .ico.bat{color:#f0a58a}.ogc-ec .val.bat{color:#f0a58a}.ogc-ec .ico.x svg{display:block}.ogc-ec .hex svg{display:block}'
-        + '.ogc-ec .chip.szh{border-color:#ede07c;box-shadow:0 0 14px -3px #ede07c}.ogc-ec .chip.szb{border-color:#d7d7d7}.ogc-ec .dp{font:700 10px Arial,sans-serif;align-self:flex-start}.ogc-ec .ri{display:inline-block;zoom:.75;flex:none}.ogc-ec .ri i{display:block}.ogc-ec .ri.art{zoom:1}.ogc-ec .ri.art resource-icon{width:20px!important;height:20px!important;background-size:contain!important;background-repeat:no-repeat!important;background-position:center!important;display:block}'
+        + '.ogc-ec .chip.szh{border-color:#ede07c;box-shadow:0 0 14px -3px #ede07c}.ogc-ec .chip.szb{border-color:#d7d7d7}.ogc-ec .dp{font:700 10px Arial,sans-serif;align-self:flex-start}.ogc-bt{padding:6px 0 2px}.ogc-bt .chip.w{padding:4px 10px;gap:8px}.ogc-bt .val{font-size:14px}.ogc-bt .lab{font:11px Arial,sans-serif;color:#7f93aa}.ogc-bt .val.z{color:#6c7c93}.ogc-bt .bd{font:700 12px Arial,sans-serif;padding:2px 9px;border-radius:9px;color:#0a1220;background:var(--c)}.ogc-bt .sp{width:30px;height:30px}.msg:has(.ogc-bt) .ogame-tracker-msg__content{display:none!important}.ogc-ec .ri{display:inline-block;zoom:.75;flex:none}.ogc-ec .ri i{display:block}.ogc-ec .ri.art{zoom:1}.ogc-ec .ri.art resource-icon{width:20px!important;height:20px!important;background-size:contain!important;background-repeat:no-repeat!important;background-position:center!important;display:block}'
         + '.ogc-ec .sh{display:flex;flex-direction:column;align-items:center;gap:2px}.ogc-ec .sp{display:block;width:40px;height:40px;overflow:hidden;border-radius:4px}.ogc-ec .sp em{display:grid;place-items:center;height:100%;color:#6c7c93;font-style:normal}.ogc-ec .sh b{font:700 11px Arial,sans-serif;color:#dce9f6;font-variant-numeric:tabular-nums}'
         + '.ogc-ec .sum{font:700 12px Arial,sans-serif;color:#9fb4c9;align-self:center;padding-left:4px;white-space:nowrap}.ogc-ec .chip.sm{padding:4px 10px;gap:8px;background:#0d1522;border-color:#24344a;box-shadow:none}.ogc-ec .chip.sm .val{font-size:14px}.ogc-ec .chip.lost{border-color:#7a3340;box-shadow:none}.ogc-ec .chip.lost .sh b{color:#ff7a7a}'
         + '.ogc-ec .tg{align-self:flex-end;cursor:pointer;color:#9fb4c9;font:11px Arial,sans-serif;user-select:none}.ogc-ec .tg:hover{color:#e6f1fb}',
@@ -18873,9 +18873,33 @@ App.ExpeMark = {
         const lit = t ? t[3] : ratio >= 0.25 ? 1 : 0;
         return body + (any ? '<div class="sig" style="--c:' + (t ? t[1] : '#4c5b72') + '"><i class="' + (lit > 0 ? 'on' : '') + '"></i><i class="' + (lit > 1 ? 'on' : '') + '"></i><i class="' + (lit > 2 ? 'on' : '') + '"></i></div>' : '') + '<span class="tg" role="button" tabindex="0">Rozwiń ▾</span>';
     },
+    // [55.227] Raporty wojenne (messagetype 25): własny pasek zamiast paska Trackera — pole zniszczeń (ikony gry), ile statków do zebrania, straty obu stron, wynik. Dane z ukrytego data-raw-result.
+    runWar: function(holder) {
+        const nodes = holder.querySelectorAll('.rawMessageData[data-raw-messagetype="25"]'); if (!nodes.length) return;
+        if (!document.getElementById('ogc-em-css')) { const st = document.createElement('style'); st.id = 'ogc-em-css'; st.textContent = this.css; (document.head || document.documentElement).appendChild(st); }
+        const NAMES = { 219: 'Pionier', 209: 'Recykler' }, WIN = { attacker: ['Wygrał agresor', '#ff7a7a'], defender: ['Wygrał obrońca', '#8fdc2e'], none: ['Remis', '#9fb4c9'] };
+        nodes.forEach(rd => { try {
+            const msg = rd.closest('.msg'), cont = msg && msg.querySelector('.msgContent'); if (!cont) return; const r = this._j(rd, 'data-raw-result'); if (!r || !r.winner) return;
+            const D = r.debris || {}, dm = {}; (D.resources || []).forEach(e => { dm[e.resource] = +(e.remaining != null ? e.remaining : e.total) || 0; });
+            const ri = k => '<span class="ri"><i class="resourceIcon ' + k + '"></i></span>', cell = (k, v) => ri(k) + '<span class="val ' + (v > 0 ? (k === 'metal' ? '' : k === 'crystal' ? 'c' : 'd') : 'z') + '">' + this._x(v) + '</span>';
+            let h = '';
+            if (dm.metal > 0 || dm.crystal > 0 || dm.deuterium > 0) {
+                const need = (D.totalRequiredShips && D.totalRequiredShips.length ? D.totalRequiredShips : D.requiredShips || []).filter(x => +x.amount > 0);
+                h += '<div class="fr"><div class="chip w" style="--c:#4a86d6" title="Pole zniszczeń (do zebrania)"><span class="lab">Pole zniszczeń</span>' + cell('metal', dm.metal || 0) + cell('crystal', dm.crystal || 0) + (dm.deuterium > 0 ? cell('deuterium', dm.deuterium) : '')
+                    + need.map(x => '<span class="sh" title="' + (NAMES[x.technologyId] || 'Statki') + ' do zebrania pola"><span class="sp">' + (this.SLUG[x.technologyId] ? '<technology-icon sq40 regular ' + this.SLUG[x.technologyId] + '></technology-icon>' : '') + '</span><b>' + this._x(x.amount) + '</b></span>').join('') + '</div></div>';
+            }
+            const L = {}; (r.totalValueOfUnitsLost || []).forEach(x => { L[x.side] = +x.value || 0; });
+            const w = WIN[r.winner] || WIN.none, mc = r.moonCreation && +r.moonCreation.chance > 0 ? '<span class="bd" style="--c:#c7a9ff" title="Szansa na księżyc">🌙 ' + Math.round(r.moonCreation.chance) + '%</span>' : '';
+            h += '<div class="fr"><div class="chip sm"><span class="lab">Straty</span><span class="val ' + (L.attacker > 0 ? 'l' : 'z') + '" title="Agresor">⚔ ' + this._x(L.attacker || 0) + '</span><span class="val ' + (L.defender > 0 ? 'l' : 'z') + '" title="Obrońca">🛡 ' + this._x(L.defender || 0) + '</span><span class="bd" style="--c:' + w[1] + '">' + w[0] + '</span>' + mc + '</div></div>';
+            let el = msg.querySelector('.ogc-bt'); if (!el) { el = document.createElement('div'); el.className = 'ogc-ec ogc-bt'; }
+            if (el.previousElementSibling !== cont) cont.parentNode.insertBefore(el, cont.nextSibling);
+            if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
+        } catch (e) { App.Logger.error('ExpeMark.war', e); } });
+    },
     run: function() {
         try {
             if (!this.on()) return; const holder = document.querySelector('.messagesHolder'); if (!holder) { if (!/component=messages/.test(location.search)) document.documentElement.classList.remove('ogc-ec-pre'); return; }   // [55.215] poza wiadomościami reguła ukrywająca oryginały nie wisi
+            try { this.runWar(holder); } catch (eW) { App.Logger.error('ExpeMark.runWar', eW); }
             const nodes = [...holder.querySelectorAll('.rawMessageData[data-raw-messagetype="41"], .rawMessageData[data-raw-messagetype="61"][data-raw-discoverytype="artifacts"]')]; if (!nodes.length) return;
             this._pre();
             const rec = this._rec(), items = [], card = this.cardOn();
@@ -18905,7 +18929,7 @@ App.ExpeMark = {
     setup: function() {
         try {
             if (!this.on()) return; this._pre(); this.kick();
-            this._obs = new MutationObserver(ms => { if (ms.every(m => m.target && m.target.closest && m.target.closest('.ogc-ec, .ogc-em'))) return; this.kick(); }); this._obs.observe(document.getElementById('content') || document.body, { childList: true, subtree: true });
+            this._obs = new MutationObserver(ms => { if (ms.every(m => m.target && m.target.closest && m.target.closest('.ogc-ec, .ogc-em, .ogc-bt'))) return; this.kick(); }); this._obs.observe(document.getElementById('content') || document.body, { childList: true, subtree: true });
         } catch (e) { App.Logger.error('ExpeMark.setup', e); }
     }
 };
