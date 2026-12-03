@@ -42,6 +42,9 @@ const page = () => `<!doctype html><html><head><title>OGame</title>
   t(/^\s*41\s*39\s*41/.test(l2.h) && parseInt(l2.v[1].replace(/\s/g, ''), 10) > parseInt(l2.v[0].replace(/\s/g, ''), 10) && parseInt(l2.v[0].replace(/\s/g, ''), 10) > 1000000, 'następny poziom: koszt poziomu 41 i suma 40+41 rosną (' + l2.h + ' ' + l2.v.join('/') + ')');
   await p.evaluate(() => { document.querySelector('.ogc-act i[data-a="reset"]').click(); });
   t(await p.evaluate(() => /^\s*40\s*39\s*40/.test(document.querySelector('#ogc-cp .h').textContent.replace(/\s+/g, ' '))), 'zerowanie wraca do poziomu 40');
+  await p.evaluate(() => { const d = document.getElementById('technologydetails'); d.style.position = 'relative'; const w = document.createElement('div'); w.className = 'build-it_wrap'; w.style.cssText = 'position:absolute;left:230px;top:0;width:120px;height:400px'; d.appendChild(w); window.__App.CostPanel.render(); });
+  const fw = await p.evaluate(() => { const e = document.getElementById('ogc-cp'), r = e.getBoundingClientRect(), w = document.querySelector('.build-it_wrap').getBoundingClientRect(); return { w: Math.round(r.width), over: r.right > w.left + 0.5, ow: e.style.width }; });
+  t(fw.w < 262 && fw.w >= 200 && !fw.over, 'panel zwęża się, gdy obok stoi przycisk budowy (' + JSON.stringify(fw) + ')');
   t(errs.length === 0, 'brak błędów strony ' + errs.join('|'));
   await b.close(); console.log(bad ? 'FAIL' : 'OK'); process.exit(bad ? 1 : 0);
 })();

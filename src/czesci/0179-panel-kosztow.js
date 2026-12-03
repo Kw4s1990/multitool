@@ -88,8 +88,15 @@ App.CostPanel = {
             if (!el) { el = document.createElement('div'); el.id = 'ogc-cp'; }
             { const host = box.parentElement || box; if (el.parentNode !== host || el.nextElementSibling !== box) host.insertBefore(el, box); }   // [55.233] w oryginalnej karcie, w miejscu kosztów gry (jak OGLight): reszta listy gry (czas, energia, wymagania) jest ukryta, bo panel ma to samo
             if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
-            this.bar();
+            this.fit(el); this.bar();
         } catch (e) { App.Logger.error('CostPanel.render', e); }
+    },
+    // [55.237] panel ma 262 px, ale tam, gdzie obok stoi przycisk budowy / pole liczby statków / „Wystartuj z AM” (formy życia, Orion, stocznia), zwęża się do wolnego miejsca (min. 200 px), żeby niczego nie zasłaniać
+    fit: function(el) {
+        try { el.style.width = ''; const er = el.getBoundingClientRect(); if (!(er.width > 0)) return; let lim = Infinity;
+            document.querySelectorAll('#technologydetails .build-it_wrap, #technologydetails .build_amount, #technologydetails .shipyardSelection, #technologydetails button.downgrade').forEach(o => { const r = o.getBoundingClientRect(); if (r.width > 0 && r.left > er.left + 40 && r.left < er.right + 4 && r.top < er.bottom && r.bottom > er.top) lim = Math.min(lim, r.left); });
+            if (lim < Infinity) el.style.width = Math.max(200, Math.min(262, Math.floor(lim - er.left - 6))) + 'px';
+        } catch (_) { /* zostaje 262 px */ }
     },
     kick: function() { if (this._t) return; this._t = setTimeout(() => { this._t = 0; this.render(); }, 60); },
     setup: function() {

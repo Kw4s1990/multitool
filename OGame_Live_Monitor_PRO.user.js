@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.236
+// @version      55.237
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -61,7 +61,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.236';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.237';
 
 const App = {};
 
@@ -253,7 +253,7 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.236
+        Co nowego — v55.237
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
         <li style="margin-bottom: 5px;"><b>🧮 Panel kosztów i braków znów widoczny</b>: okno szczegółów budowy w grze ma stałą wysokość i obcinało nasz panel (bez OGLight nie było go widać). Teraz panel pojawia się pod oknem szczegółów (koszt, ile masz, ile brakuje, MSU, czas z produkcji, ostrzeżenie o magazynie).</li>
@@ -18826,8 +18826,15 @@ App.CostPanel = {
             if (!el) { el = document.createElement('div'); el.id = 'ogc-cp'; }
             { const host = box.parentElement || box; if (el.parentNode !== host || el.nextElementSibling !== box) host.insertBefore(el, box); }   // [55.233] w oryginalnej karcie, w miejscu kosztów gry (jak OGLight): reszta listy gry (czas, energia, wymagania) jest ukryta, bo panel ma to samo
             if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
-            this.bar();
+            this.fit(el); this.bar();
         } catch (e) { App.Logger.error('CostPanel.render', e); }
+    },
+    // [55.237] panel ma 262 px, ale tam, gdzie obok stoi przycisk budowy / pole liczby statków / „Wystartuj z AM” (formy życia, Orion, stocznia), zwęża się do wolnego miejsca (min. 200 px), żeby niczego nie zasłaniać
+    fit: function(el) {
+        try { el.style.width = ''; const er = el.getBoundingClientRect(); if (!(er.width > 0)) return; let lim = Infinity;
+            document.querySelectorAll('#technologydetails .build-it_wrap, #technologydetails .build_amount, #technologydetails .shipyardSelection, #technologydetails button.downgrade').forEach(o => { const r = o.getBoundingClientRect(); if (r.width > 0 && r.left > er.left + 40 && r.left < er.right + 4 && r.top < er.bottom && r.bottom > er.top) lim = Math.min(lim, r.left); });
+            if (lim < Infinity) el.style.width = Math.max(200, Math.min(262, Math.floor(lim - er.left - 6))) + 'px';
+        } catch (_) { /* zostaje 262 px */ }
     },
     kick: function() { if (this._t) return; this._t = setTimeout(() => { this._t = 0; this.render(); }, 60); },
     setup: function() {
