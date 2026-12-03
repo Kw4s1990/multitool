@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.238
+// @version      55.239
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -61,7 +61,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.238';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.239';
 
 const App = {};
 
@@ -253,9 +253,10 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.238
+        Co nowego — v55.239
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🎨 Mini-kafelek: MSU mieści się w ramce</b>: kafelek MSU zajmuje całą szerokość, a każdy wynik (metal, kryształ, deuter, antymateria, artefakty) ma delikatną ramkę rozdzielającą.</li>
         <li style="margin-bottom: 5px;"><b>🧮 Panel kosztów i braków znów widoczny</b>: okno szczegółów budowy w grze ma stałą wysokość i obcinało nasz panel (bez OGLight nie było go widać). Teraz panel pojawia się pod oknem szczegółów (koszt, ile masz, ile brakuje, MSU, czas z produkcji, ostrzeżenie o magazynie).</li>
         <li style="margin-bottom: 5px;"><b>🧭 Nowe ustawienia domyślne i ikony mini-kafelka</b>: panel planet domyślnie w trybie „MultiTool — jak OGLight” (z kolumną lotów po prawej, wygląd „Nowoczesny”; wybór „Gra” nadal możliwy). Mini-kafelek ekspedycji w lewym menu ma ikony surowców z gry (jak w ramkach ekspedycji w wiadomościach).</li>
         <li style="margin-bottom: 5px;"><b>🔄 Synchronizacja z GitHubem</b>: nowe wersje trafiają na Greasy Fork automatycznie z repozytorium (webhook), bez ręcznego wgrywania.</li>
@@ -18556,17 +18557,17 @@ App.MiniStats = {
         const t = (k, cls, v, tip, txt) => '<div class="t ' + cls + '" title="' + tip + '"><i>' + (k ? I[k] : '') + '</i><b>' + (txt || this._f(v)) + '</b></div>';
         return '<h3>' + new Date().toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' }) + '</h3><div class="g">'
             + t('m', 'm', x.m, 'Metal z ekspedycji dziś') + t('c', 'c', x.c, 'Kryształ z ekspedycji dziś') + t('d', 'd', x.d, 'Deuter z ekspedycji dziś')
-            + t('a', 'a', x.dm, 'Antymateria z ekspedycji dziś') + t('r', 's', x.art, 'Artefakty z ekspedycji dziś (raporty formy życia)') + t('', 'u', x.msu, 'Razem dziś w MSU (surowce + znalezione statki), ' + x.n + ' ekspedycji', '<em>MSU</em>' + this._f(x.msu)) + '</div>';
+            + t('a', 'a', x.dm, 'Antymateria z ekspedycji dziś') + t('r', 's', x.art, 'Artefakty z ekspedycji dziś (raporty formy życia)') + t('', 'u', x.msu, 'Razem dziś w MSU (surowce + znalezione statki), ' + x.n + ' ekspedycji', '<em>MSU</em><span>' + this._f(x.msu) + '</span>') + '</div>';
     },
     css: '#ogc-mini{cursor:pointer;box-sizing:border-box;width:164px;margin:10px 0 0 4px;padding:3px 4px 6px;border-radius:5px;background:linear-gradient(#293746,#212a36 8px,#171c25);border:1px solid #1d2b3b;color:#dce9f6;font-family:Arial,sans-serif;box-shadow:0 0 14px -6px #000}'
         + '#ogc-mini:hover{border-color:#3fd8ea}#ogc-mini h3{margin:0;padding:4px 5px 5px;font:700 11px Arial,sans-serif;text-align:center;color:#7fa6cf;letter-spacing:.2px}'
-        + '#ogc-mini .g{display:grid;grid-template-columns:1fr 1fr;gap:1px 6px;padding:0 2px}'
-        + '#ogc-mini .t{display:grid;grid-template-columns:28px 1fr;align-items:center;gap:4px;height:24px;min-width:0}'
-        + '#ogc-mini .t>i{display:flex;align-items:center;justify-content:center;width:28px;height:18px;color:var(--c)}#ogc-mini .t>i svg{width:16px;height:16px;display:block}'
-        + '#ogc-mini .gi{display:block;width:28px;height:18px;background:center/28px auto no-repeat}#ogc-mini .gm{background-image:url(https://gf2.geo.gfsrv.net/cdn1c/4230ff01e100a38a72dadfa7de0661.png)}#ogc-mini .gc{background-image:url(https://gf1.geo.gfsrv.net/cdn65/596ba85baa74145390e04f7428d93e.png)}#ogc-mini .gd{background-image:url(https://gf1.geo.gfsrv.net/cdnc0/7a7bf2b8edcd74ebafe31dfbae14aa.png)}#ogc-mini .ga{background-image:url(https://gf2.geo.gfsrv.net/cdna3/4de426cb95e11af9cdabb901dfe802.png);filter:hue-rotate(40deg) saturate(1.15)}'
+        + '#ogc-mini .g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:3px;padding:0 1px}'
+        + '#ogc-mini .t{box-sizing:border-box;display:grid;grid-template-columns:24px 1fr;align-items:center;gap:2px;height:24px;min-width:0;padding:0 4px 0 2px;border:1px solid rgba(255,255,255,.08);border-radius:4px;background:rgba(0,0,0,.18);overflow:hidden}'
+        + '#ogc-mini .t>i{display:flex;align-items:center;justify-content:center;width:24px;height:18px;color:var(--c)}#ogc-mini .t>i svg{width:16px;height:16px;display:block}'
+        + '#ogc-mini .gi{display:block;width:24px;height:18px;background:center/24px auto no-repeat}#ogc-mini .gm{background-image:url(https://gf2.geo.gfsrv.net/cdn1c/4230ff01e100a38a72dadfa7de0661.png)}#ogc-mini .gc{background-image:url(https://gf1.geo.gfsrv.net/cdn65/596ba85baa74145390e04f7428d93e.png)}#ogc-mini .gd{background-image:url(https://gf1.geo.gfsrv.net/cdnc0/7a7bf2b8edcd74ebafe31dfbae14aa.png)}#ogc-mini .ga{background-image:url(https://gf2.geo.gfsrv.net/cdna3/4de426cb95e11af9cdabb901dfe802.png);filter:hue-rotate(40deg) saturate(1.15)}'
         + '#ogc-mini .ri{display:inline-block;zoom:.85;flex:none}#ogc-mini .ri resource-icon{display:block;width:20px!important;height:20px!important;max-width:20px;max-height:20px;background-size:contain!important;background-repeat:no-repeat!important;background-position:center!important;overflow:hidden}'
-        + '#ogc-mini .t b{font:700 12px Arial,sans-serif;color:var(--c);line-height:14px;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}#ogc-mini .t b small{font-size:9px;margin-left:1px;opacity:.8}'
-        + '#ogc-mini .m{--c:#a9b4c2}#ogc-mini .c{--c:#6fa8ff}#ogc-mini .d{--c:#4fd18f}#ogc-mini .a{--c:#b58cdb}#ogc-mini .s{--c:#cda126}#ogc-mini .u{--c:#e6f1fb;grid-template-columns:1fr}#ogc-mini .u b{display:flex;justify-content:space-between;align-items:baseline;gap:4px}#ogc-mini .u em{font:700 11px Arial,sans-serif;font-style:normal;color:#dce9f6}'
+        + '#ogc-mini .t b{font:700 11px Arial,sans-serif;color:var(--c);line-height:14px;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}#ogc-mini .t b small{font-size:9px;margin-left:1px;opacity:.8}'
+        + '#ogc-mini .m{--c:#a9b4c2}#ogc-mini .c{--c:#6fa8ff}#ogc-mini .d{--c:#4fd18f}#ogc-mini .a{--c:#b58cdb}#ogc-mini .s{--c:#cda126}#ogc-mini .u{--c:#e6f1fb;grid-column:1/-1;grid-template-columns:1fr;padding:0 6px}#ogc-mini .u b{display:flex;justify-content:space-between;align-items:baseline;gap:4px}#ogc-mini .u em{font:700 11px Arial,sans-serif;font-style:normal;color:#dce9f6}'
         + '.ogl_miniStats{display:none!important}',
     render: function() {
         try {
