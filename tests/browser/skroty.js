@@ -57,6 +57,7 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   await p.evaluate(() => { window.__sf = 0; const a = document.createElement('a'); a.id = 'sendFleet'; a.textContent = 'Wyślij'; a.style.cssText = 'display:block;width:40px;height:20px'; a.addEventListener('click', () => { window.__sf++; }); document.body.appendChild(a); });
   await p.evaluate(() => { history.pushState({}, '', '?page=ingame&component=fleetdispatch'); window.__App.Keys.bar(); });
   await p.click('#ogc-keys-bar button[data-kb="__enter"]'); t(await p.evaluate(() => window.__sf) === 1, 'przycisk Enter klika „Wyślij” / „Dalej” na stronie floty');
+  { await p.click('#ogc-keys-bar button[data-kb="__lim"]'); await p.waitForTimeout(300); const o = await p.evaluate(() => !!document.getElementById('ogc-lim-dlg')); await p.evaluate(() => { const d = document.getElementById('ogc-lim-dlg'); if (d) d.remove(); }); t(o, '[55.260] przycisk „Limiter” na pasku strony floty otwiera okno limitów'); }
   await p.evaluate(() => { const i = document.createElement('input'); i.id = 'tmpin'; document.body.appendChild(i); i.focus(); });
   await p.keyboard.press('Enter'); t(await p.evaluate(() => window.__sf) === 2, 'klawisz Enter na stronie floty klika „Wyślij” (także z pola liczby)');
   await p.evaluate(() => { document.getElementById('tmpin').remove(); const b = document.querySelector('#ogc-keys-bar button'); b.focus(); });
