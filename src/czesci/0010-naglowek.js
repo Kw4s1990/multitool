@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.253
+// @version      55.254
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -61,9 +61,19 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.253';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.254';
 
 const App = {};
+
+// [55.254] Telefon: „muszę klikać po kilka razy". iOS gubi stuknięcie, gdy między dotknięciem a puszczeniem wątek jest zajęty albo DOM się zmienia —
+//   a nasze zegary (pulpit, belka, lista planet, wydarzenia, panel planet… co 0,3–2 s) przebudowywały DOM także pod palcem. Teraz zegary 0,25–3 s
+//   pomijają przebieg, dopóki palec / mysz jest wciśnięta (najdłużej 1,5 s) i 0,45 s po puszczeniu; po tym czasie nadrabiają od razu.
+const __ogcSI = window.setInterval.bind(window);
+App.Touch = { until: 0, busy: function() { return Date.now() < this.until; } };
+try { const dn = () => { App.Touch.until = Date.now() + 1500; }, up = () => { App.Touch.until = Date.now() + 450; };
+    ['touchstart', 'pointerdown', 'mousedown'].forEach(t => document.addEventListener(t, dn, { capture: true, passive: true }));
+    ['touchend', 'touchcancel', 'pointerup', 'pointercancel', 'mouseup'].forEach(t => document.addEventListener(t, up, { capture: true, passive: true })); } catch (_) { /* bez bramki dotyku */ }
+const setInterval = (fn, ms, ...a) => __ogcSI(typeof fn === 'function' && ms >= 250 && ms <= 3000 ? function() { if (App.Touch.busy()) return; return fn.apply(this, arguments); } : fn, ms, ...a);
 
 // ── Lekki logger (odporność) ───────────────────────────────────────────
 // Błędy parserów DOM nie mogą wywalać całego panelu — logujemy i degradujemy
