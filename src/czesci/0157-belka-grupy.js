@@ -5,6 +5,8 @@
 App.Env = (function() {
     let m = false; try { m = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.innerWidth < 800); } catch (_) { /* brak window */ }
     try { document.documentElement.classList.toggle('ogc-mobile', m); } catch (_) { /* brak DOM */ }
+    // [55.256] Android: tło gry jest „fixed” + powtarzane (kafel ~1350 px, tylko na szerokość strony) — przy przewijaniu / szerszej stronie widać szew i białe pasy. Na telefonie z Androidem: tło przewijane razem ze stroną, jeden obraz rozciągnięty na całość (cover), ciemny kolor pod spodem.
+    try { if (/Android/i.test(navigator.userAgent) && !document.getElementById('ogc-android-bg')) { const st = document.createElement('style'); st.id = 'ogc-android-bg'; st.textContent = 'html.ogc-mobile body{background-attachment:scroll!important;background-size:cover!important;background-repeat:no-repeat!important;background-position:center top!important;background-color:#040912!important}'; (document.head || document.documentElement).appendChild(st); } } catch (_) { /* bez poprawki tła */ }
     return { isMobile: m, badge: function() { return '<span id="ogc-env-badge" title="' + (m ? 'Telefon / tablet (ekran dotykowy) — większe przyciski, okna przesuwane palcem' : 'Komputer (mysz)') + '" style="display:inline-block; margin-left:6px; padding:1px 6px; border-radius:9px; font-size:9px; font-weight:700; vertical-align:1px; '
         + (m ? 'background:rgba(255,159,90,.15); color:#ff9f5a; border:1px solid rgba(255,159,90,.45);' : 'background:rgba(255,255,255,.04); color:#9fb4ca; border:1px solid #1d3550;') + '">' + (m ? '📱 Telefon' : '💻 PC') + '</span>'; } };
 })();
