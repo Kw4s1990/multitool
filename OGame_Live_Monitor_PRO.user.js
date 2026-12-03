@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.263
+// @version      55.264
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -61,11 +61,11 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.263';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.264';
 
 const App = {};
 
-// [55.263] Telefon: „muszę klikać po kilka razy". iOS gubi stuknięcie, gdy między dotknięciem a puszczeniem wątek jest zajęty albo DOM się zmienia —
+// [55.264] Telefon: „muszę klikać po kilka razy". iOS gubi stuknięcie, gdy między dotknięciem a puszczeniem wątek jest zajęty albo DOM się zmienia —
 //   a nasze zegary (pulpit, belka, lista planet, wydarzenia, panel planet… co 0,3–2 s) przebudowywały DOM także pod palcem. Teraz zegary 0,25–3 s
 //   pomijają przebieg, dopóki palec / mysz jest wciśnięta (najdłużej 1,5 s) i 0,45 s po puszczeniu; po tym czasie nadrabiają od razu.
 const __ogcSI = window.setInterval.bind(window);
@@ -266,6 +266,7 @@ App.Changelog = `
         Co nowego — v55.262
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🎯 Cel floty można anulować</b>: ramka celu znika po przejściu poza zakładkę Flota, po Esc oraz po ponownym kliknięciu zaznaczonej planety w panelu.</li>
         <li style="margin-bottom: 5px;"><b>🎯 Cel floty trzyma się do wysyłki</b>: po przeładowaniu strony floty (np. dwuklik w planetę) i po kliknięciu gdzieś indziej zaznaczony cel wraca do formularza gry; ręczna zmiana celu w formularzu przesuwa zaznaczenie na nowy cel.</li>
         <li style="margin-bottom: 5px;"><b>🔗 Współrzędne klikalne · 🏆 „maks.” · 📱 zbliżenie na telefonie</b>: współrzędne w kartach Szpieguj i Związki/Inne przenoszą do galaktyki (układ i pozycja). Wynik ekspedycji równy rekordowi dostaje znaczek „🏆 maks.” (wcześniej „blisko maks.” także przy 100 %). Na telefonie panel planet nie przebudowuje się pod palcem ani przy zbliżeniu (cele, np. księżyc, nie znikają spod palca, ekran nie skacze), a pasek przycisków skrótów chowa się przy zbliżeniu.</li>
         <li style="margin-bottom: 5px;"><b>🕵 Wiadomości › Szpieguj w naszym stylu</b>: zamiast wiersza tabeli karta — raport szpiegowski (gracz, współrzędne, status, wiek, surowce z MSU, łup, flota, obrona, aktywność, szansa przechwycenia) albo wykryta obca flota (kto, skąd → dokąd, szansa przechwycenia sond). Okno raportu jest od razu rozwinięte (dolne przyciski gry zostają). Wyłączenie wspólne z kartami ekspedycji.</li>
@@ -16023,7 +16024,7 @@ App.Keys = {
         document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('#sendFleet') && /component=fleetdispatch/.test(location.search)) { this.notePrev(); this.clearTarget(); } }, true); this.markCss();   // [55.196] zapamiętaj skład floty przy „Wyślij”
         try { const W = (typeof unsafeWindow !== 'undefined' ? unsafeWindow : window), jq = W.jQuery || W.$; if (jq && /component=fleetdispatch/i.test(location.search)) { this._hooked = true; jq(document).on('ajaxSuccess', (ev, xhr, st) => { try { if (!/action=sendFleet/i.test(String((st && st.url) || '')) || JSON.parse(xhr.responseText).success !== true) return; this.commitPrev(); this.clearTarget(); } catch (_) { /* odpowiedź nie jest JSON-em */ } }); } } catch (_) { /* bez zapisu po sukcesie */ }   // [55.248] zapis floty i zdjęcie ramki celu dopiero po udanej wysyłce
         try { const vv = window.visualViewport; if (vv) { let zt = 0; const zf = () => { const z = vv.scale > 1.03; if (document.documentElement.classList.contains('ogc-zoomed') !== z) document.documentElement.classList.toggle('ogc-zoomed', z); }; vv.addEventListener('resize', zf); zf(); } } catch (_) { /* bez wykrywania zbliżenia */ }   // [55.252] przy zbliżeniu (telefon) pasek przycisków skrótów jest ukryty — przyklejony do dołu „skakał” razem z ekranem
-        this.migrate(); try { this._hold(); } catch (_) { /* bez trzymania celu */ } setInterval(() => this.markCss(), 3000); window.addEventListener('storage', e => { if (e.key === this.MARK_KEY) this.markCss(); });   // [55.250] ramka celu odświeża się też po wysyłce z innej karty / przez inny mechanizm
+        this.migrate(); try { this._hold(); } catch (_) { /* bez trzymania celu */ } try { if (!/component=fleetdispatch/i.test(location.search)) { if (App.Storage.get(this.MARK_KEY, null)) this.clearTarget(); } else document.addEventListener('keydown', e => { if (e.key === 'Escape' && App.Storage.get(this.MARK_KEY, null) && !e.target.closest('input,textarea,select')) this.clearTarget(); }, true); } catch (_) { /* bez zdejmowania ramki */ }   // [55.264] ramka celu znika poza zakładką Flota i po Esc setInterval(() => this.markCss(), 3000); window.addEventListener('storage', e => { if (e.key === this.MARK_KEY) this.markCss(); });   // [55.250] ramka celu odświeża się też po wysyłce z innej karty / przez inny mechanizm
         // [55.209] NAPRAWA: rysowanie paska na starcie ginęło w komentarzu od wersji 55.196 (scalona linia) — przyciski na dole ekranu pojawiały się dopiero po zmianie ustawień
         const draw = () => this.bar(); if (document.body) draw(); else document.addEventListener('DOMContentLoaded', draw); setTimeout(draw, 1500); setTimeout(draw, 5000);   // powtórka po dociągnięciu zsynchronizowanych ustawień
     }
@@ -18289,7 +18290,7 @@ App.PlanetPanel = {
             const cp = (String(a.getAttribute('href') || '').match(/[?&]cp=(\d+)/) || [])[1]; if (!cp) return false;
             let co = null, ty = 1; (this.list() || []).forEach(p => { const mc = p.moon && (String(p.moon.href || '').match(/[?&]cp=(\d+)/) || [])[1]; if (String(p.id) === cp) { co = p.coords; ty = 1; } else if (mc === cp) { co = p.coords; ty = 3; } });
             const m = /(\d+):(\d+):(\d+)/.exec(String(co || '')); if (!m) return false;
-            const g = +m[1], s = +m[2], ps = +m[3];   // [55.222] jak w grze: pola #galaxy/#system/#position → updateTarget() czyta je do targetPlanet; typ przez setTargetType; refreshTarget() odświeża przyciski i dystans
+            const g = +m[1], s = +m[2], ps = +m[3]; try { const mk = App.Storage.get(App.Keys.MARK_KEY, null); if (mk && mk.k === '[' + g + ':' + s + ':' + ps + ']' && mk.t === (ty === 3 ? 3 : 1) && Date.now() - (mk.ts || 0) > 1500) { App.Keys.clearTarget(); try { App.GoalPlus._note('🎯 Cel floty zdjęty'); } catch (_) { /* bez komunikatu */ } return true; } } catch (_) { /* bez zdejmowania */ }   // [55.264] ponowny klik w zaznaczony cel zdejmuje zaznaczenie   // [55.222] jak w grze: pola #galaxy/#system/#position → updateTarget() czyta je do targetPlanet; typ przez setTargetType; refreshTarget() odświeża przyciski i dystans
             [['galaxy', g], ['system', s], ['position', ps]].forEach(z => { const i = document.getElementById(z[0]); if (i) i.value = z[1]; });
             if (typeof fd.setTargetType === 'function') fd.setTargetType(ty, true); else fd.targetPlanet.type = ty;
             if (typeof fd.updateTarget === 'function') fd.updateTarget(); else { fd.targetPlanet.galaxy = g; fd.targetPlanet.system = s; fd.targetPlanet.position = ps; }

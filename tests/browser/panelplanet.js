@@ -111,6 +111,8 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
     t(await p.evaluate(() => JSON.stringify(window.fleetDispatcher.targetPlanet)).then(x => /"galaxy":2,"system":200,"position":8/.test(x)), '[55.263] po wyzerowaniu celu przez grę wraca zaznaczony cel 2:200:8');
     await p.evaluate(() => { document.getElementById('galaxy').click(); const fd = window.fleetDispatcher; fd.targetPlanet.galaxy = 4; fd.targetPlanet.system = 44; fd.targetPlanet.position = 4; }); await p.waitForTimeout(4500);
     t(await p.evaluate(() => [JSON.stringify(window.fleetDispatcher.targetPlanet), localStorage.getItem('ogc_fleet_tgt_mark')]).then(x => /"galaxy":4,/.test(x[0]) && /\[4:44:4\]/.test(x[1])), '[55.263] ręczna zmiana celu w formularzu przesuwa zaznaczenie (nie jest cofana)');
+    await p.waitForTimeout(1700); await p.evaluate(() => { window.__App.Keys.markTarget(2, 200, 8, 1); }); await p.waitForTimeout(1700); await clk(betaP);
+    t(await p.evaluate(() => !localStorage.getItem('ogc_fleet_tgt_mark') || localStorage.getItem('ogc_fleet_tgt_mark') === 'null'), '[55.264] ponowny klik zaznaczonego celu zdejmuje zaznaczenie');
     t(await p.evaluate(() => window.__nav === 1), 'strona nie została przeładowana (brak nawigacji)'); }
   await p.evaluate(() => window.__App.PlanetPanel.setMode('gra')); await p.waitForTimeout(300);
   t(await p.evaluate(() => !document.getElementById('ogc-pp') && getComputedStyle(document.getElementById('planetList')).visibility !== 'hidden' && !document.documentElement.classList.contains('ogc-pp-early')), 'tryb Gra / OGLight: panel znika, lista z gry wraca');

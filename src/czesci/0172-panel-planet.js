@@ -275,7 +275,7 @@ App.PlanetPanel = {
             const cp = (String(a.getAttribute('href') || '').match(/[?&]cp=(\d+)/) || [])[1]; if (!cp) return false;
             let co = null, ty = 1; (this.list() || []).forEach(p => { const mc = p.moon && (String(p.moon.href || '').match(/[?&]cp=(\d+)/) || [])[1]; if (String(p.id) === cp) { co = p.coords; ty = 1; } else if (mc === cp) { co = p.coords; ty = 3; } });
             const m = /(\d+):(\d+):(\d+)/.exec(String(co || '')); if (!m) return false;
-            const g = +m[1], s = +m[2], ps = +m[3];   // [55.222] jak w grze: pola #galaxy/#system/#position → updateTarget() czyta je do targetPlanet; typ przez setTargetType; refreshTarget() odświeża przyciski i dystans
+            const g = +m[1], s = +m[2], ps = +m[3]; try { const mk = App.Storage.get(App.Keys.MARK_KEY, null); if (mk && mk.k === '[' + g + ':' + s + ':' + ps + ']' && mk.t === (ty === 3 ? 3 : 1) && Date.now() - (mk.ts || 0) > 1500) { App.Keys.clearTarget(); try { App.GoalPlus._note('🎯 Cel floty zdjęty'); } catch (_) { /* bez komunikatu */ } return true; } } catch (_) { /* bez zdejmowania */ }   // [55.264] ponowny klik w zaznaczony cel zdejmuje zaznaczenie   // [55.222] jak w grze: pola #galaxy/#system/#position → updateTarget() czyta je do targetPlanet; typ przez setTargetType; refreshTarget() odświeża przyciski i dystans
             [['galaxy', g], ['system', s], ['position', ps]].forEach(z => { const i = document.getElementById(z[0]); if (i) i.value = z[1]; });
             if (typeof fd.setTargetType === 'function') fd.setTargetType(ty, true); else fd.targetPlanet.type = ty;
             if (typeof fd.updateTarget === 'function') fd.updateTarget(); else { fd.targetPlanet.galaxy = g; fd.targetPlanet.system = s; fd.targetPlanet.position = ps; }
