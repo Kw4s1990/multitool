@@ -120,10 +120,11 @@ App.Keys = {
     fleetClick: function(sel) { const n = this._vis(sel); if (n) n.click(); return !!n; },
     galClick: function(sel) { const n = document.querySelector(sel); if (n) n.click(); },
     fleetAll: function() {
-        { const fd = this._fk(); if (fd && fd.currentPage === 'fleet1' && typeof fd.selectAllShips === 'function') { try { fd.selectAllShips(); if (typeof fd.refresh === 'function') fd.refresh(); this._focusGo(fd); return; } catch (_) { /* przyciski gry */ } } }   // [55.248] krok 1: wszystkie statki jak w OGLight
+        { const fd = this._fk(); if (fd && fd.currentPage === 'fleet1' && typeof fd.selectAllShips === 'function') { try { fd.selectAllShips(); if (typeof fd.refresh === 'function') fd.refresh(); try { if (App.Limiters && App.Limiters.on(App.Limiters.SH_KEY)) App.Limiters.clampShips(); } catch (_) { /* bez limitu */ }   // [55.265] limit statków także przy skrócie A
+                this._focusGo(fd); return; } catch (_) { /* przyciski gry */ } } }   // [55.248] krok 1: wszystkie statki jak w OGLight
         if (this.fleetClick('#sendall')) return;
         // [55.203] „Ignoruj jedzenie” (ustawienia Zbierz) obowiązuje też przy ręcznym skrócie: zamiast przycisku gry (bierze i jedzenie) pakujemy własną funkcją
-        try { const c = App.Dash && App.Dash.colCfg && App.Dash.colCfg(), fd = App.GoalPlus._fd(); if (c && c.nofood && fd && document.getElementById('allresources') && typeof fd.selectMaxAll === 'function') { App.GoalPlus._maxAll(fd); if (typeof fd.refresh === 'function') fd.refresh(); return; } } catch (e) { App.Logger.error('Keys.fleetAll', e); }
+        try { const c = App.Dash && App.Dash.colCfg && App.Dash.colCfg(), fd = App.GoalPlus._fd(); if (c && c.nofood && fd && document.getElementById('allresources') && typeof fd.selectMaxAll === 'function') { App.GoalPlus._maxAll(fd); if (typeof fd.refresh === 'function') fd.refresh(); try { if (App.Limiters && App.Limiters.on(App.Limiters.RES_KEY)) App.Limiters.clampRes(); } catch (_) { /* bez limitu */ } return; } } catch (e) { App.Logger.error('Keys.fleetAll', e); }
         this.fleetClick('#allresources');
     },
     fleetInvert: function() {

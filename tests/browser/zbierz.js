@@ -85,14 +85,14 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
     t(r.on.m === 900000 && r.on.c === 500000 && r.on.sel === 70 && r.off.m === 1000000 && r.off.sel === 100, '[55.262] Zbierz respektuje limity (zostaw 100 000 metalu i 30 statków; wyłączone = bez limitu) · ' + JSON.stringify(r)); }
   // 5) limity
   await p.evaluate(() => window.__App.Limiters.open()); await p.waitForTimeout(200);
-  const ld = await p.evaluate(() => ({ rows: document.querySelectorAll('#ogc-lim-dlg tr').length, inputs: document.querySelectorAll('#ogc-lim-dlg input').length }));
+  const ld = await p.evaluate(() => ({ rows: document.querySelectorAll('#ogc-lim-dlg tr').length, inputs: document.querySelectorAll('#ogc-lim-dlg input[data-lt]').length }));
   t(ld.inputs === 2 * (4 + 15), 'okno limitów: 4 surowce + 15 statków × planeta / księżyc (' + ld.inputs + ' pól)');
   await p.evaluate(() => { const set = (t, k, v) => { const i = document.querySelector('#ogc-lim-dlg input[data-lt="' + t + '"][data-lk="' + k + '"]'); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); }; set('planet', 'm', '100000'); set('planet', 's203', '30'); set('planet', 's202', '15'); document.querySelector('#ogc-lim-dlg [data-ls]').click(); });
   const sv = await p.evaluate(() => JSON.parse(localStorage.getItem('ogc_limiters')));
   t(sv.planet.m === 100000 && sv.planet.s['203'] === 30 && sv.planet.s['202'] === 15, 'limity zapisane ' + JSON.stringify(sv.planet));
   await p.goto(U('fleetdispatch', '111')); await p.waitForTimeout(4000);
   t(await p.evaluate(() => !!document.getElementById('ogc-lim-box')), 'na stronie floty są przełączniki limitów');
-  await p.evaluate(() => { document.querySelector('#ogc-lim-box [data-lh]').click(); document.querySelector('#ogc-lim-box [data-lr]').click(); });
+  t(await p.evaluate(() => document.querySelector('#ogc-lim-box [data-lh]').checked && document.querySelector('#ogc-lim-box [data-lr]').checked), '[55.265] przełączniki limitów są domyślnie włączone');
   await p.evaluate(() => document.getElementById('sendall').click()); await p.waitForTimeout(200);
   t(await p.evaluate(() => [...document.querySelectorAll('#fleet1 li input')].map(i => i.value).join()) === '70,25', 'Limit statków: „zaznacz wszystkie” zostawia limit (DT 100−30, MT 40−15)');
   await p.evaluate(() => document.getElementById('allresources').click()); await p.waitForTimeout(200);

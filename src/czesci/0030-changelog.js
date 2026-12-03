@@ -7,6 +7,7 @@ App.Changelog = `
         Co nowego — v55.262
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>⚖ Limiter działa od razu</b>: przełączniki „Limit zasobów” / „Limit statków” są domyślnie włączone i są też w oknie Limiter (⚖); skrót <b>A</b> również zostawia limit.</li>
         <li style="margin-bottom: 5px;"><b>🎯 Cel floty można anulować</b>: ramka celu znika po przejściu poza zakładkę Flota, po Esc oraz po ponownym kliknięciu zaznaczonej planety w panelu.</li>
         <li style="margin-bottom: 5px;"><b>🎯 Cel floty trzyma się do wysyłki</b>: po przeładowaniu strony floty (np. dwuklik w planetę) i po kliknięciu gdzieś indziej zaznaczony cel wraca do formularza gry; ręczna zmiana celu w formularzu przesuwa zaznaczenie na nowy cel.</li>
         <li style="margin-bottom: 5px;"><b>🔗 Współrzędne klikalne · 🏆 „maks.” · 📱 zbliżenie na telefonie</b>: współrzędne w kartach Szpieguj i Związki/Inne przenoszą do galaktyki (układ i pozycja). Wynik ekspedycji równy rekordowi dostaje znaczek „🏆 maks.” (wcześniej „blisko maks.” także przy 100 %). Na telefonie panel planet nie przebudowuje się pod palcem ani przy zbliżeniu (cele, np. księżyc, nie znikają spod palca, ekran nie skacze), a pasek przycisków skrótów chowa się przy zbliżeniu.</li>

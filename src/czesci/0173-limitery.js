@@ -10,7 +10,7 @@ App.Limiters = {
     get: function() { const v = App.Storage.get(this.KEY, null) || {}; return { planet: v.planet || { s: {} }, moon: v.moon || { s: {} } }; },
     _type: function() { return (document.querySelector('meta[name="ogame-planet-type"]') || {}).content === 'moon' ? 'moon' : 'planet'; },
     _n: function(v) { return Math.max(0, parseInt(String(v == null ? '' : v).replace(/\D/g, ''), 10) || 0); },
-    on: function(k) { return App.Storage.get(k, false) === true; },
+    on: function(k) { return App.Storage.get(k, null) !== false; },   // [55.265] domyślnie włączone (limity są zerowe, dopóki ich nie ustawisz); wyłączenie w oknie Limiter
     // ── zastosowanie na stronie floty ──
     _fire: function(i) { ['input', 'keyup', 'change'].forEach(t => i.dispatchEvent(new Event(t, { bubbles: true }))); },
     clampShips: function() {
@@ -37,11 +37,12 @@ App.Limiters = {
         const rows = this.RES.map(r => '<tr><td class="n">' + r[1] + '</td>' + cell('planet', r[0], v.planet[r[0]]) + cell('moon', r[0], v.moon[r[0]]) + '</tr>').join('')
             + '<tr class="sep"><td colspan="3"></td></tr>' + this.SHIPS.map(s => '<tr><td class="n">' + s[1] + '</td>' + cell('planet', 's' + s[0], (v.planet.s || {})[s[0]]) + cell('moon', 's' + s[0], (v.moon.s || {})[s[0]]) + '</tr>').join('');
         m = document.createElement('div'); m.id = 'ogc-lim-dlg';
-        m.innerHTML = '<div class="lb" role="dialog" aria-label="Limity"><div class="lh">Limity (ile zostawić)<span>Po włączeniu „Limit zasobów” / „Limit statków” na stronie floty „zaznacz wszystko” zostawia tyle na planecie / księżycu</span><button type="button" data-lx="1" aria-label="Zamknij">✕</button></div><div class="ll"><table><tr><th></th><th>🪐 planeta</th><th>🌙 księżyc</th></tr>' + rows + '</table></div><div class="lf"><button type="button" data-lz="1">Wyzeruj</button><button type="button" class="on" data-ls="1">Zapisz</button></div></div>';
+        m.innerHTML = '<div class="lb" role="dialog" aria-label="Limity"><div class="lh">Limity (ile zostawić)<span>„Zaznacz wszystko” (przycisk gry, skrót A, Zbierz) zostawia tyle na planecie / księżycu</span><span class="lt"><label><input type="checkbox" data-lr="1"' + (this.on(this.RES_KEY) ? ' checked' : '') + '> Limit zasobów</label> <label><input type="checkbox" data-lh="1"' + (this.on(this.SH_KEY) ? ' checked' : '') + '> Limit statków</label></span><button type="button" data-lx="1" aria-label="Zamknij">✕</button></div><div class="ll"><table><tr><th></th><th>🪐 planeta</th><th>🌙 księżyc</th></tr>' + rows + '</table></div><div class="lf"><button type="button" data-lz="1">Wyzeruj</button><button type="button" class="on" data-ls="1">Zapisz</button></div></div>';
         document.body.appendChild(m);
         m.addEventListener('click', ev => { const t = ev.target; if (t === m || (t.closest && t.closest('[data-lx]'))) { m.remove(); return; }
             if (t.closest && t.closest('[data-lz]')) { m.querySelectorAll('input').forEach(i => { i.value = '0'; }); return; }
             if (t.closest && t.closest('[data-ls]')) { this._save(m); m.remove(); } });
+        m.addEventListener('change', ev => { const t = ev.target; if (t.hasAttribute && t.hasAttribute('data-lr')) App.Storage.set(this.RES_KEY, !!t.checked); else if (t.hasAttribute && t.hasAttribute('data-lh')) App.Storage.set(this.SH_KEY, !!t.checked); });
         m.addEventListener('input', ev => { const i = ev.target; if (i && i.tagName === 'INPUT') { const n = this._n(i.value); i.value = String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); } });
         m.addEventListener('keydown', ev => { if (ev.key === 'Escape') { ev.stopPropagation(); m.remove(); } }, true);
     },

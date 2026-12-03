@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.264
+// @version      55.265
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -61,11 +61,11 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.264';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.265';
 
 const App = {};
 
-// [55.264] Telefon: „muszę klikać po kilka razy". iOS gubi stuknięcie, gdy między dotknięciem a puszczeniem wątek jest zajęty albo DOM się zmienia —
+// [55.265] Telefon: „muszę klikać po kilka razy". iOS gubi stuknięcie, gdy między dotknięciem a puszczeniem wątek jest zajęty albo DOM się zmienia —
 //   a nasze zegary (pulpit, belka, lista planet, wydarzenia, panel planet… co 0,3–2 s) przebudowywały DOM także pod palcem. Teraz zegary 0,25–3 s
 //   pomijają przebieg, dopóki palec / mysz jest wciśnięta (najdłużej 1,5 s) i 0,45 s po puszczeniu; po tym czasie nadrabiają od razu.
 const __ogcSI = window.setInterval.bind(window);
@@ -266,6 +266,7 @@ App.Changelog = `
         Co nowego — v55.262
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>⚖ Limiter działa od razu</b>: przełączniki „Limit zasobów” / „Limit statków” są domyślnie włączone i są też w oknie Limiter (⚖); skrót <b>A</b> również zostawia limit.</li>
         <li style="margin-bottom: 5px;"><b>🎯 Cel floty można anulować</b>: ramka celu znika po przejściu poza zakładkę Flota, po Esc oraz po ponownym kliknięciu zaznaczonej planety w panelu.</li>
         <li style="margin-bottom: 5px;"><b>🎯 Cel floty trzyma się do wysyłki</b>: po przeładowaniu strony floty (np. dwuklik w planetę) i po kliknięciu gdzieś indziej zaznaczony cel wraca do formularza gry; ręczna zmiana celu w formularzu przesuwa zaznaczenie na nowy cel.</li>
         <li style="margin-bottom: 5px;"><b>🔗 Współrzędne klikalne · 🏆 „maks.” · 📱 zbliżenie na telefonie</b>: współrzędne w kartach Szpieguj i Związki/Inne przenoszą do galaktyki (układ i pozycja). Wynik ekspedycji równy rekordowi dostaje znaczek „🏆 maks.” (wcześniej „blisko maks.” także przy 100 %). Na telefonie panel planet nie przebudowuje się pod palcem ani przy zbliżeniu (cele, np. księżyc, nie znikają spod palca, ekran nie skacze), a pasek przycisków skrótów chowa się przy zbliżeniu.</li>
@@ -15785,10 +15786,11 @@ App.Keys = {
     fleetClick: function(sel) { const n = this._vis(sel); if (n) n.click(); return !!n; },
     galClick: function(sel) { const n = document.querySelector(sel); if (n) n.click(); },
     fleetAll: function() {
-        { const fd = this._fk(); if (fd && fd.currentPage === 'fleet1' && typeof fd.selectAllShips === 'function') { try { fd.selectAllShips(); if (typeof fd.refresh === 'function') fd.refresh(); this._focusGo(fd); return; } catch (_) { /* przyciski gry */ } } }   // [55.248] krok 1: wszystkie statki jak w OGLight
+        { const fd = this._fk(); if (fd && fd.currentPage === 'fleet1' && typeof fd.selectAllShips === 'function') { try { fd.selectAllShips(); if (typeof fd.refresh === 'function') fd.refresh(); try { if (App.Limiters && App.Limiters.on(App.Limiters.SH_KEY)) App.Limiters.clampShips(); } catch (_) { /* bez limitu */ }   // [55.265] limit statków także przy skrócie A
+                this._focusGo(fd); return; } catch (_) { /* przyciski gry */ } } }   // [55.248] krok 1: wszystkie statki jak w OGLight
         if (this.fleetClick('#sendall')) return;
         // [55.203] „Ignoruj jedzenie” (ustawienia Zbierz) obowiązuje też przy ręcznym skrócie: zamiast przycisku gry (bierze i jedzenie) pakujemy własną funkcją
-        try { const c = App.Dash && App.Dash.colCfg && App.Dash.colCfg(), fd = App.GoalPlus._fd(); if (c && c.nofood && fd && document.getElementById('allresources') && typeof fd.selectMaxAll === 'function') { App.GoalPlus._maxAll(fd); if (typeof fd.refresh === 'function') fd.refresh(); return; } } catch (e) { App.Logger.error('Keys.fleetAll', e); }
+        try { const c = App.Dash && App.Dash.colCfg && App.Dash.colCfg(), fd = App.GoalPlus._fd(); if (c && c.nofood && fd && document.getElementById('allresources') && typeof fd.selectMaxAll === 'function') { App.GoalPlus._maxAll(fd); if (typeof fd.refresh === 'function') fd.refresh(); try { if (App.Limiters && App.Limiters.on(App.Limiters.RES_KEY)) App.Limiters.clampRes(); } catch (_) { /* bez limitu */ } return; } } catch (e) { App.Logger.error('Keys.fleetAll', e); }
         this.fleetClick('#allresources');
     },
     fleetInvert: function() {
@@ -18366,7 +18368,7 @@ App.Limiters = {
     get: function() { const v = App.Storage.get(this.KEY, null) || {}; return { planet: v.planet || { s: {} }, moon: v.moon || { s: {} } }; },
     _type: function() { return (document.querySelector('meta[name="ogame-planet-type"]') || {}).content === 'moon' ? 'moon' : 'planet'; },
     _n: function(v) { return Math.max(0, parseInt(String(v == null ? '' : v).replace(/\D/g, ''), 10) || 0); },
-    on: function(k) { return App.Storage.get(k, false) === true; },
+    on: function(k) { return App.Storage.get(k, null) !== false; },   // [55.265] domyślnie włączone (limity są zerowe, dopóki ich nie ustawisz); wyłączenie w oknie Limiter
     // ── zastosowanie na stronie floty ──
     _fire: function(i) { ['input', 'keyup', 'change'].forEach(t => i.dispatchEvent(new Event(t, { bubbles: true }))); },
     clampShips: function() {
@@ -18393,11 +18395,12 @@ App.Limiters = {
         const rows = this.RES.map(r => '<tr><td class="n">' + r[1] + '</td>' + cell('planet', r[0], v.planet[r[0]]) + cell('moon', r[0], v.moon[r[0]]) + '</tr>').join('')
             + '<tr class="sep"><td colspan="3"></td></tr>' + this.SHIPS.map(s => '<tr><td class="n">' + s[1] + '</td>' + cell('planet', 's' + s[0], (v.planet.s || {})[s[0]]) + cell('moon', 's' + s[0], (v.moon.s || {})[s[0]]) + '</tr>').join('');
         m = document.createElement('div'); m.id = 'ogc-lim-dlg';
-        m.innerHTML = '<div class="lb" role="dialog" aria-label="Limity"><div class="lh">Limity (ile zostawić)<span>Po włączeniu „Limit zasobów” / „Limit statków” na stronie floty „zaznacz wszystko” zostawia tyle na planecie / księżycu</span><button type="button" data-lx="1" aria-label="Zamknij">✕</button></div><div class="ll"><table><tr><th></th><th>🪐 planeta</th><th>🌙 księżyc</th></tr>' + rows + '</table></div><div class="lf"><button type="button" data-lz="1">Wyzeruj</button><button type="button" class="on" data-ls="1">Zapisz</button></div></div>';
+        m.innerHTML = '<div class="lb" role="dialog" aria-label="Limity"><div class="lh">Limity (ile zostawić)<span>„Zaznacz wszystko” (przycisk gry, skrót A, Zbierz) zostawia tyle na planecie / księżycu</span><span class="lt"><label><input type="checkbox" data-lr="1"' + (this.on(this.RES_KEY) ? ' checked' : '') + '> Limit zasobów</label> <label><input type="checkbox" data-lh="1"' + (this.on(this.SH_KEY) ? ' checked' : '') + '> Limit statków</label></span><button type="button" data-lx="1" aria-label="Zamknij">✕</button></div><div class="ll"><table><tr><th></th><th>🪐 planeta</th><th>🌙 księżyc</th></tr>' + rows + '</table></div><div class="lf"><button type="button" data-lz="1">Wyzeruj</button><button type="button" class="on" data-ls="1">Zapisz</button></div></div>';
         document.body.appendChild(m);
         m.addEventListener('click', ev => { const t = ev.target; if (t === m || (t.closest && t.closest('[data-lx]'))) { m.remove(); return; }
             if (t.closest && t.closest('[data-lz]')) { m.querySelectorAll('input').forEach(i => { i.value = '0'; }); return; }
             if (t.closest && t.closest('[data-ls]')) { this._save(m); m.remove(); } });
+        m.addEventListener('change', ev => { const t = ev.target; if (t.hasAttribute && t.hasAttribute('data-lr')) App.Storage.set(this.RES_KEY, !!t.checked); else if (t.hasAttribute && t.hasAttribute('data-lh')) App.Storage.set(this.SH_KEY, !!t.checked); });
         m.addEventListener('input', ev => { const i = ev.target; if (i && i.tagName === 'INPUT') { const n = this._n(i.value); i.value = String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); } });
         m.addEventListener('keydown', ev => { if (ev.key === 'Escape') { ev.stopPropagation(); m.remove(); } }, true);
     },
