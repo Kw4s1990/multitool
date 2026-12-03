@@ -19,11 +19,11 @@ const page = () => `<!doctype html><html><head><title>OGame</title>
   let bad = 0; const t = (ok, m) => { if (!ok) bad++; console.log((ok ? '✔ ' : '✖ ') + m); };
   await p.goto('https://s259-pl.ogame.gameforge.com/game/index.php?page=ingame&component=supplies'); await p.waitForTimeout(2500);
   const txt = () => p.evaluate(() => { const e = document.getElementById('ogc-cp'); return e ? e.textContent.replace(/\s+/g, ' ') : ''; });
-  let x = await txt(); t(/Koszt 44 → 45/.test(x), 'panel pod kosztami: nagłówek „Koszt 44 → 45” (' + x.slice(0, 60) + ')');
+  let x = await txt(); t(/^45\s?44\s?45/.test(x), 'panel pod kosztami: nagłówek kolumn „45 · 44 → 45” + globus (' + x.slice(0, 60) + ')');
   t(await p.evaluate(() => document.querySelectorAll('#ogc-cp .r').length) === 4, 'wiersze: metal, kryształ, deuter i MSU');
   t(/−500k/.test(x) && /\+400k/.test(x) && /\+0/.test(x), 'brak metalu −500k, zostaje kryształ +400k i deuter +0 (' + x + ')');
   t(await p.evaluate(() => !!document.querySelector('#ogc-cp .c.miss') && !!document.querySelector('#ogc-cp .c.ok')), 'braki czerwone, zapas zielony');
-  t(/Brakuje[^]*MSU/.test(x) && /z produkcji5g 0min/.test(x), 'czas z produkcji: brak 500k przy 100k/h = 5g ('  + x.replace(/^.*(Brakuje)/, '$1') + ')');
+  t(/MSU[^]*5g 0min/.test(x), 'czas z produkcji: brak 500k przy 100k/h = 5g ('  + x.slice(-40) + ')');
   t(/magazyn za mały: Metal/.test(x), 'ostrzeżenie: magazyn metalu 1,8M < koszt 2M');
   t(await p.evaluate(() => getComputedStyle(document.querySelector('.ogl_costsWrapper')).display) === 'none', 'cudzy panel kosztów (OGL) jest ukryty');
   await p.evaluate(() => { const i = document.getElementById('build_amount'); i.value = '2'; i.dispatchEvent(new Event('input', { bubbles: true })); }); await p.waitForTimeout(300);
