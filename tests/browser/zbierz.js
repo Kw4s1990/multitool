@@ -83,6 +83,8 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
         G.fillViaGame({ ship: 203, all: true, to: '[2:200:8]', m: 1e9, c: 1e9, d: 1e9, n: 0 }, fd); return { sel: sel, m: fd.cargoMetal, c: fd.cargoCrystal }; };
       const on = run(true), off = run(false); ['KEY', 'RES_KEY', 'SH_KEY'].forEach((k, i) => { if (sv[i] === null) localStorage.removeItem(L[k]); else localStorage.setItem(L[k], sv[i]); }); return { on: on, off: off }; });
     t(r.on.m === 900000 && r.on.c === 500000 && r.on.sel === 70 && r.off.m === 1000000 && r.off.sel === 100, '[55.262] Zbierz respektuje limity (zostaw 100 000 metalu i 30 statków; wyłączone = bez limitu) · ' + JSON.stringify(r)); }
+  { const r = await p.evaluate(() => { const A = window.__App, L = A.Limiters, G = A.GoalPlus; const fd = { getConsumption: () => 47, deuteriumOnPlanet: 1000, cargoMetal: 0, cargoCrystal: 0, cargoDeuterium: 1000, refresh() {} }; const sv = localStorage.getItem(L.KEY); A.Storage.set(L.KEY, { planet: { d: 100, s: {} }, moon: { s: {} } }); A.Storage.set(L.RES_KEY, true); G._limClamp(fd, G._limFor(203)); if (sv === null) localStorage.removeItem(L.KEY); else localStorage.setItem(L.KEY, sv); return fd.cargoDeuterium; });
+    t(r === 853, '[55.266] limit deuteru odlicza paliwo (1000 − 100 − 47) · ' + r); }
   // 5) limity
   await p.evaluate(() => window.__App.Limiters.open()); await p.waitForTimeout(200);
   const ld = await p.evaluate(() => ({ rows: document.querySelectorAll('#ogc-lim-dlg tr').length, inputs: document.querySelectorAll('#ogc-lim-dlg input[data-lt]').length }));

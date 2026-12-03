@@ -7,6 +7,7 @@ App.Changelog = `
         Co nowego — v55.262
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>⚖ Limiter liczy paliwo</b>: limit deuteru zostawia tyle, ile ustawiono, PO odjęciu zużycia floty (przycisk gry, skrót A, Zbierz). Przełączniki „Limit zasobów / statków” są w odprawie (krok 2) pod listą celu i zużycia.</li>
         <li style="margin-bottom: 5px;"><b>⚖ Limiter działa od razu</b>: przełączniki „Limit zasobów” / „Limit statków” są domyślnie włączone i są też w oknie Limiter (⚖); skrót <b>A</b> również zostawia limit.</li>
         <li style="margin-bottom: 5px;"><b>🎯 Cel floty można anulować</b>: ramka celu znika po przejściu poza zakładkę Flota, po Esc oraz po ponownym kliknięciu zaznaczonej planety w panelu.</li>
         <li style="margin-bottom: 5px;"><b>🎯 Cel floty trzyma się do wysyłki</b>: po przeładowaniu strony floty (np. dwuklik w planetę) i po kliknięciu gdzieś indziej zaznaczony cel wraca do formularza gry; ręczna zmiana celu w formularzu przesuwa zaznaczenie na nowy cel.</li>

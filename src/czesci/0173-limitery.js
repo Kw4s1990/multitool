@@ -13,15 +13,17 @@ App.Limiters = {
     on: function(k) { return App.Storage.get(k, null) !== false; },   // [55.265] domyślnie włączone (limity są zerowe, dopóki ich nie ustawisz); wyłączenie w oknie Limiter
     // ── zastosowanie na stronie floty ──
     _fire: function(i) { ['input', 'keyup', 'change'].forEach(t => i.dispatchEvent(new Event(t, { bubbles: true }))); },
+    // [55.266] paliwo: z deuteru do zostawienia odejmujemy zużycie floty (gra: fd.getConsumption(), albo liczba z „Zużycie Deuteru” w odprawie) — limit liczy się od tego, co zostaje PO zatankowaniu
+    fuel: function(fd) { try { if (fd && typeof fd.getConsumption === 'function') { const c = +fd.getConsumption(); if (c >= 0) return Math.floor(c); } const e = document.getElementById('consumption'); return e ? this._n(String(e.textContent || '').split('(')[0]) : 0; } catch (_) { return 0; } },
     clampShips: function() {
         const L = (this.get()[this._type()] || {}).s || {};
         document.querySelectorAll('#fleet1 li[data-technology]').forEach(li => { const lim = this._n(L[li.getAttribute('data-technology')]); if (!lim) return; const a = li.querySelector('.amount'), i = li.querySelector('input'); if (!a || !i) return;
             const have = +a.getAttribute('data-value') || 0, cur = this._n(i.value), mx = Math.max(0, have - lim); if (cur > mx) { i.value = mx ? String(mx) : ''; this._fire(i); } });
     },
     clampRes: function() {
-        const L = this.get()[this._type()] || {}, map = { m: ['metal', 'metal'], c: ['crystal', 'crystal'], d: ['deuterium', 'deuterium'], f: ['food', 'food'] };
+        const L = this.get()[this._type()] || {}, map = { m: ['metal', 'metal'], c: ['crystal', 'crystal'], d: ['deuterium', 'deuterium'], f: ['food', 'food'] }, fuel = this.fuel(App.GoalPlus && App.GoalPlus._fd ? App.GoalPlus._fd() : null);
         Object.keys(map).forEach(k => { const lim = this._n(L[k]); if (!lim) return; const i = document.getElementById(map[k][0]), h = document.getElementById('resources_' + map[k][1]); if (!i || !h) return;
-            const have = Math.floor(+h.getAttribute('data-raw') || 0), cur = this._n(i.value), mx = Math.max(0, have - lim); if (cur > mx) { i.value = mx ? String(mx) : ''; this._fire(i); } });
+            const have = Math.floor(+h.getAttribute('data-raw') || 0), cur = this._n(i.value), mx = Math.max(0, have - lim - (k === 'd' ? fuel : 0)); if (cur > mx) { i.value = mx ? String(mx) : ''; this._fire(i); } });
     },
     // ── okno ustawień ──
     css: '#ogc-lim-dlg{position:fixed;inset:0;z-index:2147483000;background:rgba(2,6,14,.62);display:flex;align-items:center;justify-content:center;font-family:Arial,sans-serif}'
@@ -54,12 +56,12 @@ App.Limiters = {
     // ── przełączniki na stronie floty ──
     box: function() {
         if (!/component=fleetdispatch/.test(location.search)) return;
-        const host = document.getElementById('inhalt') || document.getElementById('middle'); if (!host) return;
-        let b = document.getElementById('ogc-lim-box'); if (b) return;
+        const brf = document.querySelector('#fleet2 #briefing') || (document.getElementById('consumption') && document.getElementById('consumption').closest('ul')), host = brf || document.getElementById('inhalt') || document.getElementById('middle'); if (!host) return;
+        let b = document.getElementById('ogc-lim-box'); if (b) { if (brf && b.parentNode !== brf.parentNode && b.parentNode !== brf) (brf.tagName === 'UL' ? brf.parentNode : brf).appendChild(b); return; }
         if (!document.getElementById('ogc-lim-box-css')) { const st = document.createElement('style'); st.id = 'ogc-lim-box-css'; st.textContent = '#ogc-lim-box{margin:8px 0;padding:6px 10px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:rgba(10,20,34,.85);border:1px solid #1f2d3b;border-radius:4px;color:#b5c9dc;font:12px Arial,sans-serif}#ogc-lim-box label{display:flex;align-items:center;gap:6px;cursor:pointer}#ogc-lim-box button{cursor:pointer;color:#cbdcf0;background:#10203a;border:1px solid #1b3350;border-radius:6px;padding:3px 10px;font:12px Arial,sans-serif}'; document.head.appendChild(st); }
         b = document.createElement('div'); b.id = 'ogc-lim-box';
         b.innerHTML = '<b style="color:#6f9fc8">Limity</b><label><input type="checkbox" data-lr="1"' + (this.on(this.RES_KEY) ? ' checked' : '') + '> Limit zasobów</label><label><input type="checkbox" data-lh="1"' + (this.on(this.SH_KEY) ? ' checked' : '') + '> Limit statków</label><button type="button" data-lo="1">⚙ Ustawienia limitów</button>';
-        host.appendChild(b);
+        (brf && brf.tagName === 'UL' ? brf.parentNode : host).appendChild(b);   // [55.266] w odprawie (krok 2), pod listą celu / zużycia
         b.addEventListener('change', ev => { const t = ev.target; if (t.hasAttribute('data-lr')) App.Storage.set(this.RES_KEY, !!t.checked); else if (t.hasAttribute('data-lh')) App.Storage.set(this.SH_KEY, !!t.checked); });
         b.addEventListener('click', ev => { if (ev.target.closest('[data-lo]')) this.open(); });
     },
@@ -76,7 +78,7 @@ App.Limiters = {
             document.addEventListener('click', ev => { const t = ev.target; if (!t || !t.closest) return;
                 if (t.closest('#sendall') && this.on(this.SH_KEY)) setTimeout(() => this.clampShips(), 0);
                 else if (t.closest('#allresources, [id^="selectMax"]') && this.on(this.RES_KEY)) setTimeout(() => this.clampRes(), 0); }, true);
-            this.box(); setTimeout(() => this.box(), 1500);
+            this.box(); setTimeout(() => this.box(), 1500); setInterval(() => { try { this.box(); } catch (_) { /* bez przełączników */ } }, 2500);
         } catch (e) { App.Logger.error('Limiters.setup', e); }
     }
 };
