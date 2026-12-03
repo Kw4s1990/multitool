@@ -65,6 +65,7 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   await p.evaluate(() => { window.__sel = {}; window.fleetDispatcher = { shipsOnPlanet: [{ id: 203, number: 50 }, { id: 202, number: 30 }], shipsToSend: [{ id: 202, number: 12 }, { id: 203, number: 5 }], metalOnPlanet: 600000, crystalOnPlanet: 300000, deuteriumOnPlanet: 100000, fleetHelper: { shipsData: { 203: { cargoCapacity: 30000 } } }, selectShip(id, n) { window.__sel[id] = n; } }; });
   await p.click('#sendFleet'); await p.evaluate(() => { window.__sel = {}; }); await p.keyboard.press('KeyP');
   t(await p.evaluate(() => window.__sel[202] === 12 && window.__sel[203] === 5), 'P: wybiera statki jak w poprzednio wysłanej flocie (' + await p.evaluate(() => JSON.stringify(window.__sel)) + ')');
+  t(await p.evaluate(() => { window.__App.Keys.markTarget(1, 2, 3, 1); const a = (document.getElementById('ogc-tgtmark-css') || {}).textContent || ''; window.__App.Keys.clearTarget(); return /\[1:2:3\]/.test(a) && /\.zl/.test(a) && !document.getElementById('ogc-tgtmark-css'); }), 'ramka celu floty: ustawiana i zdejmowana');
   await p.evaluate(() => { window.__sel = {}; }); await p.keyboard.press('KeyQ');
   t(await p.evaluate(() => window.__sel[203]) === 34, 'Q: 1 000 000 surowców / 30 000 = 34 DT (' + await p.evaluate(() => window.__sel[203]) + ')');
   await p.evaluate(() => window.__App.Keys.bar()); bb = await bar(); t(bb && bb.includes('f_prev=P') && bb.includes('f_cargo=Q'), 'na stronie floty są przyciski P i Q');

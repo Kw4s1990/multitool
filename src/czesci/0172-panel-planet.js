@@ -267,7 +267,7 @@ App.PlanetPanel = {
             if (typeof fd.setTargetType === 'function') fd.setTargetType(ty, true); else fd.targetPlanet.type = ty;
             if (typeof fd.updateTarget === 'function') fd.updateTarget(); else { fd.targetPlanet.galaxy = g; fd.targetPlanet.system = s; fd.targetPlanet.position = ps; }
             fd.targetPlanet.type = ty; if (typeof fd.refreshTarget === 'function') fd.refreshTarget();
-            try { App.GoalPlus._note('🎯 Cel floty: ' + co + (ty === 3 ? ' (księżyc)' : '')); } catch (_) { /* bez komunikatu */ }
+            try { App.Keys.markTarget(g, s, ps, ty); } catch (_) { /* bez ramki */ } try { App.GoalPlus._note('🎯 Cel floty: ' + co + (ty === 3 ? ' (księżyc)' : '')); } catch (_) { /* bez komunikatu */ }
             return true;
         } catch (e) { App.Logger.error('PlanetPanel.fleetPick', e); return false; }
     },    // [55.233] baner reklamowy chowa się pod szerokim panelem planet → przesuń go w prawo dokładnie o nakładkę (+8 px), a gdy panelu nie ma, wróć na miejsce

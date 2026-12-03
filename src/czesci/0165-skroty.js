@@ -137,7 +137,18 @@ App.Keys = {
         if (cur !== n) { const inp = document.querySelector('li[data-technology="' + id + '"] input'); if (inp && App.GoalPlus && App.GoalPlus._setVal) App.GoalPlus._setVal(inp, n); }
     },
     // [55.246] P: skład (oraz cel i rodzaj misji) z ostatnio wysłanej floty — czeka na gotowość strony floty (także po zmianie planety klawiszami i / o), ustawia statki dostępne na tej planecie, cel i misję; bez zapisu / statków mówi dlaczego
-    TGT_KEY: 'ogc_fleet_prev_tgt',
+    TGT_KEY: 'ogc_fleet_prev_tgt', MARK_KEY: 'ogc_fleet_tgt_mark',
+    // [55.247] ramka na planecie / księżycu docelowym w panelu planet: po P (albo kliknięciu planety przy wybranych statkach) do czasu wysłania floty (wygasa po 2 h)
+    markTarget: function(g, s, p, t) { try { App.Storage.set(this.MARK_KEY, { k: '[' + g + ':' + s + ':' + p + ']', t: t === 3 ? 3 : 1, ts: Date.now() }); } catch (_) { /* bez zapisu */ } this.markCss(); },
+    clearTarget: function() { try { App.Storage.set(this.MARK_KEY, null); } catch (_) { /* bez zapisu */ } this.markCss(); },
+    markCss: function() {
+        try {
+            let st = document.getElementById('ogc-tgtmark-css'), m = App.Storage.get(this.MARK_KEY, null); if (m && (!m.k || Date.now() - (m.ts || 0) > 7200000)) m = null;
+            if (!m) { if (st) st.remove(); return; } if (!st) { st = document.createElement('style'); st.id = 'ogc-tgtmark-css'; (document.head || document.documentElement).appendChild(st); }
+            const q = String(m.k).replace(/[\\"]/g, ''), r = '#ogc-pp .r[data-co="' + q + '"]', ring = 'box-shadow:0 0 0 2px #ffd60b,0 0 12px 1px rgba(255,214,11,.55)!important;border-radius:6px';
+            st.textContent = m.t === 3 ? r + ' .zr,' + r + ' .zr .pl{' + ring + '}' : r + ' .zl,' + r + ' .zl .pl{' + ring + '}';
+        } catch (_) { /* bez ramki */ }
+    },
     fleetPrev: function() {
         if (!/component=fleetdispatch/i.test(location.href)) return;
         const prev = App.Storage.get(this.PREV_KEY, null), note = t => { try { App.GoalPlus._note(t); } catch (_) { /* bez komunikatu */ } };
@@ -147,7 +158,7 @@ App.Keys = {
             prev.forEach(s => { const want = +s.number || 0, n = Math.min(want, onP(s.id)); if (n > 0) { this._selShip(fd, s.id, n); set++; } if (n < want) miss++; });
             if (!set) { note('⌨ P: na tej planecie nie ma statków z ostatnio wysłanej floty.'); return; }
             const T = App.Storage.get(this.TGT_KEY, null);
-            if (T && T.g > 0 && fd.targetPlanet) { try {
+            if (T && T.g > 0 && fd.targetPlanet) { try { this.markTarget(T.g, T.s, T.p, T.t || 1);
                 [['galaxy', T.g], ['system', T.s], ['position', T.p]].forEach(z => { const i = document.getElementById(z[0]); if (i) i.value = z[1]; });
                 if (typeof fd.setTargetType === 'function') fd.setTargetType(T.t || 1, true); else fd.targetPlanet.type = T.t || 1;
                 if (typeof fd.updateTarget === 'function') fd.updateTarget(); fd.targetPlanet.type = T.t || 1; if (typeof fd.refreshTarget === 'function') fd.refreshTarget();
@@ -244,7 +255,7 @@ App.Keys = {
     setup: function() {
         document.addEventListener('keydown', (e) => { try { this.handle(e); } catch (er) { App.Logger.error('Keys.handle', er); } }, true);
         window.addEventListener('storage', (e) => { if (e.key === this.KEY || e.key === this.BAR_KEY || e.key === this.BTN_KEY) { this._cache = null; this.bar(); } });
-        document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('#sendFleet') && /component=fleetdispatch/.test(location.search)) this.notePrev(); }, true);   // [55.196] zapamiętaj skład floty przy „Wyślij”
+        document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('#sendFleet') && /component=fleetdispatch/.test(location.search)) { this.notePrev(); this.clearTarget(); } }, true); this.markCss();   // [55.196] zapamiętaj skład floty przy „Wyślij”
         // [55.209] NAPRAWA: rysowanie paska na starcie ginęło w komentarzu od wersji 55.196 (scalona linia) — przyciski na dole ekranu pojawiały się dopiero po zmianie ustawień
         const draw = () => this.bar(); if (document.body) draw(); else document.addEventListener('DOMContentLoaded', draw); setTimeout(draw, 1500); setTimeout(draw, 5000);   // powtórka po dociągnięciu zsynchronizowanych ustawień
     }
