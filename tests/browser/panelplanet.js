@@ -106,6 +106,11 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
     r = await clk(alfaM); t(r.prevented && /"galaxy":1,"system":100,"position":5,"type":3/.test(r.tp) && await p.evaluate(() => document.getElementById('mbutton').className) === 'moon_selected', 'klik księżyca: cel 1:100:5, typ księżyc');
     await p.evaluate(() => { document.getElementById('fdt').style.display = ''; window.fleetDispatcher.log = []; });   // krok 2: pola widoczne
     r = await clk(betaP); t(r.prevented && /"galaxy":2,"system":200,"position":8,"type":1/.test(r.tp) && /upd/.test(r.log), 'krok 2 (pola widoczne): klik planety też ustawia cel (pola ukryte na kroku 1 działały tak samo, cel zostaje po „Dalej”)');
+    // [55.263] cel trzymany do wysyłki: gra wyzerowała cel (klik gdzieś indziej / przeładowanie) → wraca zaznaczony; ręczna zmiana w formularzu przesuwa zaznaczenie
+    await p.evaluate(() => { const fd = window.fleetDispatcher; fd.targetPlanet.galaxy = 9; fd.targetPlanet.system = 9; fd.targetPlanet.position = 9; window.__App.Keys._hold(); }); await p.waitForTimeout(2500);
+    t(await p.evaluate(() => JSON.stringify(window.fleetDispatcher.targetPlanet)).then(x => /"galaxy":2,"system":200,"position":8/.test(x)), '[55.263] po wyzerowaniu celu przez grę wraca zaznaczony cel 2:200:8');
+    await p.evaluate(() => { document.getElementById('galaxy').click(); const fd = window.fleetDispatcher; fd.targetPlanet.galaxy = 4; fd.targetPlanet.system = 44; fd.targetPlanet.position = 4; }); await p.waitForTimeout(4500);
+    t(await p.evaluate(() => [JSON.stringify(window.fleetDispatcher.targetPlanet), localStorage.getItem('ogc_fleet_tgt_mark')]).then(x => /"galaxy":4,/.test(x[0]) && /\[4:44:4\]/.test(x[1])), '[55.263] ręczna zmiana celu w formularzu przesuwa zaznaczenie (nie jest cofana)');
     t(await p.evaluate(() => window.__nav === 1), 'strona nie została przeładowana (brak nawigacji)'); }
   await p.evaluate(() => window.__App.PlanetPanel.setMode('gra')); await p.waitForTimeout(300);
   t(await p.evaluate(() => !document.getElementById('ogc-pp') && getComputedStyle(document.getElementById('planetList')).visibility !== 'hidden' && !document.documentElement.classList.contains('ogc-pp-early')), 'tryb Gra / OGLight: panel znika, lista z gry wraca');

@@ -152,7 +152,19 @@ App.Keys = {
     TGT_KEY: 'ogc_fleet_prev_tgt', MARK_KEY: 'ogc_fleet_tgt_mark',
     // [55.247] ramka na planecie / księżycu docelowym w panelu planet: po P (albo kliknięciu planety przy wybranych statkach) do czasu wysłania floty (wygasa po 2 h)
     markTarget: function(g, s, p, t) { try { App.Storage.set(this.MARK_KEY, { k: '[' + g + ':' + s + ':' + p + ']', t: t === 3 ? 3 : 1, ts: Date.now() }); } catch (_) { /* bez zapisu */ } this.markCss(); },
-    clearTarget: function() { try { App.Storage.set(this.MARK_KEY, null); } catch (_) { /* bez zapisu */ } this.markCss(); },
+    // [55.263] cel floty ma być „trzymany” aż do wysyłki: po przeładowaniu strony floty (np. dwuklik w planetę przeszedł na nią) i po kliknięciu gdzieś indziej gra potrafi wyzerować cel — przywracamy zaznaczony. Ręczna zmiana celu w formularzu gry (pola, przyciski planeta / księżyc / szybki wybór) przesuwa zaznaczenie na nowy cel.
+    _hold: function() {
+        if (!/component=fleetdispatch/i.test(location.search)) return;
+        const mk = () => { let m = App.Storage.get(this.MARK_KEY, null); if (m && (!m.k || Date.now() - (m.ts || 0) > 7200000)) m = null; const r = m && /(\d+):(\d+):(\d+)/.exec(m.k); return r ? { g: +r[1], s: +r[2], p: +r[3], t: m.t === 3 ? 3 : 1 } : null; };
+        const same = (tp, M) => tp && +tp.galaxy === M.g && +tp.system === M.s && +tp.position === M.p && (+tp.type === 3 ? 3 : 1) === M.t;
+        let touched = 0; const tch = ev => { const e = ev.target; if (e && e.closest && e.closest('#galaxy,#system,#position,#pbutton,#mbutton,#dbutton,#shortcuts,.shortcuts,.targetpicker,#targetPlanetShortcuts')) touched = Date.now(); };
+        document.addEventListener('click', tch, true); document.addEventListener('input', tch, true); document.addEventListener('keydown', tch, true);
+        const tick = () => { try { const M = mk(), fd = this._fk(); if (!M || !fd || !fd.targetPlanet || Date.now() - touched < 2500) return; const a = document.activeElement; if (a && /^(galaxy|system|position)$/.test(a.id || '')) return;
+            if (same(fd.targetPlanet, M)) return;
+            if (touched > 0 && touched >= (App.Storage.get(this.MARK_KEY, null) || {}).ts) { const tp = fd.targetPlanet; if (+tp.galaxy > 0) this.markTarget(+tp.galaxy, +tp.system, +tp.position, +tp.type === 3 ? 3 : 1); return; }   // użytkownik sam zmienił cel w formularzu → zaznaczenie podąża
+            this._setTarget(fd, M.g, M.s, M.p, M.t); } catch (_) { /* bez przywracania */ } };
+        setTimeout(tick, 400); setInterval(tick, 1000);
+    },    clearTarget: function() { try { App.Storage.set(this.MARK_KEY, null); } catch (_) { /* bez zapisu */ } this.markCss(); },
     markCss: function() {
         try {
             let st = document.getElementById('ogc-tgtmark-css'), m = App.Storage.get(this.MARK_KEY, null); if (m && (!m.k || Date.now() - (m.ts || 0) > 7200000)) m = null;
@@ -347,7 +359,7 @@ App.Keys = {
         document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('#sendFleet') && /component=fleetdispatch/.test(location.search)) { this.notePrev(); this.clearTarget(); } }, true); this.markCss();   // [55.196] zapamiętaj skład floty przy „Wyślij”
         try { const W = (typeof unsafeWindow !== 'undefined' ? unsafeWindow : window), jq = W.jQuery || W.$; if (jq && /component=fleetdispatch/i.test(location.search)) { this._hooked = true; jq(document).on('ajaxSuccess', (ev, xhr, st) => { try { if (!/action=sendFleet/i.test(String((st && st.url) || '')) || JSON.parse(xhr.responseText).success !== true) return; this.commitPrev(); this.clearTarget(); } catch (_) { /* odpowiedź nie jest JSON-em */ } }); } } catch (_) { /* bez zapisu po sukcesie */ }   // [55.248] zapis floty i zdjęcie ramki celu dopiero po udanej wysyłce
         try { const vv = window.visualViewport; if (vv) { let zt = 0; const zf = () => { const z = vv.scale > 1.03; if (document.documentElement.classList.contains('ogc-zoomed') !== z) document.documentElement.classList.toggle('ogc-zoomed', z); }; vv.addEventListener('resize', zf); zf(); } } catch (_) { /* bez wykrywania zbliżenia */ }   // [55.252] przy zbliżeniu (telefon) pasek przycisków skrótów jest ukryty — przyklejony do dołu „skakał” razem z ekranem
-        this.migrate(); setInterval(() => this.markCss(), 3000); window.addEventListener('storage', e => { if (e.key === this.MARK_KEY) this.markCss(); });   // [55.250] ramka celu odświeża się też po wysyłce z innej karty / przez inny mechanizm
+        this.migrate(); try { this._hold(); } catch (_) { /* bez trzymania celu */ } setInterval(() => this.markCss(), 3000); window.addEventListener('storage', e => { if (e.key === this.MARK_KEY) this.markCss(); });   // [55.250] ramka celu odświeża się też po wysyłce z innej karty / przez inny mechanizm
         // [55.209] NAPRAWA: rysowanie paska na starcie ginęło w komentarzu od wersji 55.196 (scalona linia) — przyciski na dole ekranu pojawiały się dopiero po zmianie ustawień
         const draw = () => this.bar(); if (document.body) draw(); else document.addEventListener('DOMContentLoaded', draw); setTimeout(draw, 1500); setTimeout(draw, 5000);   // powtórka po dociągnięciu zsynchronizowanych ustawień
     }
