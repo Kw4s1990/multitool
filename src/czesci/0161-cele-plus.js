@@ -78,12 +78,12 @@ App.GoalPlus = {
                 let b = li.querySelector(':scope > .ogc-goal-add');
                 if (!b) { if (getComputedStyle(li).position === 'static') li.style.position = 'relative';
                     b = document.createElement('span'); b.className = 'ogc-goal-add';
-                    b.style.cssText = 'position:absolute; left:2px; bottom:2px; z-index:6; cursor:pointer; padding:0 5px; border-radius:5px; font:700 10px/15px Arial,sans-serif; background:rgba(6,12,22,.88);';
+                    b.style.cssText = 'position:absolute; left:2px; bottom:2px; z-index:6; cursor:pointer; padding:0 8px; border-radius:11px; font:700 10px/16px Arial,sans-serif; background:linear-gradient(#293746,#212a36 8px,#171c24); box-shadow:0 0 7px rgba(0,0,0,.9);';
                     b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); this.popover(li, id, key, coords); });
                     b.addEventListener('mousedown', e => e.stopPropagation());
                     li.appendChild(b); }
                 const txt = on ? '✔ cel' : '+ cel', col = on ? '#63e0a1' : '#ff9f5a';
-                if (b.textContent !== txt) { b.textContent = txt; b.style.border = '1px solid ' + col; b.style.color = col; b.title = on ? 'Już w Celach — kliknij, żeby dodać kolejne' : 'Dodaj do Celów (Multitool)'; }
+                if (b.textContent !== txt) { b.textContent = txt; b.style.border = '1px solid ' + (on ? 'rgba(99,224,161,.45)' : 'rgba(255,255,255,.1)'); b.style.color = col; b.title = on ? 'Już w Celach — kliknij, żeby dodać kolejne' : 'Dodaj do Celów (Multitool)'; }
             });
         } catch (e) { App.Logger.error('GoalPlus.tiles', e); }
     },

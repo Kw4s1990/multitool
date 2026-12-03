@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.235
+// @version      55.236
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -61,7 +61,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.235';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.236';
 
 const App = {};
 
@@ -253,7 +253,7 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.235
+        Co nowego — v55.236
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
         <li style="margin-bottom: 5px;"><b>🧮 Panel kosztów i braków znów widoczny</b>: okno szczegółów budowy w grze ma stałą wysokość i obcinało nasz panel (bez OGLight nie było go widać). Teraz panel pojawia się pod oknem szczegółów (koszt, ile masz, ile brakuje, MSU, czas z produkcji, ostrzeżenie o magazynie).</li>
@@ -14430,12 +14430,12 @@ App.GoalPlus = {
                 let b = li.querySelector(':scope > .ogc-goal-add');
                 if (!b) { if (getComputedStyle(li).position === 'static') li.style.position = 'relative';
                     b = document.createElement('span'); b.className = 'ogc-goal-add';
-                    b.style.cssText = 'position:absolute; left:2px; bottom:2px; z-index:6; cursor:pointer; padding:0 5px; border-radius:5px; font:700 10px/15px Arial,sans-serif; background:rgba(6,12,22,.88);';
+                    b.style.cssText = 'position:absolute; left:2px; bottom:2px; z-index:6; cursor:pointer; padding:0 8px; border-radius:11px; font:700 10px/16px Arial,sans-serif; background:linear-gradient(#293746,#212a36 8px,#171c24); box-shadow:0 0 7px rgba(0,0,0,.9);';
                     b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); this.popover(li, id, key, coords); });
                     b.addEventListener('mousedown', e => e.stopPropagation());
                     li.appendChild(b); }
                 const txt = on ? '✔ cel' : '+ cel', col = on ? '#63e0a1' : '#ff9f5a';
-                if (b.textContent !== txt) { b.textContent = txt; b.style.border = '1px solid ' + col; b.style.color = col; b.title = on ? 'Już w Celach — kliknij, żeby dodać kolejne' : 'Dodaj do Celów (Multitool)'; }
+                if (b.textContent !== txt) { b.textContent = txt; b.style.border = '1px solid ' + (on ? 'rgba(99,224,161,.45)' : 'rgba(255,255,255,.1)'); b.style.color = col; b.title = on ? 'Już w Celach — kliknij, żeby dodać kolejne' : 'Dodaj do Celów (Multitool)'; }
             });
         } catch (e) { App.Logger.error('GoalPlus.tiles', e); }
     },
