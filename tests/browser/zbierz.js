@@ -78,6 +78,11 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   await p.evaluate(() => window.__App.Keys.close());
   await p.evaluate(() => window.__App.Keys.list().find(a => a[0] === 'gal_sn')[4]()); await p.evaluate(() => window.__App.Keys.list().find(a => a[0] === 'gal_sp')[4]());
   t((await p.evaluate(() => window.__g)).join() === 'next-sys,prev-sys', 'akcje galaktyki klikają strzałki układów');
+  { const r = await p.evaluate(() => { const A = window.__App, G = A.GoalPlus, L = A.Limiters, sv = [localStorage.getItem(L.KEY), localStorage.getItem(L.RES_KEY), localStorage.getItem(L.SH_KEY)];
+      const run = (on) => { A.Storage.set(L.KEY, { planet: { m: 100000, s: { 203: 30 } }, moon: { s: {} } }); A.Storage.set(L.RES_KEY, on); A.Storage.set(L.SH_KEY, on); let sel = 0; const fd = { shipsOnPlanet: [{ id: 203, number: 100 }], fleetHelper: { shipsData: { 203: { cargoCapacity: 5000 } } }, metalOnPlanet: 1000000, crystalOnPlanet: 500000, deuteriumOnPlanet: 0, cargoMetal: 0, cargoCrystal: 0, cargoDeuterium: 0, shipsToSend: [], selectShip(id, n) { sel = n; this.shipsToSend = [{ id: id, number: n }]; }, selectMaxAll() { this.cargoMetal = this.metalOnPlanet; this.cargoCrystal = this.crystalOnPlanet; }, refresh() {} };
+        G.fillViaGame({ ship: 203, all: true, to: '[2:200:8]', m: 1e9, c: 1e9, d: 1e9, n: 0 }, fd); return { sel: sel, m: fd.cargoMetal, c: fd.cargoCrystal }; };
+      const on = run(true), off = run(false); ['KEY', 'RES_KEY', 'SH_KEY'].forEach((k, i) => { if (sv[i] === null) localStorage.removeItem(L[k]); else localStorage.setItem(L[k], sv[i]); }); return { on: on, off: off }; });
+    t(r.on.m === 900000 && r.on.c === 500000 && r.on.sel === 70 && r.off.m === 1000000 && r.off.sel === 100, '[55.262] Zbierz respektuje limity (zostaw 100 000 metalu i 30 statków; wyłączone = bez limitu) · ' + JSON.stringify(r)); }
   // 5) limity
   await p.evaluate(() => window.__App.Limiters.open()); await p.waitForTimeout(200);
   const ld = await p.evaluate(() => ({ rows: document.querySelectorAll('#ogc-lim-dlg tr').length, inputs: document.querySelectorAll('#ogc-lim-dlg input').length }));

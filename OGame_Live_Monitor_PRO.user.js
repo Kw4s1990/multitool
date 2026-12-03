@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.261
+// @version      55.262
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -61,11 +61,11 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.261';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.262';
 
 const App = {};
 
-// [55.261] Telefon: „muszę klikać po kilka razy". iOS gubi stuknięcie, gdy między dotknięciem a puszczeniem wątek jest zajęty albo DOM się zmienia —
+// [55.262] Telefon: „muszę klikać po kilka razy". iOS gubi stuknięcie, gdy między dotknięciem a puszczeniem wątek jest zajęty albo DOM się zmienia —
 //   a nasze zegary (pulpit, belka, lista planet, wydarzenia, panel planet… co 0,3–2 s) przebudowywały DOM także pod palcem. Teraz zegary 0,25–3 s
 //   pomijają przebieg, dopóki palec / mysz jest wciśnięta (najdłużej 1,5 s) i 0,45 s po puszczeniu; po tym czasie nadrabiają od razu.
 const __ogcSI = window.setInterval.bind(window);
@@ -263,7 +263,7 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.261
+        Co nowego — v55.262
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
         <li style="margin-bottom: 5px;"><b>🔗 Współrzędne klikalne · 🏆 „maks.” · 📱 zbliżenie na telefonie</b>: współrzędne w kartach Szpieguj i Związki/Inne przenoszą do galaktyki (układ i pozycja). Wynik ekspedycji równy rekordowi dostaje znaczek „🏆 maks.” (wcześniej „blisko maks.” także przy 100 %). Na telefonie panel planet nie przebudowuje się pod palcem ani przy zbliżeniu (cele, np. księżyc, nie znikają spod palca, ekran nie skacze), a pasek przycisków skrótów chowa się przy zbliżeniu.</li>
@@ -14939,6 +14939,9 @@ App.GoalPlus = {
         if (cap && tot > n * cap) { let room = n * cap; const q = { m: m, c: c, d: d }, o = {}; String(st.prio || 'mcd').split('').forEach(k => { o[k] = Math.min(q[k], room); room -= o[k]; }); m = o.m || 0; c = o.c || 0; d = o.d || 0; }   // za mało statków → ładunek do ich pojemności
         return { n: n, m: m, c: c, d: d, short: capped };
     },
+    // [55.262] limity „ile zostawić” dla bieżącej planety / księżyca: { res: { m, c, d }, ship: ile statków wybranego typu zostawić }; przełączniki jak na stronie floty
+    _limFor: function(ship) { const o = { res: {}, ship: 0 }; try { const L = App.Limiters; if (!L) return o; const v = L.get()[L._type()] || {}; if (L.on(L.RES_KEY)) ['m', 'c', 'd'].forEach(k => { o.res[k] = L._n(v[k]); }); if (L.on(L.SH_KEY)) o.ship = L._n((v.s || {})[ship]); } catch (_) { /* bez limitów */ } return o; },
+    _limClamp: function(fd, lim) { const M = { m: ['cargoMetal', 'metalOnPlanet'], c: ['cargoCrystal', 'crystalOnPlanet'], d: ['cargoDeuterium', 'deuteriumOnPlanet'] }; let ch = false; Object.keys(M).forEach(k => { if (!(lim.res[k] > 0)) return; const mx = Math.max(0, (+fd[M[k][1]] || 0) - lim.res[k]); if (+fd[M[k][0]] > mx) { fd[M[k][0]] = mx; ch = true; } }); if (ch && typeof fd.refresh === 'function') { try { fd.refresh(); } catch (_) { /* odświeży się samo */ } } },
     // [55.200] kolejność pakowania ładunku (Zbierz › ustawienia): gdy statków brakuje, najpierw ładuje się surowiec z początku listy. Domyślnie jak w grze: deuter → kryształ → metal.
     //   Gra sama pilnuje pojemności i paliwa (selectMaxDeuterium / Crystal / Metal biorą wolne miejsce), więc wołamy je w wybranej kolejności zamiast selectMaxAll.
     _maxAll: function(fd) {
@@ -14969,7 +14972,9 @@ App.GoalPlus = {
         const sd = fd.fleetHelper && fd.fleetHelper.shipsData && fd.fleetHelper.shipsData[f.ship], cap = sd ? (sd.cargoCapacity || sd.baseCargoCapacity || 0) : 0;
         const own = (fd.shipsOnPlanet || []).find(s => String(s.id) === String(f.ship));
         let pq = ''; try { pq = (App.Dash.colCfg() || {}).prio || ''; } catch (_) { pq = ''; }
-        const p = this.planFill(f, { metal: fd.metalOnPlanet, crystal: fd.crystalOnPlanet, deuterium: fd.deuteriumOnPlanet, cap: cap, avail: own ? own.number : 0, prio: pq });
+        // [55.262] Limiter (jak na stronie floty: ogc_limiters + przełączniki „Limit zasobów” / „Limit statków”) obowiązuje też przy Zbierz — na planecie zostaje tyle, ile ustawiono
+        const lim = this._limFor(f.ship), mx = (have, k) => Math.max(0, (+have || 0) - (lim.res[k] || 0));
+        const p = this.planFill(f, { metal: mx(fd.metalOnPlanet, 'm'), crystal: mx(fd.crystalOnPlanet, 'c'), deuterium: mx(fd.deuteriumOnPlanet, 'd'), cap: cap, avail: Math.max(0, (own ? own.number : 0) - lim.ship), prio: pq });
         if (!(p.n > 0)) { App.Storage.set(this.FILL_KEY, null); try { App.Logger.warn && App.Logger.warn('GoalPlus: na planecie-dawcy brak statku ' + f.ship); } catch (_) { /* log */ } if (App.Storage.get(this.CHAIN_KEY, null)) setTimeout(() => this.chainAdvance(), 1200); return; }   // w trybie zbierania: planeta bez surowców / statków → następna
         fd.selectShip(f.ship, p.n);
         // [55.033] OGLight bywa, że selectShip nie robi nic (brak jego pola) — wtedy wpisuję liczbę w pole statku na stronie (to działa zawsze)
@@ -14977,7 +14982,7 @@ App.GoalPlus = {
         // [55.032] OGLight podmienia selectShip i do czasu zbudowania swojego interfejsu nic nie robi (cicho wychodzi) — wcześniej zadanie kasowało się po pierwszej próbie i statki zostawały puste. Ponawiam, aż statki faktycznie są wybrane.
         if (Array.isArray(fd.shipsToSend) && !((fd.shipsToSend.find(s => String(s.id) === String(f.ship)) || {}).number > 0) && (f.tries = (f.tries || 0) + 1) < 80) { App.Storage.set(this.FILL_KEY, f); return; }
         App.Storage.set(this.FILL_KEY, null);
-        if (f.all && typeof fd.selectMaxAll === 'function') { try { this._maxAll(fd); if (typeof fd.refresh === 'function') fd.refresh(); } catch (_) { /* nic */ }   // [55.032] „wszystko”: ładunek maks. liczy gra (z paliwem), jak w OGLight
+        if (f.all && typeof fd.selectMaxAll === 'function') { try { this._maxAll(fd); this._limClamp(fd, lim); if (typeof fd.refresh === 'function') fd.refresh(); } catch (_) { /* nic */ }   // [55.032] „wszystko”: ładunek maks. liczy gra (z paliwem), jak w OGLight
             // [55.038] bywa, że gra wylicza NaN (np. brak żywności na planecie) i ładunek zostaje pusty — wtedy ustawiam ładunek sam wg planu (do pojemności statków)
             if (!([fd.cargoMetal, fd.cargoCrystal, fd.cargoDeuterium].every(x => Number.isFinite(+x)) && (+fd.cargoMetal + +fd.cargoCrystal + +fd.cargoDeuterium) > 0)) { fd.cargoMetal = p.m; fd.cargoCrystal = p.c; fd.cargoDeuterium = p.d; if (!Number.isFinite(+fd.cargoFood)) fd.cargoFood = 0; if (typeof fd.refresh === 'function') fd.refresh(); } }
         else if (fd.shipsToSend && fd.shipsToSend.length > 0) { fd.cargoMetal = p.m; fd.cargoCrystal = p.c; fd.cargoDeuterium = p.d; if (typeof fd.refresh === 'function') fd.refresh(); }
