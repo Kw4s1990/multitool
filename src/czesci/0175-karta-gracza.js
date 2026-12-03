@@ -19,12 +19,13 @@ App.GalCard = {
     _get: async function(k) { try { const db = await this._idb(); return await new Promise(res => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch (_) { return null; } },
     _set: async function(k, v) { try { const db = await this._idb(); await new Promise(res => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = () => res(); tx.onerror = () => res(); }); } catch (_) { /* brak IndexedDB */ } },
     data: function() { return this._p || (this._p = this._load()); },
-    _load: async function() { const c = await this._get('d'); if (c && Date.now() - c.t < this.TTL && c.v === 2) return c; const f = await this._fetch(); if (f) { await this._set('d', f); return f; } this._p = null; return c; },
+    _load: async function() { const c = await this._get('d'); if (c && Date.now() - c.t < this.TTL && c.v === 3) return c; const f = await this._fetch(); if (f) { await this._set('d', f); return f; } this._p = null; return c; },
     _fetch: async function() {
         try {
-            const X = async u => new DOMParser().parseFromString(await (await fetch(location.origin + u, { credentials: 'omit' })).text(), 'text/xml'), d = { v: 2, t: Date.now(), names: {}, st: {}, planets: {}, hs: {}, hts: 0 };
-            const [pl, uni] = await Promise.all([X('/api/players.xml'), X('/api/universe.xml')]);
-            pl.querySelectorAll('player').forEach(p => { d.names[p.getAttribute('id')] = p.getAttribute('name'); const st = p.getAttribute('status'); if (st) d.st[p.getAttribute('id')] = st; });
+            const X = async u => new DOMParser().parseFromString(await (await fetch(location.origin + u, { credentials: 'omit' })).text(), 'text/xml'), d = { v: 3, t: Date.now(), names: {}, st: {}, al: {}, at: {}, planets: {}, hs: {}, hts: 0 };
+            const [pl, uni, ali] = await Promise.all([X('/api/players.xml'), X('/api/universe.xml'), X('/api/alliances.xml').catch(() => null)]);   // [55.244] sojusze: tag przy graczu (alliances.xml)
+            if (ali) ali.querySelectorAll('alliance').forEach(a => { const t = a.getAttribute('tag'); if (t) d.at[a.getAttribute('id')] = t; });
+            pl.querySelectorAll('player').forEach(p => { d.names[p.getAttribute('id')] = p.getAttribute('name'); const st = p.getAttribute('status'); if (st) d.st[p.getAttribute('id')] = st; const al = p.getAttribute('alliance'); if (al) d.al[p.getAttribute('id')] = al; });
             uni.querySelectorAll('planet').forEach(p => { const o = p.getAttribute('player'), m = /^(\d+):(\d+):(\d+)$/.exec(p.getAttribute('coords') || ''); if (o && m) (d.planets[o] = d.planets[o] || []).push([+m[1], +m[2], +m[3], p.querySelector('moon') ? 1 : 0, +p.getAttribute('id') || 0]); });
             for (const h of this.HS) { const x = await X('/api/highscore.xml?category=1&type=' + h[1]); d.hs[h[0]] = {}; x.querySelectorAll('player').forEach(p => { d.hs[h[0]][p.getAttribute('id')] = [+p.getAttribute('score') || 0, +p.getAttribute('position') || 0]; }); if (!d.hts) d.hts = +(x.documentElement.getAttribute('timestamp') || 0); }
             return Object.keys(d.names).length ? d : null;

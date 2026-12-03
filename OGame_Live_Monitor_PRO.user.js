@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.243
+// @version      55.244
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -61,7 +61,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.243';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.244';
 
 const App = {};
 
@@ -253,9 +253,10 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.243
+        Co nowego — v55.244
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🛡 Mapa planet › Galaktyka: sojusz przy nicku</b>: jeśli gracz ma sojusz, jego tag pojawia się obok nicku (dane z publicznego API gry; po aktualizacji dane odświeżą się jednorazowo).</li>
         <li style="margin-bottom: 5px;"><b>⏱ Panel kosztów: czas budowy wyższego poziomu</b>: po wybraniu strzałką wyższego poziomu docelowego koszty się przeliczały, ale czas budowy zostawał z poziomu bieżącego. Teraz czas jest przeliczany razem z kosztem (także gdy gra nie podaje go liczbowo).</li>
         <li style="margin-bottom: 5px;"><b>📋 Braki w panelu kosztów są klikalne</b>: klik w czerwoną liczbę (ile brakuje) kopiuje do schowka pełną brakującą ilość surowca — wygodne do wpisania w wysyłkę / handel.</li>
         <li style="margin-bottom: 5px;"><b>✨ Panel kosztów już nie mruga</b>: gdy gra odświeża kartę budowy / badania, nasz panel jest odtwarzany natychmiast (przed narysowaniem klatki), więc nie widać przez chwilę oryginalnych kosztów gry. Opis trzeciej kolumny (globus) to teraz „Ile brakuje na tej planecie”.</li>
@@ -18418,12 +18419,13 @@ App.GalCard = {
     _get: async function(k) { try { const db = await this._idb(); return await new Promise(res => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch (_) { return null; } },
     _set: async function(k, v) { try { const db = await this._idb(); await new Promise(res => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = () => res(); tx.onerror = () => res(); }); } catch (_) { /* brak IndexedDB */ } },
     data: function() { return this._p || (this._p = this._load()); },
-    _load: async function() { const c = await this._get('d'); if (c && Date.now() - c.t < this.TTL && c.v === 2) return c; const f = await this._fetch(); if (f) { await this._set('d', f); return f; } this._p = null; return c; },
+    _load: async function() { const c = await this._get('d'); if (c && Date.now() - c.t < this.TTL && c.v === 3) return c; const f = await this._fetch(); if (f) { await this._set('d', f); return f; } this._p = null; return c; },
     _fetch: async function() {
         try {
-            const X = async u => new DOMParser().parseFromString(await (await fetch(location.origin + u, { credentials: 'omit' })).text(), 'text/xml'), d = { v: 2, t: Date.now(), names: {}, st: {}, planets: {}, hs: {}, hts: 0 };
-            const [pl, uni] = await Promise.all([X('/api/players.xml'), X('/api/universe.xml')]);
-            pl.querySelectorAll('player').forEach(p => { d.names[p.getAttribute('id')] = p.getAttribute('name'); const st = p.getAttribute('status'); if (st) d.st[p.getAttribute('id')] = st; });
+            const X = async u => new DOMParser().parseFromString(await (await fetch(location.origin + u, { credentials: 'omit' })).text(), 'text/xml'), d = { v: 3, t: Date.now(), names: {}, st: {}, al: {}, at: {}, planets: {}, hs: {}, hts: 0 };
+            const [pl, uni, ali] = await Promise.all([X('/api/players.xml'), X('/api/universe.xml'), X('/api/alliances.xml').catch(() => null)]);   // [55.244] sojusze: tag przy graczu (alliances.xml)
+            if (ali) ali.querySelectorAll('alliance').forEach(a => { const t = a.getAttribute('tag'); if (t) d.at[a.getAttribute('id')] = t; });
+            pl.querySelectorAll('player').forEach(p => { d.names[p.getAttribute('id')] = p.getAttribute('name'); const st = p.getAttribute('status'); if (st) d.st[p.getAttribute('id')] = st; const al = p.getAttribute('alliance'); if (al) d.al[p.getAttribute('id')] = al; });
             uni.querySelectorAll('planet').forEach(p => { const o = p.getAttribute('player'), m = /^(\d+):(\d+):(\d+)$/.exec(p.getAttribute('coords') || ''); if (o && m) (d.planets[o] = d.planets[o] || []).push([+m[1], +m[2], +m[3], p.querySelector('moon') ? 1 : 0, +p.getAttribute('id') || 0]); });
             for (const h of this.HS) { const x = await X('/api/highscore.xml?category=1&type=' + h[1]); d.hs[h[0]] = {}; x.querySelectorAll('player').forEach(p => { d.hs[h[0]][p.getAttribute('id')] = [+p.getAttribute('score') || 0, +p.getAttribute('position') || 0]; }); if (!d.hts) d.hts = +(x.documentElement.getAttribute('timestamp') || 0); }
             return Object.keys(d.names).length ? d : null;
@@ -18657,7 +18659,7 @@ App.GalMap = {
             + '#tm-pmap-gal .gm-row em{font:600 12px monospace;color:#7f93aa;text-align:right;font-style:normal}'
             + '#tm-pmap-gal .gm-who{display:flex;flex-direction:column;min-width:0}#tm-pmap-gal .gm-who b{font-weight:500;color:#e6f1fb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tm-pmap-gal .gm-who small{color:#7f93aa;font-size:11px}'
             + '#tm-pmap-gal .gm-st{display:inline-block;font-size:10px;padding:0 6px;margin-left:6px;border-radius:9px;background:rgba(160,170,185,.18);color:#a7b2c0;vertical-align:1px;font-weight:400}#tm-pmap-gal .gm-st.v{background:rgba(120,170,255,.18);color:#8fb4ff}'
-            + '#tm-pmap-gal .gm-dt{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:6px}'
+            + '#tm-pmap-gal .gm-al{display:inline-block;margin-left:6px;padding:0 6px;border-radius:9px;background:rgba(63,216,234,.13);border:1px solid rgba(63,216,234,.3);color:#7fd8ea;font:600 10px Arial,sans-serif;vertical-align:1px}#tm-pmap-gal .gm-dt{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:6px}'
             + '#tm-pmap-gal .gm-rk{display:flex;gap:5px;flex-wrap:wrap}#tm-pmap-gal .gm-rk span{font-size:11px;padding:1px 7px;border-radius:5px;background:#0a1120;border-left:3px solid var(--k);color:var(--k);font-variant-numeric:tabular-nums}'
             + '#tm-pmap-gal .gm-bt{display:flex;gap:4px}#tm-pmap-gal .gm-bt button{width:30px;height:28px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;background:#1a2330;border:1px solid #243246;color:#8fb4d8;cursor:pointer}#tm-pmap-gal .gm-bt button:hover{color:#3fd8ea;border-color:#3fd8ea}'
             + '#tm-pmap-gal .gm-tx{color:#8fd14a;min-height:18px;margin-top:6px}#tm-pmap-gal .gm-ms{color:#7f93aa;padding:30px 10px;text-align:center}#tm-pmap-gal .gm-src{color:#5f7a93;font-size:10px;margin-top:8px}'
@@ -18711,7 +18713,7 @@ App.GalMap = {
         const rows = items.map((it, n) => { const key = this._key(P, it.p), o = own[key], name = d.names[it.o] || '', tg = T[key], hx = tg && App.GalTags.hex(tg.c), pn = Pn[name], pf = pn ? App.GalTags.flag(pn.f || 'pin') : null;
             const rk = o ? '' : App.GalCard.HS.map(h => { const v = d.hs[h[0]] && d.hs[h[0]][it.o]; return '<span style="--k:' + h[4] + '" title="' + e(h[3] + (v ? ' · ' + fmt(v[0]) + ' pkt' : '')) + '">' + (h[3] === 'Razem' ? '' : e(h[3].slice(0, 3)) + ' ') + '#' + (v && v[1] ? v[1] : '—') + '</span>'; }).join('');
             const bt = o ? '<button type="button" data-gm="open" title="Przejdź do tej planety">' + ico('home') + '</button>' : '<button type="button" data-gm="spy" title="Szpieguj planetę: wysyła sondy (liczba z ustawień gry)">' + ico('eye') + '</button>' + (it.m ? '<button type="button" data-gm="spy3" title="Szpieguj księżyc">' + ico('moon') + '</button>' : '') + '<button type="button" data-gm="tag" title="Kolor tagu planety"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg></button><button type="button" data-gm="pin" data-n="' + e(name) + '" title="Przypnij gracza (wybierz ikonę)">' + App.GalTags.PIN_SVG.replace('<svg ', '<svg width="15" height="15" ') + '</button>';
-            return '<div class="gm-row' + (this.sel === it.p ? ' on' : '') + '" data-p="' + it.p + '" style="animation-delay:' + (n * 28) + 'ms"><em>' + it.p + '</em>' + this._plHtml(it, P, 40, !!o) + this._mnHtml(it, P) + '<div class="gm-who"><b>' + (o ? e(o.name || 'Twoja planeta') : e(name)) + st(it) + (hx ? '<i class="gm-dt" style="background:' + hx + '" title="Tag"></i>' : '') + (pf ? '<i class="gm-dt" style="background:' + pf[1] + '" title="' + e(pf[2]) + '"></i>' : '') + '</b><small>' + key + (it.m ? ' · księżyc' : '') + '</small></div><div class="gm-rk">' + rk + '</div><div class="gm-bt">' + bt + '<button type="button" data-gm="gal" title="Pokaż w galaktyce gry">' + ico('globe') + '</button></div></div>'; }).join('') || '<div class="gm-ms">Pusty układ — brak planet w API.</div>';
+            return '<div class="gm-row' + (this.sel === it.p ? ' on' : '') + '" data-p="' + it.p + '" style="animation-delay:' + (n * 28) + 'ms"><em>' + it.p + '</em>' + this._plHtml(it, P, 40, !!o) + this._mnHtml(it, P) + '<div class="gm-who"><b>' + (o ? e(o.name || 'Twoja planeta') : e(name)) + (d.al && d.al[it.o] && d.at && d.at[d.al[it.o]] ? '<span class="gm-al" title="Sojusz">' + e(d.at[d.al[it.o]]) + '</span>' : '') + st(it) + (hx ? '<i class="gm-dt" style="background:' + hx + '" title="Tag"></i>' : '') + (pf ? '<i class="gm-dt" style="background:' + pf[1] + '" title="' + e(pf[2]) + '"></i>' : '') + '</b><small>' + key + (it.m ? ' · księżyc' : '') + '</small></div><div class="gm-rk">' + rk + '</div><div class="gm-bt">' + bt + '<button type="button" data-gm="gal" title="Pokaż w galaktyce gry">' + ico('globe') + '</button></div></div>'; }).join('') || '<div class="gm-ms">Pusty układ — brak planet w API.</div>';
         const html = strip + '\u0001' + rows + '\u0001' + pool.p.length; if (gv._side !== html) { gv._side = html; gv.querySelector('.gm-strip').innerHTML = strip; gv.querySelector('.gm-tbl').innerHTML = rows; }
         const dt = d.hts ? new Date(d.hts * 1000) : new Date(d.t), ds = ('0' + dt.getDate()).slice(-2) + '.' + ('0' + (dt.getMonth() + 1)).slice(-2) + '.' + dt.getFullYear(), sr = 'Dane: publiczne API gry · układ ' + P.g + ':' + P.s + ' · ' + items.length + ' planet · ranking z ' + ds + ' · nowe planety mogą być widoczne dopiero następnego dnia' + (pool.p.length ? '' : ' · grafiki planet: zastępcze (brak próbek z listy planet)');
         if (gv._sr !== sr) { gv._sr = sr; gv.querySelector('.gm-src').textContent = sr; }

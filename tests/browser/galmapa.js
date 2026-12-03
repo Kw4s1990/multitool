@@ -4,7 +4,8 @@ const script = fs.readFileSync(process.argv[2], 'utf8').replace('const App = {};
 const page = () => '<!doctype html><html><head><meta name="ogame-planet-id" content="111"><meta name="ogame-player-id" content="900"><meta name="ogame-planet-coordinates" content="1:100:5"><meta name="ogame-planet-type" content="planet"></head><body style="background:#111"><div id="diameterContentField">11.912km (<span>301</span>/410)</div><div id="planetList"><div class="smallplanet"><a class="planetlink" href="?cp=111"><span class="planet-koords">[1:100:5]</span></a></div></div><div id="eventboxContent"><table id="eventContent"><tbody></tbody></table></div></body></html>';
 (async () => {
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1400, height: 950 } });
-  const XML = { '/api/players.xml': '<players><player id="1" name="Tadzio" status="i"/><player id="2" name="Fragen"/><player id="900" name="Tester"/></players>',
+  const XML = { '/api/players.xml': '<players><player id="1" name="Tadzio" status="i" alliance="77"/><player id="2" name="Fragen"/><player id="900" name="Tester"/></players>',
+    '/api/alliances.xml': '<alliances><alliance id="77" name="ZaDarmo" tag="ZaDarmo"/></alliances>',
     '/api/universe.xml': '<universe><planet id="111" player="900" coords="1:100:5"><moon id="115"/></planet><planet id="301" player="1" coords="1:100:3"><moon id="302"/></planet><planet id="303" player="2" coords="1:100:9"/><planet id="304" player="2" coords="1:101:4"/><planet id="305" player="1" coords="2:50:7"/></universe>' };
   let spied = 0;
   await ctx.route('**/*', r => { const u = new URL(r.request().url()); if (/\/api\/highscore\.xml/.test(u.pathname)) return r.fulfill({ contentType: 'text/xml', body: '<highscore timestamp="1796000000"><player id="1" position="7" score="12345"/><player id="2" position="3" score="99999"/></highscore>' });
@@ -35,7 +36,7 @@ const page = () => '<!doctype html><html><head><meta name="ogame-planet-id" cont
   t(/Twoja planeta|Alfa/.test(r.txt), 'domyślnie wybrana własna planeta ' + r.txt.slice(0, 40));
   await p.evaluate(() => document.querySelector('#tm-pmap-gal .gm-row[data-p="3"]').click()); await p.waitForTimeout(300);
   const c3 = await p.evaluate(() => { const e = document.querySelector('#tm-pmap-gal .gm-row.on'); return e.textContent + e.innerHTML; });
-  t(/Tadzio/.test(c3) && /nieaktywny/.test(c3) && /#7/.test(c3) && /12 345/.test(c3) && /księżyc/.test(c3), 'wiersz gracza: nick, status, ranking, księżyc ' + c3.slice(0, 120));
+  t(/Tadzio/.test(c3) && /nieaktywny/.test(c3) && /#7/.test(c3) && /12 345/.test(c3) && /księżyc/.test(c3) && /gm-al[^>]*>ZaDarmo</.test(c3), 'wiersz gracza: nick, sojusz, status, ranking, księżyc ' + c3.slice(0, 120));
   await p.evaluate(() => document.querySelector('#tm-pmap-gal .gm-row[data-p="3"] [data-gm="spy"]').click()); await p.evaluate(() => document.querySelector('#tm-pmap-gal .gm-row[data-p="3"] [data-gm="spy3"]').click());
   t(await p.evaluate(() => window.__spy) === '1:100:3:3', 'szpiegowanie planety i księżyca przez funkcję listy tagów ' + await p.evaluate(() => window.__spy));
   await p.evaluate(() => document.querySelector('#tm-pmap-gal .gm-row[data-p="3"] [data-gm="pin"]').click()); await p.waitForTimeout(150);
