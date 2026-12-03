@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.272
+// @version      55.273
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -58,7 +58,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.272';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.273';
 
 const App = {};
 
@@ -257,9 +257,10 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.272
+        Co nowego — v55.273
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>⚖ Przyciski limitów w odprawie</b>: zamiast pól wyboru — trzy przyciski w jednym rzędzie (zielony ON / czerwony OFF) i samo ⚙ bez podpisu; mieszczą się na telefonie.</li>
         <li style="margin-bottom: 5px;"><b>⚡ Koniec lagów od panelu planet</b>: pomiar na żywej stronie pokazał ~90 zmian stylu na sekundę i przebudowę całego panelu ~3 razy na sekundę (odliczanie lotów) — to budziło wszystkie obserwatory strony i gubiło stuknięcia na telefonie. Teraz zmiany idą w miejscu (tylko różnice), a układ kolumny lotów liczy się bez nadmiarowych zapisów.</li>
         <li style="margin-bottom: 5px;"><b>↵ Enter na telefonie nie zacina się</b>: przycisk reaguje od razu po puszczeniu palca (bez opóźnienia zbliżenia i bez gubienia stuknięcia) i nie wykonuje się dwa razy. Naprawiono też odświeżanie ramki celu co 3 s, które przestało działać w 55.264.</li>
         <li style="margin-bottom: 5px;"><b>📦 Plik mieści się w limicie Greasy Fork</b>: skrypt przekroczył 2 097 152 znaki i nie dało się go wgrać. Z pliku wynikowego wycięto długie notatki zmian w komentarzach (pełne są w repozytorium); działanie bez zmian.</li>
@@ -18114,11 +18115,12 @@ App.Limiters = {
         if (!/component=fleetdispatch/.test(location.search)) return;
         const brf = document.querySelector('#fleet2 #briefing') || (document.getElementById('consumption') && document.getElementById('consumption').closest('ul')), host = brf || document.getElementById('inhalt') || document.getElementById('middle'); if (!host) return;
         let b = document.getElementById('ogc-lim-box'); if (b) { if (brf && b.parentNode !== brf.parentNode && b.parentNode !== brf) (brf.tagName === 'UL' ? brf.parentNode : brf).appendChild(b); return; }
-        if (!document.getElementById('ogc-lim-box-css')) { const st = document.createElement('style'); st.id = 'ogc-lim-box-css'; st.textContent = '#ogc-lim-box{margin:8px 0;padding:6px 10px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:rgba(10,20,34,.85);border:1px solid #1f2d3b;border-radius:4px;color:#b5c9dc;font:12px Arial,sans-serif}#ogc-lim-box label{display:flex;align-items:center;gap:6px;cursor:pointer}#ogc-lim-box button{cursor:pointer;color:#cbdcf0;background:#10203a;border:1px solid #1b3350;border-radius:6px;padding:3px 10px;font:12px Arial,sans-serif}'; document.head.appendChild(st); }
+        if (!document.getElementById('ogc-lim-box-css')) { const st = document.createElement('style'); st.id = 'ogc-lim-box-css'; st.textContent = '#ogc-lim-box{margin:8px 0 2px;display:flex;gap:6px;align-items:stretch;font:12px Arial,sans-serif}#ogc-lim-box label{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;text-align:center;gap:5px;padding:8px 4px;border-radius:8px;cursor:pointer;font-weight:700;line-height:1.15;color:#ffd9d9;background:rgba(150,30,30,.35);border:1px solid #8c2b2b;user-select:none;-webkit-tap-highlight-color:transparent}#ogc-lim-box label:before{content:"OFF";font-size:9px;font-weight:700;padding:2px 4px;border-radius:4px;background:#8c2b2b;color:#fff}#ogc-lim-box label.on{color:#d9ffe6;background:rgba(30,140,80,.35);border-color:#2fae6a;box-shadow:0 0 8px rgba(47,174,106,.35)}#ogc-lim-box label.on:before{content:"ON";background:#2fae6a}#ogc-lim-box label input{position:absolute;opacity:0;pointer-events:none;width:0;height:0}#ogc-lim-box button{flex:0 0 44px;cursor:pointer;color:#cbdcf0;background:#10203a;border:1px solid #1b3350;border-radius:8px;font:18px Arial,sans-serif;padding:0}';  /* [55.273] przyciski ON (zielone) / OFF (czerwone) zamiast pól wyboru */ document.head.appendChild(st); }
         b = document.createElement('div'); b.id = 'ogc-lim-box';
-        b.innerHTML = '<b style="color:#6f9fc8">Limity</b><label><input type="checkbox" data-lr="1"' + (this.on(this.RES_KEY) ? ' checked' : '') + '> Limit zasobów</label><label><input type="checkbox" data-lh="1"' + (this.on(this.SH_KEY) ? ' checked' : '') + '> Limit statków</label><label><input type="checkbox" data-lf="1"' + (this.nofood() ? ' checked' : '') + '> Ignoruj jedzenie</label><button type="button" data-lo="1">⚙ Ustawienia limitów</button>';
+        const lb = (a, on, txt) => '<label class="' + (on ? 'on' : '') + '"><input type="checkbox" ' + a + '="1"' + (on ? ' checked' : '') + '>' + txt + '</label>';
+        b.innerHTML = lb('data-lr', this.on(this.RES_KEY), 'Limit zasobów') + lb('data-lh', this.on(this.SH_KEY), 'Limit statków') + lb('data-lf', this.nofood(), 'Ignoruj jedzenie') + '<button type="button" data-lo="1" title="Ustawienia limitów" aria-label="Ustawienia limitów">⚙</button>';
         (brf && brf.tagName === 'UL' ? brf.parentNode : host).appendChild(b);   // [55.266] w odprawie (krok 2), pod listą celu / zużycia
-        b.addEventListener('change', ev => { const t = ev.target; if (t.hasAttribute('data-lr')) App.Storage.set(this.RES_KEY, !!t.checked); else if (t.hasAttribute('data-lh')) App.Storage.set(this.SH_KEY, !!t.checked); else if (t.hasAttribute('data-lf')) { const c = App.Storage.get(App.Dash.COL_KEY, null) || {}; c.nofood = !!t.checked; App.Storage.set(App.Dash.COL_KEY, c); if (t.checked) this.dropFood(); } });
+        b.addEventListener('change', ev => { const t = ev.target; try { t.closest('label').classList.toggle('on', !!t.checked); } catch (_) { /* bez zmiany koloru */ } if (t.hasAttribute('data-lr')) App.Storage.set(this.RES_KEY, !!t.checked); else if (t.hasAttribute('data-lh')) App.Storage.set(this.SH_KEY, !!t.checked); else if (t.hasAttribute('data-lf')) { const c = App.Storage.get(App.Dash.COL_KEY, null) || {}; c.nofood = !!t.checked; App.Storage.set(App.Dash.COL_KEY, c); if (t.checked) this.dropFood(); } });
         b.addEventListener('click', ev => { if (ev.target.closest('[data-lo]')) this.open(); });
     },
     button: function() {
