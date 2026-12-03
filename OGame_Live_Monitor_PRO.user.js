@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.230
+// @version      55.231
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -61,7 +61,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.230';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.231';
 
 const App = {};
 
@@ -253,7 +253,7 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.230
+        Co nowego — v55.231
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
         <li style="margin-bottom: 5px;"><b>🧮 Panel kosztów i braków znów widoczny</b>: okno szczegółów budowy w grze ma stałą wysokość i obcinało nasz panel (bez OGLight nie było go widać). Teraz panel pojawia się pod oknem szczegółów (koszt, ile masz, ile brakuje, MSU, czas z produkcji, ostrzeżenie o magazynie).</li>
@@ -18046,7 +18046,7 @@ App.PlanetPanel = {
         + '#ogc-pp .rail{position:relative;width:158px;flex:none}#ogc-pp.m-e .rail{width:210px;background:rgba(9,17,29,.94);border:1px solid #1d3552;border-radius:10px;padding:4px}#ogc-pp .rh{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#7f93aa;height:20px;line-height:20px;padding-left:6px}'
         + '#ogc-pp .rrow{position:absolute;left:0;right:0;display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding-left:7px;border-left:2px dotted transparent;box-sizing:border-box;overflow:hidden}#ogc-pp .rrow.has{border-left-color:#1d3552}'
         + '#ogc-pp .fl{display:flex;align-items:center;gap:5px;padding:4px 6px;border-radius:7px;background:#0a1220;border:1px solid #1d3552;margin-bottom:3px;font-size:10px}#ogc-pp .fl.hs{border-color:#ff5a5a}#ogc-pp .fl b{font-weight:500;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:help}#ogc-pp .fl .tm2{font:10px monospace;color:#9fb4c9}#ogc-pp .fl.nof{color:#7f93aa}'
-        + '#ogc-pp .rcp{margin:6px 0 2px;padding:6px 6px;border-radius:5px;background:linear-gradient(#293746,#212a36 8px,#171c25);border:1px solid #1d2b3b}#ogc-pp .rcp .rr{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:6px;height:24px;font-variant-numeric:tabular-nums}#ogc-pp .rcp .rr i{display:flex;width:28px;height:18px;color:var(--c)}#ogc-pp .rcp .rr i svg{width:18px;height:18px}#ogc-pp .rcp .rr b{text-align:right;font:700 12px Arial,sans-serif;color:var(--c)}#ogc-pp .rcp .rr span{min-width:58px;text-align:right;font:11px Arial,sans-serif;color:#7fa0c8}#ogc-pp .rcp small{font-size:9px;margin-left:1px;opacity:.8}.rcp .rr .gi{display:block;width:28px;height:18px;background:center/28px auto no-repeat}.rcp .m .gi{background-image:url(https://gf2.geo.gfsrv.net/cdn1c/4230ff01e100a38a72dadfa7de0661.png)}.rcp .c .gi{background-image:url(https://gf1.geo.gfsrv.net/cdn65/596ba85baa74145390e04f7428d93e.png)}.rcp .d .gi{background-image:url(https://gf1.geo.gfsrv.net/cdnc0/7a7bf2b8edcd74ebafe31dfbae14aa.png)}#ogc-pp .rcp .m{--c:#a9b4c2}#ogc-pp .rcp .c{--c:#6fa8ff}#ogc-pp .rcp .d{--c:#4fd18f}#ogc-pp .rcp .u{--c:#e6f1fb}#ogc-pp .rcp .u i{font:700 11px Arial,sans-serif;align-items:center}#ogc-pp .rcp .u em{font-style:normal}#ogc-pp.col .rcp{display:none}'
+        + '#ogc-pp .rcp{margin:6px 0 2px;padding:6px 6px;border-radius:5px;background:linear-gradient(#293746,#212a36 8px,#171c25);border:1px solid #1d2b3b}#ogc-pp .rcp .rr{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:6px;height:24px;font-variant-numeric:tabular-nums}#ogc-pp .rcp .rr i{display:flex;width:28px;height:18px;color:var(--c)}#ogc-pp .rcp .rr i svg{width:18px;height:18px}#ogc-pp .rcp .rr b{text-align:right;font:700 12px Arial,sans-serif;color:var(--c)}#ogc-pp .rcp .rr span{min-width:58px;text-align:right;font:11px Arial,sans-serif;color:#7fa0c8}#ogc-pp .rcp small{font-size:9px;margin-left:1px;opacity:.8}body.ogc-pp-on #bannerskyscrapercomponent{position:relative;left:18px}.rcp .rr .gi{display:block;width:28px;height:18px;background:center/28px auto no-repeat}.rcp .m .gi{background-image:url(https://gf2.geo.gfsrv.net/cdn1c/4230ff01e100a38a72dadfa7de0661.png)}.rcp .c .gi{background-image:url(https://gf1.geo.gfsrv.net/cdn65/596ba85baa74145390e04f7428d93e.png)}.rcp .d .gi{background-image:url(https://gf1.geo.gfsrv.net/cdnc0/7a7bf2b8edcd74ebafe31dfbae14aa.png)}#ogc-pp .rcp .m{--c:#a9b4c2}#ogc-pp .rcp .c{--c:#6fa8ff}#ogc-pp .rcp .d{--c:#4fd18f}#ogc-pp .rcp .u{--c:#e6f1fb}#ogc-pp .rcp .u i{font:700 11px Arial,sans-serif;align-items:center}#ogc-pp .rcp .u em{font-style:normal}#ogc-pp.col .rcp{display:none}'
         + '@media (max-width:900px){#ogc-pp .pn{width:260px!important}}',
     _top: function() { const v = parseInt(App.Storage.getRaw(this.TOP_KEY, ''), 10); return isFinite(v) && v > 0 ? v : 150; },
     // panel stoi tam, gdzie lista planet z gry (przy treści gry), a nie przy krawędzi okna; bez zapisu — tuż za prawą krawędzią treści gry
