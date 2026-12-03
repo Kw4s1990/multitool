@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.274
+// @version      55.275
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -58,7 +58,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.274';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.275';
 
 const App = {};
 
@@ -257,9 +257,10 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.274
+        Co nowego — v55.275
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🛡 Obrona i statki w Celach = sztuki</b>: przycisk „dodaj do Celów” na karcie obrony / statku pyta „ile sztuk?” (+10 / +50 / +100 lub własna liczba) zamiast dodawać poziom albo jedną sztukę.</li>
         <li style="margin-bottom: 5px;"><b>⚖ Przyciski limitów na pełną szerokość odprawy</b>: w 55.273 w grze kurczyły się do wąskiego paska obok surowców; teraz zajmują całą szerokość pod listą celu i zużycia (na wąskim ekranie zawijają się do drugiego rzędu).</li>
         <li style="margin-bottom: 5px;"><b>⚖ Przyciski limitów w odprawie</b>: zamiast pól wyboru — trzy przyciski w jednym rzędzie (zielony ON / czerwony OFF) i samo ⚙ bez podpisu; mieszczą się na telefonie.</li>
         <li style="margin-bottom: 5px;"><b>⚡ Koniec lagów od panelu planet</b>: pomiar na żywej stronie pokazał ~90 zmian stylu na sekundę i przebudowę całego panelu ~3 razy na sekundę (odliczanie lotów) — to budziło wszystkie obserwatory strony i gubiło stuknięcia na telefonie. Teraz zmiany idą w miejscu (tylko różnice), a układ kolumny lotów liczy się bez nadmiarowych zapisów.</li>
@@ -18677,7 +18678,7 @@ App.CostPanel = {
         if (!sp || !C || !this.on()) { if (ab) ab.remove(); return; }
         const tree = !!document.querySelector('#technologydetails button.technology_tree'), GP = App.GoalPlus, cp = GP && GP._cp ? GP._cp() : null, pl = cp && C.key && !GP._account(C.id) ? cp.coords + (cp.moon ? 'm' : '') : '', on = !!(C.key && GP.has(C.id, pl));
         const B = (a, ic, ttl, cls) => '<i data-a="' + a + '" class="' + (cls || '') + '" title="' + ttl + '">' + this.SV[ic] + '</i>';
-        const html = (tree ? B('tree', 'tree', 'Wymagania (drzewo technologii)') : '') + (C.lvlSel ? B('prev', 'prev', 'Niższy poziom docelowy', C.off > 0 ? '' : 'off') + B('reset', 'reset', 'Wróć do następnego poziomu', C.off > 0 ? '' : 'off') + B('next', 'next', 'Wyższy poziom docelowy') : '') + (C.key ? B('list', 'list', on ? 'Już w Celach — kliknij, żeby dodać ponownie' : 'Dodaj do Celów (poziom docelowy ' + C.T + ')', on ? 'on' : '') : '');
+        const html = (tree ? B('tree', 'tree', 'Wymagania (drzewo technologii)') : '') + (C.lvlSel ? B('prev', 'prev', 'Niższy poziom docelowy', C.off > 0 ? '' : 'off') + B('reset', 'reset', 'Wróć do następnego poziomu', C.off > 0 ? '' : 'off') + B('next', 'next', 'Wyższy poziom docelowy') : '') + (C.key ? B('list', 'list', on ? 'Już w Celach — kliknij, żeby dodać ponownie' : (C.units ? 'Dodaj do Celów (ile sztuk?)' : 'Dodaj do Celów (poziom docelowy ' + C.T + ')'), on ? 'on' : '') : '');
         if (!ab) { if (getComputedStyle(sp).position === 'static') sp.style.position = 'relative'; ab = document.createElement('div'); ab.className = 'ogc-act'; sp.appendChild(ab);
             ab.addEventListener('click', ev => { const i = ev.target.closest('i[data-a]'); if (!i || i.classList.contains('off')) return; ev.preventDefault(); ev.stopPropagation(); this.act(i.getAttribute('data-a')); }); }
         else if (ab.parentNode !== sp) sp.appendChild(ab);
@@ -18689,7 +18690,8 @@ App.CostPanel = {
         if (a === 'prev') { this._sel.off = Math.max(0, this._sel.off - 1); this.render(); return; }
         if (a === 'next') { this._sel.off = Math.min(499, this._sel.off + 1); this.render(); return; }
         if (a === 'reset') { this._sel.off = 0; this.render(); return; }
-        if (a === 'list' && C.key) { const cp = GP._cp(); if (!cp) return; const pl = cp.coords + (cp.moon ? 'm' : ''); try { const ok = GP.add({ id: C.id, key: C.key, from: C.to - 1, to: C.T, units: C.units ? C.amt : 0, coords: pl }); if (ok !== false) GP._toast('➕ Dodano do Celów: ' + (C.units ? C.amt + ' szt.' : 'do poz. ' + C.T)); } catch (e) { App.Logger.error('CostPanel.list', e); } this.bar(); try { GP.decorateTiles(); } catch (_) { /* kafelki */ } }
+        if (a === 'list' && C.key) { const cp = GP._cp(); if (!cp) return; const pl = cp.coords + (cp.moon ? 'm' : '');
+            if (C.units) { try { const li = document.querySelector('li[data-technology="' + C.id + '"]') || document.querySelector('#technologydetails'); GP.popover(li, C.id, C.key, pl); } catch (e) { App.Logger.error('CostPanel.units', e); } return; } try { const ok = GP.add({ id: C.id, key: C.key, from: C.to - 1, to: C.T, units: C.units ? C.amt : 0, coords: pl }); if (ok !== false) GP._toast('➕ Dodano do Celów: ' + (C.units ? C.amt + ' szt.' : 'do poz. ' + C.T)); } catch (e) { App.Logger.error('CostPanel.list', e); } this.bar(); try { GP.decorateTiles(); } catch (_) { /* kafelki */ } }
     },
     cell: function(cls, v, bar, color, sign) { const f = (sign || '') + this._f(v), m = /^([^\dA-Za-z]?[\d,]+)([a-zA-Z]*)$/.exec(f); return '<div class="c ' + cls + '" title="' + this._x(v) + (cls === 'miss' ? ' — kliknij, by skopiować brakującą ilość' : '') + '"' + (cls === 'miss' ? ' data-copy="' + Math.ceil(Math.abs(v)) + '"' : '') + (color ? ' style="--c:' + color + '"' : '') + '>' + (m ? m[1] + (m[2] ? '<small>' + m[2] + '</small>' : '') : f) + (bar != null ? '<i style="width:' + Math.max(0, Math.min(100, bar)) + '%"></i>' : '') + '</div>'; },
     render: function() {
