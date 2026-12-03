@@ -29,7 +29,7 @@ const page = () => `<!doctype html><html><head><title>OGame</title>
   await p.evaluate(() => { const i = document.getElementById('build_amount'); i.value = '2'; i.dispatchEvent(new Event('input', { bubbles: true })); }); await p.waitForTimeout(300);
   x = await txt(); t(/−2,50M/.test(x), 'liczba w polu zmienia koszt (×2: brak 2,50M) ' + x.slice(0, 90));
   await p.evaluate(() => { document.getElementById('technologydetails_content').innerHTML = '<div id="technologydetails"><div class="content"><div class="costs"><ul><li class="resource metal" data-value="100">100</li></ul></div></div></div>'; }); await p.waitForTimeout(400);
-  t(await p.evaluate(() => !!document.querySelector('#technologydetails .costs #ogc-cp')), 'po wybraniu innej pozycji panel odtwarza się w nowych kosztach');
+  t(await p.evaluate(() => !!document.querySelector('#technologydetails #ogc-cp') && document.querySelector('#ogc-cp').nextElementSibling.classList.contains('costs')), 'po wybraniu innej pozycji panel odtwarza się w nowych kosztach');
   await p.evaluate(() => { localStorage.setItem('ogc_costpanel', '0'); window.__App.CostPanel.render(); });
   t(await p.evaluate(() => !document.getElementById('ogc-cp')), 'wyłączenie (ogc_costpanel = 0) usuwa panel');
   t(errs.length === 0, 'brak błędów strony ' + errs.join('|'));

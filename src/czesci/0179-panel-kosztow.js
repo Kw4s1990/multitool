@@ -22,22 +22,22 @@ App.CostPanel = {
         return out;
     },
     _amount: function() { const i = document.querySelector('#technologydetails #build_amount, #technologydetails input[name="amount"], #build_amount'); const v = i ? parseInt(String(i.value).replace(/\D/g, ''), 10) : 0; return v > 0 ? v : 1; },
-    css: '#technologydetails .ogl_costsWrapper{display:none!important}'
-        + '#ogc-cp{margin:6px 0 0;padding:6px;border-radius:6px;background:linear-gradient(#0f1826,#0a111c);border:1px solid #1d3552;color:#dce9f6;font:11px Arial,sans-serif}'
+    css: '#technologydetails .ogl_costsWrapper{display:none!important}#technologydetails .information:has(#ogc-cp) .costs,#technologydetails .information:has(#ogc-cp) ul.narrow{display:none!important}'
+        + '#ogc-cp{margin:2px 0 0;padding:4px 5px;border-radius:6px;background:linear-gradient(#0f1826,#0a111c);border:1px solid #1d3552;color:#dce9f6;font:11px Arial,sans-serif}'
         + '#ogc-cp.ov{position:absolute;box-sizing:border-box;margin:0;z-index:1000;box-shadow:0 5px 14px rgba(0,0,0,.55)}'
         + '#ogc-cp .h,#ogc-cp .r{display:grid;grid-template-columns:34px repeat(3,minmax(0,1fr));gap:3px;align-items:center}'
-        + '#ogc-cp .h{margin-bottom:3px}#ogc-cp .hc{height:17px;border-radius:4px;background:#222c3a;color:#9aa7b6;display:flex;align-items:center;justify-content:center;gap:3px;font:700 11px Arial,sans-serif;white-space:nowrap}#ogc-cp .hc svg{width:13px;height:13px}'
-        + '#ogc-cp .r{margin-top:3px}'
-        + '#ogc-cp .ic{height:20px;display:flex;align-items:center;justify-content:center;font:700 11px Arial,sans-serif;color:#e6f1fb}#ogc-cp .ic .ri{display:inline-block;zoom:.55;flex:none}#ogc-cp .ic .ri i{display:block}'
-        + '#ogc-cp .c{height:20px;border-radius:4px;background:#161f2c;display:flex;align-items:center;justify-content:center;font:600 12px Arial,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}'
+        + '#ogc-cp .h{margin-bottom:3px}#ogc-cp .hc{height:15px;border-radius:4px;background:#222c3a;color:#9aa7b6;display:flex;align-items:center;justify-content:center;gap:3px;font:700 11px Arial,sans-serif;white-space:nowrap}#ogc-cp .hc svg{width:13px;height:13px}'
+        + '#ogc-cp .r{margin-top:2px}'
+        + '#ogc-cp .ic{height:18px;display:flex;align-items:center;justify-content:center;font:700 11px Arial,sans-serif;color:#e6f1fb}#ogc-cp .ic .ri{display:inline-block;zoom:.55;flex:none}#ogc-cp .ic .ri i{display:block}'
+        + '#ogc-cp .c{height:18px;border-radius:4px;background:#161f2c;display:flex;align-items:center;justify-content:center;font:600 12px Arial,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}'
         + '#ogc-cp .c small{font-size:9px;margin-left:1px;opacity:.8}#ogc-cp .c.need{color:#f2b84a}#ogc-cp .c.have{color:#a9c6e8}#ogc-cp .c.miss{color:#ff6b7a}#ogc-cp .c.ok{color:#63e0a1}'
-        + '#ogc-cp .f{display:flex;flex-wrap:wrap;gap:3px;margin-top:6px}#ogc-cp .f span{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border-radius:4px;background:#161f2c;color:#cfdbe8;font:600 11px Arial,sans-serif;white-space:nowrap}#ogc-cp .f svg{width:13px;height:13px;flex:none;color:#9aa7b6}#ogc-cp .f .w{color:#ff9f5a}#ogc-cp .f .m{color:#ff6b7a}#ogc-cp .f .g{color:#63e0a1}',
+        + '#ogc-cp .f{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}#ogc-cp .f span{display:inline-flex;align-items:center;gap:4px;height:18px;padding:0 8px;border-radius:4px;background:#161f2c;color:#cfdbe8;font:600 11px Arial,sans-serif;white-space:nowrap}#ogc-cp .f svg{width:13px;height:13px;flex:none;color:#9aa7b6}#ogc-cp .f .w{color:#ff9f5a}#ogc-cp .f .m{color:#ff6b7a}#ogc-cp .f .g{color:#63e0a1}',
 
     cell: function(cls, v, bar, color, sign) { const f = (sign || '') + this._f(v), m = /^([^\dA-Za-z]?[\d,]+)([a-zA-Z]*)$/.exec(f); return '<div class="c ' + cls + '" title="' + this._x(v) + '"' + (color ? ' style="--c:' + color + '"' : '') + '>' + (m ? m[1] + (m[2] ? '<small>' + m[2] + '</small>' : '') : f) + (bar != null ? '<i style="width:' + Math.max(0, Math.min(100, bar)) + '%"></i>' : '') + '</div>'; },
     render: function() {
         try {
             const box = document.querySelector('#technologydetails .costs'); let el = document.getElementById('ogc-cp');
-            const wr = document.getElementById('technologydetails_wrapper'), ov = !!(wr && getComputedStyle(wr).overflow === 'hidden');   // [55.220] okno szczegółów w grze ma stałą wysokość z obcięciem (overflow:hidden) — panel w środku był niewidoczny; wtedy rysujemy go jako nakładkę pod oknem
+            const wr = document.getElementById('technologydetails_wrapper'), ov = false;   // [55.220] okno szczegółów w grze ma stałą wysokość z obcięciem (overflow:hidden) — panel w środku był niewidoczny; wtedy rysujemy go jako nakładkę pod oknem
             if (!this.on() || !box || (ov && !(wr.getBoundingClientRect().height > 0))) { if (el) el.remove(); return; }
             const items = [], amt = this._amount(); box.querySelectorAll('ul li.resource').forEach(li => { const k = ['metal', 'crystal', 'deuterium'].find(x => li.classList.contains(x)); if (!k) return; const v = parseFloat(li.getAttribute('data-value')); if (isFinite(v)) items.push({ k: k, v: v * amt }); });
             if (!items.length) { if (el) el.remove(); return; }
@@ -57,8 +57,7 @@ App.CostPanel = {
             const dur = gt('li.build_duration'), en = gt('li.additional_energy_consumption'), until = msuMiss > 0 ? (hours > 0 && !noProd ? this._d(hours) : 'nie wiadomo') : 'teraz';
             h += '<div class="f">' + (dur ? '<span title="Czas budowy">' + SV.time + dur + '</span>' : '') + (en ? '<span class="' + (/^[-−]/.test(en) ? 'm' : 'g') + '" title="Zmiana zapotrzebowania na energię">' + SV.bolt + en + '</span>' : '') + '<span class="' + (msuMiss > 0 ? '' : 'g') + '" title="' + (msuMiss > 0 ? 'Brakuje ' + this._f(msuMiss) + ' MSU — czas uzbierania z produkcji tej planety' : 'Surowców wystarczy') + '">' + SV.clock + until + '</span>' + (small.length ? '<span class="w">⚠ magazyn za mały: ' + small.join(', ') + '</span>' : '') + '</div>';
             if (!el) { el = document.createElement('div'); el.id = 'ogc-cp'; }
-            if (ov) { const host = wr.parentElement; if (el.parentNode !== host) host.appendChild(el); el.classList.add('ov'); el.style.left = wr.offsetLeft + 'px'; el.style.top = (wr.offsetTop + wr.offsetHeight + 4) + 'px'; el.style.width = wr.offsetWidth + 'px'; }
-            else { el.classList.remove('ov'); el.style.left = el.style.top = el.style.width = ''; if (el.parentNode !== box) box.appendChild(el); }
+            { const host = box.parentElement || box; if (el.parentNode !== host || el.nextElementSibling !== box) host.insertBefore(el, box); }   // [55.233] w oryginalnej karcie, w miejscu kosztów gry (jak OGLight): reszta listy gry (czas, energia, wymagania) jest ukryta, bo panel ma to samo
             if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
         } catch (e) { App.Logger.error('CostPanel.render', e); }
     },
