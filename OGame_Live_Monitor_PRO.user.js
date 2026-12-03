@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.225
+// @version      55.226
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -61,7 +61,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.225';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.226';
 
 const App = {};
 
@@ -253,7 +253,7 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.225
+        Co nowego — v55.226
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
         <li style="margin-bottom: 5px;"><b>🧮 Panel kosztów i braków znów widoczny</b>: okno szczegółów budowy w grze ma stałą wysokość i obcinało nasz panel (bez OGLight nie było go widać). Teraz panel pojawia się pod oknem szczegółów (koszt, ile masz, ile brakuje, MSU, czas z produkcji, ostrzeżenie o magazynie).</li>
@@ -18839,8 +18839,8 @@ App.ExpeMark = {
     _j: function(rd, a) { try { return JSON.parse(rd.getAttribute(a) || '{}') || {}; } catch (_) { return {}; } },
     css: '.ogc-em{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:9px;font:700 10px Arial,sans-serif;color:#0a1220;background:var(--c);vertical-align:middle;white-space:nowrap}'
         + '.msg.ogc-em-t{box-shadow:inset 3px 0 0 var(--c)}'
-        + '.msg.ogc-ec-on:not(.ogc-ec-open) .msgContent{display:none!important}'
-        + 'html.ogc-ec-pre .msg:has(.rawMessageData[data-raw-messagetype="41"], .rawMessageData[data-raw-messagetype="61"][data-raw-discoverytype="artifacts"]):not(.ogc-ec-open) .msgContent{display:none!important}'   // oryginał chowany od razu (bez mignięcia przed narysowaniem kafelka)
+        + '.msg.ogc-ec-on:not(.ogc-ec-open) .msgContent,.msg.ogc-ec-on:not(.ogc-ec-open)>.content-box{display:none!important}'
+        + 'html.ogc-ec-pre .msg:has(.rawMessageData[data-raw-messagetype="41"], .rawMessageData[data-raw-messagetype="61"][data-raw-discoverytype="artifacts"]):not(.ogc-ec-open) :is(.msgContent,.content-box){display:none!important}'   // oryginał chowany od razu (bez mignięcia przed narysowaniem kafelka)
         + '.ogc-ec{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0 2px}'
         + '.ogc-ec .fr{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}'
         + '.ogc-ec .chip{display:flex;align-items:center;gap:10px;padding:6px 12px 6px 8px;border-radius:5px;background:#0a1220;border:1px solid var(--c,#324057);box-shadow:0 0 14px -4px var(--c,transparent)}'

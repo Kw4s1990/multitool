@@ -38,8 +38,8 @@ App.ExpeMark = {
     _j: function(rd, a) { try { return JSON.parse(rd.getAttribute(a) || '{}') || {}; } catch (_) { return {}; } },
     css: '.ogc-em{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:9px;font:700 10px Arial,sans-serif;color:#0a1220;background:var(--c);vertical-align:middle;white-space:nowrap}'
         + '.msg.ogc-em-t{box-shadow:inset 3px 0 0 var(--c)}'
-        + '.msg.ogc-ec-on:not(.ogc-ec-open) .msgContent{display:none!important}'
-        + 'html.ogc-ec-pre .msg:has(.rawMessageData[data-raw-messagetype="41"], .rawMessageData[data-raw-messagetype="61"][data-raw-discoverytype="artifacts"]):not(.ogc-ec-open) .msgContent{display:none!important}'   // oryginał chowany od razu (bez mignięcia przed narysowaniem kafelka)
+        + '.msg.ogc-ec-on:not(.ogc-ec-open) .msgContent,.msg.ogc-ec-on:not(.ogc-ec-open)>.content-box{display:none!important}'
+        + 'html.ogc-ec-pre .msg:has(.rawMessageData[data-raw-messagetype="41"], .rawMessageData[data-raw-messagetype="61"][data-raw-discoverytype="artifacts"]):not(.ogc-ec-open) :is(.msgContent,.content-box){display:none!important}'   // oryginał chowany od razu (bez mignięcia przed narysowaniem kafelka)
         + '.ogc-ec{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0 2px}'
         + '.ogc-ec .fr{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}'
         + '.ogc-ec .chip{display:flex;align-items:center;gap:10px;padding:6px 12px 6px 8px;border-radius:5px;background:#0a1220;border:1px solid var(--c,#324057);box-shadow:0 0 14px -4px var(--c,transparent)}'
