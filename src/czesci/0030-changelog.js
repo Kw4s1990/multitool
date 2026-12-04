@@ -4,9 +4,10 @@
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.287
+        Co nowego — v55.288
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>Raport szpiegowski</b>: ukryty systemowy blok „Surowce” (ikony metalu, kryształu itd.) — te dane są już na naszej karcie.</li>
         <li style="margin-bottom: 5px;"><b>⚔ Raport szpiegowski: przycisk łupu</b>: obok łupu jest przycisk „Łup: N DT”, który otwiera flotę (atak) z ustawioną liczbą dużych transporterów, żeby zabrać wszystko; ukryty systemowy pasek statusu wiadomości.</li>
         <li style="margin-bottom: 5px;"><b>🌀 Anomalie i znaczniki lotów</b>: wiadomości o anomaliach („Przybyła nagroda…”, „Anomalia zaczyna znikać”) mają kartę w stylu reszty (cel, nagroda, MSU) zamiast oryginału; strzałki lotów przy panelu planet mają kolory misji z listy zdarzeń; lot z A do B (własne ciało) pokazuje znacznik na B, a powrót / zawrócenie na A.</li>
         <li style="margin-bottom: 5px;"><b>🧹 Pasek kolejki i wiadomości</b>: pasek Zbierz / Ekspedycje pokazuje planetę, na której faktycznie jesteś (także po skrócie zmiany planety); w wiadomościach ekspedycji ukrywany jest zdublowany blok dodatku OGame Tracker (statki, surowce, sześciokąt) — zostaje tylko karta skryptu.</li>
