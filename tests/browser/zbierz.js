@@ -111,7 +111,7 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   await p.reload(); await p.waitForTimeout(3000);
   await p.evaluate(() => { localStorage.setItem('ogc_planet_ids', JSON.stringify({ '[1:100:5]': '111', '[2:200:8]': '222', '[3:300:3]': '111' })); localStorage.setItem('ogc_col_done', JSON.stringify({ to: '[2:200:8]', done: ['[1:100:5]'], ts: Date.now() })); window.__App.GoalPlus._note = () => {}; try { window.__App.GoalPlus.startCollect('[2:200:8]', 3, 203); } catch (e) {} }); await p.waitForTimeout(1500);
   const cm = await p.evaluate(() => JSON.parse(localStorage.getItem('ogc_gp_chain') || 'null'));
-  t(cm && cm.q.length === 1 && cm.q[0].k === '[3:300:3]' && cm.resumed === 1, 'ponowne Zbierz pomija planety, z których już wysłano ' + JSON.stringify(cm && { q: cm.q.map(x => x.k), r: cm.resumed }));
+  t(cm && cm.q.length === 2 && cm.q[0].k === '[1:100:5]' && !cm.resumed, '[55.281] Zbierz zawsze zaczyna od pierwszej planety (bez pamięci poprzedniego przebiegu) ' + JSON.stringify(cm && { q: cm.q.map(x => x.k), r: cm.resumed }));
   // 3f) [55.207] ręczne przejście na planetę z kolejki (skrót „następna planeta”): postęp ustawia się na niej, kolejka nie ginie
   await p.evaluate(() => { localStorage.removeItem('ogc_fill_dispatch'); localStorage.setItem('ogc_gp_chain', JSON.stringify({ ts: Date.now(), to: '[2:200:8]', mission: 3, ship: 203, q: [{ k: '[9:9:9]', ok: 1 }, { k: '[1:100:5]' }], i: 0, pend: false })); });
   await p.goto(U('fleetdispatch', '111')); await p.waitForTimeout(2500);
@@ -120,9 +120,9 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   t(await p.evaluate(() => /galaxy=2&system=200&position=8/.test(location.search)), '[55.214] strona floty przeładowana z celem zbierania w adresie');
   // 3g) [55.217] „Pomiń” na ręcznie wybranej planecie (nie jest bieżącym krokiem) = pominięta w tym cyklu, kolejka zostaje na swoim kroku i nie wraca do niej
   const sk = await p.evaluate(() => { localStorage.removeItem('ogc_fill_dispatch'); localStorage.setItem('ogc_gp_chain', JSON.stringify({ ts: Date.now(), to: '[2:200:8]', mission: 3, ship: 203, q: [{ k: '[9:9:9]' }, { k: '[1:100:5]' }], i: 0, pend: false })); window.__App.GoalPlus.chainAdvance(); return JSON.parse(localStorage.getItem('ogc_gp_chain')); });
-  t(sk && sk.q[1].sk === 1 && sk.i === 1 && !sk.q[0].sk, '[55.279] Pomiń na ręcznej planecie (dalej w kolejce) oznacza ją jako pominiętą, a kolejka idzie od niej dalej, nie cofa się ' + JSON.stringify(sk && { i: sk.i, q: sk.q }));
+  t(sk && sk.q.length === 1 && sk.q[0].k === '[9:9:9]' && sk.i === 0 && sk.sks.indexOf('[1:100:5]') >= 0, '[55.281] Pomiń na ręcznej planecie usuwa ją z kolejki (1/2 → 1/1) i nie wraca ' + JSON.stringify(sk && { i: sk.i, q: sk.q }));
   const sk2 = await p.evaluate(() => { localStorage.setItem('ogc_gp_chain', JSON.stringify({ ts: Date.now(), to: '[2:200:8]', mission: 3, ship: 203, q: [{ k: '[1:100:5]' }, { k: '[9:9:9]' }], i: 0, pend: false })); window.__App.GoalPlus.chainAdvance(); return JSON.parse(localStorage.getItem('ogc_gp_chain')); });
-  t(sk2 && sk2.q[0].sk === 1 && sk2.i === 1, '[55.217] Pomiń na bieżącym kroku oznacza planetę jako pominiętą i przesuwa kolejkę');
+  t(sk2 && sk2.q.length === 1 && sk2.i === 0 && sk2.sks.length === 1, '[55.281] Pomiń na bieżącym kroku usuwa planetę z kolejki i zostaje na tym samym numerze');
   t(errs.length === 0, 'bez błędów JS ' + JSON.stringify(errs));
   await b.close(); console.log(bad ? '✖ błędów: ' + bad : 'OK'); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error('✖', e.message); process.exit(1); });

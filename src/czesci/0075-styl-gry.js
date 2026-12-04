@@ -69,7 +69,7 @@ App.GameStyle = {
         return 'html #ogc-pp .ag.o,html #ogc-pp .ag.b{color:' + fr + '}html #ogc-pp .ag.t{color:' + ne + '}html #ogc-pp .ag.h{color:' + ho + '}';
     },
     inject: function() {
-        try { let st = document.getElementById('ogc-gs-css'); const c = this.css() + this.fx(); if (!st) { st = document.createElement('style'); st.id = 'ogc-gs-css'; (document.head || document.documentElement).appendChild(st); } if (st.textContent !== c) st.textContent = c; } catch (_) { /* bez ujednoliconego stylu */ }
+        try { let st = document.getElementById('ogc-gs-css'); const c = this.css(); if (!st) { st = document.createElement('style'); st.id = 'ogc-gs-css'; (document.head || document.documentElement).appendChild(st); } if (st.textContent !== c) st.textContent = c; } catch (_) { /* bez ujednoliconego stylu */ }
     }
 };
 App.GameStyle.inject(); setInterval(() => App.GameStyle.inject(), 6000);

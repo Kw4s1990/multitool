@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.280
+// @version      55.281
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -58,7 +58,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.280';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.281';
 
 const App = {};
 
@@ -257,9 +257,10 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.280
+        Co nowego — v55.281
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🧲 Zbierz / Ekspedycje: kolejka jak lista planet</b>: zawsze od pierwszej planety z listy (poza celem); „Pomiń” usuwa planetę z kolejki (licznik 1/16 → 1/15) i nie wraca do niej — także przy ekspedycjach. Na pasku jest teraz wybór rodzaju statku (DT / MT / Pionier / Recykler) — zmiana działa od razu.</li>
         <li style="margin-bottom: 5px;"><b>🔧 Poprawki wyglądu i zbierania</b>: „Limit statków” w kroku 1 nieco w lewo i niżej; ładniejszy panel kosztów (większe równe komórki, ostrzeżenie o magazynie na całą szerokość); znaczniki lotów przy panelu planet mają kolory z listy zdarzeń gry; księżyce w panelu planet mają stałą szerokość; pominięcie ręcznie wybranej planety w Zbierz nie cofa do planety sprzed pominięcia, a po końcu kolejki wracają tylko niepominięte.</li>
         <li style="margin-bottom: 5px;"><b>⚖ Limit statków w kroku 1</b>: przełącznik „Limit statków” jest teraz na stronie wyboru statków, a w odprawie (krok 2) zostały poziomo „Limit zasobów” i „Ignoruj jedzenie” (bez zwijania tekstu). Kafel statystyk dnia pod menu i podsumowanie konta pod planetami mają styl Carbon + Topaz Glow.</li>
         <li style="margin-bottom: 5px;"><b>🎨 Komunikaty i paski w stylu gry</b>: komunikaty (np. brak slotów ekspedycji, skopiowano ilość, pasek wyboru celu) oraz pasek ładowania panelu planet mają ten sam wygląd Carbon + Topaz Glow (ostrzeżenia bursztynowe, sukces zielony, błąd czerwony).</li>
@@ -992,7 +993,7 @@ App.GameStyle = {
         return 'html #ogc-pp .ag.o,html #ogc-pp .ag.b{color:' + fr + '}html #ogc-pp .ag.t{color:' + ne + '}html #ogc-pp .ag.h{color:' + ho + '}';
     },
     inject: function() {
-        try { let st = document.getElementById('ogc-gs-css'); const c = this.css() + this.fx(); if (!st) { st = document.createElement('style'); st.id = 'ogc-gs-css'; (document.head || document.documentElement).appendChild(st); } if (st.textContent !== c) st.textContent = c; } catch (_) { /* bez ujednoliconego stylu */ }
+        try { let st = document.getElementById('ogc-gs-css'); const c = this.css(); if (!st) { st = document.createElement('style'); st.id = 'ogc-gs-css'; (document.head || document.documentElement).appendChild(st); } if (st.textContent !== c) st.textContent = c; } catch (_) { /* bez ujednoliconego stylu */ }
     }
 };
 App.GameStyle.inject(); setInterval(() => App.GameStyle.inject(), 6000);
@@ -14645,8 +14646,11 @@ App.GoalPlus = {
     //   Wysyłasz sam (Dalej / Wyślij); po udanej wysyłce skrypt przechodzi do następnej planety. Pasek na górze: Pomiń ▶ / ✕ Przerwij.
     CHAIN_KEY: 'ogc_gp_chain',
     DONE_KEY: 'ogc_col_done',
+    // [55.281] kolejność jak na liście planet w grze (od pierwszej)
+    _ord: function(keys) { const dom = [...document.querySelectorAll('#planetList .smallplanet')].map(e => { const m = /(\d+:\d+:\d+)/.exec((e.querySelector('.planet-koords') || {}).textContent || ''); return m ? '[' + m[1] + ']' : ''; }), ix = k => { const i = dom.indexOf(k); return i < 0 ? 1e6 : i; }; return keys.map((k, j) => [k, j]).sort((a, b) => ix(a[0]) - ix(b[0]) || a[1] - b[1]).map(x => x[0]); },
     startCollect: function(to, mission, ship, only, fresh) {
-        const ids = App.Storage.get('ogc_planet_ids', {}) || {}, t = String(to).replace(/m$/, ''); let q = Object.keys(ids).filter(k => !/m$/.test(k) && (/m$/.test(to) || k !== t) && (!only || only.indexOf(k) >= 0)).map(k => ({ k: k })); if (!q.length) return;
+        fresh = true;
+        const ids = App.Storage.get('ogc_planet_ids', {}) || {}, t = String(to).replace(/m$/, ''); let q = this._ord(Object.keys(ids).filter(k => !/m$/.test(k) && (/m$/.test(to) || k !== t) && (!only || only.indexOf(k) >= 0))).map(k => ({ k: k })); if (!q.length) return;
 
         let resumed = 0; const D = App.Storage.get(this.DONE_KEY, null);
         if (!fresh && D && D.to === to && Date.now() - (D.ts || 0) < 3 * 3600000 && Array.isArray(D.done) && D.done.length) { const rest = q.filter(x => D.done.indexOf(x.k) < 0); if (rest.length && rest.length < q.length) { resumed = q.length - rest.length; q = rest; } else if (!rest.length) App.Storage.set(this.DONE_KEY, null); }
@@ -14659,7 +14663,7 @@ App.GoalPlus = {
         const C = App.Storage.get(this.CHAIN_KEY, null); if (!C || C.exp || C.pend || !/component=fleetdispatch/i.test(location.href) || App.Storage.get(this.FILL_KEY, null)) return;
         const meta = n => (document.querySelector('meta[name="' + n + '"]') || {}).content || '', m = /(\d+):(\d+):(\d+)/.exec(meta('ogame-planet-coordinates')); if (!m || meta('ogame-planet-type') === 'moon') return;
         const key = '[' + m[1] + ':' + m[2] + ':' + m[3] + ']';
-        if (C.q.some(x => x.k === key && x.sk)) return;   // [55.217] planeta pominięta w tym cyklu — nic na niej nie wypełniam
+        if ((C.sks || []).indexOf(key) >= 0 || C.q.some(x => x.k === key && x.sk)) return;   // [55.217] planeta pominięta w tym cyklu — nic na niej nie wypełniam
         if (key === C.to) return;   // [55.211] planeta będąca celem — nie ma po co z niej zbierać
         { const q = new URLSearchParams(location.search), g = q.get('galaxy'); if (g && ('[' + g + ':' + q.get('system') + ':' + q.get('position') + ']' + (q.get('type') === '3' ? 'm' : '')) !== C.to) return; }
 
@@ -14700,7 +14704,7 @@ App.GoalPlus = {
     },
     startExpeditions: async function(keys, ship, escort, per) {
         per = Math.max(1, Math.min(3, per | 0 || 1));
-        const ids = App.Storage.get('ogc_planet_ids', {}) || {}, q0 = (keys || []).filter(k => ids[k] && !/m$/.test(k)), q = []; q0.forEach(k => { for (let r = 0; r < per; r++) q.push({ k: k }); }); if (!q.length) return;
+        const ids = App.Storage.get('ogc_planet_ids', {}) || {}, q0 = this._ord((keys || []).filter(k => ids[k] && !/m$/.test(k))), q = []; q0.forEach(k => { for (let r = 0; r < per; r++) q.push({ k: k }); }); if (!q.length) return;
         await this.expTopFetch(); await this.expLfFetch();
         let cap = 0; try { const SL = App.Dash && App.Dash.slots && App.Dash.slots(); if (SL && SL.e) cap = Math.max(0, (+SL.e[1] || 0) - (+SL.e[0] || 0)); } catch (_) { cap = 0; }
         App.Storage.set(this.CHAIN_KEY, { ts: Date.now(), exp: true, per: per, mission: 15, to: '', ship: ship || 203, escort: escort == null ? 'auto' : escort, q: q, i: 0, pend: false, cap: cap, n: 0 }); this.chainStep();
@@ -14740,22 +14744,25 @@ App.GoalPlus = {
         const C = App.Storage.get(this.CHAIN_KEY, null); if (!C || C.pend) return;
         if (!C.exp && C.q[C.i] && /component=fleetdispatch/i.test(location.href)) {
             const mt = n => (document.querySelector('meta[name="' + n + '"]') || {}).content || '', mm = /(\d+):(\d+):(\d+)/.exec(mt('ogame-planet-coordinates')), mo = mt('ogame-planet-type') === 'moon', cur = mm ? '[' + mm[1] + ':' + mm[2] + ':' + mm[3] + ']' : '';
-            if (!sent && cur && !mo && cur !== C.q[C.i].k) { const e = C.q.find(x => x.k === cur); if (e) { e.sk = 1; const ix = C.q.indexOf(e); if (ix > C.i) C.i = ix; } C.pend = true; C.ts = Date.now(); App.Storage.set(this.CHAIN_KEY, C); setTimeout(() => this.chainStep(), 120); return; }
+            if (!sent && cur && !mo && cur !== C.q[C.i].k) { const ix = C.q.findIndex(x => x.k === cur); if (ix >= 0) { C.q.splice(ix, 1); (C.sks = C.sks || []).push(cur); if (ix < C.i) C.i--; } C.pend = true; C.ts = Date.now(); App.Storage.set(this.CHAIN_KEY, C); setTimeout(() => this.chainStep(), 120); return; }
             if (sent && cur && (mo || cur !== C.q[C.i].k)) { if (!mo) { const e = C.q.find(x => x.k === cur); if (e) e.ok = 1; const D = App.Storage.get(this.DONE_KEY, null), d = D && D.to === C.to ? D : { to: C.to, done: [], ts: 0 }; if (d.done.indexOf(cur) < 0) d.done.push(cur); d.ts = Date.now(); App.Storage.set(this.DONE_KEY, d); }
                 C.pend = true; C.ts = Date.now(); App.Storage.set(this.CHAIN_KEY, C); setTimeout(() => this.chainStep(), 120); return; } }
         if (sent && C.exp && C.q[C.i]) { const m = App.Storage.get('ogc_exp_sent', {}) || {}; m[C.q[C.i].k] = Date.now(); App.Storage.set('ogc_exp_sent', m); }
         if (sent && C.exp) { C.n = (C.n || 0) + 1; if (C.cap > 0 && C.n >= C.cap) { App.Storage.set(this.CHAIN_KEY, null); App.Storage.set(this.FILL_KEY, null); this._note('🚀 Wysłano ' + C.n + ' ekspedycji — wszystkie wolne sloty zajęte, kolejka zakończona.'); setTimeout(() => { location.href = location.origin + location.pathname.replace(/index\.php.*/, '') + 'index.php?page=ingame&component=overview'; }, 1500); return; } }   // [55.207] koniec przy komplecie slotów
         if (sent && !C.exp && C.q[C.i]) { C.q[C.i].ok = 1; const D = App.Storage.get(this.DONE_KEY, null), d = D && D.to === C.to ? D : { to: C.to, done: [], ts: 0 }; if (d.done.indexOf(C.q[C.i].k) < 0) d.done.push(C.q[C.i].k); d.ts = Date.now(); App.Storage.set(this.DONE_KEY, d); }   // [55.207] zapamiętaj, skąd już wysłano
-        if (!sent && !C.exp && C.q[C.i]) C.q[C.i].sk = 1;   // [55.217] pominięta planeta nie wraca w tym cyklu
+        if (!sent && C.q[C.i]) { (C.sks = C.sks || []).push(C.q[C.i].k); C.q.splice(C.i, 1); C.i--; }   // [55.281] 
         C.i++; C.pend = true; C.ts = Date.now(); App.Storage.set(this.CHAIN_KEY, C); setTimeout(() => this.chainStep(), 120);
     },
     chainStop: function() { App.Storage.set(this.CHAIN_KEY, null); App.Storage.set(this.FILL_KEY, null); const b = document.getElementById('ogc-gp-chain'); if (b) b.remove(); },
     chainBanner: function() {
         const C = App.Storage.get(this.CHAIN_KEY, null); if (!C || Date.now() - (C.ts || 0) > 3600000) return; let b = document.getElementById('ogc-gp-chain');
         if (!b) { b = document.createElement('div'); b.id = 'ogc-gp-chain'; b.className = 'ogc-toast'; b.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:99999;display:flex;gap:10px;align-items:center'; document.body.appendChild(b);
+            b.addEventListener('change', ev => { const s = ev.target; if (!s || !s.hasAttribute || !s.hasAttribute('data-chship')) return; const C2 = App.Storage.get(this.CHAIN_KEY, null); if (!C2) return; C2.ship = +s.value || 203; if (!C2.exp) this.setShip(C2.ship); App.Storage.set(this.CHAIN_KEY, C2); s.blur(); setTimeout(() => this.chainStep(), 150); });
             b.addEventListener('click', ev => { const a = ev.target.closest && ev.target.closest('[data-ch]'); if (!a) return; if (a.dataset.ch === 'stop') this.chainStop(); else if (a.dataset.ch === 'skip') this.chainAdvance(); else if (a.dataset.ch === 'fresh') { const C1 = App.Storage.get(this.CHAIN_KEY, null); if (C1 && !C1.exp) this.startCollect(C1.to, C1.mission, C1.ship, C1.only || null, true); } }); }
         const nm = k => ((App.Storage.get('ogc_planet_resources', {}) || {})[k] || {}).name || k;
-        b.innerHTML = '<b style="color:#7fd8ff">' + (C.exp ? '🚀 Ekspedycje' : C.mission === 4 ? '🏠 Stacjonowanie' : '🚚 Zbieranie') + ' ' + (C.exp ? Math.min((C.n || 0) + 1, C.cap > 0 ? Math.min(C.q.length, C.cap) : C.q.length) + '/' + (C.cap > 0 ? Math.min(C.q.length, C.cap) : C.q.length) : Math.min(C.i + 1, C.q.length) + '/' + C.q.length) + '</b><span>' + this._esc(C.q[Math.min(C.i, C.q.length - 1)].k) + (C.exp ? ' → pozycja 16' : ' → ' + this._esc(nm(String(C.to).replace(/m$/, ''))) + (/m$/.test(C.to) ? ' 🌙' : '')) + '</span><span data-ch="skip" style="cursor:pointer;border:1px solid #2f6fb5;border-radius:6px;padding:1px 8px">Pomiń ▶</span>' + (!C.exp && C.resumed ? '<span data-ch="fresh" title="Zacznij od pierwszej planety (zapomnij, skąd już wysłano)" style="cursor:pointer;border:1px solid #f2c14e;color:#f2e6b8;border-radius:6px;padding:1px 8px">↺ Od nowa</span>' : '') + '<span data-ch="stop" style="cursor:pointer;border:1px solid #ff5a5a;color:#ff9a9a;border-radius:6px;padding:1px 8px">✕ Przerwij</span>';
+        if (document.activeElement && document.activeElement.tagName === 'SELECT' && b.contains(document.activeElement)) return;   // [55.281] nie przebudowuj paska, gdy lista statków jest otwarta
+        const shipSel = '<select data-chship="1" title="Rodzaj statku do zbierania / wysyłania — zmiana działa od razu" style="background:#10203a;color:#e6f6ff;border:1px solid #2f6fb5;border-radius:6px;padding:1px 4px;font:12px Arial,sans-serif">' + this.SHIPS.filter(x => x[0] !== '210').map(x => '<option value="' + x[0] + '"' + (String(C.ship) === x[0] ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select>';
+        b.innerHTML = '<b style="color:#7fd8ff">' + (C.exp ? '🚀 Ekspedycje' : C.mission === 4 ? '🏠 Stacjonowanie' : '🚚 Zbieranie') + ' ' + (C.exp ? Math.min((C.n || 0) + 1, C.cap > 0 ? Math.min(C.q.length, C.cap) : C.q.length) + '/' + (C.cap > 0 ? Math.min(C.q.length, C.cap) : C.q.length) : Math.min(C.i + 1, C.q.length) + '/' + C.q.length) + '</b><span>' + this._esc(C.q[Math.min(C.i, C.q.length - 1)].k) + (C.exp ? ' → pozycja 16' : ' → ' + this._esc(nm(String(C.to).replace(/m$/, ''))) + (/m$/.test(C.to) ? ' 🌙' : '')) + '</span>' + shipSel + '<span data-ch="skip" style="cursor:pointer;border:1px solid #2f6fb5;border-radius:6px;padding:1px 8px">Pomiń ▶</span>' + (!C.exp && C.resumed ? '<span data-ch="fresh" title="Zacznij od pierwszej planety (zapomnij, skąd już wysłano)" style="cursor:pointer;border:1px solid #f2c14e;color:#f2e6b8;border-radius:6px;padding:1px 8px">↺ Od nowa</span>' : '') + '<span data-ch="stop" style="cursor:pointer;border:1px solid #ff5a5a;color:#ff9a9a;border-radius:6px;padding:1px 8px">✕ Przerwij</span>';
     },
     _note: function(t) { try { const d = document.createElement('div'); d.textContent = t; d.className = 'ogc-toast warn'; d.style.cssText = 'position:fixed;top:48px;left:50%;transform:translateX(-50%);z-index:99999;max-width:min(720px,calc(100vw - 24px))'; document.body.appendChild(d); setTimeout(() => d.remove(), 9000); } catch (_) { /* komunikat */ } },
     _setVal: function(el, v) { if (!el) return false; const d = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value'); if (d && d.set) d.set.call(el, String(v)); else el.value = String(v);
@@ -17843,7 +17850,8 @@ App.PlanetPanel = {
         return '<span class="fx ' + w + '" data-fk="' + this._esc(key) + '" data-fw="' + w + '">' + dot + sym + ' ' + arr.length + '</span>';
     },
     _chips: function(f, key, body) { return this._chip('h', '!', f.h, key, body) + this._chip('o', '→', f.o, key, body) + this._chip('b', '←', f.b, key, body) + this._chip('t', '◎', f.t, key, body); },
-    _arrow: function(w, arr, key, moon) { if (!arr || !arr.length) return ''; return '<span class="fx ag ' + w + '" data-fk="' + this._esc(key) + '" data-fw="' + w + '">' + { o: '➤', t: '➤', b: '◁', h: '⚠' }[w] + arr.length + (moon ? '<i class="mn" title="Lot księżyca"></i>' : '') + '</span>'; },
+    _arrow: function(w, arr, key, moon) { if (!arr || !arr.length) return ''; const MC = (App.EventList && App.EventList.MC) || {}, cnt = {}; arr.forEach(x => { const m = String((x && (x.missionType != null ? x.missionType : x.mission)) || ''); if (MC[m]) cnt[m] = (cnt[m] || 0) + 1; }); const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0], col = top ? ' style="color:rgba(' + MC[top] + ',' + (w === 'b' ? '.7' : '1') + ')"' : '';
+        return '<span class="fx ag ' + w + '"' + col + ' data-fk="' + this._esc(key) + '" data-fw="' + w + '">' + { o: '➤', t: '➤', b: '◁', h: '⚠' }[w] + arr.length + (moon ? '<i class="mn" title="Lot księżyca"></i>' : '') + '</span>'; },
     _arrows: function(f, key, moon) { return this._arrow('h', f.h, key, moon) + this._arrow('o', f.o, key, moon) + this._arrow('t', f.t, key, moon) + this._arrow('b', f.b, key, moon); },
     _fo: function(v) { v = Math.max(0, +v || 0); const u = v >= 1e9 ? ['G', 1e9] : v >= 1e6 ? ['M', 1e6] : v >= 1e3 ? ['k', 1e3] : ['', 1]; const n = u[1] === 1 ? String(Math.round(v)) : (v / u[1]).toFixed(1).replace('.', ','); return n + (u[0] ? '<small>' + u[0] + '</small>' : ''); },
     _tip: function(fk, fw) {
