@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.279
+// @version      55.280
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -58,7 +58,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.279';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.280';
 
 const App = {};
 
@@ -257,9 +257,10 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.279
+        Co nowego — v55.280
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🔧 Poprawki wyglądu i zbierania</b>: „Limit statków” w kroku 1 nieco w lewo i niżej; ładniejszy panel kosztów (większe równe komórki, ostrzeżenie o magazynie na całą szerokość); znaczniki lotów przy panelu planet mają kolory z listy zdarzeń gry; księżyce w panelu planet mają stałą szerokość; pominięcie ręcznie wybranej planety w Zbierz nie cofa do planety sprzed pominięcia, a po końcu kolejki wracają tylko niepominięte.</li>
         <li style="margin-bottom: 5px;"><b>⚖ Limit statków w kroku 1</b>: przełącznik „Limit statków” jest teraz na stronie wyboru statków, a w odprawie (krok 2) zostały poziomo „Limit zasobów” i „Ignoruj jedzenie” (bez zwijania tekstu). Kafel statystyk dnia pod menu i podsumowanie konta pod planetami mają styl Carbon + Topaz Glow.</li>
         <li style="margin-bottom: 5px;"><b>🎨 Komunikaty i paski w stylu gry</b>: komunikaty (np. brak slotów ekspedycji, skopiowano ilość, pasek wyboru celu) oraz pasek ładowania panelu planet mają ten sam wygląd Carbon + Topaz Glow (ostrzeżenia bursztynowe, sukces zielony, błąd czerwony).</li>
         <li style="margin-bottom: 5px;"><b>🎨 Jeden styl elementów w grze (Carbon + Topaz Glow)</b>: przyciski „+ cel”, pasek skrótów, ikony i przyciski w panelu planet, panel kosztów i okienko celów, karty planet / księżyców oraz mikro-paski surowców mają wspólny wygląd (niebieska poświata, zielony stan aktywny). Okno i panel samego skryptu bez zmian.</li>
@@ -963,6 +964,14 @@ App.GameStyle = {
             + 'html #ogc-pp .r.o .zl,html #ogc-pp .r.o .zr,html #ogc-pp .tile{' + this.card() + '}'
             + 'html #ogc-pp .r.o .zl:hover,html #ogc-pp .r.o a.zr:hover,html #ogc-pp .tile:hover,html #ogc-pp .r.o .zl:has(.opl.on),html #ogc-pp .tile.cur{border-color:#38bdf8;box-shadow:0 0 14px rgba(56,189,248,.38),inset 0 1px 0 rgba(255,255,255,.22)}'
             + 'html #ogc-pp .r.o .zr:has(.omo.on),html #ogc-pp .r.o .zl:has(.omo.on){border:1px solid #2fae6a;background-color:#10241b;background-image:linear-gradient(180deg,rgba(24,92,58,.92) 0%,rgba(11,26,19,.97) 100%);box-shadow:0 0 12px rgba(47,174,106,.48),inset 0 1px 0 rgba(255,255,255,.18)}'
+            // panel kosztów: większe, równe komórki i czytelne odstępy
+            + 'html #ogc-cp{padding:8px 8px 7px}html #ogc-cp .h,html #ogc-cp .r{grid-template-columns:34px repeat(3,minmax(0,1fr));gap:4px}html #ogc-cp .r{margin-top:4px}html #ogc-cp .h{margin-bottom:5px}'
+            + 'html #ogc-cp .c,html #ogc-cp .hc{height:24px;border-radius:6px;font-size:12px}html #ogc-cp .hc{font-weight:800;color:#bfe9ff;background:rgba(56,189,248,.1);border-color:rgba(56,189,248,.28)}'
+            + 'html #ogc-cp .r:last-of-type{margin-top:7px;padding-top:6px;border-top:1px solid rgba(148,163,184,.2)}html #ogc-cp .ic{height:24px}'
+            + 'html #ogc-cp .f{gap:5px;margin-top:8px}html #ogc-cp .f span{height:24px;padding:0 10px;border-radius:6px;font-size:12px}'
+            + 'html #ogc-cp .f .w{flex:1 1 100%;justify-content:center;background:rgba(251,191,36,.1);border-color:rgba(251,191,36,.45);color:#fde9b0}'
+            // księżyce w panelu planet: stała szerokość (bez poszerzania przy statkach / surowcach)
+            + 'html #ogc-pp .r.o .zr{width:78px;min-width:78px;max-width:78px;overflow:hidden}'
             // kafel statystyk dnia pod menu i podsumowanie konta pod planetami
             + 'html #ogc-mini,html #ogc-pp .rcp{' + this.info() + '}html #ogc-mini:hover{border-color:#38bdf8;box-shadow:0 0 14px rgba(56,189,248,.38),inset 0 1px 0 rgba(255,255,255,.18)}'
             + 'html #ogc-mini .t,html #ogc-pp .rcp .rr{background:rgba(15,23,42,.55);border:1px solid rgba(148,163,184,.14);border-radius:5px}html #ogc-pp .rcp .rr{padding:0 6px}'
@@ -977,11 +986,16 @@ App.GameStyle = {
             // mikro-paski surowców
             + 'html #ogc-pp .r.o .ores i,html #ogc-pp .res i{border-radius:999px;overflow:hidden;background:rgba(15,23,42,.9);box-shadow:0 0 0 1px rgba(148,163,184,.14)}html #ogc-pp .r.o .ores u,html #ogc-pp .res u{border-radius:999px}';
     },
+    fx: function() {
+        const rd = (sel, def) => { try { const e = document.querySelector(sel); const c = e && getComputedStyle(e).color; return c && c !== 'rgba(0, 0, 0, 0)' ? c : def; } catch (_) { return def; } };
+        const fr = rd('#eventContent .friendly, #eventContent .eventFleet .friendly, .eventFleet .friendly', '#99cc00'), ne = rd('#eventContent .neutral, .eventFleet .neutral', '#f48406'), ho = rd('#eventContent .hostile, .eventFleet .hostile', '#ff3b3b');
+        return 'html #ogc-pp .ag.o,html #ogc-pp .ag.b{color:' + fr + '}html #ogc-pp .ag.t{color:' + ne + '}html #ogc-pp .ag.h{color:' + ho + '}';
+    },
     inject: function() {
-        try { let st = document.getElementById('ogc-gs-css'); const c = this.css(); if (!st) { st = document.createElement('style'); st.id = 'ogc-gs-css'; (document.head || document.documentElement).appendChild(st); } if (st.textContent !== c) st.textContent = c; } catch (_) { /* bez ujednoliconego stylu */ }
+        try { let st = document.getElementById('ogc-gs-css'); const c = this.css() + this.fx(); if (!st) { st = document.createElement('style'); st.id = 'ogc-gs-css'; (document.head || document.documentElement).appendChild(st); } if (st.textContent !== c) st.textContent = c; } catch (_) { /* bez ujednoliconego stylu */ }
     }
 };
-App.GameStyle.inject();
+App.GameStyle.inject(); setInterval(() => App.GameStyle.inject(), 6000);
 // ============================================================
 // UTILS — pomocnicze funkcje (formatowanie, parsowanie, obliczenia)
 // ============================================================
@@ -14717,6 +14731,7 @@ App.GoalPlus = {
         if (C.exp && !(C.per > 1)) { let sk = 0; while (C.i < C.q.length && !C.q[C.i].late && this.expBusy(C.q[C.i].k)) { C.q.push({ k: C.q[C.i].k, late: true }); C.i++; sk++; }
         if (sk) { C.skipped = (C.skipped || 0) + sk; App.Storage.set(this.CHAIN_KEY, C); this._note('🚀 ' + sk + ' planet(y) z ekspedycją w drodze — wrócę do nich, jeśli zostaną wolne sloty.'); } }
         if (!C.exp) while (C.i < C.q.length && (C.q[C.i].ok || C.q[C.i].sk)) C.i++;   // [55.211] planety wysłane ręcznie w trakcie zbierania są pomijane
+        if (!C.exp && C.i >= C.q.length) { const w = C.q.findIndex(x => !x.ok && !x.sk); if (w >= 0) C.i = w; }
         if (C.i >= C.q.length) { App.Storage.set(this.CHAIN_KEY, null); App.Storage.set(this.FILL_KEY, null); if (!C.exp) App.Storage.set(this.DONE_KEY, null); location.href = location.origin + location.pathname.replace(/index\.php.*/, '') + 'index.php?page=ingame&component=overview'; return; }
         if (C.exp) { const m = /\[(\d+):(\d+):\d+\]/.exec(C.q[C.i].k); if (!m) { this.chainAdvance(); return; } C.ts = Date.now(); App.Storage.set(this.CHAIN_KEY, C); this.startFill({ from: C.q[C.i].k, to: '[' + m[1] + ':' + m[2] + ':16]', mission: 15, exp: true, ship: C.ship, escort: C.escort }); return; }
         C.ts = Date.now(); App.Storage.set(this.CHAIN_KEY, C); this.startFill({ from: C.q[C.i].k, to: C.to, mission: C.mission, all: true, ship: C.ship });
@@ -14725,7 +14740,7 @@ App.GoalPlus = {
         const C = App.Storage.get(this.CHAIN_KEY, null); if (!C || C.pend) return;
         if (!C.exp && C.q[C.i] && /component=fleetdispatch/i.test(location.href)) {
             const mt = n => (document.querySelector('meta[name="' + n + '"]') || {}).content || '', mm = /(\d+):(\d+):(\d+)/.exec(mt('ogame-planet-coordinates')), mo = mt('ogame-planet-type') === 'moon', cur = mm ? '[' + mm[1] + ':' + mm[2] + ':' + mm[3] + ']' : '';
-            if (!sent && cur && !mo && cur !== C.q[C.i].k) { const e = C.q.find(x => x.k === cur); if (e) e.sk = 1; C.pend = true; C.ts = Date.now(); App.Storage.set(this.CHAIN_KEY, C); setTimeout(() => this.chainStep(), 120); return; }
+            if (!sent && cur && !mo && cur !== C.q[C.i].k) { const e = C.q.find(x => x.k === cur); if (e) { e.sk = 1; const ix = C.q.indexOf(e); if (ix > C.i) C.i = ix; } C.pend = true; C.ts = Date.now(); App.Storage.set(this.CHAIN_KEY, C); setTimeout(() => this.chainStep(), 120); return; }
             if (sent && cur && (mo || cur !== C.q[C.i].k)) { if (!mo) { const e = C.q.find(x => x.k === cur); if (e) e.ok = 1; const D = App.Storage.get(this.DONE_KEY, null), d = D && D.to === C.to ? D : { to: C.to, done: [], ts: 0 }; if (d.done.indexOf(cur) < 0) d.done.push(cur); d.ts = Date.now(); App.Storage.set(this.DONE_KEY, d); }
                 C.pend = true; C.ts = Date.now(); App.Storage.set(this.CHAIN_KEY, C); setTimeout(() => this.chainStep(), 120); return; } }
         if (sent && C.exp && C.q[C.i]) { const m = App.Storage.get('ogc_exp_sent', {}) || {}; m[C.q[C.i].k] = Date.now(); App.Storage.set('ogc_exp_sent', m); }
@@ -18183,7 +18198,7 @@ App.Limiters = {
         const f1 = document.querySelector('#fleet1 #civilships') || document.getElementById('fleet1');
         if (f1 && !document.getElementById('ogc-lim-box1')) { this._mk('ogc-lim-box1', f1, lb => lb('data-lh', this.on(this.SH_KEY), 'Limit statków'), true); }
         let b = document.getElementById('ogc-lim-box'); if (b) { if (brf && b.parentNode !== brf.parentNode && b.parentNode !== brf) (brf.tagName === 'UL' ? brf.parentNode : brf).appendChild(b); return; }
-        if (!document.getElementById('ogc-lim-box-css')) { const st = document.createElement('style'); st.id = 'ogc-lim-box-css'; st.textContent = '.ogc-lim-b{box-sizing:border-box;width:100%;clear:both;float:none;position:static;margin:8px 0 2px;display:flex;flex-wrap:nowrap;gap:6px;align-items:stretch;font:12px Arial,sans-serif}.ogc-lim-b label{flex:1 1 auto;min-width:0;white-space:nowrap;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;gap:5px;padding:8px 4px;border-radius:8px;cursor:pointer;font-weight:700;line-height:1.15;color:#ffd9d9;background:rgba(150,30,30,.35);border:1px solid #8c2b2b;user-select:none;-webkit-tap-highlight-color:transparent}.ogc-lim-b label:before{content:"OFF";font-size:9px;font-weight:700;padding:2px 4px;border-radius:4px;background:#8c2b2b;color:#fff}.ogc-lim-b label.on{color:#d9ffe6;background:rgba(30,140,80,.35);border-color:#2fae6a;box-shadow:0 0 8px rgba(47,174,106,.35)}.ogc-lim-b label.on:before{content:"ON";background:#2fae6a}.ogc-lim-b label input{position:absolute;opacity:0;pointer-events:none;width:0;height:0}.ogc-lim-b button{flex:0 0 44px;cursor:pointer;color:#cbdcf0;background:#10203a;border:1px solid #1b3350;border-radius:8px;font:18px Arial,sans-serif;padding:0}';  /* [55.273] przyciski ON (zielone) / OFF (czerwone) zamiast pól wyboru */ document.head.appendChild(st); }
+        if (!document.getElementById('ogc-lim-box-css')) { const st = document.createElement('style'); st.id = 'ogc-lim-box-css'; st.textContent = '#ogc-lim-box1{position:relative!important;left:-84px;top:16px}.ogc-lim-b{box-sizing:border-box;width:100%;clear:both;float:none;position:static;margin:8px 0 2px;display:flex;flex-wrap:nowrap;gap:6px;align-items:stretch;font:12px Arial,sans-serif}.ogc-lim-b label{flex:1 1 auto;min-width:0;white-space:nowrap;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;gap:5px;padding:8px 4px;border-radius:8px;cursor:pointer;font-weight:700;line-height:1.15;color:#ffd9d9;background:rgba(150,30,30,.35);border:1px solid #8c2b2b;user-select:none;-webkit-tap-highlight-color:transparent}.ogc-lim-b label:before{content:"OFF";font-size:9px;font-weight:700;padding:2px 4px;border-radius:4px;background:#8c2b2b;color:#fff}.ogc-lim-b label.on{color:#d9ffe6;background:rgba(30,140,80,.35);border-color:#2fae6a;box-shadow:0 0 8px rgba(47,174,106,.35)}.ogc-lim-b label.on:before{content:"ON";background:#2fae6a}.ogc-lim-b label input{position:absolute;opacity:0;pointer-events:none;width:0;height:0}.ogc-lim-b button{flex:0 0 44px;cursor:pointer;color:#cbdcf0;background:#10203a;border:1px solid #1b3350;border-radius:8px;font:18px Arial,sans-serif;padding:0}';  /* [55.273] przyciski ON (zielone) / OFF (czerwone) zamiast pól wyboru */ document.head.appendChild(st); }
         this._mk('ogc-lim-box', brf && brf.tagName === 'UL' ? brf.parentNode : host, lb => lb('data-lr', this.on(this.RES_KEY), 'Limit zasobów') + lb('data-lf', this.nofood(), 'Ignoruj jedzenie'));   // [55.266] w odprawie (krok 2), pod listą celu / zużycia
     },
     _mk: function(id, parent, inner, small) {

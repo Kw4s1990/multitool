@@ -40,6 +40,14 @@ App.GameStyle = {
             + 'html #ogc-pp .r.o .zl,html #ogc-pp .r.o .zr,html #ogc-pp .tile{' + this.card() + '}'
             + 'html #ogc-pp .r.o .zl:hover,html #ogc-pp .r.o a.zr:hover,html #ogc-pp .tile:hover,html #ogc-pp .r.o .zl:has(.opl.on),html #ogc-pp .tile.cur{border-color:#38bdf8;box-shadow:0 0 14px rgba(56,189,248,.38),inset 0 1px 0 rgba(255,255,255,.22)}'
             + 'html #ogc-pp .r.o .zr:has(.omo.on),html #ogc-pp .r.o .zl:has(.omo.on){border:1px solid #2fae6a;background-color:#10241b;background-image:linear-gradient(180deg,rgba(24,92,58,.92) 0%,rgba(11,26,19,.97) 100%);box-shadow:0 0 12px rgba(47,174,106,.48),inset 0 1px 0 rgba(255,255,255,.18)}'
+            // panel kosztów: większe, równe komórki i czytelne odstępy
+            + 'html #ogc-cp{padding:8px 8px 7px}html #ogc-cp .h,html #ogc-cp .r{grid-template-columns:34px repeat(3,minmax(0,1fr));gap:4px}html #ogc-cp .r{margin-top:4px}html #ogc-cp .h{margin-bottom:5px}'
+            + 'html #ogc-cp .c,html #ogc-cp .hc{height:24px;border-radius:6px;font-size:12px}html #ogc-cp .hc{font-weight:800;color:#bfe9ff;background:rgba(56,189,248,.1);border-color:rgba(56,189,248,.28)}'
+            + 'html #ogc-cp .r:last-of-type{margin-top:7px;padding-top:6px;border-top:1px solid rgba(148,163,184,.2)}html #ogc-cp .ic{height:24px}'
+            + 'html #ogc-cp .f{gap:5px;margin-top:8px}html #ogc-cp .f span{height:24px;padding:0 10px;border-radius:6px;font-size:12px}'
+            + 'html #ogc-cp .f .w{flex:1 1 100%;justify-content:center;background:rgba(251,191,36,.1);border-color:rgba(251,191,36,.45);color:#fde9b0}'
+            // księżyce w panelu planet: stała szerokość (bez poszerzania przy statkach / surowcach)
+            + 'html #ogc-pp .r.o .zr{width:78px;min-width:78px;max-width:78px;overflow:hidden}'
             // kafel statystyk dnia pod menu i podsumowanie konta pod planetami
             + 'html #ogc-mini,html #ogc-pp .rcp{' + this.info() + '}html #ogc-mini:hover{border-color:#38bdf8;box-shadow:0 0 14px rgba(56,189,248,.38),inset 0 1px 0 rgba(255,255,255,.18)}'
             + 'html #ogc-mini .t,html #ogc-pp .rcp .rr{background:rgba(15,23,42,.55);border:1px solid rgba(148,163,184,.14);border-radius:5px}html #ogc-pp .rcp .rr{padding:0 6px}'
@@ -54,8 +62,14 @@ App.GameStyle = {
             // mikro-paski surowców
             + 'html #ogc-pp .r.o .ores i,html #ogc-pp .res i{border-radius:999px;overflow:hidden;background:rgba(15,23,42,.9);box-shadow:0 0 0 1px rgba(148,163,184,.14)}html #ogc-pp .r.o .ores u,html #ogc-pp .res u{border-radius:999px}';
     },
+    // [55.279] kolory znaczników lotów przy panelu planet = kolory z listy zdarzeń gry (friendly / neutral / hostile), jeśli gra je ma na stronie; inaczej wartości domyślne gry
+    fx: function() {
+        const rd = (sel, def) => { try { const e = document.querySelector(sel); const c = e && getComputedStyle(e).color; return c && c !== 'rgba(0, 0, 0, 0)' ? c : def; } catch (_) { return def; } };
+        const fr = rd('#eventContent .friendly, #eventContent .eventFleet .friendly, .eventFleet .friendly', '#99cc00'), ne = rd('#eventContent .neutral, .eventFleet .neutral', '#f48406'), ho = rd('#eventContent .hostile, .eventFleet .hostile', '#ff3b3b');
+        return 'html #ogc-pp .ag.o,html #ogc-pp .ag.b{color:' + fr + '}html #ogc-pp .ag.t{color:' + ne + '}html #ogc-pp .ag.h{color:' + ho + '}';
+    },
     inject: function() {
-        try { let st = document.getElementById('ogc-gs-css'); const c = this.css(); if (!st) { st = document.createElement('style'); st.id = 'ogc-gs-css'; (document.head || document.documentElement).appendChild(st); } if (st.textContent !== c) st.textContent = c; } catch (_) { /* bez ujednoliconego stylu */ }
+        try { let st = document.getElementById('ogc-gs-css'); const c = this.css() + this.fx(); if (!st) { st = document.createElement('style'); st.id = 'ogc-gs-css'; (document.head || document.documentElement).appendChild(st); } if (st.textContent !== c) st.textContent = c; } catch (_) { /* bez ujednoliconego stylu */ }
     }
 };
-App.GameStyle.inject();
+App.GameStyle.inject(); setInterval(() => App.GameStyle.inject(), 6000);

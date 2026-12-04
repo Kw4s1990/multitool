@@ -4,9 +4,10 @@
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.279
+        Co nowego — v55.280
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🔧 Poprawki wyglądu i zbierania</b>: „Limit statków” w kroku 1 nieco w lewo i niżej; ładniejszy panel kosztów (większe równe komórki, ostrzeżenie o magazynie na całą szerokość); znaczniki lotów przy panelu planet mają kolory z listy zdarzeń gry; księżyce w panelu planet mają stałą szerokość; pominięcie ręcznie wybranej planety w Zbierz nie cofa do planety sprzed pominięcia, a po końcu kolejki wracają tylko niepominięte.</li>
         <li style="margin-bottom: 5px;"><b>⚖ Limit statków w kroku 1</b>: przełącznik „Limit statków” jest teraz na stronie wyboru statków, a w odprawie (krok 2) zostały poziomo „Limit zasobów” i „Ignoruj jedzenie” (bez zwijania tekstu). Kafel statystyk dnia pod menu i podsumowanie konta pod planetami mają styl Carbon + Topaz Glow.</li>
         <li style="margin-bottom: 5px;"><b>🎨 Komunikaty i paski w stylu gry</b>: komunikaty (np. brak slotów ekspedycji, skopiowano ilość, pasek wyboru celu) oraz pasek ładowania panelu planet mają ten sam wygląd Carbon + Topaz Glow (ostrzeżenia bursztynowe, sukces zielony, błąd czerwony).</li>
         <li style="margin-bottom: 5px;"><b>🎨 Jeden styl elementów w grze (Carbon + Topaz Glow)</b>: przyciski „+ cel”, pasek skrótów, ikony i przyciski w panelu planet, panel kosztów i okienko celów, karty planet / księżyców oraz mikro-paski surowców mają wspólny wygląd (niebieska poświata, zielony stan aktywny). Okno i panel samego skryptu bez zmian.</li>
