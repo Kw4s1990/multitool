@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.285
+// @version      55.286
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -58,7 +58,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.285';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.286';
 
 const App = {};
 
@@ -257,9 +257,10 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.285
+        Co nowego — v55.286
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🌀 Anomalie i znaczniki lotów</b>: wiadomości o anomaliach („Przybyła nagroda…”, „Anomalia zaczyna znikać”) mają kartę w stylu reszty (cel, nagroda, MSU) zamiast oryginału; strzałki lotów przy panelu planet mają kolory misji z listy zdarzeń; lot z A do B (własne ciało) pokazuje znacznik na B, a powrót / zawrócenie na A.</li>
         <li style="margin-bottom: 5px;"><b>🧹 Pasek kolejki i wiadomości</b>: pasek Zbierz / Ekspedycje pokazuje planetę, na której faktycznie jesteś (także po skrócie zmiany planety); w wiadomościach ekspedycji ukrywany jest zdublowany blok dodatku OGame Tracker (statki, surowce, sześciokąt) — zostaje tylko karta skryptu.</li>
         <li style="margin-bottom: 5px;"><b>🚫 Wiadomości: tylko nasze karty</b>: w wynikach ekspedycji, transportach i pozostałych oznaczonych wiadomościach oryginalna treść gry (statki, surowce, sześciokąty) jest zawsze ukryta, a przycisk „Rozwiń” zniknął — widać tylko kartę skryptu.</li>
         <li style="margin-bottom: 5px;"><b>🔴 Wykryta obca flota</b>: w wiadomościach ramka „Wykryta obca flota” (ktoś skanuje Twoje planety) jest teraz czerwona zamiast złotej.</li>
@@ -17841,8 +17842,8 @@ App.PlanetPanel = {
         fl.forEach(F => { const ko = App.PlanetMap._key(F.o), kd = App.PlanetMap._key(F.d), po = ko + (F.oM ? 'm' : ''), pd = kd + (F.dM ? 'm' : '');
             if (F.hostile) { if (own[kd]) put(pd, 'h', F); return; }
             if (F.f.isReturn) { if (own[kd]) put(pd, 'b', F); return; }
-            if (own[ko]) put(po, 'o', F);
-            if (own[kd] && pd !== po) put(pd, 't', F); });
+            if (own[kd] && pd !== po) put(pd, 't', F);
+            else if (own[ko]) put(po, 'o', F); });
         Object.keys(by).forEach(k => ['o', 'b', 'h', 't'].forEach(w => by[k][w].sort((a, b) => a.left - b.left)));
         return by;
     },
@@ -17854,7 +17855,7 @@ App.PlanetPanel = {
         return '<span class="fx ' + w + '" data-fk="' + this._esc(key) + '" data-fw="' + w + '">' + dot + sym + ' ' + arr.length + '</span>';
     },
     _chips: function(f, key, body) { return this._chip('h', '!', f.h, key, body) + this._chip('o', '→', f.o, key, body) + this._chip('b', '←', f.b, key, body) + this._chip('t', '◎', f.t, key, body); },
-    _arrow: function(w, arr, key, moon) { if (!arr || !arr.length) return ''; const MC = (App.EventList && App.EventList.MC) || {}, cnt = {}; arr.forEach(x => { const m = String((x && (x.missionType != null ? x.missionType : x.mission)) || ''); if (MC[m]) cnt[m] = (cnt[m] || 0) + 1; }); const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0], col = top ? ' style="color:rgba(' + MC[top] + ',' + (w === 'b' ? '.7' : '1') + ')"' : '';
+    _arrow: function(w, arr, key, moon) { if (!arr || !arr.length) return ''; const MC = (App.EventList && App.EventList.MC) || {}, cnt = {}; arr.forEach(x => { const m = String((x && x.f && (x.f.missionType != null ? x.f.missionType : x.f.mission)) || ''); if (MC[m]) cnt[m] = (cnt[m] || 0) + 1; }); const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0], col = top ? ' style="color:rgba(' + MC[top] + ',' + (w === 'b' ? '.7' : '1') + ')"' : '';
         return '<span class="fx ag ' + w + '"' + col + ' data-fk="' + this._esc(key) + '" data-fw="' + w + '">' + { o: '➤', t: '➤', b: '◁', h: '⚠' }[w] + arr.length + (moon ? '<i class="mn" title="Lot księżyca"></i>' : '') + '</span>'; },
     _arrows: function(f, key, moon) { return this._arrow('h', f.h, key, moon) + this._arrow('o', f.o, key, moon) + this._arrow('t', f.t, key, moon) + this._arrow('b', f.b, key, moon); },
     _fo: function(v) { v = Math.max(0, +v || 0); const u = v >= 1e9 ? ['G', 1e9] : v >= 1e6 ? ['M', 1e6] : v >= 1e3 ? ['k', 1e3] : ['', 1]; const n = u[1] === 1 ? String(Math.round(v)) : (v / u[1]).toFixed(1).replace('.', ','); return n + (u[0] ? '<small>' + u[0] + '</small>' : ''); },
@@ -18955,6 +18956,25 @@ App.ExpeMark = {
         const open = msg.classList.contains('ogc-ec-open'), sig = html + (open ? '1' : '0'); if (el.dataset.h !== sig) { el.dataset.h = sig; el.innerHTML = html; if (open) { const g = el.querySelector('.tg'); if (g) g.textContent = 'Zwiń ▴'; } }
         msg.classList.add('ogc-ec-on');
     },
+    runAnomaly: function(holder) {
+        const nodes = holder.querySelectorAll('.rawMessageData[data-raw-messagetype="76"], .rawMessageData[data-raw-messagetype="77"]'); if (!nodes.length || !this.cardOn()) return;
+        if (!document.getElementById('ogc-em-css')) { const st = document.createElement('style'); st.id = 'ogc-em-css'; st.textContent = this.css; (document.head || document.documentElement).appendChild(st); }
+        const esc = x => String(x == null ? '' : x).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])), f = v => (App.CostPanel && App.CostPanel._f) ? App.CostPanel._f(v) : this._x(v);
+        nodes.forEach(rd => { try {
+            const msg = rd.closest('.msg'); if (!msg || (msg.querySelector('.msgHeadItem.delActions') && /Udostępnione przez/i.test(msg.textContent))) return;
+            const a = n => rd.getAttribute('data-raw-' + n) || '', ty = a('messagetype'), links = [...msg.querySelectorAll('.msgContent .txt_link')], am = /(\d+:\d+:\d+)/.exec((links[0] || {}).textContent || '') || /(\d+:\d+:\d+)/.exec(a('coords'));
+            const an = am ? this._gl(am[1], '1') : '';
+            let h;
+            if (ty === '77') h = '<div class="fr"><div class="chip w"><span class="lab">🌀 Anomalia znika</span> ' + an + '<span class="lab">— floty wracają do domu</span></div></div>';
+            else {
+                const tc = a('targetplanetcoordinates') || a('coords'), nm = a('targetplanetname');
+                h = '<div class="fr"><div class="chip w"><span class="lab">🌀 Nagroda za anomalię</span> ' + an + ' <span class="arw">→</span> <span class="nm">' + esc(nm || 'Twoja planeta') + '</span> <span class="lab">' + this._gl(tc, a('targetplanettype')) + '</span></div></div>';
+                const ic = msg.querySelector('.content-box resource-icon'), am2 = msg.querySelector('.content-box .amount'), kind = ic ? ['metal', 'crystal', 'deuterium'].find(k => ic.classList.contains(k)) : '', n = am2 ? parseInt(String(am2.textContent).replace(/\D/g, ''), 10) || 0 : 0;
+                if (kind && n > 0) { const o = { metal: 0, crystal: 0, deuterium: 0 }; o[kind] = n; let msu = 0; try { msu = App.Utils.msu(o.metal, o.crystal, o.deuterium); } catch (_) { msu = 0; } h += '<div class="fr"><div class="chip sm" title="Nagroda"><span class="ri"><i class="resourceIcon ' + kind + '"></i></span><span class="val ' + (kind === 'crystal' ? 'c' : kind === 'deuterium' ? 'd' : '') + '" title="' + this._x(n) + '">' + f(n) + '</span>' + (msu ? '<span class="sum" title="Wartość w MSU">≈ ' + f(msu) + ' MSU</span>' : '') + '</div></div>'; }
+            }
+            this._mount(msg, h);
+        } catch (e1) { App.Logger.error('ExpeMark.runAnomaly', e1); } });
+    },
     runOther: function(holder) {
         const nodes = holder.querySelectorAll('.rawMessageData[data-raw-messagetype="33"], .rawMessageData[data-raw-messagetype="34"]'); const old = document.getElementById('ogc-33-sum'); if (!nodes.length) { if (old) old.remove(); return; }
         if (!document.getElementById('ogc-em-css')) { const st = document.createElement('style'); st.id = 'ogc-em-css'; st.textContent = this.css; (document.head || document.documentElement).appendChild(st); }
@@ -19014,7 +19034,7 @@ App.ExpeMark = {
     run: function() {
         try {
             if (!this.on()) return; const holder = document.querySelector('.messagesHolder'); if (!holder) { if (!/component=messages/.test(location.search)) document.documentElement.classList.remove('ogc-ec-pre'); return; }   // [55.215] poza wiadomościami reguła ukrywająca oryginały nie wisi
-            try { this.runWar(holder); } catch (eW) { App.Logger.error('ExpeMark.runWar', eW); } try { this.runOther(holder); } catch (eO) { App.Logger.error('ExpeMark.runOther', eO); } try { this.runToday(holder); } catch (eT) { App.Logger.error('ExpeMark.runToday', eT); } try { if (this.cardOn() && this.runSpy(holder)) this._pre(); } catch (eS) { App.Logger.error('ExpeMark.runSpy', eS); }
+            try { this.runWar(holder); } catch (eW) { App.Logger.error('ExpeMark.runWar', eW); } try { this.runOther(holder); } catch (eO) { App.Logger.error('ExpeMark.runOther', eO); } try { this.runAnomaly(holder); } catch (eA) { App.Logger.error('ExpeMark.runAnomaly', eA); } try { this.runToday(holder); } catch (eT) { App.Logger.error('ExpeMark.runToday', eT); } try { if (this.cardOn() && this.runSpy(holder)) this._pre(); } catch (eS) { App.Logger.error('ExpeMark.runSpy', eS); }
             const nodes = [...holder.querySelectorAll('.rawMessageData[data-raw-messagetype="41"], .rawMessageData[data-raw-messagetype="61"]')]; if (!nodes.length) return;
             this._pre();
             const rec = this._rec(), items = [], card = this.cardOn();

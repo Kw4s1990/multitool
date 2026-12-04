@@ -35,8 +35,8 @@ App.PlanetPanel = {
         fl.forEach(F => { const ko = App.PlanetMap._key(F.o), kd = App.PlanetMap._key(F.d), po = ko + (F.oM ? 'm' : ''), pd = kd + (F.dM ? 'm' : '');
             if (F.hostile) { if (own[kd]) put(pd, 'h', F); return; }
             if (F.f.isReturn) { if (own[kd]) put(pd, 'b', F); return; }
-            if (own[ko]) put(po, 'o', F);
-            if (own[kd] && pd !== po) put(pd, 't', F); });
+            if (own[kd] && pd !== po) put(pd, 't', F);   // [55.286] lot z A do B (własne ciało) — znacznik na B; powrót / zawrócenie — na A (cel powrotu)
+            else if (own[ko]) put(po, 'o', F); });
         Object.keys(by).forEach(k => ['o', 'b', 'h', 't'].forEach(w => by[k][w].sort((a, b) => a.left - b.left)));
         return by;
     },
@@ -49,7 +49,7 @@ App.PlanetPanel = {
     },
     _chips: function(f, key, body) { return this._chip('h', '!', f.h, key, body) + this._chip('o', '→', f.o, key, body) + this._chip('b', '←', f.b, key, body) + this._chip('t', '◎', f.t, key, body); },
     // [55.161] strzałki lotów w stylu OGLight (tryb „o”): ➤ wychodzące (zielone), ➤ dolot (niebieskie), ◁ powrót (białe), ⚠ wrogie (czerwone); „☾” = lot księżyca
-    _arrow: function(w, arr, key, moon) { if (!arr || !arr.length) return ''; const MC = (App.EventList && App.EventList.MC) || {}, cnt = {}; arr.forEach(x => { const m = String((x && (x.missionType != null ? x.missionType : x.mission)) || ''); if (MC[m]) cnt[m] = (cnt[m] || 0) + 1; }); const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0], col = top ? ' style="color:rgba(' + MC[top] + ',' + (w === 'b' ? '.7' : '1') + ')"' : '';   // [55.281] kolor strzałki = kolor misji z listy zdarzeń (MC), nie kierunku
+    _arrow: function(w, arr, key, moon) { if (!arr || !arr.length) return ''; const MC = (App.EventList && App.EventList.MC) || {}, cnt = {}; arr.forEach(x => { const m = String((x && x.f && (x.f.missionType != null ? x.f.missionType : x.f.mission)) || ''); if (MC[m]) cnt[m] = (cnt[m] || 0) + 1; }); const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0], col = top ? ' style="color:rgba(' + MC[top] + ',' + (w === 'b' ? '.7' : '1') + ')"' : '';   // [55.281] kolor strzałki = kolor misji z listy zdarzeń (MC), nie kierunku
         return '<span class="fx ag ' + w + '"' + col + ' data-fk="' + this._esc(key) + '" data-fw="' + w + '">' + { o: '➤', t: '➤', b: '◁', h: '⚠' }[w] + arr.length + (moon ? '<i class="mn" title="Lot księżyca"></i>' : '') + '</span>'; },   // [55.207] księżyc jako mała kulka (☾ w 9 px wyglądał jak przycięte „C”)
     _arrows: function(f, key, moon) { return this._arrow('h', f.h, key, moon) + this._arrow('o', f.o, key, moon) + this._arrow('t', f.t, key, moon) + this._arrow('b', f.b, key, moon); },
     _fo: function(v) { v = Math.max(0, +v || 0); const u = v >= 1e9 ? ['G', 1e9] : v >= 1e6 ? ['M', 1e6] : v >= 1e3 ? ['k', 1e3] : ['', 1]; const n = u[1] === 1 ? String(Math.round(v)) : (v / u[1]).toFixed(1).replace('.', ','); return n + (u[0] ? '<small>' + u[0] + '</small>' : ''); },
