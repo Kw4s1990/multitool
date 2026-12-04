@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.281
+// @version      55.282
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -58,7 +58,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.281';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.282';
 
 const App = {};
 
@@ -257,9 +257,10 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.281
+        Co nowego — v55.282
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🔴 Wykryta obca flota</b>: w wiadomościach ramka „Wykryta obca flota” (ktoś skanuje Twoje planety) jest teraz czerwona zamiast złotej.</li>
         <li style="margin-bottom: 5px;"><b>🧲 Zbierz / Ekspedycje: kolejka jak lista planet</b>: zawsze od pierwszej planety z listy (poza celem); „Pomiń” usuwa planetę z kolejki (licznik 1/16 → 1/15) i nie wraca do niej — także przy ekspedycjach. Na pasku jest teraz wybór rodzaju statku (DT / MT / Pionier / Recykler) — zmiana działa od razu.</li>
         <li style="margin-bottom: 5px;"><b>🔧 Poprawki wyglądu i zbierania</b>: „Limit statków” w kroku 1 nieco w lewo i niżej; ładniejszy panel kosztów (większe równe komórki, ostrzeżenie o magazynie na całą szerokość); znaczniki lotów przy panelu planet mają kolory z listy zdarzeń gry; księżyce w panelu planet mają stałą szerokość; pominięcie ręcznie wybranej planety w Zbierz nie cofa do planety sprzed pominięcia, a po końcu kolejki wracają tylko niepominięte.</li>
         <li style="margin-bottom: 5px;"><b>⚖ Limit statków w kroku 1</b>: przełącznik „Limit statków” jest teraz na stronie wyboru statków, a w odprawie (krok 2) zostały poziomo „Limit zasobów” i „Ignoruj jedzenie” (bez zwijania tekstu). Kafel statystyk dnia pod menu i podsumowanie konta pod planetami mają styl Carbon + Topaz Glow.</li>
@@ -18988,7 +18989,7 @@ App.ExpeMark = {
             if (!report) {   // wykryta obca flota
                 const links = [...msg.querySelectorAll('.msgContent .txt_link span')].map(e => (e.textContent || '').trim()), sp = a('sourceplayername'), sc = a('sourceplanetcoordinates'), tc = a('targetplanetcoordinates') || co;
                 const nmOf = (txt, fallback) => { const m = /^(.*?)\s*\[/.exec(txt || ''); return m && m[1] ? m[1] : fallback; };
-                h += '<div class="fr"><div class="chip w" style="--c:#f2b84a" title="Wykryto obcą flotę w pobliżu Twojej planety"><span class="lab">👁 Wykryta obca flota</span>' + (sp ? '<span class="nm">' + esc(sp) + '</span>' : '') + (sc ? '<span class="lab">' + esc(nmOf(links[0], '')) + ' ' + this._gl(sc, a('sourceplanettype')) + '</span>' : '') + '<span class="arw">→</span><span class="nm">' + esc(nmOf(links[1], 'Twoja planeta')) + '</span> <span class="lab">' + this._gl(tc, a('targetplanettype')) + '</span></div></div>';
+                h += '<div class="fr"><div class="chip w" style="--c:#ff5a5a" title="Wykryto obcą flotę w pobliżu Twojej planety"><span class="lab">👁 Wykryta obca flota</span>' + (sp ? '<span class="nm">' + esc(sp) + '</span>' : '') + (sc ? '<span class="lab">' + esc(nmOf(links[0], '')) + ' ' + this._gl(sc, a('sourceplanettype')) + '</span>' : '') + '<span class="arw">→</span><span class="nm">' + esc(nmOf(links[1], 'Twoja planeta')) + '</span> <span class="lab">' + this._gl(tc, a('targetplanettype')) + '</span></div></div>';
                 h += '<div class="fr"><div class="chip sm" title="Szansa na przechwycenie sond"><span class="lab">Szansa przechwycenia sond</span><span class="bd" style="--c:' + (+ce >= 100 ? '#ff9f43' : '#9fb4c9') + '">' + esc(ce) + '%</span><span class="sub">' + esc(age) + (date ? ' · ' + esc(date) : '') + '</span></div></div>';
             } else {   // raport szpiegowski
                 let stc = ''; try { (JSON.parse(a('playerstatus') || '[]') || []).forEach(c => { const z = ST[c]; if (z) stc += '<span class="bd" style="--c:' + z[1] + '">' + z[0] + '</span>'; }); } catch (_) { /* bez statusów */ }
