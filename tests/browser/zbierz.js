@@ -98,7 +98,7 @@ const page = (comp, cp) => `<!doctype html><html><head><title>OGame</title>
   t(sv.planet.m === 100000 && sv.planet.s['203'] === 30 && sv.planet.s['202'] === 15, 'limity zapisane ' + JSON.stringify(sv.planet));
   await p.goto(U('fleetdispatch', '111')); await p.waitForTimeout(4000);
   t(await p.evaluate(() => !!document.getElementById('ogc-lim-box')), 'na stronie floty są przełączniki limitów');
-  t(await p.evaluate(() => document.querySelector('#ogc-lim-box [data-lh]').checked && document.querySelector('#ogc-lim-box [data-lr]').checked), '[55.265] przełączniki limitów są domyślnie włączone');
+  t(await p.evaluate(() => document.querySelector('#ogc-lim-box1 [data-lh]').checked && document.querySelector('#ogc-lim-box [data-lr]').checked && !document.querySelector('#ogc-lim-box [data-lh]')), '[55.279] Limit statków w kroku 1 (#fleet1), zasoby i jedzenie w kroku 2; domyślnie włączone');
   await p.evaluate(() => document.getElementById('sendall').click()); await p.waitForTimeout(200);
   t(await p.evaluate(() => [...document.querySelectorAll('#fleet1 li input')].map(i => i.value).join()) === '70,25', 'Limit statków: „zaznacz wszystkie” zostawia limit (DT 100−30, MT 40−15)');
   await p.evaluate(() => document.getElementById('allresources').click()); await p.waitForTimeout(200);
