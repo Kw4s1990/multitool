@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.286
+// @version      55.287
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -58,7 +58,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.286';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.287';
 
 const App = {};
 
@@ -257,9 +257,10 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.286
+        Co nowego — v55.287
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>⚔ Raport szpiegowski: przycisk łupu</b>: obok łupu jest przycisk „Łup: N DT”, który otwiera flotę (atak) z ustawioną liczbą dużych transporterów, żeby zabrać wszystko; ukryty systemowy pasek statusu wiadomości.</li>
         <li style="margin-bottom: 5px;"><b>🌀 Anomalie i znaczniki lotów</b>: wiadomości o anomaliach („Przybyła nagroda…”, „Anomalia zaczyna znikać”) mają kartę w stylu reszty (cel, nagroda, MSU) zamiast oryginału; strzałki lotów przy panelu planet mają kolory misji z listy zdarzeń; lot z A do B (własne ciało) pokazuje znacznik na B, a powrót / zawrócenie na A.</li>
         <li style="margin-bottom: 5px;"><b>🧹 Pasek kolejki i wiadomości</b>: pasek Zbierz / Ekspedycje pokazuje planetę, na której faktycznie jesteś (także po skrócie zmiany planety); w wiadomościach ekspedycji ukrywany jest zdublowany blok dodatku OGame Tracker (statki, surowce, sześciokąt) — zostaje tylko karta skryptu.</li>
         <li style="margin-bottom: 5px;"><b>🚫 Wiadomości: tylko nasze karty</b>: w wynikach ekspedycji, transportach i pozostałych oznaczonych wiadomościach oryginalna treść gry (statki, surowce, sześciokąty) jest zawsze ukryta, a przycisk „Rozwiń” zniknął — widać tylko kartę skryptu.</li>
@@ -18904,7 +18905,7 @@ App.ExpeMark = {
         + '.ogc-ec .sh{display:flex;flex-direction:column;align-items:center;gap:2px}.ogc-ec .sp{display:block;width:40px;height:40px;overflow:hidden;border-radius:4px}.ogc-ec .sp em{display:grid;place-items:center;height:100%;color:#6c7c93;font-style:normal}.ogc-ec .sh b{font:700 11px Arial,sans-serif;color:#dce9f6;font-variant-numeric:tabular-nums}'
         + '.ogc-ec .sum{font:700 12px Arial,sans-serif;color:#9fb4c9;align-self:center;padding-left:4px;white-space:nowrap}.ogc-ec .chip.sm{padding:4px 10px;gap:8px;background:#0d1522;border-color:#24344a;box-shadow:none}.ogc-ec .chip.sm .val{font-size:14px}.ogc-ec .chip.lost{border-color:#7a3340;box-shadow:none}.ogc-ec .chip.lost .sh b{color:#ff7a7a}'
         + '.ogc-ec .tg{align-self:flex-end;cursor:pointer;color:#9fb4c9;font:11px Arial,sans-serif;user-select:none}.ogc-ec .tg:hover{color:#e6f1fb}.ogc-ec a.co{color:inherit;text-decoration:none;border-bottom:1px dotted #4c5b72}.ogc-ec a.co:hover{color:#3fd8ea;border-bottom-color:#3fd8ea}'
-        + '.msg.ogc-sp-on>.msgFilteredHeaderRow{display:none!important}.msg.ogc-sp-on>.messageContentWrapper{display:block!important}.msg.ogc-sp-det .msgContent,.msg.ogc-sp-det .msgHead .underTitle,.msg.ogc-sp-det .msgHead .msgTitle{display:none!important}'
+        + '.msg.ogc-sp-on>.msgStatus{display:none!important}.ogc-sp a.lootbtn{font:700 11px Arial,sans-serif;padding:2px 10px;border-radius:9px;color:#e6f6ff;background:rgba(56,189,248,.16);border:1px solid rgba(56,189,248,.55);text-decoration:none;cursor:pointer;white-space:nowrap}.ogc-sp a.lootbtn:hover{background:rgba(56,189,248,.32);box-shadow:0 0 8px rgba(56,189,248,.45)}.msg.ogc-sp-on>.msgFilteredHeaderRow{display:none!important}.msg.ogc-sp-on>.messageContentWrapper{display:block!important}.msg.ogc-sp-det .msgContent,.msg.ogc-sp-det .msgHead .underTitle,.msg.ogc-sp-det .msgHead .msgTitle{display:none!important}'
         + 'html.ogc-ec-pre .msg:has(.rawMessageData[data-raw-counterespionagechance])>.msgFilteredHeaderRow{display:none!important}html.ogc-ec-pre .msg:has(.rawMessageData[data-raw-counterespionagechance])>.messageContentWrapper{display:block!important}'
         + '.ogc-sp .sub{font:11px Arial,sans-serif;color:#7f93aa;white-space:nowrap}.ogc-sp .fl{font:700 12px Arial,sans-serif;color:#dce9f6}.ogc-sp .bd{font:700 11px Arial,sans-serif;padding:2px 9px;border-radius:9px;color:#0a1220;background:var(--c)}.ogc-sp .lab{font:11px Arial,sans-serif;color:#7f93aa}.ogc-sp .val.z{color:#6c7c93}',
     _card: function(rd, t, ratio) {   // kafelek wyniku: surowce / antymateria (ikony z gry) / statki (ikonki z liczbą + wartość w surowcach) / straty / brak łupu
@@ -19019,7 +19020,8 @@ App.ExpeMark = {
                 let stc = ''; try { (JSON.parse(a('playerstatus') || '[]') || []).forEach(c => { const z = ST[c]; if (z) stc += '<span class="bd" style="--c:' + z[1] + '">' + z[0] + '</span>'; }); } catch (_) { /* bez statusów */ }
                 h += '<div class="fr"><div class="chip w" style="--c:#4a86d6" title="Raport szpiegowski"><span class="lab">Raport szpiegowski</span><span class="nm">' + esc(a('playername')) + '</span><span class="lab">' + this._gl(co) + '</span>' + stc + '<span class="sub">' + esc(age) + (date ? ' · ' + esc(date) : '') + '</span></div></div>';
                 const cells = [['metal', '', mv], ['crystal', 'c', cv], ['deuterium', 'd', dv]].filter(z => z[2] != null).map(z => ri(z[0]) + '<span class="val ' + z[1] + '" title="' + this._x(z[2]) + '">' + f(z[2]) + '</span>').join(''), msu = (mv != null || cv != null || dv != null) ? App.Utils.msu(mv || 0, cv || 0, dv || 0) : (res != null ? res : null);
-                if (cells || res != null) h += '<div class="fr"><div class="chip sm" title="Surowce na planecie">' + (cells || ('<span class="val">' + f(res) + '</span>')) + (msu != null ? '<span class="sum" title="Wartość w MSU">≈ ' + f(msu) + ' MSU</span>' : '') + (a('loot') && a('loot') !== '-' ? '<span class="bd" style="--c:#8fdc2e" title="Możliwy łup">łup ' + esc(a('loot')) + '</span>' : '') + '</div></div>';
+                let lb = ''; try { const tt = (msg.querySelector('.resourcesTotal') || {}).getAttribute ? msg.querySelector('.resourcesTotal').getAttribute('data-tooltip-title') || '' : '', mm = /href="([^"]*am203=(\d+)[^"]*)"/.exec(tt); if (mm && +mm[2] > 0) lb = '<a class="lootbtn" href="' + esc(mm[1].replace(/&amp;/g, '&')) + '" title="Atakuj z ' + mm[2] + ' D.transp. (zabierze cały łup)">⚔ Łup: ' + mm[2] + ' DT</a>'; } catch (_) { /* bez przycisku */ }
+                if (cells || res != null) h += '<div class="fr"><div class="chip sm" title="Surowce na planecie">' + (cells || ('<span class="val">' + f(res) + '</span>')) + (msu != null ? '<span class="sum" title="Wartość w MSU">≈ ' + f(msu) + ' MSU</span>' : '') + (a('loot') && a('loot') !== '-' ? '<span class="bd" style="--c:#8fdc2e" title="Możliwy łup">łup ' + esc(a('loot')) + '</span>' : '') + lb + '</div></div>';
                 const bits = []; if (fv != null) bits.push('<span class="chip sm" title="Wartość floty"><span class="lab">⚔ Flota</span><span class="val' + (fv > 0 ? ' l' : ' z') + '">' + f(fv) + '</span></span>'); if (df != null) bits.push('<span class="chip sm" title="Wartość obrony"><span class="lab">🛡 Obrona</span><span class="val' + (df > 0 ? ' l' : ' z') + '">' + f(df) + '</span></span>');
                 if (act && act !== '-') bits.push('<span class="chip sm" title="Aktywność na planecie"><span class="lab">Aktywność</span><span class="val' + (/^\d+$/.test(act) && +act <= 15 ? ' l' : ' c') + '">' + esc(act) + '</span></span>'); if (ce && ce !== '-') bits.push('<span class="chip sm" title="Szansa na przechwycenie sond"><span class="lab">Przechwycenie</span><span class="val' + (+ce > 0 ? ' l' : ' z') + '">' + esc(ce) + '%</span></span>');
                 if (bits.length) h += '<div class="fr">' + bits.join('') + '</div>';
