@@ -3,23 +3,23 @@
 //   Nie dotyczy okna / panelu samego skryptu (#customOgamePanelFull i jego okna) — one zostają bez zmian. Selektory z przedrostkiem „html ”, żeby wygrywały ze starszymi regułami.
 // ============================================================
 App.GameStyle = {
-    DOTS: 'radial-gradient(rgba(255,255,255,.08) 1px,transparent 0),radial-gradient(rgba(255,255,255,.08) 1px,transparent 0)',
+    DOTS: 'radial-gradient(rgba(255,255,255,0) 1px,transparent 0),radial-gradient(rgba(255,255,255,0) 1px,transparent 0)',
     btn: function() {
         return 'box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:24px;padding:3px 7px;border-radius:6px;border:1px solid rgba(56,189,248,.45);outline:none;cursor:pointer;user-select:none;text-decoration:none;white-space:nowrap;'
-            + 'font:700 11px/1.15 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#e6f6ff;background-color:#121a24;'
-            + 'background-image:' + this.DOTS + ',linear-gradient(180deg,rgba(28,46,68,.92) 0%,rgba(12,18,27,.96) 100%);background-size:6px 6px,6px 6px,100% 100%;background-position:0 0,3px 3px,0 0;'
+            + 'font:700 11px/1.15 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#e6f6ff;background-color:#12161c;'
+            + 'background-image:' + this.DOTS + ',linear-gradient(180deg,rgba(24,29,36,.96) 0%,rgba(14,18,23,.97) 100%);background-size:6px 6px,6px 6px,100% 100%;background-position:0 0,3px 3px,0 0;'
             + 'box-shadow:0 0 6px rgba(56,189,248,.22),inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 2px rgba(0,0,0,.65);transition:border-color .15s ease,box-shadow .15s ease,transform .08s ease,color .15s ease;';
     },
     HOVER: 'color:#fff;border-color:#38bdf8;box-shadow:0 0 12px rgba(56,189,248,.48),0 0 3px rgba(56,189,248,.8),inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 2px rgba(0,0,0,.65);',
     PRESS: 'transform:translateY(1px);background-color:#0e151e;box-shadow:0 0 6px rgba(56,189,248,.35),inset 0 2px 5px rgba(0,0,0,.75);',
-    ON: 'color:#d9ffe6;border-color:#2fae6a;background-color:#11241c;background-image:radial-gradient(rgba(255,255,255,.06) 1px,transparent 0),radial-gradient(rgba(255,255,255,.06) 1px,transparent 0),linear-gradient(180deg,rgba(24,92,58,.92) 0%,rgba(11,26,19,.96) 100%);box-shadow:0 0 9px rgba(47,174,106,.42),inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 2px rgba(0,0,0,.65);',
+    ON: 'color:#d9ffe6;border-color:#2fae6a;background-color:#11241c;background-image:radial-gradient(rgba(255,255,255,0) 1px,transparent 0),radial-gradient(rgba(255,255,255,0) 1px,transparent 0),linear-gradient(180deg,rgba(24,92,58,.92) 0%,rgba(11,26,19,.96) 100%);box-shadow:0 0 9px rgba(47,174,106,.42),inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 2px rgba(0,0,0,.65);',
     info: function() {
-        return 'box-sizing:border-box;border-radius:6px;border:1px solid rgba(56,189,248,.34);color:#dcebf7;background-color:#101720;'
-            + 'background-image:radial-gradient(rgba(255,255,255,.05) 1px,transparent 0),radial-gradient(rgba(255,255,255,.05) 1px,transparent 0),linear-gradient(180deg,rgba(22,35,52,.88) 0%,rgba(11,16,24,.95) 100%);background-size:6px 6px,6px 6px,100% 100%;background-position:0 0,3px 3px,0 0;'
+        return 'box-sizing:border-box;border-radius:6px;border:1px solid rgba(56,189,248,.34);color:#dcebf7;background-color:#12161c;'
+            + 'background-image:radial-gradient(rgba(255,255,255,0) 1px,transparent 0),radial-gradient(rgba(255,255,255,0) 1px,transparent 0),linear-gradient(180deg,rgba(19,23,29,.95) 0%,rgba(14,18,23,.96) 100%);background-size:6px 6px,6px 6px,100% 100%;background-position:0 0,3px 3px,0 0;'
             + 'box-shadow:0 0 8px rgba(56,189,248,.14),inset 0 1px 0 rgba(255,255,255,.1),inset 0 -1px 2px rgba(0,0,0,.65);';
     },
     card: function() {
-        return 'background-color:#121a24;background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 0),radial-gradient(rgba(255,255,255,.07) 1px,transparent 0),linear-gradient(180deg,rgba(25,41,61,.9) 0%,rgba(11,17,25,.96) 100%);background-size:6px 6px,6px 6px,100% 100%;background-position:0 0,3px 3px,0 0;'
+        return 'background-color:#12161c;background-image:radial-gradient(rgba(255,255,255,0) 1px,transparent 0),radial-gradient(rgba(255,255,255,0) 1px,transparent 0),linear-gradient(180deg,rgba(20,25,31,.95) 0%,rgba(14,18,23,.97) 100%);background-size:6px 6px,6px 6px,100% 100%;background-position:0 0,3px 3px,0 0;'
             + 'border:1px solid rgba(56,189,248,.28);border-radius:8px;box-shadow:0 0 8px rgba(56,189,248,.1),inset 0 1px 0 rgba(255,255,255,.12);transition:border-color .15s ease,box-shadow .15s ease;';
     },
     css: function() {
