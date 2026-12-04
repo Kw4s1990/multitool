@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.277
+// @version      55.278
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -58,7 +58,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.277';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.278';
 
 const App = {};
 
@@ -257,9 +257,10 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.277
+        Co nowego — v55.278
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🎨 Komunikaty i paski w stylu gry</b>: komunikaty (np. brak slotów ekspedycji, skopiowano ilość, pasek wyboru celu) oraz pasek ładowania panelu planet mają ten sam wygląd Carbon + Topaz Glow (ostrzeżenia bursztynowe, sukces zielony, błąd czerwony).</li>
         <li style="margin-bottom: 5px;"><b>🎨 Jeden styl elementów w grze (Carbon + Topaz Glow)</b>: przyciski „+ cel”, pasek skrótów, ikony i przyciski w panelu planet, panel kosztów i okienko celów, karty planet / księżyców oraz mikro-paski surowców mają wspólny wygląd (niebieska poświata, zielony stan aktywny). Okno i panel samego skryptu bez zmian.</li>
         <li style="margin-bottom: 5px;"><b>🛡 Cele: wiele sztuk obrony / statków</b>: pole „ile?” przyjmowało najwyżej 500 (limit poziomów), więc np. 500 000 sztuk nie dało się dodać („Poziom docelowy musi być wyższy…”). Dla sztuk limit to 1 mld, komunikat mówi o sztukach.</li>
         <li style="margin-bottom: 5px;"><b>🛡 Obrona i statki w Celach = sztuki</b>: przycisk „dodaj do Celów” na karcie obrony / statku pyta „ile sztuk?” (+10 / +50 / +100 lub własna liczba) zamiast dodawać poziom albo jedną sztukę.</li>
@@ -961,6 +962,13 @@ App.GameStyle = {
             + 'html #ogc-pp .r.o .zl,html #ogc-pp .r.o .zr,html #ogc-pp .tile{' + this.card() + '}'
             + 'html #ogc-pp .r.o .zl:hover,html #ogc-pp .r.o a.zr:hover,html #ogc-pp .tile:hover,html #ogc-pp .r.o .zl:has(.opl.on),html #ogc-pp .tile.cur{border-color:#38bdf8;box-shadow:0 0 14px rgba(56,189,248,.38),inset 0 1px 0 rgba(255,255,255,.22)}'
             + 'html #ogc-pp .r.o .zr:has(.omo.on),html #ogc-pp .r.o .zl:has(.omo.on){border:1px solid #2fae6a;background-color:#10241b;background-image:linear-gradient(180deg,rgba(24,92,58,.92) 0%,rgba(11,26,19,.97) 100%);box-shadow:0 0 12px rgba(47,174,106,.48),inset 0 1px 0 rgba(255,255,255,.18)}'
+            // komunikaty (toasty / paski informacyjne) — pozycja zostaje inline, wygląd stąd
+            + 'html .ogc-toast{' + this.info() + 'padding:8px 14px;border-radius:8px;border-color:rgba(56,189,248,.5);color:#e6f6ff;font:700 12px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;box-shadow:0 0 14px rgba(56,189,248,.35),0 6px 24px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.14)}'
+            + 'html .ogc-toast.warn{border-color:rgba(251,191,36,.6);color:#fde9b0;box-shadow:0 0 14px rgba(251,191,36,.32),0 6px 24px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.14)}'
+            + 'html .ogc-toast.ok{border-color:#2fae6a;color:#d9ffe6;box-shadow:0 0 14px rgba(47,174,106,.4),0 6px 24px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.14)}'
+            + 'html .ogc-toast.bad{border-color:rgba(248,113,113,.6);color:#ffd5d5;box-shadow:0 0 14px rgba(248,113,113,.32),0 6px 24px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.14)}'
+            // pasek ładowania panelu planet
+            + 'html #ogc-pp .opg{height:3px;background:rgba(15,23,42,.9);border-radius:999px;box-shadow:0 0 0 1px rgba(148,163,184,.14)}html #ogc-pp .opg u{background:linear-gradient(90deg,#38bdf8,#7dd3fc);box-shadow:0 0 8px rgba(56,189,248,.7);border-radius:999px}'
             // mikro-paski surowców
             + 'html #ogc-pp .r.o .ores i,html #ogc-pp .res i{border-radius:999px;overflow:hidden;background:rgba(15,23,42,.9);box-shadow:0 0 0 1px rgba(148,163,184,.14)}html #ogc-pp .r.o .ores u,html #ogc-pp .res u{border-radius:999px}';
     },
@@ -6494,8 +6502,8 @@ App.Features.Amort = {
         } catch (e) { App.Logger.error('Amort.setup', e); }
     },
     toast: function(text, ok, ms) {      // [v54.869] krótki komunikat na dole ekranu
-        try { const el = document.createElement('div'); el.className = 'ogc-rs-toast'; el.textContent = text;
-            el.style.cssText = 'position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:1000002; max-width:min(720px, calc(100vw - 24px)); padding:8px 14px; border-radius:8px; font:600 12px/1.4 Arial,sans-serif; box-shadow:0 6px 24px rgba(0,0,0,.7); background:#0b1524; border:1px solid ' + (ok ? '#63e0a1' : '#ff6b7a') + '; color:' + (ok ? '#63e0a1' : '#ff9fa8') + ';';
+        try { const el = document.createElement('div'); el.className = 'ogc-rs-toast ogc-toast ' + (ok ? 'ok' : 'bad'); el.textContent = text;
+            el.style.cssText = 'position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:1000002; max-width:min(720px, calc(100vw - 24px));';
             document.body.appendChild(el); setTimeout(() => el.remove(), ms || 6000); } catch (e) { /* komunikat to dodatek */ }
     },
     _rsToast: function() {
@@ -7762,7 +7770,7 @@ App.Dash = {
     },
     collectPick: function(setOnly) {   // klik w planetę (albo jej księżyc) w panelu planet gry = cel zbierania (setOnly: tylko zapisuje cel domyślny)
         if (this._pickOff) { this._pickOff(); return; }
-        const bar = document.createElement('div'); bar.id = 'ogc-pick-bar'; bar.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:99999;background:#0a1830;border:1px solid #3fd8ea;border-radius:10px;padding:6px 14px;color:#dce9f6;font:12px Arial,sans-serif;box-shadow:0 0 16px rgba(63,216,234,.4)';
+        const bar = document.createElement('div'); bar.id = 'ogc-pick-bar'; bar.className = 'ogc-toast'; bar.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:99999';
         bar.innerHTML = '<b style="color:#7fd8ff">🧲 Zbierz</b> — kliknij planetę docelową w panelu planet po prawej (ikonka księżyca = cel na księżycu) · <span data-x="1" style="cursor:pointer;border:1px solid #ff5a5a;color:#ff9a9a;border-radius:6px;padding:1px 8px">Anuluj</span>'; document.body.appendChild(bar);
         const off = () => { document.removeEventListener('click', onc, true); document.removeEventListener('keydown', onk, true); bar.remove(); this._pickOff = null; };
         const onc = ev => { if (ev.target.closest('#ogc-pick-bar [data-x]')) { off(); return; } const el = ev.target.closest && ev.target.closest('#planetList .smallplanet'), rp = !el && ev.target.closest && ev.target.closest('#ogc-pp .r[data-co], #ogc-pp .tile[data-co]'); if (!el && !(rp && !ev.target.closest('.fx, .otb, [data-oa]'))) return; ev.preventDefault(); ev.stopPropagation();
@@ -14238,7 +14246,7 @@ App.GoalPlus = {
         return { skip: skip, goals: out, removed: goals.length - out.length };
     },
     _toast: function(txt) {
-        try { const el = document.createElement('div'); el.textContent = txt; el.style.cssText = 'position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:1000002; max-width:min(620px, calc(100vw - 24px)); padding:8px 14px; border-radius:8px; font:600 12px/1.4 Arial,sans-serif; box-shadow:0 6px 24px rgba(0,0,0,.7); background:#0b1524; border:1px solid #ff9f5a; color:#ffd2ad;'; document.body.appendChild(el); setTimeout(() => el.remove(), 5000); } catch (_) { /* brak DOM */ }
+        try { const el = document.createElement('div'); el.textContent = txt; el.className = 'ogc-toast warn'; el.style.cssText = 'position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:1000002; max-width:min(620px, calc(100vw - 24px));'; document.body.appendChild(el); setTimeout(() => el.remove(), 5000); } catch (_) { /* brak DOM */ }
     },
     dedupeGoals: function(goals) {   // sprzątanie już zapisanych duplikatów; zwraca true, gdy coś usunięto
         let ch = false;
@@ -14724,12 +14732,12 @@ App.GoalPlus = {
     chainStop: function() { App.Storage.set(this.CHAIN_KEY, null); App.Storage.set(this.FILL_KEY, null); const b = document.getElementById('ogc-gp-chain'); if (b) b.remove(); },
     chainBanner: function() {
         const C = App.Storage.get(this.CHAIN_KEY, null); if (!C || Date.now() - (C.ts || 0) > 3600000) return; let b = document.getElementById('ogc-gp-chain');
-        if (!b) { b = document.createElement('div'); b.id = 'ogc-gp-chain'; b.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:99999;background:#0a1830;border:1px solid #3fd8ea;border-radius:10px;padding:6px 12px;color:#dce9f6;font:12px Arial,sans-serif;box-shadow:0 0 16px rgba(63,216,234,.4);display:flex;gap:10px;align-items:center'; document.body.appendChild(b);
+        if (!b) { b = document.createElement('div'); b.id = 'ogc-gp-chain'; b.className = 'ogc-toast'; b.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:99999;display:flex;gap:10px;align-items:center'; document.body.appendChild(b);
             b.addEventListener('click', ev => { const a = ev.target.closest && ev.target.closest('[data-ch]'); if (!a) return; if (a.dataset.ch === 'stop') this.chainStop(); else if (a.dataset.ch === 'skip') this.chainAdvance(); else if (a.dataset.ch === 'fresh') { const C1 = App.Storage.get(this.CHAIN_KEY, null); if (C1 && !C1.exp) this.startCollect(C1.to, C1.mission, C1.ship, C1.only || null, true); } }); }
         const nm = k => ((App.Storage.get('ogc_planet_resources', {}) || {})[k] || {}).name || k;
         b.innerHTML = '<b style="color:#7fd8ff">' + (C.exp ? '🚀 Ekspedycje' : C.mission === 4 ? '🏠 Stacjonowanie' : '🚚 Zbieranie') + ' ' + (C.exp ? Math.min((C.n || 0) + 1, C.cap > 0 ? Math.min(C.q.length, C.cap) : C.q.length) + '/' + (C.cap > 0 ? Math.min(C.q.length, C.cap) : C.q.length) : Math.min(C.i + 1, C.q.length) + '/' + C.q.length) + '</b><span>' + this._esc(C.q[Math.min(C.i, C.q.length - 1)].k) + (C.exp ? ' → pozycja 16' : ' → ' + this._esc(nm(String(C.to).replace(/m$/, ''))) + (/m$/.test(C.to) ? ' 🌙' : '')) + '</span><span data-ch="skip" style="cursor:pointer;border:1px solid #2f6fb5;border-radius:6px;padding:1px 8px">Pomiń ▶</span>' + (!C.exp && C.resumed ? '<span data-ch="fresh" title="Zacznij od pierwszej planety (zapomnij, skąd już wysłano)" style="cursor:pointer;border:1px solid #f2c14e;color:#f2e6b8;border-radius:6px;padding:1px 8px">↺ Od nowa</span>' : '') + '<span data-ch="stop" style="cursor:pointer;border:1px solid #ff5a5a;color:#ff9a9a;border-radius:6px;padding:1px 8px">✕ Przerwij</span>';
     },
-    _note: function(t) { try { const d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;top:48px;left:50%;transform:translateX(-50%);z-index:99999;background:#0a1830;border:1px solid #f2c14e;border-radius:10px;padding:8px 14px;color:#f2e6b8;font:13px Arial,sans-serif;box-shadow:0 0 16px rgba(242,193,78,.4)'; document.body.appendChild(d); setTimeout(() => d.remove(), 9000); } catch (_) { /* komunikat */ } },
+    _note: function(t) { try { const d = document.createElement('div'); d.textContent = t; d.className = 'ogc-toast warn'; d.style.cssText = 'position:fixed;top:48px;left:50%;transform:translateX(-50%);z-index:99999;max-width:min(720px,calc(100vw - 24px))'; document.body.appendChild(d); setTimeout(() => d.remove(), 9000); } catch (_) { /* komunikat */ } },
     _setVal: function(el, v) { if (!el) return false; const d = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value'); if (d && d.set) d.set.call(el, String(v)); else el.value = String(v);
         ['input', 'keyup', 'change'].forEach(t => el.dispatchEvent(new Event(t, { bubbles: true }))); return true; },
 

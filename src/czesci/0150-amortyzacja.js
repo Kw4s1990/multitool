@@ -1852,8 +1852,8 @@ App.Features.Amort = {
     },
     // [v54.863] Krótki komunikat po wejściu na Ustawienia surowców: czy rozkład produkcji tej planety się zapisał, a jeśli nie — dlaczego.
     toast: function(text, ok, ms) {      // [v54.869] krótki komunikat na dole ekranu
-        try { const el = document.createElement('div'); el.className = 'ogc-rs-toast'; el.textContent = text;
-            el.style.cssText = 'position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:1000002; max-width:min(720px, calc(100vw - 24px)); padding:8px 14px; border-radius:8px; font:600 12px/1.4 Arial,sans-serif; box-shadow:0 6px 24px rgba(0,0,0,.7); background:#0b1524; border:1px solid ' + (ok ? '#63e0a1' : '#ff6b7a') + '; color:' + (ok ? '#63e0a1' : '#ff9fa8') + ';';
+        try { const el = document.createElement('div'); el.className = 'ogc-rs-toast ogc-toast ' + (ok ? 'ok' : 'bad'); el.textContent = text;
+            el.style.cssText = 'position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:1000002; max-width:min(720px, calc(100vw - 24px));';
             document.body.appendChild(el); setTimeout(() => el.remove(), ms || 6000); } catch (e) { /* komunikat to dodatek */ }
     },
     _rsToast: function() {

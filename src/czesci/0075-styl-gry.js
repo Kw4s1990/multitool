@@ -40,6 +40,13 @@ App.GameStyle = {
             + 'html #ogc-pp .r.o .zl,html #ogc-pp .r.o .zr,html #ogc-pp .tile{' + this.card() + '}'
             + 'html #ogc-pp .r.o .zl:hover,html #ogc-pp .r.o a.zr:hover,html #ogc-pp .tile:hover,html #ogc-pp .r.o .zl:has(.opl.on),html #ogc-pp .tile.cur{border-color:#38bdf8;box-shadow:0 0 14px rgba(56,189,248,.38),inset 0 1px 0 rgba(255,255,255,.22)}'
             + 'html #ogc-pp .r.o .zr:has(.omo.on),html #ogc-pp .r.o .zl:has(.omo.on){border:1px solid #2fae6a;background-color:#10241b;background-image:linear-gradient(180deg,rgba(24,92,58,.92) 0%,rgba(11,26,19,.97) 100%);box-shadow:0 0 12px rgba(47,174,106,.48),inset 0 1px 0 rgba(255,255,255,.18)}'
+            // komunikaty (toasty / paski informacyjne) — pozycja zostaje inline, wygląd stąd
+            + 'html .ogc-toast{' + this.info() + 'padding:8px 14px;border-radius:8px;border-color:rgba(56,189,248,.5);color:#e6f6ff;font:700 12px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;box-shadow:0 0 14px rgba(56,189,248,.35),0 6px 24px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.14)}'
+            + 'html .ogc-toast.warn{border-color:rgba(251,191,36,.6);color:#fde9b0;box-shadow:0 0 14px rgba(251,191,36,.32),0 6px 24px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.14)}'
+            + 'html .ogc-toast.ok{border-color:#2fae6a;color:#d9ffe6;box-shadow:0 0 14px rgba(47,174,106,.4),0 6px 24px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.14)}'
+            + 'html .ogc-toast.bad{border-color:rgba(248,113,113,.6);color:#ffd5d5;box-shadow:0 0 14px rgba(248,113,113,.32),0 6px 24px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.14)}'
+            // pasek ładowania panelu planet
+            + 'html #ogc-pp .opg{height:3px;background:rgba(15,23,42,.9);border-radius:999px;box-shadow:0 0 0 1px rgba(148,163,184,.14)}html #ogc-pp .opg u{background:linear-gradient(90deg,#38bdf8,#7dd3fc);box-shadow:0 0 8px rgba(56,189,248,.7);border-radius:999px}'
             // mikro-paski surowców
             + 'html #ogc-pp .r.o .ores i,html #ogc-pp .res i{border-radius:999px;overflow:hidden;background:rgba(15,23,42,.9);box-shadow:0 0 0 1px rgba(148,163,184,.14)}html #ogc-pp .r.o .ores u,html #ogc-pp .res u{border-radius:999px}';
     },

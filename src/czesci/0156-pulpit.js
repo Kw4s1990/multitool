@@ -162,7 +162,7 @@ App.Dash = {
     },
     collectPick: function(setOnly) {   // klik w planetę (albo jej księżyc) w panelu planet gry = cel zbierania (setOnly: tylko zapisuje cel domyślny)
         if (this._pickOff) { this._pickOff(); return; }
-        const bar = document.createElement('div'); bar.id = 'ogc-pick-bar'; bar.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:99999;background:#0a1830;border:1px solid #3fd8ea;border-radius:10px;padding:6px 14px;color:#dce9f6;font:12px Arial,sans-serif;box-shadow:0 0 16px rgba(63,216,234,.4)';
+        const bar = document.createElement('div'); bar.id = 'ogc-pick-bar'; bar.className = 'ogc-toast'; bar.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:99999';
         bar.innerHTML = '<b style="color:#7fd8ff">🧲 Zbierz</b> — kliknij planetę docelową w panelu planet po prawej (ikonka księżyca = cel na księżycu) · <span data-x="1" style="cursor:pointer;border:1px solid #ff5a5a;color:#ff9a9a;border-radius:6px;padding:1px 8px">Anuluj</span>'; document.body.appendChild(bar);
         const off = () => { document.removeEventListener('click', onc, true); document.removeEventListener('keydown', onk, true); bar.remove(); this._pickOff = null; };
         const onc = ev => { if (ev.target.closest('#ogc-pick-bar [data-x]')) { off(); return; } const el = ev.target.closest && ev.target.closest('#planetList .smallplanet'), rp = !el && ev.target.closest && ev.target.closest('#ogc-pp .r[data-co], #ogc-pp .tile[data-co]'); if (!el && !(rp && !ev.target.closest('.fx, .otb, [data-oa]'))) return; ev.preventDefault(); ev.stopPropagation();   // [55.200] celownik działa też w naszym panelu planet (gdy ukrywa listę z gry) — wcześniej klik przechodził na planetę i wybór ginął
