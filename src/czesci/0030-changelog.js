@@ -4,9 +4,10 @@
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.276
+        Co nowego — v55.277
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🎨 Jeden styl elementów w grze (Carbon + Topaz Glow)</b>: przyciski „+ cel”, pasek skrótów, ikony i przyciski w panelu planet, panel kosztów i okienko celów, karty planet / księżyców oraz mikro-paski surowców mają wspólny wygląd (niebieska poświata, zielony stan aktywny). Okno i panel samego skryptu bez zmian.</li>
         <li style="margin-bottom: 5px;"><b>🛡 Cele: wiele sztuk obrony / statków</b>: pole „ile?” przyjmowało najwyżej 500 (limit poziomów), więc np. 500 000 sztuk nie dało się dodać („Poziom docelowy musi być wyższy…”). Dla sztuk limit to 1 mld, komunikat mówi o sztukach.</li>
         <li style="margin-bottom: 5px;"><b>🛡 Obrona i statki w Celach = sztuki</b>: przycisk „dodaj do Celów” na karcie obrony / statku pyta „ile sztuk?” (+10 / +50 / +100 lub własna liczba) zamiast dodawać poziom albo jedną sztukę.</li>
         <li style="margin-bottom: 5px;"><b>⚖ Przyciski limitów na pełną szerokość odprawy</b>: w 55.273 w grze kurczyły się do wąskiego paska obok surowców; teraz zajmują całą szerokość pod listą celu i zużycia (na wąskim ekranie zawijają się do drugiego rzędu).</li>

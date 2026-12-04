@@ -78,12 +78,12 @@ App.GoalPlus = {
                 let b = li.querySelector(':scope > .ogc-goal-add');
                 if (!b) { if (getComputedStyle(li).position === 'static') li.style.position = 'relative';
                     b = document.createElement('span'); b.className = 'ogc-goal-add';
-                    b.style.cssText = 'position:absolute; left:2px; bottom:2px; z-index:6; cursor:pointer; padding:0 8px; border-radius:11px; font:700 10px/16px Arial,sans-serif; background:linear-gradient(#293746,#212a36 8px,#171c24); box-shadow:0 0 7px rgba(0,0,0,.9);';
+                    b.style.cssText = 'position:absolute; left:2px; bottom:2px; z-index:6;';   // [55.277] wygląd z App.GameStyle (.ogc-goal-add / .on)
                     b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); this.popover(li, id, key, coords); });
                     b.addEventListener('mousedown', e => e.stopPropagation());
                     li.appendChild(b); }
                 const txt = on ? '✔ cel' : '+ cel', col = on ? '#63e0a1' : '#ff9f5a';
-                if (b.textContent !== txt) { b.textContent = txt; b.style.border = '1px solid ' + (on ? 'rgba(99,224,161,.45)' : 'rgba(255,255,255,.1)'); b.style.color = col; b.title = on ? 'Już w Celach — kliknij, żeby dodać kolejne' : 'Dodaj do Celów (Multitool)'; }
+                if (b.textContent !== txt) { b.textContent = txt; b.classList.toggle('on', on); b.title = on ? 'Już w Celach — kliknij, żeby dodać kolejne' : 'Dodaj do Celów (Multitool)'; }
             });
         } catch (e) { App.Logger.error('GoalPlus.tiles', e); }
     },
@@ -91,7 +91,7 @@ App.GoalPlus = {
         const old = document.getElementById('ogc-goal-pop'); if (old) old.remove();
         const units = this._isUnits(key), C = App.Config.costs[key], nm = (App.Utils.gameName && App.Utils.gameName(id)) || C.name, L = units ? this._count(li) : this._level(li), e = this._esc.bind(this);
         const pop = document.createElement('div'); pop.id = 'ogc-goal-pop';
-        pop.style.cssText = 'position:absolute; z-index:1000002; min-width:260px; max-width:340px; background:#0f1c2e; border:1px solid #ff9f5a; border-radius:8px; padding:9px 10px; color:#dce9f6; font:11px/1.45 "Segoe UI",system-ui,sans-serif; box-shadow:0 10px 30px rgba(0,0,0,.7);';
+        pop.style.cssText = 'position:absolute; z-index:1000002; min-width:260px; max-width:340px; border-radius:8px; padding:9px 10px; font:11px/1.45 "Segoe UI",system-ui,sans-serif; box-shadow:0 10px 30px rgba(0,0,0,.7);';
         const opts = units ? [10, 50, 100] : [1, 2, 3, 4];
         pop.innerHTML = '<div style="display:flex; align-items:center; gap:6px"><b>' + e(nm) + '</b><span style="color:#8298af">' + (units ? L.toLocaleString('pl-PL') + ' szt. → dobudować' : 'poz. ' + L + ' →') + '</span><span data-x style="margin-left:auto; cursor:pointer; color:#8298af">✕</span></div>'
             + '<div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:7px">' + opts.map((n, i) => '<span class="ogc-gp-opt" data-n="' + n + '" style="cursor:pointer; border:1px solid ' + (i === 0 ? '#ff9f5a' : 'rgba(70,210,235,.4)') + '; color:' + (i === 0 ? '#ff9f5a' : '#8fe9f3') + '; border-radius:5px; padding:1px 8px">' + (units ? '+' + n : (L + n)) + '</span>').join('')

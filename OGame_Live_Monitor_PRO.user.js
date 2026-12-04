@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.276
+// @version      55.277
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -58,7 +58,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.276';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.277';
 
 const App = {};
 
@@ -257,9 +257,10 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.276
+        Co nowego — v55.277
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🎨 Jeden styl elementów w grze (Carbon + Topaz Glow)</b>: przyciski „+ cel”, pasek skrótów, ikony i przyciski w panelu planet, panel kosztów i okienko celów, karty planet / księżyców oraz mikro-paski surowców mają wspólny wygląd (niebieska poświata, zielony stan aktywny). Okno i panel samego skryptu bez zmian.</li>
         <li style="margin-bottom: 5px;"><b>🛡 Cele: wiele sztuk obrony / statków</b>: pole „ile?” przyjmowało najwyżej 500 (limit poziomów), więc np. 500 000 sztuk nie dało się dodać („Poziom docelowy musi być wyższy…”). Dla sztuk limit to 1 mld, komunikat mówi o sztukach.</li>
         <li style="margin-bottom: 5px;"><b>🛡 Obrona i statki w Celach = sztuki</b>: przycisk „dodaj do Celów” na karcie obrony / statku pyta „ile sztuk?” (+10 / +50 / +100 lub własna liczba) zamiast dodawać poziom albo jedną sztukę.</li>
         <li style="margin-bottom: 5px;"><b>⚖ Przyciski limitów na pełną szerokość odprawy</b>: w 55.273 w grze kurczyły się do wąskiego paska obok surowców; teraz zajmują całą szerokość pod listą celu i zużycia (na wąskim ekranie zawijają się do drugiego rzędu).</li>
@@ -919,6 +920,55 @@ App.Storage = {
     }
 };
 
+// ============================================================
+//   Nie dotyczy okna / panelu samego skryptu (#customOgamePanelFull i jego okna) — one zostają bez zmian. Selektory z przedrostkiem „html ”, żeby wygrywały ze starszymi regułami.
+// ============================================================
+App.GameStyle = {
+    DOTS: 'radial-gradient(rgba(255,255,255,.08) 1px,transparent 0),radial-gradient(rgba(255,255,255,.08) 1px,transparent 0)',
+    btn: function() {
+        return 'box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:24px;padding:3px 7px;border-radius:6px;border:1px solid rgba(56,189,248,.45);outline:none;cursor:pointer;user-select:none;text-decoration:none;white-space:nowrap;'
+            + 'font:700 11px/1.15 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#e6f6ff;background-color:#121a24;'
+            + 'background-image:' + this.DOTS + ',linear-gradient(180deg,rgba(28,46,68,.92) 0%,rgba(12,18,27,.96) 100%);background-size:6px 6px,6px 6px,100% 100%;background-position:0 0,3px 3px,0 0;'
+            + 'box-shadow:0 0 6px rgba(56,189,248,.22),inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 2px rgba(0,0,0,.65);transition:border-color .15s ease,box-shadow .15s ease,transform .08s ease,color .15s ease;';
+    },
+    HOVER: 'color:#fff;border-color:#38bdf8;box-shadow:0 0 12px rgba(56,189,248,.48),0 0 3px rgba(56,189,248,.8),inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 2px rgba(0,0,0,.65);',
+    PRESS: 'transform:translateY(1px);background-color:#0e151e;box-shadow:0 0 6px rgba(56,189,248,.35),inset 0 2px 5px rgba(0,0,0,.75);',
+    ON: 'color:#d9ffe6;border-color:#2fae6a;background-color:#11241c;background-image:radial-gradient(rgba(255,255,255,.06) 1px,transparent 0),radial-gradient(rgba(255,255,255,.06) 1px,transparent 0),linear-gradient(180deg,rgba(24,92,58,.92) 0%,rgba(11,26,19,.96) 100%);box-shadow:0 0 9px rgba(47,174,106,.42),inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 2px rgba(0,0,0,.65);',
+    info: function() {
+        return 'box-sizing:border-box;border-radius:6px;border:1px solid rgba(56,189,248,.34);color:#dcebf7;background-color:#101720;'
+            + 'background-image:radial-gradient(rgba(255,255,255,.05) 1px,transparent 0),radial-gradient(rgba(255,255,255,.05) 1px,transparent 0),linear-gradient(180deg,rgba(22,35,52,.88) 0%,rgba(11,16,24,.95) 100%);background-size:6px 6px,6px 6px,100% 100%;background-position:0 0,3px 3px,0 0;'
+            + 'box-shadow:0 0 8px rgba(56,189,248,.14),inset 0 1px 0 rgba(255,255,255,.1),inset 0 -1px 2px rgba(0,0,0,.65);';
+    },
+    card: function() {
+        return 'background-color:#121a24;background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 0),radial-gradient(rgba(255,255,255,.07) 1px,transparent 0),linear-gradient(180deg,rgba(25,41,61,.9) 0%,rgba(11,17,25,.96) 100%);background-size:6px 6px,6px 6px,100% 100%;background-position:0 0,3px 3px,0 0;'
+            + 'border:1px solid rgba(56,189,248,.28);border-radius:8px;box-shadow:0 0 8px rgba(56,189,248,.1),inset 0 1px 0 rgba(255,255,255,.12);transition:border-color .15s ease,box-shadow .15s ease;';
+    },
+    css: function() {
+        const B = this.btn(), H = this.HOVER, P = this.PRESS, O = this.ON;
+        const btns = ['html .ogc-goal-add', 'html #ogc-keys-bar button', 'html #ogc-pp .otb a', 'html #ogc-pp .gb .ogc-gpb', 'html #technologydetails .ogc-act i'];
+        return btns.map(s => s + '{' + B + '}').join('')
+            + btns.map(s => s + ':hover{' + H + '}').join('') + btns.map(s => s + ':active{' + P + '}').join('')
+            + 'html .ogc-goal-add.on,html #ogc-pp .otb a.on{' + O + '}'
+            // warianty rozmiarów (zachowują dotychczasowy układ)
+            + 'html #ogc-keys-bar button{flex-direction:column;gap:2px;min-width:64px;max-width:120px;padding:6px 10px}'
+            + 'html #ogc-pp .otb a{min-height:0;padding:0;gap:0}'
+            + 'html #ogc-pp .gb .ogc-gpb{min-height:0;padding:1px 5px;font-size:11px}'
+            + 'html #technologydetails .ogc-act i{min-height:0;padding:0;border-radius:6px;height:22px;box-shadow:0 0 5px rgba(56,189,248,.2),inset 0 1px 0 rgba(255,255,255,.14)}html #technologydetails .ogc-act i.on{' + O + '}html #technologydetails .ogc-act i.off{opacity:.3}'
+            // bloki informacyjne
+            + 'html #ogc-cp,html #ogc-goal-pop{' + this.info() + '}'
+            + 'html #ogc-cp .c,html #ogc-cp .f span,html #ogc-cp .hc{background:rgba(15,23,42,.55);border:1px solid rgba(148,163,184,.14)}'
+            // karty planet i księżyców (panel planet, tryb o) + kafle
+            + 'html #ogc-pp .r.o .zl,html #ogc-pp .r.o .zr,html #ogc-pp .tile{' + this.card() + '}'
+            + 'html #ogc-pp .r.o .zl:hover,html #ogc-pp .r.o a.zr:hover,html #ogc-pp .tile:hover,html #ogc-pp .r.o .zl:has(.opl.on),html #ogc-pp .tile.cur{border-color:#38bdf8;box-shadow:0 0 14px rgba(56,189,248,.38),inset 0 1px 0 rgba(255,255,255,.22)}'
+            + 'html #ogc-pp .r.o .zr:has(.omo.on),html #ogc-pp .r.o .zl:has(.omo.on){border:1px solid #2fae6a;background-color:#10241b;background-image:linear-gradient(180deg,rgba(24,92,58,.92) 0%,rgba(11,26,19,.97) 100%);box-shadow:0 0 12px rgba(47,174,106,.48),inset 0 1px 0 rgba(255,255,255,.18)}'
+            // mikro-paski surowców
+            + 'html #ogc-pp .r.o .ores i,html #ogc-pp .res i{border-radius:999px;overflow:hidden;background:rgba(15,23,42,.9);box-shadow:0 0 0 1px rgba(148,163,184,.14)}html #ogc-pp .r.o .ores u,html #ogc-pp .res u{border-radius:999px}';
+    },
+    inject: function() {
+        try { let st = document.getElementById('ogc-gs-css'); const c = this.css(); if (!st) { st = document.createElement('style'); st.id = 'ogc-gs-css'; (document.head || document.documentElement).appendChild(st); } if (st.textContent !== c) st.textContent = c; } catch (_) { /* bez ujednoliconego stylu */ }
+    }
+};
+App.GameStyle.inject();
 // ============================================================
 // UTILS — pomocnicze funkcje (formatowanie, parsowanie, obliczenia)
 // ============================================================
@@ -14222,12 +14272,12 @@ App.GoalPlus = {
                 let b = li.querySelector(':scope > .ogc-goal-add');
                 if (!b) { if (getComputedStyle(li).position === 'static') li.style.position = 'relative';
                     b = document.createElement('span'); b.className = 'ogc-goal-add';
-                    b.style.cssText = 'position:absolute; left:2px; bottom:2px; z-index:6; cursor:pointer; padding:0 8px; border-radius:11px; font:700 10px/16px Arial,sans-serif; background:linear-gradient(#293746,#212a36 8px,#171c24); box-shadow:0 0 7px rgba(0,0,0,.9);';
+                    b.style.cssText = 'position:absolute; left:2px; bottom:2px; z-index:6;';   // [55.277] wygląd z App.GameStyle (.ogc-goal-add / .on)
                     b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); this.popover(li, id, key, coords); });
                     b.addEventListener('mousedown', e => e.stopPropagation());
                     li.appendChild(b); }
                 const txt = on ? '✔ cel' : '+ cel', col = on ? '#63e0a1' : '#ff9f5a';
-                if (b.textContent !== txt) { b.textContent = txt; b.style.border = '1px solid ' + (on ? 'rgba(99,224,161,.45)' : 'rgba(255,255,255,.1)'); b.style.color = col; b.title = on ? 'Już w Celach — kliknij, żeby dodać kolejne' : 'Dodaj do Celów (Multitool)'; }
+                if (b.textContent !== txt) { b.textContent = txt; b.classList.toggle('on', on); b.title = on ? 'Już w Celach — kliknij, żeby dodać kolejne' : 'Dodaj do Celów (Multitool)'; }
             });
         } catch (e) { App.Logger.error('GoalPlus.tiles', e); }
     },
@@ -14235,7 +14285,7 @@ App.GoalPlus = {
         const old = document.getElementById('ogc-goal-pop'); if (old) old.remove();
         const units = this._isUnits(key), C = App.Config.costs[key], nm = (App.Utils.gameName && App.Utils.gameName(id)) || C.name, L = units ? this._count(li) : this._level(li), e = this._esc.bind(this);
         const pop = document.createElement('div'); pop.id = 'ogc-goal-pop';
-        pop.style.cssText = 'position:absolute; z-index:1000002; min-width:260px; max-width:340px; background:#0f1c2e; border:1px solid #ff9f5a; border-radius:8px; padding:9px 10px; color:#dce9f6; font:11px/1.45 "Segoe UI",system-ui,sans-serif; box-shadow:0 10px 30px rgba(0,0,0,.7);';
+        pop.style.cssText = 'position:absolute; z-index:1000002; min-width:260px; max-width:340px; border-radius:8px; padding:9px 10px; font:11px/1.45 "Segoe UI",system-ui,sans-serif; box-shadow:0 10px 30px rgba(0,0,0,.7);';
         const opts = units ? [10, 50, 100] : [1, 2, 3, 4];
         pop.innerHTML = '<div style="display:flex; align-items:center; gap:6px"><b>' + e(nm) + '</b><span style="color:#8298af">' + (units ? L.toLocaleString('pl-PL') + ' szt. → dobudować' : 'poz. ' + L + ' →') + '</span><span data-x style="margin-left:auto; cursor:pointer; color:#8298af">✕</span></div>'
             + '<div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:7px">' + opts.map((n, i) => '<span class="ogc-gp-opt" data-n="' + n + '" style="cursor:pointer; border:1px solid ' + (i === 0 ? '#ff9f5a' : 'rgba(70,210,235,.4)') + '; color:' + (i === 0 ? '#ff9f5a' : '#8fe9f3') + '; border-radius:5px; padding:1px 8px">' + (units ? '+' + n : (L + n)) + '</span>').join('')

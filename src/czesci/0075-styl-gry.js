@@ -1,0 +1,50 @@
+// ============================================================
+// [55.277] JEDEN STYL dla elementów wstrzykiwanych do strony gry (Carbon + Topaz Glow): przyciski, bloki informacyjne, karty planet, mikro-paski.
+//   Nie dotyczy okna / panelu samego skryptu (#customOgamePanelFull i jego okna) — one zostają bez zmian. Selektory z przedrostkiem „html ”, żeby wygrywały ze starszymi regułami.
+// ============================================================
+App.GameStyle = {
+    DOTS: 'radial-gradient(rgba(255,255,255,.08) 1px,transparent 0),radial-gradient(rgba(255,255,255,.08) 1px,transparent 0)',
+    btn: function() {
+        return 'box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:24px;padding:3px 7px;border-radius:6px;border:1px solid rgba(56,189,248,.45);outline:none;cursor:pointer;user-select:none;text-decoration:none;white-space:nowrap;'
+            + 'font:700 11px/1.15 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#e6f6ff;background-color:#121a24;'
+            + 'background-image:' + this.DOTS + ',linear-gradient(180deg,rgba(28,46,68,.92) 0%,rgba(12,18,27,.96) 100%);background-size:6px 6px,6px 6px,100% 100%;background-position:0 0,3px 3px,0 0;'
+            + 'box-shadow:0 0 6px rgba(56,189,248,.22),inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 2px rgba(0,0,0,.65);transition:border-color .15s ease,box-shadow .15s ease,transform .08s ease,color .15s ease;';
+    },
+    HOVER: 'color:#fff;border-color:#38bdf8;box-shadow:0 0 12px rgba(56,189,248,.48),0 0 3px rgba(56,189,248,.8),inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 2px rgba(0,0,0,.65);',
+    PRESS: 'transform:translateY(1px);background-color:#0e151e;box-shadow:0 0 6px rgba(56,189,248,.35),inset 0 2px 5px rgba(0,0,0,.75);',
+    ON: 'color:#d9ffe6;border-color:#2fae6a;background-color:#11241c;background-image:radial-gradient(rgba(255,255,255,.06) 1px,transparent 0),radial-gradient(rgba(255,255,255,.06) 1px,transparent 0),linear-gradient(180deg,rgba(24,92,58,.92) 0%,rgba(11,26,19,.96) 100%);box-shadow:0 0 9px rgba(47,174,106,.42),inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 2px rgba(0,0,0,.65);',
+    info: function() {
+        return 'box-sizing:border-box;border-radius:6px;border:1px solid rgba(56,189,248,.34);color:#dcebf7;background-color:#101720;'
+            + 'background-image:radial-gradient(rgba(255,255,255,.05) 1px,transparent 0),radial-gradient(rgba(255,255,255,.05) 1px,transparent 0),linear-gradient(180deg,rgba(22,35,52,.88) 0%,rgba(11,16,24,.95) 100%);background-size:6px 6px,6px 6px,100% 100%;background-position:0 0,3px 3px,0 0;'
+            + 'box-shadow:0 0 8px rgba(56,189,248,.14),inset 0 1px 0 rgba(255,255,255,.1),inset 0 -1px 2px rgba(0,0,0,.65);';
+    },
+    card: function() {
+        return 'background-color:#121a24;background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 0),radial-gradient(rgba(255,255,255,.07) 1px,transparent 0),linear-gradient(180deg,rgba(25,41,61,.9) 0%,rgba(11,17,25,.96) 100%);background-size:6px 6px,6px 6px,100% 100%;background-position:0 0,3px 3px,0 0;'
+            + 'border:1px solid rgba(56,189,248,.28);border-radius:8px;box-shadow:0 0 8px rgba(56,189,248,.1),inset 0 1px 0 rgba(255,255,255,.12);transition:border-color .15s ease,box-shadow .15s ease;';
+    },
+    css: function() {
+        const B = this.btn(), H = this.HOVER, P = this.PRESS, O = this.ON;
+        const btns = ['html .ogc-goal-add', 'html #ogc-keys-bar button', 'html #ogc-pp .otb a', 'html #ogc-pp .gb .ogc-gpb', 'html #technologydetails .ogc-act i'];
+        return btns.map(s => s + '{' + B + '}').join('')
+            + btns.map(s => s + ':hover{' + H + '}').join('') + btns.map(s => s + ':active{' + P + '}').join('')
+            + 'html .ogc-goal-add.on,html #ogc-pp .otb a.on{' + O + '}'
+            // warianty rozmiarów (zachowują dotychczasowy układ)
+            + 'html #ogc-keys-bar button{flex-direction:column;gap:2px;min-width:64px;max-width:120px;padding:6px 10px}'
+            + 'html #ogc-pp .otb a{min-height:0;padding:0;gap:0}'
+            + 'html #ogc-pp .gb .ogc-gpb{min-height:0;padding:1px 5px;font-size:11px}'
+            + 'html #technologydetails .ogc-act i{min-height:0;padding:0;border-radius:6px;height:22px;box-shadow:0 0 5px rgba(56,189,248,.2),inset 0 1px 0 rgba(255,255,255,.14)}html #technologydetails .ogc-act i.on{' + O + '}html #technologydetails .ogc-act i.off{opacity:.3}'
+            // bloki informacyjne
+            + 'html #ogc-cp,html #ogc-goal-pop{' + this.info() + '}'
+            + 'html #ogc-cp .c,html #ogc-cp .f span,html #ogc-cp .hc{background:rgba(15,23,42,.55);border:1px solid rgba(148,163,184,.14)}'
+            // karty planet i księżyców (panel planet, tryb o) + kafle
+            + 'html #ogc-pp .r.o .zl,html #ogc-pp .r.o .zr,html #ogc-pp .tile{' + this.card() + '}'
+            + 'html #ogc-pp .r.o .zl:hover,html #ogc-pp .r.o a.zr:hover,html #ogc-pp .tile:hover,html #ogc-pp .r.o .zl:has(.opl.on),html #ogc-pp .tile.cur{border-color:#38bdf8;box-shadow:0 0 14px rgba(56,189,248,.38),inset 0 1px 0 rgba(255,255,255,.22)}'
+            + 'html #ogc-pp .r.o .zr:has(.omo.on),html #ogc-pp .r.o .zl:has(.omo.on){border:1px solid #2fae6a;background-color:#10241b;background-image:linear-gradient(180deg,rgba(24,92,58,.92) 0%,rgba(11,26,19,.97) 100%);box-shadow:0 0 12px rgba(47,174,106,.48),inset 0 1px 0 rgba(255,255,255,.18)}'
+            // mikro-paski surowców
+            + 'html #ogc-pp .r.o .ores i,html #ogc-pp .res i{border-radius:999px;overflow:hidden;background:rgba(15,23,42,.9);box-shadow:0 0 0 1px rgba(148,163,184,.14)}html #ogc-pp .r.o .ores u,html #ogc-pp .res u{border-radius:999px}';
+    },
+    inject: function() {
+        try { let st = document.getElementById('ogc-gs-css'); const c = this.css(); if (!st) { st = document.createElement('style'); st.id = 'ogc-gs-css'; (document.head || document.documentElement).appendChild(st); } if (st.textContent !== c) st.textContent = c; } catch (_) { /* bez ujednoliconego stylu */ }
+    }
+};
+App.GameStyle.inject();
