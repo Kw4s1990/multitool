@@ -4,9 +4,10 @@
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.289
+        Co nowego — v55.290
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>Raport szpiegowski</b>: ukryty cały systemowy opis (nagłówek, gracz, klasa, surowce) — zostaje nasza karta i przyciski akcji.</li>
         <li style="margin-bottom: 5px;"><b>Spokojniejszy styl</b>: elementy w grze mają gładkie grafitowe tło zamiast kropek Carbon; poświata zostaje.</li>
         <li style="margin-bottom: 5px;"><b>Raport szpiegowski</b>: ukryty systemowy blok „Surowce” (ikony metalu, kryształu itd.) — te dane są już na naszej karcie.</li>
         <li style="margin-bottom: 5px;"><b>⚔ Raport szpiegowski: przycisk łupu</b>: obok łupu jest przycisk „Łup: N DT”, który otwiera flotę (atak) z ustawioną liczbą dużych transporterów, żeby zabrać wszystko; ukryty systemowy pasek statusu wiadomości.</li>
