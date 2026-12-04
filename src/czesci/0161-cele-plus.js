@@ -111,8 +111,8 @@ App.GoalPlus = {
         const inp = pop.querySelector('.ogc-gp-in');   // [55.071] pole „do poz.”: własny poziom docelowy (budynki, badania, MSA); dla sztuk — ile dobudować
         if (inp) {
             inp.addEventListener('input', () => { const v = parseInt(inp.value.replace(/\D/g, ''), 10), k = units ? v : v - L;
-                if (k > 0 && k <= 500) { n = k; upd(); }
-                else if (v > 0) { n = 0; pop.querySelector('.ogc-gp-cost').textContent = 'Poziom docelowy musi być wyższy niż obecny (' + L + ').'; pop.querySelectorAll('.ogc-gp-opt').forEach(o => { o.style.borderColor = 'rgba(70,210,235,.4)'; o.style.color = '#8fe9f3'; }); } });
+                if (k > 0 && k <= (units ? 1e9 : 500)) { n = k; upd(); }   // [55.276] sztuki: limit 500 dotyczył poziomów — 500 000 sztuk obrony nie dało się dodać (komunikat o „poziomie”, przycisk bez reakcji)
+                else if (v > 0) { n = 0; pop.querySelector('.ogc-gp-cost').textContent = units ? 'Podaj liczbę sztuk do dobudowania (1 – 1 000 000 000).' : 'Poziom docelowy musi być wyższy niż obecny (' + L + ').'; pop.querySelectorAll('.ogc-gp-opt').forEach(o => { o.style.borderColor = 'rgba(70,210,235,.4)'; o.style.color = '#8fe9f3'; }); } });
             inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); const a = pop.querySelector('.ogc-gp-add'); if (a) a.click(); } });
             inp.addEventListener('mousedown', ev => ev.stopPropagation());
         }

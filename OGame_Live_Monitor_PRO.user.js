@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.275
+// @version      55.276
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -58,7 +58,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.275';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.276';
 
 const App = {};
 
@@ -257,9 +257,10 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.275
+        Co nowego — v55.276
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🛡 Cele: wiele sztuk obrony / statków</b>: pole „ile?” przyjmowało najwyżej 500 (limit poziomów), więc np. 500 000 sztuk nie dało się dodać („Poziom docelowy musi być wyższy…”). Dla sztuk limit to 1 mld, komunikat mówi o sztukach.</li>
         <li style="margin-bottom: 5px;"><b>🛡 Obrona i statki w Celach = sztuki</b>: przycisk „dodaj do Celów” na karcie obrony / statku pyta „ile sztuk?” (+10 / +50 / +100 lub własna liczba) zamiast dodawać poziom albo jedną sztukę.</li>
         <li style="margin-bottom: 5px;"><b>⚖ Przyciski limitów na pełną szerokość odprawy</b>: w 55.273 w grze kurczyły się do wąskiego paska obok surowców; teraz zajmują całą szerokość pod listą celu i zużycia (na wąskim ekranie zawijają się do drugiego rzędu).</li>
         <li style="margin-bottom: 5px;"><b>⚖ Przyciski limitów w odprawie</b>: zamiast pól wyboru — trzy przyciski w jednym rzędzie (zielony ON / czerwony OFF) i samo ⚙ bez podpisu; mieszczą się na telefonie.</li>
@@ -14254,8 +14255,8 @@ App.GoalPlus = {
         const inp = pop.querySelector('.ogc-gp-in');
         if (inp) {
             inp.addEventListener('input', () => { const v = parseInt(inp.value.replace(/\D/g, ''), 10), k = units ? v : v - L;
-                if (k > 0 && k <= 500) { n = k; upd(); }
-                else if (v > 0) { n = 0; pop.querySelector('.ogc-gp-cost').textContent = 'Poziom docelowy musi być wyższy niż obecny (' + L + ').'; pop.querySelectorAll('.ogc-gp-opt').forEach(o => { o.style.borderColor = 'rgba(70,210,235,.4)'; o.style.color = '#8fe9f3'; }); } });
+                if (k > 0 && k <= (units ? 1e9 : 500)) { n = k; upd(); }
+                else if (v > 0) { n = 0; pop.querySelector('.ogc-gp-cost').textContent = units ? 'Podaj liczbę sztuk do dobudowania (1 – 1 000 000 000).' : 'Poziom docelowy musi być wyższy niż obecny (' + L + ').'; pop.querySelectorAll('.ogc-gp-opt').forEach(o => { o.style.borderColor = 'rgba(70,210,235,.4)'; o.style.color = '#8fe9f3'; }); } });
             inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); const a = pop.querySelector('.ogc-gp-add'); if (a) a.click(); } });
             inp.addEventListener('mousedown', ev => ev.stopPropagation());
         }

@@ -47,6 +47,9 @@ const page = (comp, cp) => {
   await p.evaluate(() => document.querySelector('li[data-technology="219"] .ogc-goal-add').click()); await p.waitForTimeout(150);
   await p.evaluate(() => { document.querySelector('#ogc-goal-pop .ogc-gp-opt[data-n="50"]').click(); document.querySelector('#ogc-goal-pop .ogc-gp-add').click(); }); await p.waitForTimeout(400);
   const sh = await p.evaluate(() => { const gl = JSON.parse(localStorage.getItem('ogc_goals') || '[]'); return gl[gl.length - 1]; });
+  await p.evaluate(() => document.querySelector('li[data-technology="219"] .ogc-goal-add').click()); await p.waitForTimeout(150);
+  const r276 = await p.evaluate(() => { const prev = localStorage.getItem('ogc_goals'); const i = document.querySelector('#ogc-goal-pop .ogc-gp-in'); i.value = '500000'; i.dispatchEvent(new Event('input', { bubbles: true })); const c = document.querySelector('#ogc-goal-pop .ogc-gp-cost').textContent; document.querySelector('#ogc-goal-pop .ogc-gp-add').click(); const gl = JSON.parse(localStorage.getItem('ogc_goals') || '[]'); const last = gl[gl.length - 1]; if (prev === null) localStorage.removeItem('ogc_goals'); else localStorage.setItem('ogc_goals', prev); return { c: c, n: last && last.name }; });   // cel testowy zdejmujemy, żeby nie wpływał na dalsze sprawdzenia
+
   // wypełnij wysyłkę
   await p.goto(base + 'overview&cp=111'); await p.waitForTimeout(2200);
   await p.evaluate(() => { const b = document.getElementById('ogc-stats-btn-tb'); if (b && !window.__App.State.isStatsOpen) b.click(); }); await p.waitForTimeout(1200);
@@ -56,6 +59,7 @@ const page = (comp, cp) => {
   await p.evaluate(() => document.getElementById('continueToFleet2').click()); await p.waitForTimeout(1500);
   const res = await p.evaluate(() => ({ m: document.getElementById('metal').value, c: document.getElementById('crystal').value, d: document.getElementById('deuterium').value, sent: !!window.__sent }));
   let bad = 0; const t = (ok, m) => { console.log((ok ? '✔ ' : '✖ ') + m); if (!ok) bad++; };
+  t(/500\s?000 szt/.test(r276.c) && /×500000/.test(r276.n || ''), '[55.276] wiele sztuk (500 000) da się dodać do Celów ' + JSON.stringify(r276));
   t(t0.length === 3 && t0.every(x => /\+ cel/.test(x)), '„+ cel” na kafelkach Surowców ' + JSON.stringify(t0));
   t(g.g && g.g.lF === 25 && g.g.lT === 28 && g.g.planet === '[1:100:5]' && g.g.roi && g.g.roi.type === 'mine' && g.g.roi.to === 28 && g.g.m === Math.round(g.exp.m) && g.g.c === Math.round(g.exp.c) && g.tile === '✔ cel', 'cel 25→28 (3 poziomy) z kosztem jak w Celach, kafelek ✔ ' + JSON.stringify({ lF: g.g && g.g.lF, lT: g.g && g.g.lT, m: g.g && g.g.m, exp: g.exp }) + ' · ' + costTxt);
   const A = sum.s.find(x => x.p === '[1:100:5]');
