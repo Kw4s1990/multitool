@@ -32,8 +32,8 @@ const page = () => `<!doctype html><html><head><title>OGame</title>
   t(await p.evaluate(() => document.querySelectorAll('.msg')[0].querySelectorAll('.ogc-ec .resourceIcon.metal').length === 1 && !document.querySelectorAll('.msg')[0].querySelector('.ogc-ec .ico')), 'surowce: ikona z gry zamiast litery');
   t(await p.evaluate(() => { const m = document.querySelectorAll('.msg')[6]; return /Piraci/.test(m.querySelector('.ogc-ec .val').textContent) && !!m.querySelector('.ogc-ec .ico svg'); }), 'walka z piratami: ikona mieczy i nazwa po polsku, bez surowej nazwy typu');
   t(await p.evaluate(() => document.querySelectorAll('.msg')[0].querySelectorAll('.ogc-ec .hex svg polygon').length === 6 && document.querySelectorAll('.msg')[0].querySelectorAll('.ogc-ec .hex svg polygon[fill=currentColor]').length === 6), 'sześciokąt poziomu: 95 % rekordu = wszystkie 6 trójkątów wypełnione');
-  await p.evaluate(() => document.querySelector('.ogc-ec .tg').click());
-  t(await p.evaluate(() => getComputedStyle(document.querySelector('.msg .msgContent')).display !== 'none' && document.querySelector('.ogc-ec .tg').textContent.indexOf('Zwiń') >= 0), '„Rozwiń” pokazuje oryginalną treść');
+  await p.evaluate(() => { const g = document.querySelector('.ogc-ec .tg'); if (g) g.click(); });
+  t(await p.evaluate(() => getComputedStyle(document.querySelector('.msg .msgContent')).display === 'none' && getComputedStyle(document.querySelector('.ogc-ec .tg')).display === 'none'), '[55.283] oryginał gry zawsze ukryty, bez przycisku Rozwiń');
   await p.evaluate(() => { window.__App.ExpeMark.run(); });
   t(await p.evaluate(() => document.querySelectorAll('.msg')[0].classList.contains('ogc-ec-open') && document.querySelectorAll('.ogc-ec:not(.ogc-sum)').length === 7), 'ponowny przebieg nie dubluje kafelków i zachowuje rozwinięcie');
   await p.evaluate(() => { localStorage.setItem('ogc_expe_card', '0'); window.__App.ExpeMark.run(); });

@@ -4,9 +4,10 @@
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.282
+        Co nowego — v55.283
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🚫 Wiadomości: tylko nasze karty</b>: w wynikach ekspedycji, transportach i pozostałych oznaczonych wiadomościach oryginalna treść gry (statki, surowce, sześciokąty) jest zawsze ukryta, a przycisk „Rozwiń” zniknął — widać tylko kartę skryptu.</li>
         <li style="margin-bottom: 5px;"><b>🔴 Wykryta obca flota</b>: w wiadomościach ramka „Wykryta obca flota” (ktoś skanuje Twoje planety) jest teraz czerwona zamiast złotej.</li>
         <li style="margin-bottom: 5px;"><b>🧲 Zbierz / Ekspedycje: kolejka jak lista planet</b>: zawsze od pierwszej planety z listy (poza celem); „Pomiń” usuwa planetę z kolejki (licznik 1/16 → 1/15) i nie wraca do niej — także przy ekspedycjach. Na pasku jest teraz wybór rodzaju statku (DT / MT / Pionier / Recykler) — zmiana działa od razu.</li>
         <li style="margin-bottom: 5px;"><b>🔧 Poprawki wyglądu i zbierania</b>: „Limit statków” w kroku 1 nieco w lewo i niżej; ładniejszy panel kosztów (większe równe komórki, ostrzeżenie o magazynie na całą szerokość); znaczniki lotów przy panelu planet mają kolory z listy zdarzeń gry; księżyce w panelu planet mają stałą szerokość; pominięcie ręcznie wybranej planety w Zbierz nie cofa do planety sprzed pominięcia, a po końcu kolejki wracają tylko niepominięte.</li>

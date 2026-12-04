@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.282
+// @version      55.283
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -58,7 +58,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.282';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.283';
 
 const App = {};
 
@@ -257,9 +257,10 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.282
+        Co nowego — v55.283
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
+        <li style="margin-bottom: 5px;"><b>🚫 Wiadomości: tylko nasze karty</b>: w wynikach ekspedycji, transportach i pozostałych oznaczonych wiadomościach oryginalna treść gry (statki, surowce, sześciokąty) jest zawsze ukryta, a przycisk „Rozwiń” zniknął — widać tylko kartę skryptu.</li>
         <li style="margin-bottom: 5px;"><b>🔴 Wykryta obca flota</b>: w wiadomościach ramka „Wykryta obca flota” (ktoś skanuje Twoje planety) jest teraz czerwona zamiast złotej.</li>
         <li style="margin-bottom: 5px;"><b>🧲 Zbierz / Ekspedycje: kolejka jak lista planet</b>: zawsze od pierwszej planety z listy (poza celem); „Pomiń” usuwa planetę z kolejki (licznik 1/16 → 1/15) i nie wraca do niej — także przy ekspedycjach. Na pasku jest teraz wybór rodzaju statku (DT / MT / Pionier / Recykler) — zmiana działa od razu.</li>
         <li style="margin-bottom: 5px;"><b>🔧 Poprawki wyglądu i zbierania</b>: „Limit statków” w kroku 1 nieco w lewo i niżej; ładniejszy panel kosztów (większe równe komórki, ostrzeżenie o magazynie na całą szerokość); znaczniki lotów przy panelu planet mają kolory z listy zdarzeń gry; księżyce w panelu planet mają stałą szerokość; pominięcie ręcznie wybranej planety w Zbierz nie cofa do planety sprzed pominięcia, a po końcu kolejki wracają tylko niepominięte.</li>
@@ -18882,7 +18883,8 @@ App.ExpeMark = {
     _gl: function(co, ty) { const m = /(\d+):(\d+):(\d+)/.exec(String(co || '')); if (!m) return ''; return '<a class="co" href="index.php?page=ingame&component=galaxy&galaxy=' + m[1] + '&system=' + m[2] + '&position=' + m[3] + '" title="Pokaż w galaktyce">[' + m[1] + ':' + m[2] + ':' + m[3] + ']</a>' + (ty === '3' ? ' 🌙' : ''); },
     _x: function(v) { return String(Math.round(+v || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); },
     _j: function(rd, a) { try { return JSON.parse(rd.getAttribute(a) || '{}') || {}; } catch (_) { return {}; } },
-    css: '.ogc-em{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:9px;font:700 10px Arial,sans-serif;color:#0a1220;background:var(--c);vertical-align:middle;white-space:nowrap}'
+    css: '.msg.ogc-ec-on .msgContent,.msg.ogc-ec-on>.content-box{display:none!important}.msg.ogc-ec-on .ogc-ec .tg{display:none!important}'
+        + '.ogc-em{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:9px;font:700 10px Arial,sans-serif;color:#0a1220;background:var(--c);vertical-align:middle;white-space:nowrap}'
         + '.msg.ogc-em-t{box-shadow:inset 3px 0 0 var(--c)}'
         + '.msg.ogc-ec-on:not(.ogc-ec-open) .msgContent,.msg.ogc-ec-on:not(.ogc-ec-open)>.content-box{display:none!important}'
         + 'html.ogc-ec-pre .msg:has(.rawMessageData[data-raw-messagetype="41"], .rawMessageData[data-raw-messagetype="61"]):not(.ogc-ec-open) :is(.msgContent,.content-box){display:none!important}'   // oryginał chowany od razu (bez mignięcia przed narysowaniem kafelka)
