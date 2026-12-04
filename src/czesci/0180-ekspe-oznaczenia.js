@@ -38,7 +38,7 @@ App.ExpeMark = {
     _gl: function(co, ty) { const m = /(\d+):(\d+):(\d+)/.exec(String(co || '')); if (!m) return ''; return '<a class="co" href="index.php?page=ingame&component=galaxy&galaxy=' + m[1] + '&system=' + m[2] + '&position=' + m[3] + '" title="Pokaż w galaktyce">[' + m[1] + ':' + m[2] + ':' + m[3] + ']</a>' + (ty === '3' ? ' 🌙' : ''); },
     _x: function(v) { return String(Math.round(+v || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); },
     _j: function(rd, a) { try { return JSON.parse(rd.getAttribute(a) || '{}') || {}; } catch (_) { return {}; } },
-    css: '.msg.ogc-ec-on .msgContent,.msg.ogc-ec-on>.content-box{display:none!important}.msg.ogc-ec-on .ogc-ec .tg{display:none!important}'   // [55.283] oryginał gry nigdy nie jest pokazywany (bez przycisku Rozwiń) — tylko nasza karta
+    css: '.msg.ogc-ec-on .ogc-ec-x{display:none!important}.msg.ogc-ec-on .msgContent,.msg.ogc-ec-on>.content-box{display:none!important}.msg.ogc-ec-on .ogc-ec .tg{display:none!important}'   // [55.283] oryginał gry nigdy nie jest pokazywany (bez przycisku Rozwiń) — tylko nasza karta
         + '.ogc-em{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:9px;font:700 10px Arial,sans-serif;color:#0a1220;background:var(--c);vertical-align:middle;white-space:nowrap}'
         + '.msg.ogc-em-t{box-shadow:inset 3px 0 0 var(--c)}'
         + '.msg.ogc-ec-on:not(.ogc-ec-open) .msgContent,.msg.ogc-ec-on:not(.ogc-ec-open)>.content-box{display:none!important}'
@@ -110,6 +110,8 @@ App.ExpeMark = {
         if (el.parentNode !== cont.parentNode || el.nextElementSibling !== cont) cont.parentNode.insertBefore(el, cont);
         const open = msg.classList.contains('ogc-ec-open'), sig = html + (open ? '1' : '0'); if (el.dataset.h !== sig) { el.dataset.h = sig; el.innerHTML = html; if (open) { const g = el.querySelector('.tg'); if (g) g.textContent = 'Zwiń ▴'; } }
         msg.classList.add('ogc-ec-on');
+        // [55.283] własne bloki gry (ikony statków / surowców poza .msgContent) obok naszej karty są ukrywane — zostaje tylko karta skryptu
+        [msg, cont.parentNode].forEach(par => { if (par) [...par.children].forEach(s => { if (s === el || s === cont || s.classList.contains('ogc-ec') || s.contains(el) || s.contains(cont)) return; if (/^(technology-icon|resource-icon)$/i.test(s.tagName) || s.querySelector('technology-icon, resource-icon, .resourceIcon, img')) s.classList.add('ogc-ec-x'); }); });
     },
     runOther: function(holder) {
         const nodes = holder.querySelectorAll('.rawMessageData[data-raw-messagetype="33"], .rawMessageData[data-raw-messagetype="34"]'); const old = document.getElementById('ogc-33-sum'); if (!nodes.length) { if (old) old.remove(); return; }
