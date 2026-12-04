@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGame - Live Monitor Zdarzeń PRO (100% Passive) Stable
 // @namespace    http://tampermonkey.net/
-// @version      55.284
+// @version      55.285
 // @description  100% pasywny — Monitor zdarzeń, kalkulator celów, FŻ i handel 3:2:1
 // @author        Wujek Kwas
 // @note         Supports only Polish language in-game / Działa tylko z polskim językiem gry.
@@ -58,7 +58,7 @@ const Math = window.Math, Object = window.Object, Array = window.Array, JSON = w
 try { const de = document.documentElement; if (de.getAttribute('data-ogc-mt-run')) { de.setAttribute('data-ogc-mt-dup', '1'); console.warn('[OGMonitor] druga kopia skryptu na tej stronie — pomijam'); return; } de.setAttribute('data-ogc-mt-run', '1'); } catch (_) { /* brak DOM */ }
 
 // Żelazne zabezpieczenie pobierania wersji natychmiast na starcie
-const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.284';
+const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info.script) ? GM_info.script.version : '55.285';
 
 const App = {};
 
@@ -257,10 +257,10 @@ App.Checklist = {
 App.Changelog = `
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #cbdcf0; line-height: 1.55;">
     <h3 style="color: #63e0a1; margin-top: 0; border-bottom: 1px solid #1c3450; padding-bottom: 6px; margin-bottom: 10px;">
-        Co nowego — v55.284
+        Co nowego — v55.285
     </h3>
     <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 10px;">
-        <li style="margin-bottom: 5px;"><b>🧹 Pasek kolejki i wiadomości</b>: pasek Zbierz / Ekspedycje pokazuje planetę, na której faktycznie jesteś (także po skrócie zmiany planety); w wiadomościach ekspedycji ukrywane są zdublowane bloki gry (ikony statków i surowców) — zostaje tylko karta skryptu.</li>
+        <li style="margin-bottom: 5px;"><b>🧹 Pasek kolejki i wiadomości</b>: pasek Zbierz / Ekspedycje pokazuje planetę, na której faktycznie jesteś (także po skrócie zmiany planety); w wiadomościach ekspedycji ukrywany jest zdublowany blok dodatku OGame Tracker (statki, surowce, sześciokąt) — zostaje tylko karta skryptu.</li>
         <li style="margin-bottom: 5px;"><b>🚫 Wiadomości: tylko nasze karty</b>: w wynikach ekspedycji, transportach i pozostałych oznaczonych wiadomościach oryginalna treść gry (statki, surowce, sześciokąty) jest zawsze ukryta, a przycisk „Rozwiń” zniknął — widać tylko kartę skryptu.</li>
         <li style="margin-bottom: 5px;"><b>🔴 Wykryta obca flota</b>: w wiadomościach ramka „Wykryta obca flota” (ktoś skanuje Twoje planety) jest teraz czerwona zamiast złotej.</li>
         <li style="margin-bottom: 5px;"><b>🧲 Zbierz / Ekspedycje: kolejka jak lista planet</b>: zawsze od pierwszej planety z listy (poza celem); „Pomiń” usuwa planetę z kolejki (licznik 1/16 → 1/15) i nie wraca do niej — także przy ekspedycjach. Na pasku jest teraz wybór rodzaju statku (DT / MT / Pionier / Recykler) — zmiana działa od razu.</li>
@@ -18885,7 +18885,7 @@ App.ExpeMark = {
     _gl: function(co, ty) { const m = /(\d+):(\d+):(\d+)/.exec(String(co || '')); if (!m) return ''; return '<a class="co" href="index.php?page=ingame&component=galaxy&galaxy=' + m[1] + '&system=' + m[2] + '&position=' + m[3] + '" title="Pokaż w galaktyce">[' + m[1] + ':' + m[2] + ':' + m[3] + ']</a>' + (ty === '3' ? ' 🌙' : ''); },
     _x: function(v) { return String(Math.round(+v || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); },
     _j: function(rd, a) { try { return JSON.parse(rd.getAttribute(a) || '{}') || {}; } catch (_) { return {}; } },
-    css: '.msg.ogc-ec-on .ogc-ec-x{display:none!important}.msg.ogc-ec-on .msgContent,.msg.ogc-ec-on>.content-box{display:none!important}.msg.ogc-ec-on .ogc-ec .tg{display:none!important}'
+    css: '.msg.ogc-ec-on .ogame-tracker-msg__content{display:none!important}.msg.ogc-ec-on .msgContent,.msg.ogc-ec-on>.content-box{display:none!important}.msg.ogc-ec-on .ogc-ec .tg{display:none!important}'
         + '.ogc-em{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:9px;font:700 10px Arial,sans-serif;color:#0a1220;background:var(--c);vertical-align:middle;white-space:nowrap}'
         + '.msg.ogc-em-t{box-shadow:inset 3px 0 0 var(--c)}'
         + '.msg.ogc-ec-on:not(.ogc-ec-open) .msgContent,.msg.ogc-ec-on:not(.ogc-ec-open)>.content-box{display:none!important}'
@@ -18954,7 +18954,6 @@ App.ExpeMark = {
         if (el.parentNode !== cont.parentNode || el.nextElementSibling !== cont) cont.parentNode.insertBefore(el, cont);
         const open = msg.classList.contains('ogc-ec-open'), sig = html + (open ? '1' : '0'); if (el.dataset.h !== sig) { el.dataset.h = sig; el.innerHTML = html; if (open) { const g = el.querySelector('.tg'); if (g) g.textContent = 'Zwiń ▴'; } }
         msg.classList.add('ogc-ec-on');
-        [msg, cont.parentNode].forEach(par => { if (par) [...par.children].forEach(s => { if (s === el || s === cont || s.classList.contains('ogc-ec') || s.contains(el) || s.contains(cont)) return; if (/^(technology-icon|resource-icon)$/i.test(s.tagName) || s.querySelector('technology-icon, resource-icon, .resourceIcon, img')) s.classList.add('ogc-ec-x'); }); });
     },
     runOther: function(holder) {
         const nodes = holder.querySelectorAll('.rawMessageData[data-raw-messagetype="33"], .rawMessageData[data-raw-messagetype="34"]'); const old = document.getElementById('ogc-33-sum'); if (!nodes.length) { if (old) old.remove(); return; }
